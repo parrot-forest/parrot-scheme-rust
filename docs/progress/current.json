@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T00:24:23+08:00",
+  "updated": "2026-12-12T00:35:40+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1156 scoped 宿主注册路由的分配拒绝与重试；T04-04 继续进行中。",
   "headline": "scoped 宿主注册路由分配拒绝与同 Fiber 重试已通过远端定点门禁",
   "current_task_id": "T04-04",
-  "current_detail": "当前源码将 enroll_scoped 的命令准入标志、路由键与路由对象改为可失败 triomphe 引用；远端 scoped 分配拒绝与重试探针、command_authority 7/7、host_bindings 6/6、host_registry 单元 10/10、no_std check 与 fmt 通过。权威 Rust 主仓为 ${SCHEME_PROJECT}；本机不编译测试。",
+  "current_detail": "当前源码将 enroll_scoped 的命令准入标志、路由键与路由对象改为可失败 triomphe 引用；远端 scoped 分配拒绝与重试探针、command_authority 7/7、host_bindings 6/6、host_registry 单元 10/10、no_std check 与 fmt 通过。权威 Rust 主仓为 ${SCHEME_PROJECT}（HEAD c220a7b7，工作树干净）；本机不编译测试。",
   "boundary": "本轮只覆盖 scoped 宿主注册路由发布链的可失败分配、状态原子性和同 Fiber/注册表重试；不关闭 T04-04 全域 OOM、MCU/RK3576 真机或生产签名退出条件。",
   "queue": [
     "T04-04",
@@ -137910,31 +137910,31 @@
         "name": "当前权威代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main；工作树干净；与 origin/main 同步（精确 HEAD 以仓库实时状态为准）",
-        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；所有源码编译和测试按约束在远端隔离环境执行。"
+        "git": "main；HEAD c220a7b7（c220a7b754ea534238d1637d86097cc4d2efe709）；工作树干净；与 origin/main 同步",
+        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；这是当前唯一交付代码目录；所有源码编译和测试按约束在远端隔离环境执行。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 的最新语言规范、语义和非 FlowBot/Android 行为参考。",
-        "git": "main；工作树干净；与 origin/main 同步（精确 HEAD 以仓库实时状态为准）",
+        "git": "main；HEAD be9e30cb（be9e30cb6215fd127c0574f809f44c35e2348ec9）；工作树干净；与 origin/main 同步",
         "relation": "Rust 实现只读对标该冻结来源；不与 Rust 主仓共享写入。"
       },
       {
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的 Codex 隔离工作上下文。",
-        "git": "detached HEAD；检测到 205 条状态行；仅会话上下文",
+        "git": "detached HEAD；检测到 205 条状态行；仅会话上下文，不是交付代码目录",
         "relation": "仅用于会话工具上下文；交付、提交和推送以 Rust 语言运行时主仓为准。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立、干净构建测试工作区。",
-        "git": "远端路径；本机不在此目录编译或测试；本批定点门禁全部通过",
+        "git": "远端路径；独立工作区；本机不在此目录编译或测试；用于构建、测试、交叉检查和证据采集",
         "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
       }
     ],
-    "note": "目录清单及本批进展于 2026-12-12T00:24:23+08:00 更新；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单及主仓状态于 2026-12-12T00:35:40+08:00 更新；已确认当前交付代码目录为 ${SCHEME_PROJECT}。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
