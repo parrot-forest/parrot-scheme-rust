@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 5,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "validation",
+  "metrics": {
+    "schema_version": 1,
+    "success": true,
+    "tests": 5,
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0,
+    "exit_code": 0,
+    "source_unchanged": true,
+    "scope": "当前源码 no_std 运行时低内存定点恢复：未捕获条件根与快照、诊断消息、复数装箱和宽整数复制。每项在原 VM 检查 Resource/恢复并解除拒绝后重试。",
+    "checks": [
+      {
+        "name": "uncaught_condition_root_and_snapshot_recover_independently",
+        "passed": true,
+        "result": "ok"
+      },
+      {
+        "name": "compound_raised_datum_survives_every_snapshot_allocation_failure",
+        "passed": true,
+        "result": "ok"
+      },
+      {
+        "name": "uncaught_message_and_payload_allocation_have_distinct_recovery",
+        "passed": true,
+        "result": "ok"
+      },
+      {
+        "name": "rectangular_number_storage_recovers_after_allocation_failure",
+        "passed": true,
+        "result": "ok"
+      },
+      {
+        "name": "wide_integer_copy_reports_allocation_failure_and_preserves_the_source",
+        "passed": true,
+        "result": "ok"
+      }
+    ],
+    "log": ".runtime/current-source-20261211-r02-allocation-focused-nostd.log"
+  },
+  "scope": "当前源码 no_std 运行时低内存定点恢复：未捕获条件根与快照、诊断消息、复数装箱和宽整数复制。每项在原 VM 检查 Resource/恢复并解除拒绝后重试。",
+  "source_report": ".runtime/current-source-20261211-r02-allocation-focused-nostd.json",
+  "source_sha256": "9f5cdc18d3093090153f0e7c333affa100faf47a82a4c8520966f534f4529aa1",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T12:25:10.243859+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}

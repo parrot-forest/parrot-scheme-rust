@@ -660,9 +660,9 @@ fn pending_body(scope_depth: usize) -> crate::compiler::BodyExpansion {
     crate::compiler::BodyExpansion {
         scope_depth,
         forms: Vec::new(),
-        declared: BTreeSet::new(),
-        definitions: BTreeSet::new(),
-        syntax_definitions: BTreeSet::new(),
+        declared: crate::name_table::NameTable::new(),
+        definitions: crate::name_table::NameTable::new(),
+        syntax_definitions: crate::name_table::NameTable::new(),
         expression: false,
         local: false,
     }
@@ -849,7 +849,7 @@ fn expansion_use_frame() -> crate::compiler::ExpansionUses {
     crate::compiler::ExpansionUses {
         runtime_depth: 0,
         macro_depth: 0,
-        names: BTreeMap::new(),
+        names: crate::name_table::NameTable::new(),
     }
 }
 

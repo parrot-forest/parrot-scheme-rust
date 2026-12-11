@@ -514,8 +514,7 @@ impl Compiler<'_> {
         }
         let library = self.realm.libraries[index].clone();
         let declaration = &library.declaration;
-        let function = self.functions.len();
-        self.functions.push(Function::default());
+        let function = self.push_function_slot()?;
         let imported = self
             .resolve_import_forms(&declaration.body, &declaration.body_syntax, function, work)?
             .unwrap_or_default();

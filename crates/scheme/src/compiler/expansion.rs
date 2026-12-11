@@ -652,8 +652,7 @@ impl Compiler<'_> {
         &mut self,
         source: &Datum,
     ) -> Result<syntax_rules::Transformer> {
-        let function = self.functions.len();
-        self.functions.push(Function::default());
+        let function = self.push_function_slot()?;
         self.transformer_depth += 1;
         let compiled = self.expr(function, source, true, 0);
         self.transformer_depth -= 1;
@@ -1141,7 +1140,7 @@ mod transformer_export_budget_tests {
         c.binding_uses.push(ExpansionUses {
             runtime_depth: 0,
             macro_depth: 0,
-            names: BTreeMap::new(),
+            names: crate::name_table::NameTable::new(),
         });
         let compare = Value::Primitive("free-identifier=?");
         let result = c.phase_call(&mut vm, compare.clone(), vec![inner.clone(), inner]);

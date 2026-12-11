@@ -757,6 +757,26 @@ impl Vm {
         self.operand_values = frames.iter().map(Frame::operand_values).sum();
         self.frames = frames;
     }
+    /// 新提交的入口帧是唯一的执行起点。控制栈容量先可失败准备，
+    /// 被拒绝时保留旧帧与操作数计数，调用方可以在同一 VM 内重试。
+    fn start_frames(&mut self, frame: Frame) -> Result<()> {
+        if self.limits.frames == 0 {
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Frame limit exceeded",
+            ));
+        }
+        if let Some(budget) = &self.heap.budget {
+            budget.allocate(frame.logical_bytes() as u64)?;
+        }
+        let mut frames = Vec::new();
+        frames
+            .try_reserve_exact(1)
+            .map_err(|_| Error::allocation_failed("Control stack allocation failed"))?;
+        frames.push(frame);
+        self.replace_frames(frames);
+        Ok(())
+    }
     pub fn captured_output(&self) -> &str {
         &self.output
     }
@@ -1785,12 +1805,12 @@ impl Vm {
         if !self.interactive || self.current_ports.is_empty() {
             crate::ports::reset(self)?;
         }
-        self.replace_frames(vec![Frame::Code {
+        self.start_frames(Frame::Code {
             function: base,
             ip: 0,
             env: self.global.clone(),
             stack: Vec::new(),
-        }]);
+        })?;
         self.result = None;
         self.pending = None;
         self.dynamic.clear();

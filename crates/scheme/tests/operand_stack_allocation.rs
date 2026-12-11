@@ -1070,6 +1070,44 @@ fn rectangular_number_storage_recovers_after_allocation_failure() {
 }
 
 #[test]
+fn unary_negation_preserves_the_session_at_each_allocation_boundary() {
+    for (operand, expected) in [
+        (
+            "123456789012345678901234567890",
+            "-123456789012345678901234567890",
+        ),
+        (
+            "123456789012345678901234567890+3i",
+            "-123456789012345678901234567890-3i",
+        ),
+    ] {
+        let source = format!("(set! retained (- {operand}))");
+        let mut calibration = before_numeric_call(&source, "-");
+        ACTIVE.set(Some(Injection::default()));
+        let result = calibration.run_slice(1);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert!(matches!(result, Ok(RunState::Yielded)));
+        assert!(trace.requests > 0, "no allocation boundary for {operand}");
+        for at in 1..=trace.requests {
+            for persistent in [false, true] {
+                let mut vm = before_numeric_call(&source, "-");
+                let (result, denial) = dispatch(&mut vm, at, persistent);
+                let error = result.unwrap_err();
+                assert_eq!(error.kind, ErrorKind::Resource);
+                assert!(denial.denied > 0);
+                if persistent {
+                    assert!(error.message.is_empty());
+                }
+                assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+                vm.try_collect_garbage().unwrap();
+                vm.eval(&source).unwrap();
+                assert_eq!(vm.eval("retained").unwrap().values, [expected]);
+            }
+        }
+    }
+}
+
+#[test]
 fn complex_operands_preserve_the_input_and_binding_after_allocation_failure() {
     for input in [
         "3.25-4.5i",

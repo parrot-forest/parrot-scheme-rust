@@ -1,6 +1,6 @@
 use super::{Function, Instructions, Op, RuntimeDatum, reserve_input_nodes};
 use crate::{Error, ErrorKind, Result, Vm};
-use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+use alloc::{string::String, sync::Arc, vec::Vec};
 use core::mem::size_of;
 
 fn no_space() -> Error {
@@ -46,10 +46,14 @@ impl Function {
             for name in &f.params {
                 params.push(copy_text(vm, name)?);
             }
-            let mut locals = BTreeMap::new();
-            for (key, value) in &f.locals {
+            let mut locals = crate::name_table::NameTable::new();
+            for (key, value) in f.locals.iter() {
                 crate::runtime_costs::reserve(vm, 1, size_of::<(String, String)>() as u64)?;
-                locals.insert(copy_text(vm, key)?, copy_text(vm, value)?);
+                locals.try_set(
+                    copy_text(vm, key)?,
+                    copy_text(vm, value)?,
+                    "Cannot copy compiled local name",
+                )?;
             }
             installed.push(Self {
                 trace_scope: f.trace_scope,

@@ -463,7 +463,13 @@ mod tests {
         let mut f = function(vec![Op::Constant(Datum::Boolean(true)), Op::Return]);
         f.params = vec!["slot".into(); 8192];
         f.rest = Some("missing".into());
-        f.locals.insert("slot".into(), "slot".into());
+        f.locals
+            .try_set(
+                "slot".into(),
+                "slot".into(),
+                "Cannot construct verifier test locals",
+            )
+            .unwrap();
         let token = Cancellation::after_polls(4).0;
         let error = verify(core::slice::from_ref(&f), &token, None).unwrap_err();
         assert_eq!(error.kind, ErrorKind::Cancelled);

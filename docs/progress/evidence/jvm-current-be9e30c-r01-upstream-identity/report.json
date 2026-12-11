@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 602,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "inventory",
+  "metrics": {
+    "files": 602,
+    "checks": [
+      {
+        "name": "commit",
+        "passed": true,
+        "value": "be9e30cb6215fd127c0574f809f44c35e2348ec9"
+      },
+      {
+        "name": "status",
+        "passed": true,
+        "value": []
+      },
+      {
+        "name": "content",
+        "passed": true,
+        "files": 602,
+        "missing": [],
+        "mismatched": []
+      },
+      {
+        "name": "modes",
+        "passed": true,
+        "mismatched": []
+      }
+    ],
+    "archive_sha256": "33f82e7b112288ecffa2f0d0a14239d9ae4644c3a2e3903d682e67751da71d3b",
+    "manifest_sha256": "f4753c9944b7d750c9fbe0a7e7b669236be8905f4bc523c911ea21aa3893a116"
+  },
+  "scope": "唯一 JVM 上游目录的 602 个文件、提交、工作区状态和可执行位已与固定快照逐项核对一致。",
+  "source_report": "docs/evidence/jvm-current-be9e30c-r01-upstream-identity.json",
+  "source_sha256": "95b0c18f5701d379666b61c3e724ceed04c3ce1d200d7f8df345d0b31a573444",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-10T13:06:39.094353+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}

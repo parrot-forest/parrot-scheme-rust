@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project_name": "parrot-scheme-rust",
   "scope": "独立Rust Scheme语言：R6RS与最新JVM行为对齐、全量测试迁移、端侧运行及Parrot集成",
-  "port": 8783,
+  "port": 8784,
   "repositories": {
     "main": "."
   },

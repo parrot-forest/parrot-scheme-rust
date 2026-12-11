@@ -75,11 +75,7 @@ impl Compiler<'_> {
         let bindings = args[1].proper()?;
         let params = Self::binding_parameters(bindings)?;
         let nesting = self.nesting;
-        let thunk = self.functions.len();
-        self.functions
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Cannot grow compiler function table"))?;
-        self.functions.push(Function::default());
+        let thunk = self.push_function_slot()?;
         self.push_scope([crate::syntax::identifier_text(&name)?])?;
         let result = (|| {
             self.emit(
@@ -121,8 +117,7 @@ impl Compiler<'_> {
         depth: usize,
         sequential: bool,
     ) -> Result<()> {
-        let id = self.functions.len();
-        self.functions.push(Function::default());
+        let id = self.push_function_slot()?;
         self.push_scope(scope)?;
         for &(name, _) in bindings {
             self.emit(id, Op::Declare(self.slot(name)))?;
@@ -194,15 +189,13 @@ impl Compiler<'_> {
             for (index, &(name, _)) in bindings.iter().enumerate() {
                 self.expansion_tick()?;
                 self.at_nesting(nesting + 2 * index + 2, |_| Ok(()))?;
-                let id = self.functions.len();
-                self.functions.push(Function::default());
+                let id = self.push_function_slot()?;
                 self.push_scope([crate::syntax::identifier_text(name)?])?;
                 self.functions[id].params = vec![self.slot(name)];
                 self.push_scope(BTreeSet::new())?;
                 functions.push(id);
             }
-            let last = self.functions.len();
-            self.functions.push(Function::default());
+            let last = self.push_function_slot()?;
             self.push_scope(BTreeSet::new())?;
             self.at_nesting(nesting + 2 * bindings.len() + 2, |compiler| {
                 compiler.body(last, body, true)
@@ -285,8 +278,7 @@ impl Compiler<'_> {
                     slots.push(slot(name)?);
                 }
                 let group = (slots, rest.as_ref().map(slot).transpose()?);
-                let id = self.functions.len();
-                self.functions.push(Function::default());
+                let id = self.push_function_slot()?;
                 self.emit(
                     parent,
                     Op::BindValues {
@@ -301,8 +293,7 @@ impl Compiler<'_> {
                 self.push_scope(BTreeSet::new())?;
                 parent = id;
             }
-            let last = self.functions.len();
-            self.functions.push(Function::default());
+            let last = self.push_function_slot()?;
             self.emit(parent, Op::Closure(last))?;
             self.emit(
                 parent,

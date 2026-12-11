@@ -74,7 +74,7 @@ fn emit_wide_scope_can_cancel_registration_and_retry() {
     c.expansion.cancellation = crate::Cancellation::default();
     assert_eq!(c.emit(0, Op::Load(slot.clone())).unwrap(), 0);
     assert_eq!(c.functions[0].locals.len(), 512);
-    assert_eq!(c.functions[0].locals[&slot], "v511");
+    assert_eq!(c.functions[0].locals.get(&slot).unwrap(), "v511");
     assert_eq!(c.functions[0].lexical_depths, [Some(0)]);
 }
 
@@ -95,9 +95,9 @@ fn emit_locals_survive_shadowing_function_switches_and_internal_definitions() {
     let mut body = BodyExpansion {
         scope_depth: c.macro_scopes.len(),
         forms: Vec::new(),
-        declared: BTreeSet::new(),
-        definitions: BTreeSet::new(),
-        syntax_definitions: BTreeSet::new(),
+        declared: crate::name_table::NameTable::new(),
+        definitions: crate::name_table::NameTable::new(),
+        syntax_definitions: crate::name_table::NameTable::new(),
         expression: false,
         local: true,
     };
@@ -114,9 +114,9 @@ fn emit_locals_survive_shadowing_function_switches_and_internal_definitions() {
     );
     assert_eq!(c.functions[1].lexical_depths, [Some(1), Some(0), Some(0)]);
     for function in &c.functions {
-        assert_eq!(function.locals[&outer], "x");
-        assert_eq!(function.locals[&inner], "x");
-        assert_eq!(function.locals[&later], "later");
+        assert_eq!(function.locals.get(&outer).unwrap(), "x");
+        assert_eq!(function.locals.get(&inner).unwrap(), "x");
+        assert_eq!(function.locals.get(&later).unwrap(), "later");
         assert_eq!(function.code.len(), function.locations.len());
         assert_eq!(function.code.len(), function.lexical_depths.len());
     }

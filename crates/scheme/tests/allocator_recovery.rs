@@ -1,6 +1,84 @@
 include!("fixtures/heap_allocation_probe.rs");
 
 #[test]
+fn compiler_bytecode_growth_failure_keeps_the_session_usable() {
+    const NAME: &str = "compiler_bytecode_growth_failure_keeps_the_session_usable";
+    const CHILD: &str = "PARROT_SCHEME_COMPILER_BYTECODE_GROWTH";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["bytecode"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "bytecode");
+    // 40 个操作数迫使指令数组经历多次扩容；位置和词法深度数组同步增长。
+    let source = format!("(set! staged (list {}))", "(+ 1 2) ".repeat(40));
+    let mut vm = Vm::default();
+    vm.eval("(define staged 'old)").unwrap();
+    limit_injection_to_current_thread();
+    // 只拒绝编译期增长，尺寸取实测的第二次扩容档位。
+    EXACT_BYTES.store(8192, Ordering::Relaxed);
+    THRESHOLD.store(8192, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm
+        .prepare_named("growth.ss", &source)
+        .and_then(|s| s.start());
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = match result {
+        Ok(()) => panic!("expected bytecode growth to be refused"),
+        Err(error) => error,
+    };
+    assert_eq!(error.kind, ErrorKind::Resource);
+    if !PERSISTENT.load(Ordering::Relaxed) {
+        assert_eq!(error.message, "Cannot grow compiled bytecode");
+    }
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 8192);
+    check_diagnostic(&error, None);
+    // 原 VM 仍可读取旧绑定，解除注入后同一程序可以编译并求值。
+    EXACT_BYTES.store(0, Ordering::Relaxed);
+    THRESHOLD.store(0, Ordering::Relaxed);
+    PERSISTENT.store(false, Ordering::Relaxed);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("staged").unwrap().values, ["old"]);
+    vm.eval(&source).unwrap();
+    assert_eq!(vm.eval("(length staged)").unwrap().values, ["40"]);
+    assert_eq!(
+        vm.eval("(map (lambda (x) x) staged)").unwrap().values,
+        ["(3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3)"]
+    );
+}
+
+#[test]
+fn compiler_function_table_failure_keeps_the_session_usable() {
+    const NAME: &str = "compiler_function_table_failure_keeps_the_session_usable";
+    const CHILD: &str = "PARROT_SCHEME_COMPILER_FUNCTION_TABLE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_container_children(NAME, CHILD, &["functions"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "functions");
+    let source = "(define (g a b c d e) (lambda (f) (+ a b c d e f))) (define h (g 1 2 3 4 5))";
+    let mut vm = Vm::default();
+    vm.eval("(define keep 1)").unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(168, Ordering::Relaxed);
+    THRESHOLD.store(168, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm
+        .prepare_named("function-table.ss", source)
+        .and_then(|s| s.start());
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.expect_err("compiler function-table allocation should fail");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(error.message, "Cannot allocate compiler function table");
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 168);
+    EXACT_BYTES.store(0, Ordering::Relaxed);
+    THRESHOLD.store(0, Ordering::Relaxed);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("keep").unwrap().values, ["1"]);
+    vm.eval(source).unwrap();
+    assert_eq!(vm.eval("(procedure? h)").unwrap().values, ["#t"]);
+}
+
+#[test]
 fn failed_reader_assembly_preserves_large_children_for_sliced_release() {
     use std::num::NonZeroUsize;
     const NAME: &str = "failed_reader_assembly_preserves_large_children_for_sliced_release";

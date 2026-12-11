@@ -12,6 +12,7 @@
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#202325;--ink:#e6ebed;--muted:#a7b1b7;--line:#3b4348;--surface:#292e31;--accent:#78cdb8;--selected:#293e37;--done:#7ac7a0;--active:#e0b261;--danger:#ef9b96;--pending:#8e9aa3}}
 .tag{white-space:normal;overflow-wrap:anywhere}.delivery,nav{flex-wrap:wrap}.current-title,h1,.queue h3{overflow-wrap:anywhere}canvas{height:235px}.stat{min-width:0}.stat dt{overflow-wrap:anywhere}
 .overview>div{min-width:0}main{overflow-wrap:anywhere}
+.layout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.layout-entry{border:1px solid var(--line);border-radius:5px;padding:16px;min-width:0}.layout-entry h3{margin-bottom:8px}.layout-entry p{font-size:13px;margin:5px 0}.layout-entry code{display:block;font-size:12px;overflow-wrap:anywhere;color:var(--accent);margin:6px 0 10px}.layout-note{margin-top:14px}@media(max-width:620px){.layout-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
@@ -20,7 +21,9 @@
 <p class="small muted" id="scope-change"></p>
 <p class="small muted" id="effort"></p>
 <dl class="stats" aria-label="全产品顶层任务状态"><div class="stat"><dt>全产品任务</dt><dd id="total">—</dd></div><div class="stat done"><dt>全产品已验证</dt><dd id="done">—</dd></div><div class="stat active"><dt>全产品进行中</dt><dd id="active">—</dd></div><div class="stat"><dt>全产品未开始</dt><dd id="pending">—</dd></div></dl>
-<section class="band overview" aria-label="当前推进范围"><div><div class="eyebrow">当前执行项 · <span id="note-date"></span></div><div class="current-title" id="current-title"></div><p><span class="tag active" id="current-status"></span></p><p id="current-detail"></p><p class="small muted" id="boundary"></p></div><div><figure><canvas id="chart" role="img" aria-label="当前顶层任务状态分布，横轴为任务数量，纵轴为状态"></canvas><figcaption>来源：TASKS.md 当前状态。任务规模不同，数量分布不代表完成百分比。</figcaption></figure><div class="delivery" id="delivery"></div></div></section>
+<section class="band overview" aria-label="当前推进范围"><div><div class="eyebrow">当前执行项 · <span id="note-date"></span></div><div class="current-title" id="current-title"></div><p><span class="tag active" id="current-status"></span></p><p id="current-detail"></p><p class="small muted" id="boundary"></p></div><div><figure><canvas id="chart" role="img" aria-label="当前顶层任务状态分布，横轴为任务数量，纵轴为状态"></canvas><figcaption>来源：TASKS.md 当前状态。任务规模不同，数量分布不代表完成百分比。</figcaption></figure><div class="delivery" id="delivery"></div></div>
+</section>
+<section class="band" id="layout" hidden><h2>当前代码目录</h2><p class="small muted" id="layout-note"></p><div class="layout-grid" id="layout-entries"></div></section>
 <nav aria-label="页面导航"><a href="#milestones">分步验收</a><a href="#tasks">全部任务</a><a href="#evidence">验收批次</a><a href="#sources">文档与边界</a></nav>
 <section class="band" id="milestones"><h2>分步验收</h2><p class="small muted" id="milestone-counts"></p><div id="milestone-groups"></div></section>
 <section class="band"><h2>执行顺序</h2><div class="queue" id="queue"></div></section>
@@ -63,6 +66,7 @@ function displayMilestones(tasks) {
 function display(){
  displayMilestones(data.tasks);
  const notes=data.notes;labels=data.phases;selected=selected||notes.current_task_id||data.tasks[0].id;
+ const layout=notes.code_layout;if(layout?.entries?.length){$("layout").hidden=false;$("layout-note").textContent=layout.note||"";$("layout-entries").replaceChildren();for(const entry of layout.entries){const card=element("article",undefined,"layout-entry");card.append(element("h3",entry.name),element("code",entry.path),element("p",entry.role),element("p",entry.git),element("p",entry.relation));$("layout-entries").append(card)}}else{$("layout").hidden=true}
  document.title=data.project_name+" · 项目进度";$("project-name").textContent=document.title;$("project-footer").textContent=data.project_name+" · "+data.scope_revision;
  for(const [id,value]of Object.entries({scope:notes.scope,"note-date":notes.updated,"current-title":notes.headline,"current-status":notes.current_status,"current-detail":notes.current_detail,boundary:notes.boundary,total:data.total,done:data.states["已验证"]||0,active:data.states["进行中"]||0,pending:data.states["未开始"]||0}))$(id).textContent=value;
  $("current-status").className="tag "+stateClass(notes.current_status);$("updated").textContent=(embedded?"离线快照 ":"读取于 ")+date(data.generated_at);$("source-date").textContent="任务来源更新 "+date(data.source_updated_at);$("source-current").textContent=data.current_title+"\n\n"+data.current_text;

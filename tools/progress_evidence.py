@@ -86,6 +86,7 @@ def main():
     parser.add_argument('--register', action='store_true')
     parser.add_argument('--verified-task', action='append', default=[], help='人工逐条裁定完整退出条件后明确指定，不自动关闭任务')
     parser.add_argument('--previous-snapshot', type=Path, help='复核早期版本的双快照清单时指定上一版 input.json')
+    parser.add_argument('--direct', action='store_true', help='目录与固定快照逐文件核对；不需要上一版快照')
     parser.add_argument('--historical-inventory', action='store_true', help='复现首次冻结的 JVM 文件清单')
     args = parser.parse_args()
     if (args.previous_snapshot or args.historical_inventory) and args.kind != 'inventory':
@@ -141,13 +142,25 @@ def main():
         metrics = {'revision': result['revision'], 'files': count, 'changes': result['total_changes'], 'mismatches': mismatches}
         detail = f"冻结JVM {metrics['revision'][:12]}，{count}文件，{metrics['changes']}变化或新纳入项；逐文件SHA256核对。通过仅指冻结完整。"
     elif args.kind == 'inventory':
-        try:
-            metrics = verify_inventory(result, args.previous_snapshot)
-        except (KeyError, OSError, TypeError, ValueError, tarfile.TarError) as exc:
-            parser.error(str(exc))
-        count, passed = metrics['files'], True
-        detail = (f"JVM {metrics['current']['base_commit'][:12]} 的 {count} 个文件已核对，"
-                  f"与上一快照相比有 {metrics['changes']} 项变化。")
+        if args.direct:
+            checks = result.get('checks')
+            count = result.get('tests')
+            passed = (result.get('success') is True and isinstance(checks, list) and bool(checks)
+                      and all(check.get('passed') is True for check in checks)
+                      and isinstance(count, int) and count > 0)
+            metrics = {'files': count, 'checks': checks,
+                       'archive_sha256': result.get('archive_sha256'),
+                       'manifest_sha256': result.get('manifest_sha256')}
+            detail = (f"唯一 JVM 上游目录的 {count} 个文件、提交、工作区状态和可执行位"
+                      "已与固定快照逐项核对一致。")
+        else:
+            try:
+                metrics = verify_inventory(result, args.previous_snapshot)
+            except (KeyError, OSError, TypeError, ValueError, tarfile.TarError) as exc:
+                parser.error(str(exc))
+            count, passed = metrics['files'], True
+            detail = (f"JVM {metrics['current']['base_commit'][:12]} 的 {count} 个文件已核对，"
+                      f"与上一快照相比有 {metrics['changes']} 项变化。")
     else:
         passed = result.get('success', result.get('passed')) is True
         metrics = {k: v for k, v in result.items() if k not in ['stdout', 'stderr']}

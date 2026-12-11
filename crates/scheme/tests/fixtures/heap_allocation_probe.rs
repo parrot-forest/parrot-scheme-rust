@@ -23,6 +23,14 @@ static LATER_DENIALS: AtomicUsize = AtomicUsize::new(0);
 static COUNT_PRINT_ALLOCATIONS: AtomicBool = AtomicBool::new(false);
 static PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
 static DENY_PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
+// 观测模式：只记录不小于阈值的申请尺寸，不拒绝任何申请。
+static RECORD_ACTIVE: AtomicBool = AtomicBool::new(false);
+static RECORD_THRESHOLD: AtomicUsize = AtomicUsize::new(0);
+static RECORD_COUNT: AtomicUsize = AtomicUsize::new(0);
+static RECORD_LAST: AtomicUsize = AtomicUsize::new(0);
+static RECORD_FIRST: AtomicUsize = AtomicUsize::new(0);
+// 精确尺寸直方图：只记录 2 的幂及已知的少量固定尺寸，避免回调内分配。
+static RECORD_HISTOGRAM: [AtomicUsize; 32] = [const { AtomicUsize::new(0) }; 32];
 // Ordinal comparisons for synchronous host calls must exclude the test harness thread.
 thread_local! {
     static INJECTION_THREAD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -35,6 +43,18 @@ fn limit_injection_to_current_thread() {
 }
 
 fn reject(size: usize, alignment: usize) -> bool {
+    if RECORD_ACTIVE.load(Ordering::Relaxed)
+        && size >= RECORD_THRESHOLD.load(Ordering::Relaxed)
+    {
+        if RECORD_COUNT.fetch_add(1, Ordering::Relaxed) == 0 {
+            RECORD_FIRST.store(size, Ordering::Relaxed);
+        }
+        RECORD_LAST.store(size, Ordering::Relaxed);
+        // Bucket exact request sizes by trailing-zero count so the histogram
+        // distinguishes growth steps without allocating inside the allocator.
+        let alignment = size.trailing_zeros() as usize;
+        RECORD_HISTOGRAM[alignment.min(31)].fetch_add(1, Ordering::Relaxed);
+    }
     if !ACTIVE.load(Ordering::Relaxed) {
         return false;
     }

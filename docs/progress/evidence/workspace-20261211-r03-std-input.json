@@ -1,0 +1,1478 @@
+{
+  "schema_version": 1,
+  "success": true,
+  "tests": 3444,
+  "passed": 3444,
+  "failed": 0,
+  "ignored": 0,
+  "filtered": 0,
+  "exit_code": 0,
+  "source_unchanged": true,
+  "profile": "std",
+  "test_targets": 34,
+  "target_summaries": [
+    {
+      "passed": 902,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 902 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.75s"
+    },
+    {
+      "passed": 135,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 135 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.26s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s"
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+    },
+    {
+      "passed": 7,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s"
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s"
+    },
+    {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s"
+    },
+    {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s"
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+    },
+    {
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+    },
+    {
+      "passed": 12,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    },
+    {
+      "passed": 1577,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 1577 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.27s"
+    },
+    {
+      "passed": 594,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 594 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.57s"
+    },
+    {
+      "passed": 72,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.15s"
+    },
+    {
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s"
+    },
+    {
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s"
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s"
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s"
+    },
+    {
+      "passed": 34,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s"
+    },
+    {
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.45s"
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.87s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+    },
+    {
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+    },
+    {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s"
+    },
+    {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s"
+    },
+    {
+      "passed": 5,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s"
+    },
+    {
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s"
+    },
+    {
+      "passed": 8,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0,
+      "line": "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+    }
+  ],
+  "source_commit": "2a507851 (本地工作树镜像)",
+  "source_snapshot_sha256": "fa32376d36a4836933e243e45c0bfc77fda08dce2e9e975c2d5cf04ca690e924",
+  "source_files": [
+    {
+      "path": "crates/scheme/Cargo.toml",
+      "sha256": "6aa143a54e8d65d4fcd8d9250405db112944958948a98ed66fb1cafb4e3a4156"
+    },
+    {
+      "path": "crates/scheme/examples/embedded_actor.rs",
+      "sha256": "10f7dc9405d40d93fa9664b9cb02d075433170140713c4d94a8aa8c006bbf484"
+    },
+    {
+      "path": "crates/scheme/src/angle_work.rs",
+      "sha256": "0d21c5196b662dfe39df97cfa4eae26a75f055a33bc5cb24b6e93451ef8b45e5"
+    },
+    {
+      "path": "crates/scheme/src/arithmetic_fold_tests.rs",
+      "sha256": "e6788ab9aee5f2b9be1bf21531cfc986cc28dffc64f99fc5ae2fc3fe789a391a"
+    },
+    {
+      "path": "crates/scheme/src/arithmetic_slice.rs",
+      "sha256": "98bd59090d494a11b4bbbdd9b53697a90f9a413e8f85ef82d85193c12d27c180"
+    },
+    {
+      "path": "crates/scheme/src/async_io.rs",
+      "sha256": "d411f6dfd0ddde6b82533e5ccf21456092a6fa9fdcfc478945833a50b88f0ff8"
+    },
+    {
+      "path": "crates/scheme/src/base_numeric_contract_tests.rs",
+      "sha256": "7803b9969682e908812fdab9b8abec84fbb270a52ed716ee95c6f02439cdac77"
+    },
+    {
+      "path": "crates/scheme/src/binary_float.rs",
+      "sha256": "3b633b502e21ed7be8d371dac4afa509f3c0c7ceec4619f012c88eb13d12dd12"
+    },
+    {
+      "path": "crates/scheme/src/bit_count_tests.rs",
+      "sha256": "412d6e7caa732ca0bdc05bf1126fb26806d75932cb8ca7a9f43b6d364a9af029"
+    },
+    {
+      "path": "crates/scheme/src/bit_query_tests.rs",
+      "sha256": "57daedd98b4eb112fc8a8f392cc282628e80f7f7f82ed61c1808c763002937a1"
+    },
+    {
+      "path": "crates/scheme/src/bitwise_contract_tests.rs",
+      "sha256": "c9a8b23302fe9766d4eb8a7ee2a7b208ba523658069346f26b4d920db63d34ed"
+    },
+    {
+      "path": "crates/scheme/src/bytevectors.rs",
+      "sha256": "40dc55de2c19e6228a7903acf82187f56a02f1f2da2625407b516752cc0c1d19"
+    },
+    {
+      "path": "crates/scheme/src/call_trace.rs",
+      "sha256": "046f4c1cb4481e97ff8c5dd4028b676f4aed630179ee6277d1753b57a7dd3b24"
+    },
+    {
+      "path": "crates/scheme/src/cancellation.rs",
+      "sha256": "81db1d53b029af7f530529988d9e4a8990631dd67115b312c9fdef1a39528f68"
+    },
+    {
+      "path": "crates/scheme/src/casing.rs",
+      "sha256": "237ecb0486bc7a85274757f1ae310cf2d19fe4e91a04a4d9e14accc7ad995b1a"
+    },
+    {
+      "path": "crates/scheme/src/casing_slice_tests.rs",
+      "sha256": "7bf5e0899e2794f6632fe1c2115a2d66c0d3b9829d6b0fff5288fb14cd1a1a3b"
+    },
+    {
+      "path": "crates/scheme/src/checked_magnitude.rs",
+      "sha256": "cfa1b8298cdfdbd0b6eda9a0858bc32aab20883e4873ec6a765cb57aa299cf93"
+    },
+    {
+      "path": "crates/scheme/src/code_gc.rs",
+      "sha256": "1a25a091f76206f09d33edbd4314a4c618946a50be48e0adcf9a6b10cd287ffc"
+    },
+    {
+      "path": "crates/scheme/src/codecs.rs",
+      "sha256": "c90a34bdf7a0a725493837eb393b660441686894d07bdadbc70da9fb16d9df49"
+    },
+    {
+      "path": "crates/scheme/src/compilation_inspector.rs",
+      "sha256": "945f040dcd43c1fd2007c68898fe1bfba8ec867ebeb96858c1db147ebfe8521f"
+    },
+    {
+      "path": "crates/scheme/src/compiler.rs",
+      "sha256": "0dc802ffff556c267a3ff8945ad15eb87c754a3518f5970b3ccc29c73b4d6fd5"
+    },
+    {
+      "path": "crates/scheme/src/compiler/bindings.rs",
+      "sha256": "38fdf13771d1ce004ca4e31523b1a2734455ef8899f7b96aa6991588ac29a18a"
+    },
+    {
+      "path": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "sha256": "4360b9e5d477d6851f057c6d1d3e5b472d54de6312ca116c6be6781e7ec67d8d"
+    },
+    {
+      "path": "crates/scheme/src/compiler/capture_workspace_tests.rs",
+      "sha256": "699b1b15fa8824295ba03706d081202469cf6163332b88831702233671d7d576"
+    },
+    {
+      "path": "crates/scheme/src/compiler/code_install.rs",
+      "sha256": "50e5927816a11447939bb9403d643e967148a07a9b4955879fb1be4d389d5deb"
+    },
+    {
+      "path": "crates/scheme/src/compiler/expansion.rs",
+      "sha256": "670e4b6b599d278720ef87ce521f94b7d29d391ec5dd6363463b576256332c67"
+    },
+    {
+      "path": "crates/scheme/src/compiler/input_syntax.rs",
+      "sha256": "1f5f7c159732def24f0fa90f1ed3a65bf48d2629857f85159eb16480f6bb941f"
+    },
+    {
+      "path": "crates/scheme/src/compiler/interaction_snapshot_tests.rs",
+      "sha256": "996335d0bd159e2a0e1f8a34ad415186c92b066235221adaa383acc85d1908aa"
+    },
+    {
+      "path": "crates/scheme/src/compiler/realm_bindings.rs",
+      "sha256": "a83f5e18cc49a183609a3416e3c0f94909274a69724d17f1c1ad488ce52f8bf5"
+    },
+    {
+      "path": "crates/scheme/src/compiler/record_scope.rs",
+      "sha256": "9afb54a8beed20bd791414eb08401d03b291276e4e2988f14a3eb8e48fc498a3"
+    },
+    {
+      "path": "crates/scheme/src/compiler/shared_names.rs",
+      "sha256": "6d067d10583e28f1513107208c31f3e48e0d3bf0a1266f972dcbb80c3abfd816"
+    },
+    {
+      "path": "crates/scheme/src/compiler/syntax_case.rs",
+      "sha256": "20164c55d1e9e986261456f61487bd480e18076dedd5521f9ec69e2c728d6e9f"
+    },
+    {
+      "path": "crates/scheme/src/compiler/syntax_rules.rs",
+      "sha256": "82dd39f84912a33700e78c58089b92a759fa993d6b262552619cc1784721829b"
+    },
+    {
+      "path": "crates/scheme/src/compiler/tests.rs",
+      "sha256": "743d98986d6e132b8e02e0564ca1d3bdd6fc66a9f8dea1ba1790914f376f419f"
+    },
+    {
+      "path": "crates/scheme/src/compiler/user_libraries.rs",
+      "sha256": "3cf2527930d6a48a71b695dd848a1e3f1b2d1efeed7a3bb9a9b9cf653a86979c"
+    },
+    {
+      "path": "crates/scheme/src/compiler/verifier.rs",
+      "sha256": "8a807d4b03285de3f9142738d6da07a36fce05a6099065736bbee74c8ced02dd"
+    },
+    {
+      "path": "crates/scheme/src/compiler_input_budget_tests.rs",
+      "sha256": "fe52883834b77aa8439fe3ea1b27326473477cb20453f04930120d33c5986c66"
+    },
+    {
+      "path": "crates/scheme/src/complex.rs",
+      "sha256": "d0ae41c79cbd7a08d440311f13634294292087dfd1643cffd04041bc0272bb57"
+    },
+    {
+      "path": "crates/scheme/src/conditions.rs",
+      "sha256": "d7510cebb3d0154a04a923a7aa228aa36a642842fd5e667da182341d221f1adb"
+    },
+    {
+      "path": "crates/scheme/src/container_fill.rs",
+      "sha256": "eb8e2a691a2663fe55eb86e762309252f3bd822d68afd5c199995dd362611a8f"
+    },
+    {
+      "path": "crates/scheme/src/custom_join.rs",
+      "sha256": "dbe7e24c75d70486c028495eed33beca5e0efc0c98bfadbd8af78da042c7f6c1"
+    },
+    {
+      "path": "crates/scheme/src/custom_join_tests.rs",
+      "sha256": "1ca6025500d8e6296522b920501747494279443780afdc98207b2916a0d1da90"
+    },
+    {
+      "path": "crates/scheme/src/custom_ports.rs",
+      "sha256": "d9c3d9177d78e8877279949827abcc9686f250579f4f0d10b661cc4aa118e8cc"
+    },
+    {
+      "path": "crates/scheme/src/datum_roundtrip_tests.rs",
+      "sha256": "1a085561d0ee12f5dc9e648d65c9f12110d11512526b4c2dce16b69ae972acf2"
+    },
+    {
+      "path": "crates/scheme/src/debug.rs",
+      "sha256": "ae1e5c5cffac876f9463eba114e6db0171ab1fe34c9877aa052554ee5bf4c83f"
+    },
+    {
+      "path": "crates/scheme/src/debug_render.rs",
+      "sha256": "3da59e32d2102b2d77bb01fea47c79dad164a6480bc0b192054789faaee03d7f"
+    },
+    {
+      "path": "crates/scheme/src/decimal.rs",
+      "sha256": "0c60fc93b4ceacf8eceaf97f90ca136858f4da7166d626fa23e07ae065bfa7c5"
+    },
+    {
+      "path": "crates/scheme/src/engine.rs",
+      "sha256": "5d8bf0a0c636d0009c1a58026b0ec410dad8bcb62175daf208d7c2efa15ff9c4"
+    },
+    {
+      "path": "crates/scheme/src/engine/tests.rs",
+      "sha256": "65c25d0c105ed2c0996c69472da3b42dc2f077c5e6f332e543fb1596883254cd"
+    },
+    {
+      "path": "crates/scheme/src/enumerations.rs",
+      "sha256": "38f1caa7982b82406309581e0a0a6ea3c3c516cd5ab7370ba127e5f4e006e4e9"
+    },
+    {
+      "path": "crates/scheme/src/env_bindings.rs",
+      "sha256": "032ae027c39139a52eb38fc5d1af470a587858f3e88a0d03b54ac708f258edea"
+    },
+    {
+      "path": "crates/scheme/src/error.rs",
+      "sha256": "59df6ba58f7fa44306beaee5c1fcfa9b05d00472afb6782747ddb2246d644983"
+    },
+    {
+      "path": "crates/scheme/src/evaluation.rs",
+      "sha256": "3ca15271a6f5f7f0a4d8403e7f1926908fe86eef2b3c69092ecf8f7ded0894ae"
+    },
+    {
+      "path": "crates/scheme/src/exact_complex_trig.rs",
+      "sha256": "e2dc9122b40a972e54770b93e208386ab7d73c6fcfce621989b00157b7c925f5"
+    },
+    {
+      "path": "crates/scheme/src/executor.rs",
+      "sha256": "9ac526c49233c58ed1d1e65efc2be5bf6f2df74cdd68bcd6c73350e1a66cc3ed"
+    },
+    {
+      "path": "crates/scheme/src/export_datum.rs",
+      "sha256": "369d0b2dcf6a5b4d0b54b6ea7c86eca3fc05f2eb14fca8213afc4bd522dd20f1"
+    },
+    {
+      "path": "crates/scheme/src/files.rs",
+      "sha256": "c5dc4e6454e4a4fdb9dc4d04b93639d80b9b8b6697c2eec7fe9e37debe7633c4"
+    },
+    {
+      "path": "crates/scheme/src/files.ss",
+      "sha256": "232fc0ff3d02e5bb31f18b1dd4af40363e974714e03ffca8d82c611c03d091bc"
+    },
+    {
+      "path": "crates/scheme/src/finite_decimal.rs",
+      "sha256": "5572a80c2975d291983738a9f802018b1e46bfb2e6b223c8605532d91e4c0856"
+    },
+    {
+      "path": "crates/scheme/src/flonums.rs",
+      "sha256": "1e18783ffb0ec6fb8ebbf7bdfb51c6390792956654cee865c687640bef16130f"
+    },
+    {
+      "path": "crates/scheme/src/gc_work.rs",
+      "sha256": "0fe2b02068ff4e6ae6d18057cdac1db1cab6b9e13759b8b6d454bbe3d0719788"
+    },
+    {
+      "path": "crates/scheme/src/half-pi.bin",
+      "sha256": "adc8203e208a60b75fce8397e6790d05cdc5770f254aeac946bb53837d2fbb9a"
+    },
+    {
+      "path": "crates/scheme/src/half_pi.rs",
+      "sha256": "463fb0d93d56e0d8f509c6f35827bca737591559a0e3358cf607079981ff6d5a"
+    },
+    {
+      "path": "crates/scheme/src/hashtables.rs",
+      "sha256": "45cdfbbb48a746f66f0e5a1d84b12424866cff3d0afa70a0107ef451fe67482c"
+    },
+    {
+      "path": "crates/scheme/src/hashtables/text.rs",
+      "sha256": "4efa735101c179938db0248423889f0e88de03e5febfba87bc3ce48cdd9351c9"
+    },
+    {
+      "path": "crates/scheme/src/hashtables/text_hash_tests.rs",
+      "sha256": "e9e642f0a7fe81b3c372b1e7fa1014beb92334d047c73e2a4aa97ad7ebcb515c"
+    },
+    {
+      "path": "crates/scheme/src/heap.rs",
+      "sha256": "ce2dcf186bfe2ae63974a16a72465bfc0ce280b0714dbd1ba83c017405d5609d"
+    },
+    {
+      "path": "crates/scheme/src/heap/pair_pages.rs",
+      "sha256": "2841ad83549d5508b3bec63960c618dfa37c3bf891cd9506c37730dc665a5749"
+    },
+    {
+      "path": "crates/scheme/src/heap_sweep_tests.rs",
+      "sha256": "e4ec14877f05fb2fe28fb717a81dfd3feb268268aeb5f20b9167ff5defc9f387"
+    },
+    {
+      "path": "crates/scheme/src/heap_syntax_gc_tests.rs",
+      "sha256": "ff0f5d86b3905336a8b03b1c7ce9f15261b2b271f211f75156695215da9ff0e0"
+    },
+    {
+      "path": "crates/scheme/src/host_bindings.rs",
+      "sha256": "826eddb8e3ded171b35c9e19c1fabc8db762b5b66c430e5a2cfc27b48ecb2de6"
+    },
+    {
+      "path": "crates/scheme/src/host_boundary_budget_tests.rs",
+      "sha256": "d26a6572b79459d7e60fc299f1ffa2be058f983e8b3a130791e636ad902cbffe"
+    },
+    {
+      "path": "crates/scheme/src/host_contract.rs",
+      "sha256": "4bb6a0b572dd139f8e4c3baf95c742485a5f6561a4635bb0e7abc5138fb9ab39"
+    },
+    {
+      "path": "crates/scheme/src/host_contract/async_tests.rs",
+      "sha256": "cda26bead2cd150ee1f8f7deaed3c48c9b73050371b58f032360f5fc2edbac62"
+    },
+    {
+      "path": "crates/scheme/src/host_contract/tests.rs",
+      "sha256": "3cb8f5f0a944f98ceba6d3057083b55765f384f6c319e289dcf1ff8dcc37e854"
+    },
+    {
+      "path": "crates/scheme/src/host_execution.rs",
+      "sha256": "c855ecbb18328970fbd1a781a2520ec9a26014eaf64f269148b40a40e46e04b9"
+    },
+    {
+      "path": "crates/scheme/src/host_io.rs",
+      "sha256": "529437c84710472d6ccefdf7301dc8a9b2cd851afa2d1bfe71dc085fe1db1043"
+    },
+    {
+      "path": "crates/scheme/src/host_registry.rs",
+      "sha256": "031e792522975afaf0ddc4f21f7cfa6e82f5cab7aa82c04bfab5156ff34fe3c0"
+    },
+    {
+      "path": "crates/scheme/src/host_registry/deadlines.rs",
+      "sha256": "369df54ba31dacbe115ba722be3b204214bba6fecc4d7956cba5f7dabec71329"
+    },
+    {
+      "path": "crates/scheme/src/host_registry/deadlines/tests.rs",
+      "sha256": "87d37c236b0c7d30707e6d12d3fc9fec60b614c4b4962acfb1437a9641e73882"
+    },
+    {
+      "path": "crates/scheme/src/host_registry/scoped.rs",
+      "sha256": "b66e2dc6edeadbae6200d6bd972cd033f47ecc2cc1cae8eeba24997ed54114fe"
+    },
+    {
+      "path": "crates/scheme/src/host_registry/suspension.rs",
+      "sha256": "343b4b19a56f15696d6bf4679f41493fd940381d5d118b9592a3e26c9d8306b7"
+    },
+    {
+      "path": "crates/scheme/src/inspection_identities.rs",
+      "sha256": "3d7a9a7034ad7a26fd351ff69f6d38313435de5cc0437d67821371e678909c47"
+    },
+    {
+      "path": "crates/scheme/src/inspector_formatting_budget_tests.rs",
+      "sha256": "613607d0b71feab4eb3715da5fe6f0231ad2c64005fea803c0532a9b61e4fe3b"
+    },
+    {
+      "path": "crates/scheme/src/inspector_text_budget_tests.rs",
+      "sha256": "8f7f9804cbd4e1ab1ace06916547862753d0dffe3dfe4738b2b0b317c2422e1f"
+    },
+    {
+      "path": "crates/scheme/src/inspector_workspace_budget_tests.rs",
+      "sha256": "86da112fefa8373d501bddfc00c519bca24e5e129cb26a3f1ffec525e2c598d7"
+    },
+    {
+      "path": "crates/scheme/src/instruction_set.rs",
+      "sha256": "761afa7de2352bb1ce6ad3a353c0d9a3f5fb6a0e8c5230a14c761d2b3b570129"
+    },
+    {
+      "path": "crates/scheme/src/integer_input.rs",
+      "sha256": "2a539114f8adb70ff362e2f71053aa2397a174c0b31fc26f0683f7e976bfe53f"
+    },
+    {
+      "path": "crates/scheme/src/integer_list_bytes.rs",
+      "sha256": "e3a85bb0fa33b996c4a62ddf22fc7a78c8e91c2aa45110683c95d3380904fd67"
+    },
+    {
+      "path": "crates/scheme/src/integers.rs",
+      "sha256": "3690806dba4bfa20f55580eb564b4ab88cd832dd95666fd6251e3b99559a8fbf"
+    },
+    {
+      "path": "crates/scheme/src/interrupt.rs",
+      "sha256": "731785bd7fae10809302cd1657d271c3697bddafe7e61903ea59ddd31c439ce3"
+    },
+    {
+      "path": "crates/scheme/src/lib.rs",
+      "sha256": "b2cf315df7d8848e1508b8b8467ff700c27d4e156df81a56e3890dcc8955fe5e"
+    },
+    {
+      "path": "crates/scheme/src/libraries.rs",
+      "sha256": "258148fb3ebc7ceabeea2742b2a901bd9267dc4a6d376cd309c5da853b5bb941"
+    },
+    {
+      "path": "crates/scheme/src/libraries/imports.rs",
+      "sha256": "0966c847e4310f064adb1974f7f5a03effc736826cdca2ec4365eeab566222d9"
+    },
+    {
+      "path": "crates/scheme/src/libraries/phases.rs",
+      "sha256": "68d873449c70c938e7ce041cddd74db6365cfca700c02b55e737010e6d5b0492"
+    },
+    {
+      "path": "crates/scheme/src/library_set.rs",
+      "sha256": "4fcf8ae4fb163b1f4f6b651234de211a57d647f147842be86bf44562108b14e0"
+    },
+    {
+      "path": "crates/scheme/src/mixed_arithmetic_contract_tests.rs",
+      "sha256": "271ed76def480ee73a1e1d148768316e39426aacc9d17d3773734ad68fa33416"
+    },
+    {
+      "path": "crates/scheme/src/name_table.rs",
+      "sha256": "b6f5eb9c189149fd51c92a057263ece26672fb9907149772bf7b3d52570d4e64"
+    },
+    {
+      "path": "crates/scheme/src/native.rs",
+      "sha256": "4f7500f977e89f0af94fa39a991c0c20fa8c27591408dc109c15719723a74416"
+    },
+    {
+      "path": "crates/scheme/src/native_domain_tests.rs",
+      "sha256": "dcb0d9da255bae1415c56e1207cba76b73c8def8dbbb36611eed72a50d5c01cb"
+    },
+    {
+      "path": "crates/scheme/src/native_work.rs",
+      "sha256": "d044ed96b265fbacf043277205c2fb52c57f8dae92d59c7bbbba642b7607b523"
+    },
+    {
+      "path": "crates/scheme/src/normalization.rs",
+      "sha256": "4b3d00d44bb8f974f418f517794b398d4f81c5f0ade709b1b629af1714db8688"
+    },
+    {
+      "path": "crates/scheme/src/normalization_slice_tests.rs",
+      "sha256": "aa33798d19b756775c91e7bcf0c9ced5f3245513d018882cf272c967a9ba7c86"
+    },
+    {
+      "path": "crates/scheme/src/number.rs",
+      "sha256": "1636e83110c77fd481fc8ed35fb031ba5ba0c4f854eea39dd906c383f5bf7031"
+    },
+    {
+      "path": "crates/scheme/src/number_resource_tests.rs",
+      "sha256": "b6b4ff914903228f750cfc2a3553bf0152d8f5400395c7d766d7dbdb85ed109a"
+    },
+    {
+      "path": "crates/scheme/src/number_text.rs",
+      "sha256": "7acbd09e1cb3ff39ab0790357db94c39abde55580a93c2e909ea5a61edf0734a"
+    },
+    {
+      "path": "crates/scheme/src/number_text/radix.rs",
+      "sha256": "361a75a175cd10bd79a207772cbb360629f4d41883f1d753e404271eeb7422eb"
+    },
+    {
+      "path": "crates/scheme/src/numeric.rs",
+      "sha256": "9255fcd531f8b177c9c09bf0e96df01bc639843d5a3e88876c7cc769c064476d"
+    },
+    {
+      "path": "crates/scheme/src/numeric/rounding.rs",
+      "sha256": "cd39bf0db086be83179fae8e643d49ef04aedcb11e85673949c71e04e8cd8f49"
+    },
+    {
+      "path": "crates/scheme/src/numeric_budget_tests.rs",
+      "sha256": "7cf5d65c28629af696ba6695518a21ece091b88805bda83c40d1f62fa229266b"
+    },
+    {
+      "path": "crates/scheme/src/owner_contract_tests.rs",
+      "sha256": "7aa6924cf56f452083c18a055b1d23004afa6f66a169615d5ab7949656645a8d"
+    },
+    {
+      "path": "crates/scheme/src/ownership_budget_tests.rs",
+      "sha256": "274f36b00259ff07b2f4484a705d1b03bfc2121226a0cb93e4b97aae8e6eb34c"
+    },
+    {
+      "path": "crates/scheme/src/pending.rs",
+      "sha256": "4d75fc2e7ea194704d9e9bb17dc3e128975c3017c2b54487ec42024c0bfa7797"
+    },
+    {
+      "path": "crates/scheme/src/port_reader.ss",
+      "sha256": "d9ccb753b8e3e5d250fb6888a36888bf386465e973fa80155a763142e59f8c02"
+    },
+    {
+      "path": "crates/scheme/src/port_token.rs",
+      "sha256": "858f045bf7f33f2a4dd96f9c7a112417427543af5a3cd8165ad990ad99631ce2"
+    },
+    {
+      "path": "crates/scheme/src/ports.rs",
+      "sha256": "0aa8fd4dca8bb3d835b45cfd8ccc6c16cf8f1345eb7992c1703239230a912217"
+    },
+    {
+      "path": "crates/scheme/src/power_work.rs",
+      "sha256": "a1b6fde1cdca7b14f7e45825cdfbb2d9cc0387c58e16c0d5d795e03a0e9f50c3"
+    },
+    {
+      "path": "crates/scheme/src/primitive_cancellation_tests.rs",
+      "sha256": "27242956edcadbb41ac80ad5beece1adebb98105c3fe8a09febbbe1176145ad7"
+    },
+    {
+      "path": "crates/scheme/src/primitives.rs",
+      "sha256": "08241d618d5a25ee360db6fc15eeceeb39f3476207fa19983efcf8c97a038cbb"
+    },
+    {
+      "path": "crates/scheme/src/primitives/bytevector_copy.rs",
+      "sha256": "17c747df85db21b00edc303384c918726b1ed42796bcabae0fac3d964144145c"
+    },
+    {
+      "path": "crates/scheme/src/primitives/bytevector_copy_tests.rs",
+      "sha256": "9c2d747c1e27c4907a1b14fc69b887827fb8f5c061b281db0d24f1768f3cf20e"
+    },
+    {
+      "path": "crates/scheme/src/primitives/character_comparison.rs",
+      "sha256": "8780b1a26d42ccefa9396ccf02de868d4f11828aecfd97e6ba0751069985a420"
+    },
+    {
+      "path": "crates/scheme/src/primitives/character_comparison_tests.rs",
+      "sha256": "d571bebbda6e76cd3bf186e2d98f25439ead414c267806379b5a3bdcb83b943a"
+    },
+    {
+      "path": "crates/scheme/src/primitives/extrema.rs",
+      "sha256": "1649827d54e173aa3828ec7e089296821411b6e2e2a640c87dd140de090d8d58"
+    },
+    {
+      "path": "crates/scheme/src/primitives/extrema_tests.rs",
+      "sha256": "a12ce3f03b43b250a1967399159e8b7585a3572a52ce3a895a280d1a18a7197a"
+    },
+    {
+      "path": "crates/scheme/src/primitives/failure_condition.rs",
+      "sha256": "696bed353d37aae6fae49a97901e455b9c9ef63a34eda1f02f1a8cfa04eec680"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_append.rs",
+      "sha256": "6b73971bb2539631dcd23b4143d0d8d95c5efe85e6d6d0cf822e3918186f9556"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_append_tests.rs",
+      "sha256": "5138dee55a90351a15f6a20675523340ee8d1fd5e0f67278cdd687a88bf90d34"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_apply.rs",
+      "sha256": "f3c1176458907fa2d104ffa451fbe947527c37fc7e0175fc2f222fea3dc0934c"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_apply_tests.rs",
+      "sha256": "3714ac6e8f63f06ab0df9574fe0e8e593ac438e44de9c194f72248f70a0b4ef5"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_conversion.rs",
+      "sha256": "7f2b2a17d45c021b95624ab1357c572ad13bd824660d6128c2a164ce5669b510"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_conversion_tests.rs",
+      "sha256": "bce5c1bb94a0f8375482e1d58c2a90d3b14e76dfc3f3c49de40a71358d3949bd"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_copy.rs",
+      "sha256": "e9f1db69a4c2b8e5071f62f59d484f29c43f0ff268f9c097e8abb393ea7fb9c1"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_copy_tests.rs",
+      "sha256": "c2a6ba309946118ba54827df683c01d43381c459ed53c1fdcc1a71bcc2749612"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_index.rs",
+      "sha256": "5e8125382ed7f0c780168faad68d5ca29dace13b90f1f176941c6d2ad56474ac"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_index_tests.rs",
+      "sha256": "fb95246fb3e5e91a3a044dfcbd34e0d8cb609fea105dc0868c3edc2f1cdbd6fb"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_search.rs",
+      "sha256": "94c534581f61bb5e7bf8875558be7bc209485f704491f8256548bafbb2107695"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_search_tests.rs",
+      "sha256": "afc3d65c75d226ab308cc3b99ca78a9192660f90faae5a6f53fc4709e9433596"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_shape.rs",
+      "sha256": "bb815f618cc293931d182109ac096fb6e69708b36616c4ab75bf5557a261f143"
+    },
+    {
+      "path": "crates/scheme/src/primitives/list_shape_tests.rs",
+      "sha256": "ac3d897a4a82cd15a0b132eb49fb90c1f388a067b9abd49487da173e53a03fb9"
+    },
+    {
+      "path": "crates/scheme/src/primitives/numeric_comparison.rs",
+      "sha256": "e9ef9d03e428f27f3de315c20efed46c0289c5c38f660b120f250895afc4cef9"
+    },
+    {
+      "path": "crates/scheme/src/primitives/numeric_comparison_tests.rs",
+      "sha256": "fe8d5a1fbd1af41a37b7af6a19ed0d00546ffee43b9843260b299ff1319e66b0"
+    },
+    {
+      "path": "crates/scheme/src/primitives/scalar_equality.rs",
+      "sha256": "b4b278543720198d609c28e0f129992220a3b11a1f844e7efa0e593068c57cdc"
+    },
+    {
+      "path": "crates/scheme/src/primitives/scalar_equality_tests.rs",
+      "sha256": "79dea97859322f7b151c9f943f7c28ddfcb4e20c489e11ec56c40faa89f3327a"
+    },
+    {
+      "path": "crates/scheme/src/primitives/sequence_list.rs",
+      "sha256": "338869cf16c7550f6c1e16e8aca5b34b62d4586444b9d960c318e92c243d421e"
+    },
+    {
+      "path": "crates/scheme/src/primitives/sequence_list_tests.rs",
+      "sha256": "91628f634e711f0c403709d6034edf05f5df4b126befd1da6519669b1ffe484d"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_append.rs",
+      "sha256": "1b72ce618d38b87d42b57f6bd98d034ce565319fc26c3745bba7ef05c057f549"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_append_tests.rs",
+      "sha256": "37c1f007e726ba5ad88af242de657bd3bd0d782fa7024981ec51abff4cee4f5e"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_comparison.rs",
+      "sha256": "2f41219723218fba5a0c93acec8af161a3683ece1ab75f00cd176a64897f3108"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_comparison_tests.rs",
+      "sha256": "1a59e6c42f4e1345c597ec8c5345b641649250d773f4e9db6902fd36491cb98e"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_constructor.rs",
+      "sha256": "202f87bff4802aceed94451df63078a344a6d224ab025d90333c68605e1e1656"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_constructor_tests.rs",
+      "sha256": "8ca8f7e12d5107da0aff3582797a4a3b063c43c9237ba16153f7e2f8ded44141"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_copy.rs",
+      "sha256": "233e984f3f4772cbe3f92651edb3226178f104a7a7ac4e2e40bade1ede7df008"
+    },
+    {
+      "path": "crates/scheme/src/primitives/string_copy_tests.rs",
+      "sha256": "f16d35fe1f2fa016b059d4a87f2ffc3b7284f66635df634c5b11d01e81dc160a"
+    },
+    {
+      "path": "crates/scheme/src/primitives/structural_equality.rs",
+      "sha256": "a9decb7bd1941f5dcc4ef84053d05e953f85c1394f60cbe901b472dbc7e4ab48"
+    },
+    {
+      "path": "crates/scheme/src/primitives/structural_equality_tests.rs",
+      "sha256": "3f23101a32743561ed87efd282b463c824e40920ff55250435865c8279388a50"
+    },
+    {
+      "path": "crates/scheme/src/primitives/symbol_text.rs",
+      "sha256": "8a6e087fea270a7834795b3efe98332bd73f80a7207b9010e816346128b12019"
+    },
+    {
+      "path": "crates/scheme/src/printer.rs",
+      "sha256": "3a230105df10caa52bd7d4608b1b31820878bf3420a589eca828b8de74b8c50d"
+    },
+    {
+      "path": "crates/scheme/src/programs.rs",
+      "sha256": "a78c62658049c41073899b506cfa62dfb4780f0602733447cd77b4a17f5a7dda"
+    },
+    {
+      "path": "crates/scheme/src/promises.rs",
+      "sha256": "42f730950ec68b70a4a090278234520dd62609418250a07f60b746f8bd2969b7"
+    },
+    {
+      "path": "crates/scheme/src/reader.rs",
+      "sha256": "e6bae08dbd5c49b6d35720d774d272e2719d5c1b2414e29d7def634a6f211bb7"
+    },
+    {
+      "path": "crates/scheme/src/reader/atom.rs",
+      "sha256": "fa887bfb8826609271cd9da804fff5ab890e3326785fe47bfa07f6b245e3c272"
+    },
+    {
+      "path": "crates/scheme/src/reader/exact_decimal.rs",
+      "sha256": "4ff82701353e36962616488430ed2c78df4ab51e72ffde2e8046388d26091d53"
+    },
+    {
+      "path": "crates/scheme/src/reader/exact_rectangular.rs",
+      "sha256": "3ed86d60ea849865c74954fbc0a8802abf383b75449fa0dd288ba6ff088f1c94"
+    },
+    {
+      "path": "crates/scheme/src/reader/inexact_decimal.rs",
+      "sha256": "6226b354cb057c904735145b62550dab063c651a400655a2c88462fafd412e76"
+    },
+    {
+      "path": "crates/scheme/src/reader/location_copy.rs",
+      "sha256": "6cef31a5cc018ca4e1db6c884c5dc808d1985bc2a8b43075760b4fdfce6279bb"
+    },
+    {
+      "path": "crates/scheme/src/reader/retirement.rs",
+      "sha256": "dc0d995fa8e90c7389728bb4ec9fec0d375ee0fb0b3483b3d83de7870e7b0c39"
+    },
+    {
+      "path": "crates/scheme/src/reader/sequence_hint.rs",
+      "sha256": "7f1a127ecd6c69cbf23b812f220a831cc97340ebdfd18290f8f5e80368f5e952"
+    },
+    {
+      "path": "crates/scheme/src/reader_resource_tests.rs",
+      "sha256": "5302ff141a80288edff99a7df460eaa4a9aaa75a9ac0363b86acc91a862dbe2e"
+    },
+    {
+      "path": "crates/scheme/src/records.rs",
+      "sha256": "32bb300d5df57a04867f2ecd95f44931873edb69895a9484a4f7f9c9af6f904f"
+    },
+    {
+      "path": "crates/scheme/src/reduced_angle.rs",
+      "sha256": "5efadbb58e64cbd2419203a90c0a71e7a97afbb7746cea3dd86b081e91a57814"
+    },
+    {
+      "path": "crates/scheme/src/references.rs",
+      "sha256": "9bcb03051e1656f24388f9fe1fe074e4c7cb2c35d45abb46b0627f943e223c34"
+    },
+    {
+      "path": "crates/scheme/src/resources.rs",
+      "sha256": "2f3ebceb7a1fd4ae669130efd75269d21599b9871cee964c8597e5c0f82887a8"
+    },
+    {
+      "path": "crates/scheme/src/reverse_field_tests.rs",
+      "sha256": "e80db6abd65680ead908b9f7c25c09c069e5d78ec9cd6972a4b22602b8691bc5"
+    },
+    {
+      "path": "crates/scheme/src/runtime_costs.rs",
+      "sha256": "c26edd0cc4ebb1f6960ef6036f7e3868a805cb4c8ffc5036fe3ca1e89e09efa5"
+    },
+    {
+      "path": "crates/scheme/src/shortest_decimal_tests.rs",
+      "sha256": "182951173b8b965d8e39455462dbe628f53a2634130a6b15c852daaa0f46b962"
+    },
+    {
+      "path": "crates/scheme/src/source.rs",
+      "sha256": "9755bb5a2f78b0bd68bdccbceac92dc594409268cc672660699aab7b09c6b9bc"
+    },
+    {
+      "path": "crates/scheme/src/source_name.rs",
+      "sha256": "1b8c2b4c3fa273cd2b246e13da0cbad32d900221a5b3ff3247c4ed643d1ccbb7"
+    },
+    {
+      "path": "crates/scheme/src/specialized_numeric_tests.rs",
+      "sha256": "f1c23b640b0e47bf9cdc7f2eb325fd709b5d8694807b626be284749019da4c16"
+    },
+    {
+      "path": "crates/scheme/src/standard_libraries.rs",
+      "sha256": "947367ad566dc1a2289c42dfc6b0452571d090289def711384caf2d10ae30cce"
+    },
+    {
+      "path": "crates/scheme/src/standard_library_tests.rs",
+      "sha256": "439a62953641be7b8e0508a8e296bba137f88cda05990627fcb41e9286d83d3a"
+    },
+    {
+      "path": "crates/scheme/src/stdlib.rs",
+      "sha256": "a40746aef82e5177677049a0a3603bc2793965cb0fca05f8266ba15b94d6a686"
+    },
+    {
+      "path": "crates/scheme/src/stdlib.ss",
+      "sha256": "9693d2d1e59d502614dc1cd4b3f692242e8a9e6d83f59cd3af16cf63a1dde730"
+    },
+    {
+      "path": "crates/scheme/src/strict_math.rs",
+      "sha256": "6b4440464d1d023eefbe78df82b69858e8711265ffd3daf5f55732c09c528c20"
+    },
+    {
+      "path": "crates/scheme/src/syntax.rs",
+      "sha256": "a9a531920976c2377a3651cc5ec675fab0f71a7680d1a9286d02507622c9bd7e"
+    },
+    {
+      "path": "crates/scheme/src/syntax/matching.rs",
+      "sha256": "879f694747f8eef2486da5fd57bb0af1d7ec21034669e0f75531ded5de7e2200"
+    },
+    {
+      "path": "crates/scheme/src/syntax_context_resource_tests.rs",
+      "sha256": "a4e61938fb484c7e88138ff2c029fae86806fb428c2296e44540f6ae5c3fbb6e"
+    },
+    {
+      "path": "crates/scheme/src/transformer_sharing_tests.rs",
+      "sha256": "edf9e6e52a30a07feaadf56b6906f86bac8b5983c0f079eaff041309231d0daa"
+    },
+    {
+      "path": "crates/scheme/src/unicode-15.1.bin",
+      "sha256": "552504e4acc9770f42db09ab93cb272eeaf2b7b6ed5dc2abb83f454d02becb71"
+    },
+    {
+      "path": "crates/scheme/src/unicode.rs",
+      "sha256": "cef1956d98f32d448bc280cae44045897d71d37227452f86e07a05ca7b27c563"
+    },
+    {
+      "path": "crates/scheme/src/utf8_capture.rs",
+      "sha256": "da26953cf9eb0e46fb7fddc1d5bfada72e460b3a7c3e02a3544807c56969f341"
+    },
+    {
+      "path": "crates/scheme/src/utf_conversion.rs",
+      "sha256": "264796487ff26083507d96c05671a088543c16f79a0628cb6776685910a34f18"
+    },
+    {
+      "path": "crates/scheme/src/utf_slice_tests.rs",
+      "sha256": "bf389c948e025dbc3352fb5578952657d6248c5887f6b593623bd5573c3d492e"
+    },
+    {
+      "path": "crates/scheme/src/values.rs",
+      "sha256": "729a813af7d0ccc65694c17781549e888cee9a7849b1f83a9fa18135afa5a361"
+    },
+    {
+      "path": "crates/scheme/src/vm.rs",
+      "sha256": "a6597f97d0ad8c7943553ce8cf72981a6709fb2f0886863a2818bfa7a2709a43"
+    },
+    {
+      "path": "crates/scheme/src/vm/list_spine.rs",
+      "sha256": "f22b7f6dbcff52b17f60c4f787040fa6e6d3d682ef3399c64bc169d37047803c"
+    },
+    {
+      "path": "crates/scheme/src/vm/snapshot.rs",
+      "sha256": "a8e7e2cc6cc76a84d76f086b8141227f5aaa6e36fb89ca938e2a0960608ea819"
+    },
+    {
+      "path": "crates/scheme/src/wake.rs",
+      "sha256": "69107a962c4d46d18b26190472eaaef21d3a7fbb966ef701291eff696f48f04f"
+    },
+    {
+      "path": "crates/scheme/tests/allocator_recovery.rs",
+      "sha256": "9ff6aef697680a37e6d6e498471271649d1e2d6396ddb0d00640e81543d5c26b"
+    },
+    {
+      "path": "crates/scheme/tests/bytecode_fetch.rs",
+      "sha256": "9abb54d22db8064e5f85836f5937cbd88cac50cceb673cb5e81d11705545f355"
+    },
+    {
+      "path": "crates/scheme/tests/bytevector_order.rs",
+      "sha256": "c615feefff75f298811ef9ff00921c0f9974b24ddefabef42afd9f8b52660ab6"
+    },
+    {
+      "path": "crates/scheme/tests/command_authority.rs",
+      "sha256": "19b15d5a4971de5fc6e0f4b29a89134e37897c7d727fb21fe89128129644bac4"
+    },
+    {
+      "path": "crates/scheme/tests/continuation_stack_isolation.rs",
+      "sha256": "4fa042541695688f3d2ec3a64a5c2c84c6732061de9fe02736ad96074c966c09"
+    },
+    {
+      "path": "crates/scheme/tests/custom_port_read_all.rs",
+      "sha256": "bc6e4e6089a4fef0e312ac280096cd4e314746705b0c3ba84232ec67068e7b85"
+    },
+    {
+      "path": "crates/scheme/tests/exact_range.rs",
+      "sha256": "32801285b0c4fac7c5b524c811129d6e5da97cdf7791eb0eb1d0315a0165c94a"
+    },
+    {
+      "path": "crates/scheme/tests/extrema_storage.rs",
+      "sha256": "075307e4592f821592c2defdbbfd3943a348bb19e2d9c5fb445542ece9ab0767"
+    },
+    {
+      "path": "crates/scheme/tests/file_close.rs",
+      "sha256": "e602bd90acc85793b7edda4d8d3b70368d5bdf376579ad1432054b6da87ddaed"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/bytevector-order.tsv",
+      "sha256": "918afb8822293618701a8e406732cdf8c75180c03b734ccf7ccc92f58b9c6617"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/chez-r6rs-exports.tsv",
+      "sha256": "1472f898cbb554e69dac3e84bb1b8818676c848d8031b14d4d578171de03b3a9"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/complex-product-binary64.tsv",
+      "sha256": "faafd0f33fae26c43500385d3407ea12d4bd63cb8dbf0d7668216a5c5be84c45"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/complex-quotient-binary64.tsv",
+      "sha256": "7d87ff04115a72305ddcc328fad39386719cde2a26527cdcfddfde49f3b70447"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/cons_star/long-apply.ss",
+      "sha256": "7a2d4ce2ca59d8354b9baedb26f2b4685a3f512e98bd7aa9880456b3d1d9e25c"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/equality/different-periods.ss",
+      "sha256": "2ff1c2ea09a2bf24b1d94d4087d59eb847d1f1a0300d6e4ecb280ab422d65315"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/heap_allocation_probe.rs",
+      "sha256": "48b01d8fbdd76b23c759a7ff403df7ad599ea84c163682ac2908480a7c230b3a"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/host-utf8.tsv",
+      "sha256": "d5a638cdd48c8126081b9fad944fc753207b28e9b0dc9fa3028dd479c3d13ba8"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/mixed-arithmetic-oracle.tsv",
+      "sha256": "55811620302afdc3c2c6edddad78e6dbae119ac09a1d6d104827a8a95b6382e3"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/available.ss",
+      "sha256": "2edaf0680fd5427dafc736237b02d1947719003f8943a85509321ef852c81b9b"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/callback-eof.ss",
+      "sha256": "153235abb3e58a60805c2ddd92802aa8965a36d85f3d987bb46fea6156e6d9eb"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/custom-output-range.ss",
+      "sha256": "32db1b6fd0bdb19ae6bc8197f778a2c4091187fed3631c6e8b42478b3eeb5865"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/exact.ss",
+      "sha256": "2a90cbf96b698f8166ab9f540538109abfe7a490ce602107b1dbfc428402673f"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/overflow.ss",
+      "sha256": "f6d8387c63f12732d7d3e7ad80cc330f5e3debfaba4409612ead587c8d2ae48b"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/read-failure-cursor.expected",
+      "sha256": "4999b53ea8842c99f6e26bf06ef3f89b0d136a8ee1f8f11903f4c32f77e8bd85"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/read-failure-cursor.ss",
+      "sha256": "d4430ea7c8123e9e79d4579669ef832f40cdb758d1ec809f18699ec8adaeb8b0"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/port_count/recovery.ss",
+      "sha256": "6c62d1c4f461a16c0336b358f69d0afd2b2c6a960ff1aca7dbbe0a23e99ef4b1"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/read_all/binary-empty.ss",
+      "sha256": "718f84d3b1be7c6c29362aeca5ea1f83a4ce8ebcfd1a3c3d610f3aff35e0f54b"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/read_all/binary-one.ss",
+      "sha256": "3094b2e3d5f7110e56a952b30d5512afda3025b6dd55c7818c0486f9e072fef2"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/read_all/capacity.ss",
+      "sha256": "6dee23a7c8a7d074d094d3867b46b2c2c45e01a7c385853ee26aefdce7a99294"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/read_all/text-empty.ss",
+      "sha256": "a5093739562910cf1ffc3216390a372a23ae2e6e1f60f719e41d6d11d40e9438"
+    },
+    {
+      "path": "crates/scheme/tests/fixtures/read_all/text-one.ss",
+      "sha256": "b4beb986e8fa500c776451da3c3b974cd1582c93fa4b16e52345c213ea878b8e"
+    },
+    {
+      "path": "crates/scheme/tests/host_bindings.rs",
+      "sha256": "83dc9e6a2483e33d75e659b645275c59bea028411ca50933e8617b91f2cf9486"
+    },
+    {
+      "path": "crates/scheme/tests/host_execution_identity.rs",
+      "sha256": "62637885f32aa51162d07f11a98aabe68e7ecf3414159e61e7a6027a8b77d16d"
+    },
+    {
+      "path": "crates/scheme/tests/host_registry.rs",
+      "sha256": "a194b3d5614e706a5959eddffdf8b815e76367b7aeb3eadc1149fea845802f6b"
+    },
+    {
+      "path": "crates/scheme/tests/inspection_identity_growth.rs",
+      "sha256": "c5d29db3ee0ee8c748a176130a02589589d95abc77a424f81f65dcaaa1cde62e"
+    },
+    {
+      "path": "crates/scheme/tests/inspection_literals.rs",
+      "sha256": "40f5fe9671abfff2395b945496e64287ae9cfa4a5c8115e2f18952f4ccb58165"
+    },
+    {
+      "path": "crates/scheme/tests/java_language.rs",
+      "sha256": "f5457a6a71722e988e578651678f84f89e9d9dea144a65ee27789f48404e5a0f"
+    },
+    {
+      "path": "crates/scheme/tests/java_runtime.rs",
+      "sha256": "8bcfd4360c5b920616c5d53d65c6ad2c02537287bf57226bb908d393b38634d2"
+    },
+    {
+      "path": "crates/scheme/tests/language.rs",
+      "sha256": "88d707fc5a1efb19b54119558b43a35fecb58e816e8dcb9d8d6b0b1889ec4647"
+    },
+    {
+      "path": "crates/scheme/tests/library_profiles.rs",
+      "sha256": "1639aea1f621ff4a2e5f0d917b13a51423127a8caf686c3a913eda57ea9c34ae"
+    },
+    {
+      "path": "crates/scheme/tests/located_input.rs",
+      "sha256": "d225121f6805e7e1aea3ee2c47a77c39e1c9049f7700b39b56ab95ea94c2ea37"
+    },
+    {
+      "path": "crates/scheme/tests/managed_host_execution.rs",
+      "sha256": "05adcd58ca0fb29a971b8276e18275122a4ada89e5e1b4c87c47d8627096392d"
+    },
+    {
+      "path": "crates/scheme/tests/native_line_separator.rs",
+      "sha256": "dc01cae4f2ccee1548b42f2cbdc0f8819dd7426b368cd7c2ec97e1018ad74bcc"
+    },
+    {
+      "path": "crates/scheme/tests/nullable_host_result.rs",
+      "sha256": "5ace0754f2ec29f2be829ec03c5a56cfa75318dc32b3ed39058b7708ce7916da"
+    },
+    {
+      "path": "crates/scheme/tests/operand_stack_allocation.rs",
+      "sha256": "876cd35676f89ae376ec242ebeb1f524d16c42f8965a8f3967106f80c0f0af1c"
+    },
+    {
+      "path": "crates/scheme/tests/properties.proptest-regressions",
+      "sha256": "cc33ef00bbbc0ffee3a2e6536b9c4b34761e925bded2138d08645aeb1002ec06"
+    },
+    {
+      "path": "crates/scheme/tests/properties.rs",
+      "sha256": "48f3565390608092dad5b86e9fe63a2e0c98ca202a6a8ff21c86a98b3582a10b"
+    },
+    {
+      "path": "crates/scheme/tests/r6rs_exports.rs",
+      "sha256": "a81d374296f69d3a0bcc7da1f6aece8765e837aa3f1d8df0fdcd1b6f32c36eba"
+    },
+    {
+      "path": "crates/scheme/tests/reader_inline_scalar.rs",
+      "sha256": "f2451ac49da04b6e034d02dc836f7eeb7d6db2c86526b7e75f63336a602a2215"
+    },
+    {
+      "path": "crates/scheme/tests/reader_vector_dot.rs",
+      "sha256": "ced41bd9d68cfaad3b832843f89e209d0f0c1c186502a263ab31b4ef2e5b79f8"
+    },
+    {
+      "path": "crates/scheme/tests/registry_executor.rs",
+      "sha256": "d1ebc0c08bb958ab135d3296c0552bd4293240019b2761e6f76003d1c3d9d645"
+    },
+    {
+      "path": "crates/scheme/tests/sparse_symbols.rs",
+      "sha256": "c21398ecbc6269206694d1aec49e65e67500f24a07d0642bb3f78941863a7308"
+    },
+    {
+      "path": "crates/scheme/tests/support/archive_fixture.py",
+      "sha256": "7baf46e44020cdc59838c4ab330d85c99ea85c7f5e364fd22d91582d0822663f"
+    },
+    {
+      "path": "crates/scheme/tests/support/interaction_library_rollback.rs",
+      "sha256": "edcf47425a4bd88eb9938d450fdc3778c307118397db20246f668398f5b6e5be"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_alignment_contracts.rs",
+      "sha256": "632d73004d2c90b71fbb49d90bac9b3fc0834a5ff21490f88839636772ff336d"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_archive.rs",
+      "sha256": "96f2f236d9bb165cffca143f1c01fbea79c49edea49eb18b8ef91a74d4314abc"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_async_io.rs",
+      "sha256": "3eaf70fbf56aee0b2b75ee4afed20df941c8d3d487de8cb6fd7bd00473089056"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_base_objects.rs",
+      "sha256": "ab17de90679eb6f2678d19a365b6c54ef4954ddbccef59492a35cda8f3d2d660"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_boundary_models.rs",
+      "sha256": "40fd89086654888068ab51b81be4a7ad994bbe8d59b485a841d9d196a66c0f43"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_bytevector_contract.rs",
+      "sha256": "208b908ee51abcd31e0e7d0a6b9e59cc7eded41be04e8034d90a18f2a92fe951"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_call_trace.rs",
+      "sha256": "670e3ed5a79c1e0b09eecc0546fd622c148e59d76cc36fb95df76532073fa039"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_cancellation.rs",
+      "sha256": "ddce1af1e0d90fba73d81485d890f66864a56e733536cb043dd8efe0e0b58a83"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_collection_models.rs",
+      "sha256": "1c6ce93407cf18212e2c6e6f559a9652fe763040ce2415518736c515ef7ef8c1"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_compilation_inspector.rs",
+      "sha256": "78b0ff2bc65ecc4e1084db0952b7e30ba26859fe1c35eeecbd20ccb353d603e4"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_compilation_resources.rs",
+      "sha256": "cbd293d8fb4b872e623828b6a3897fe84fe510b806cab8201e985a94346f21c7"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_control.rs",
+      "sha256": "b380279c3240984a1fd5255f83d0d1edc00e959de98f1ea14c12ece2ae7d3ca3"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_core_control.rs",
+      "sha256": "fa314ddb37f0a8b1a259dd50b8383229b0a36534f6352ae0530dff28109e8fd1"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_descriptors.rs",
+      "sha256": "2da78dcd5ad3117e1a6e8ea4da1631af8816337c0e73faba44cab3f8256eece9"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_duplex_ports.rs",
+      "sha256": "0fcd39bbf41212d90ee5f7ce3f14b67acaa0f9d3c3d6638e6f483f61d9993f30"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_engine.rs",
+      "sha256": "8ea8890db7ffd902c997c4b30b1e99d74b78b4792ee5726f126b3937d399c4b2"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_eval_conditions.rs",
+      "sha256": "93d426be6afadaff95810067969c75b855502736374a83a7e5a93bda0264973c"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_executor.rs",
+      "sha256": "a5681c90d4e7af0eacecf30b54d8e8477d2d9e7bf3777188cef088b334146a1e"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_expansion_bindings.rs",
+      "sha256": "b98bd0107c38eca480361d91d13f4a9b7d1ed11ace4ac6b10a8fd9a60ce8203c"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_expansion_source.rs",
+      "sha256": "b0779bff87dedc4e0858bd6425dddeb895fec18cc82c87e886f83872c4ab1521"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_fiber.rs",
+      "sha256": "09e22a04bb4302298bf23856ef5162ff37edfe4411579472d4117233cf20d46f"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_files.rs",
+      "sha256": "8a4a631d76d90e5f839000cb15ec070386098551d867bf177e80dc18f0088cbd"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_final_language.rs",
+      "sha256": "815b4afb96b1bfa7faaf9e64488557cfef5de5e05ad022033e43d75bff5e8894"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_host_io.rs",
+      "sha256": "adf07f26bf5562b54c529a00cdea5c480c3ad3586d40157eaa7870d382be352b"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_input_inspection.rs",
+      "sha256": "683c7d367a5388df6551ea805b5fba9e23a06095d8e13801053ea2d7542acb36"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_interaction.rs",
+      "sha256": "b655a871d01785786e744a23c9325b12ec4e7f47e8f8f0c00e85d5b89a0a541f"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_interaction_boundaries.rs",
+      "sha256": "9fbbc04a9aa6fcef16bc1beadb1f3c24cb69123ae437f1af3567974c6576d8f3"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_intrinsic_limits.rs",
+      "sha256": "13774b0908fe44edf9eb58364cbb3a6dd981396ed1ad695b35ccb317fe3ddefe"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_macro_validation.rs",
+      "sha256": "e1e7d7168dd6b409b75b96c2b07283be74ec22b22f9e3e1595ceabf1e630b81c"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_native.rs",
+      "sha256": "5499dbb19214c863dfacb1a133c61bae1e14ef1fd867b5e393e36587e3caca72"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_numeric.rs",
+      "sha256": "ef21fd56899a92e01d2b9269ac7b97e16b4b7eab64b0c06bca2bf88c13952837"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_numeric_representation.rs",
+      "sha256": "1029a2563442e4bfa0edd5b6d72bd27bba6a6b0925988f8afde6135ca5e3ee38"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_port_contract.rs",
+      "sha256": "f60e910715d1eb8c35f931ada2f7fc0118674a19eeee9c79dacb47f8b21ccf78"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_public_probes.rs",
+      "sha256": "dd3be620e9eb80a8801b488a6372b72747cb15f0cf10e57f6dcd1df3327ff863"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_r5rs_model.rs",
+      "sha256": "bdbf3eddfd4b361587408feeca17dbd2f6fced4d7f191a91a077ed832207a5ef"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_reader_grammar.rs",
+      "sha256": "9cb44d39755c61f4e4201dbbb92095e1edc9e6add570eab5c6829e9cb92b89e1"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_references.rs",
+      "sha256": "31cb94acf12fd0f5ef254982ee8418032b046800c54063cffa637bcd7a6d3035"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_resources.rs",
+      "sha256": "eccff2714bd6e53504a0b489bd1a69559295a9f837de0355050db15f064646df"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_source.rs",
+      "sha256": "c8784531e959b895683bd47e15eda39f4582e60b90daeb64e15e4e7cc594cfcf"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_transcoder_models.rs",
+      "sha256": "5751c2a73c01c245ad603d453dfa90d04af1a33230999d8da8e9b287ab12a10d"
+    },
+    {
+      "path": "crates/scheme/tests/support/java_values.rs",
+      "sha256": "771a5fc72758050dc4aba339be85920ec97662745f0bc9c4f236cabd8a81aefc"
+    },
+    {
+      "path": "crates/scheme/tests/transcoded_retry.rs",
+      "sha256": "980a95830599bae2885ba8064ac995806f252f74326034c7adaf193e60193a17"
+    },
+    {
+      "path": "crates/scheme/tests/trusted_session.rs",
+      "sha256": "e6db9a8a49a66e71c59b66f0cdb28ad377ea57c42401b5ccc82c172a68187fe0"
+    },
+    {
+      "path": "crates/scheme/tests/wide_angle.rs",
+      "sha256": "61001ef5876c802f81bcb7a92940acac66db916ca98ed30a1e5e6da7632b627e"
+    }
+  ],
+  "test_command": "bash tools/env-run.sh cargo test --offline --locked -p parrot-scheme-rust --no-fail-fast",
+  "target": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+  "scope": "parrot-scheme-rust std 配置全量工作区；仅覆盖当前 Rust 测试语料，不裁定 MCU/RK3576 真机、发布签名或完整语言交付。"
+}

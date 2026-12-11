@@ -45,7 +45,7 @@ pub(super) struct RetiredFunction {
     code: alloc::vec::IntoIter<Op>,
     locations: alloc::vec::IntoIter<Option<crate::SourceSpan>>,
     params: alloc::vec::IntoIter<String>,
-    locals: alloc::collections::btree_map::IntoIter<String, String>,
+    locals: <crate::name_table::NameTable<String> as IntoIterator>::IntoIter,
 }
 
 impl From<Function> for RetiredFunction {
@@ -888,7 +888,7 @@ mod tests {
                 ..Default::default()
             },
             Function {
-                locals: BTreeMap::from([("x".into(), long)]),
+                locals: crate::name_table::NameTable::from([("x".into(), long)]),
                 ..Default::default()
             },
             Function {

@@ -4,7 +4,6 @@ use alloc::{
     string::String,
     vec::{IntoIter, Vec},
 };
-use core::iter::Flatten;
 type Entry<V> = (String, V);
 // Bound how many bindings one insertion can move. Each page stays sorted,
 // and the last key in one page is less than the first key in the next.
@@ -186,11 +185,40 @@ impl<V> NameTable<V> {
         assert_eq!(self.pages.iter().map(Vec::len).sum::<usize>(), self.len);
     }
 }
+/// 逐项释放空闲的名称表。退役字节码按批次释放时需要预先知道剩余条数，
+/// 因此这里单独记下总长度并提供 `ExactSizeIterator`。
+pub(crate) struct IntoEntries<V> {
+    pages: IntoIter<Vec<Entry<V>>>,
+    current: IntoIter<Entry<V>>,
+    remaining: usize,
+}
+impl<V> Iterator for IntoEntries<V> {
+    type Item = Entry<V>;
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if let Some(item) = self.current.next() {
+                self.remaining -= 1;
+                return Some(item);
+            }
+            let page = self.pages.next()?.into_iter();
+            self.current = page;
+        }
+    }
+}
+impl<V> ExactSizeIterator for IntoEntries<V> {
+    fn len(&self) -> usize {
+        self.remaining
+    }
+}
 impl<V> IntoIterator for NameTable<V> {
     type Item = Entry<V>;
-    type IntoIter = Flatten<IntoIter<Vec<Entry<V>>>>;
+    type IntoIter = IntoEntries<V>;
     fn into_iter(self) -> Self::IntoIter {
-        self.pages.into_iter().flatten()
+        IntoEntries {
+            pages: self.pages.into_iter(),
+            current: Vec::new().into_iter(),
+            remaining: self.len,
+        }
     }
 }
 #[cfg(test)]

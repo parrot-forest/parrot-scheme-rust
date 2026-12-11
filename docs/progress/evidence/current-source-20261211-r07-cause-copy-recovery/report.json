@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 264,
+  "stages": [
+    {
+      "name": "远端 std/no_std allocator_recovery",
+      "exit_code": 0
+    }
+  ],
+  "kind": "validation",
+  "metrics": {
+    "tests_run": 264,
+    "passed": 264,
+    "failed": 0,
+    "source_unchanged": true,
+    "target": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+    "change": "crates/scheme/src/compiler.rs：宏展开诊断 cause 采用可失败复制与可失败宿主 cause 存储。"
+  },
+  "scope": "修复宏展开错误 cause 的可失败复制：用 Error::try_diagnostic_copy 与 set_owned_cause 替代 Arc::new(failure.clone())；在指定远端 std/no_std allocator_recovery 上验证同一源码。",
+  "source_report": "docs/progress/evidence/current-source-20261211-r07-cause-copy-recovery/raw.json",
+  "source_sha256": "c7c5ae6d02d739daaf27235495d47f9f8f17e6d02aa3347aa43a9c8654851323",
+  "raw_report": "raw.json",
+  "verified_task_ids": [],
+  "execution": {
+    "host": "remote",
+    "target": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}"
+  }
+}

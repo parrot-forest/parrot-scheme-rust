@@ -26,10 +26,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 | `numeric.rs:124`，`run_work` 中的暂停状态 | 当前原语是否能在出错后释放暂停状态，旧绑定能否保留 | 同一归档包外检查真实分配拒绝、GC 及再次执行。[包外报告](evidence/numeric-operands-20261203-r01-outside.json) |
 | `complex.rs:1024`，`complex::call` | 两个固定参数被收集到可扩容向量，失败发生在结果写入前 | 旧版 256 字节拒绝使进程终止。开发版按原顺序取固定参数，定向测试核对该容量的请求消失。[旧版反例](evidence/complex-storage-20261203-r01-before.json) |
 | `number.rs:629`，`Number::rectangular` | 首次装箱和结果经过 `bounded` 时的再次装箱，在 `set!` 完成前都可失败 | 旧版两次 128 字节申请各有单次及持续拒绝反例。开发版两配置均检查返回 Resource、原绑定、GC 和原 VM 重试。[源码复验证据](evidence/complex-storage-20261203-r01-fixed.json) |
-| `number.rs:647`，`Number::negated`；`runtime_costs.rs:102`，`copy_number` | 复数复制或取负内部仍可能装箱，精确分量还会复制大整数 | 开放。为取负分派分别追踪输入复制和结果构造，按位置注入，确认旧对象、绑定和后续求值。 |
-| `vm.rs:1190`，`Vm::register` | 冻结版先修改名称绑定再装箱和扩容，新增或替换回调时均可能终止 | 在写绑定前完成可失败装箱及表容量准备。双配置覆盖旧回调引用、新名称、绑定名称申请失败、释放次数及重试。名称所在 B 树节点的内部增长仍单独审查。[旧版 8 次终止](evidence/host-register-20261203-r01-before.json) · [同源回归](evidence/host-register-20261203-r01-full.json) |
-| `vm.rs:2347`，未捕获条件的根与装箱 | 在生成异常期间再次申请失败，可能影响宿主根和错误类型 | 开放。追踪保留条件根、结果导出、异常返回及清理后的存活根。 |
-| `pending.rs:160` 附近，`PendingToken::new` 的共享状态和两个回调 | 取消或关闭回调的所有权可能在构造中途转移 | 仅 std。开放。使用带资源的非零大小回调，核查失败时释放、关闭次数和后续操作。 |
+| `number.rs:647`，`Number::negated`；`runtime_costs.rs:102`，`copy_number` | 复数复制或取负内部仍可能装箱，精确分量还会复制大整数 | 取负已在当前源码 std/no_std 逐申请拒绝实数与复数 2/2 通过；原位符号翻转不产生不可失败分配。`copy_number` 已由未捕获快照、宽整数复制定点回归覆盖，其他调用点及大整数内部依赖仍需继续逐点核对。[取负报告](evidence/current-source-20261211-r03-negation/report.json) · [构造与复制报告](evidence/current-source-20261211-r02-allocation-focused/report.json) |
+| `vm.rs:1190`，`Vm::register` | 冻结版先修改名称绑定再装箱和扩容，新增或替换回调时均可能终止 | 当前源码 std/no_std 已覆盖空表、唯一快照和共享快照，逐个拒绝 dispatch table 的已观测扩容；旧注册保持可调用，失败后同一 VM 重新注册并执行过程与宏。名称所在 B 树节点的内部增长及其它注册入口仍单独审查。[旧版 8 次终止](evidence/host-register-20261203-r01-before.json) · [当前双配置报告](evidence/current-source-20261211-r04-registration/report.json) |
+| `vm.rs:2347`，未捕获条件的根与装箱 | 在生成异常期间再次申请失败，可能影响宿主根和错误类型 | 当前源码 std/no_std 已逐点拒绝条件根、快照和诊断消息；Resource/Uncaught 分类、条件根、旧绑定、GC 与同 VM 重试均通过 11 项定点回归。未覆盖的异常构造依赖仍保留审查。[std报告](evidence/current-source-20261211-r02-allocation-focused/report.json) · [no_std报告](evidence/current-source-20261211-r02-allocation-focused-nostd/report.json) |
+| `pending.rs:160` 附近，`PendingToken::new` 的共享状态和两个回调 | 取消或关闭回调的所有权可能在构造中途转移 | 当前源码 std 已逐项拒绝 cancel hook、close hook、shared state 三个构造分配；未发布钩子释放、发布后取消/关闭次数、重复发布与同 VM 重试均通过。其他异步 I/O 构造入口仍单独追踪。[std报告](evidence/current-source-20261211-r02-allocation-focused/report.json) |
 
 ## 当前源码的逐行对应
 
@@ -44,3 +44,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 ## 复数复制与取负的定点验收
 
 冻结归档的 72 项中有 42 次进程终止。开发树改用可失败装箱与原位取负，小分数和浮点复数 28/28 恢复，宽分数的四个大整数复制仍留下 16 次失败。隔离候选通过可失败的多字长复制，在两配置各 58 项中恢复并保留原绑定。正式源码接入见 T04-04.25，发行验收见 .26。[开发树原始结果](evidence/complex-copy-20261203-r01-after.json) · [候选结果](evidence/wide-exact-copy-20261203-r01.json) · [搬迁证据](evidence/wide-exact-copy-20261203-r01-relocation.json)
+
+
+## 2026-12-11 当前源码构造与取负增量
+
+当前源码与远端构建工作区摘要一致。std 定点回归 6/6、no_std 定点回归 5/5，覆盖 `PendingToken::new` 的三个 `FallibleBox`/共享状态入口、`Vm::export_uncaught` 的条件根和快照、诊断消息、复数装箱及宽整数复制；取负路径在 std/no_std 各通过 1 项逐申请拒绝与同 VM 重试。
+
+这些报告证明指定入口的错误分类、旧状态保留和恢复行为，不能把 12 项测试相加为全域 OOM 证明。剩余工作是清单中尚未逐点注入的容器增长、间接构造、错误对象内部存储以及端侧真实设备和发布退出条件。

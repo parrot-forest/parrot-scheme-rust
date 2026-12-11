@@ -630,16 +630,20 @@ enum StagedForm {
 struct BodyExpansion {
     scope_depth: usize,
     forms: Vec<(StagedForm, Vec<SyntaxScope>)>,
-    declared: BTreeSet<String>,
-    definitions: BTreeSet<String>,
-    syntax_definitions: BTreeSet<String>,
+    // 三类名字集合都在展开过程中增长。改用可分页的名称表后，
+    // 每次插入都先预留，拒绝时返回资源错误并保留已登记的声明。
+    declared: crate::name_table::NameTable<()>,
+    definitions: crate::name_table::NameTable<()>,
+    syntax_definitions: crate::name_table::NameTable<()>,
     expression: bool,
     local: bool,
 }
 struct ExpansionUses {
     runtime_depth: usize,
     macro_depth: usize,
-    names: BTreeMap<String, String>,
+    // 记录宏展开期间已经引用过的标识符。分页表让每次插入都走可失败路径，
+    // 这样拒绝分配时不会中止宿主进程，已提交的引用保持原样。
+    names: crate::name_table::NameTable<String>,
 }
 
 type ValueBindingGroup = (Vec<String>, Option<String>);
@@ -674,6 +678,32 @@ impl Instructions {
         self.0
             .as_mut()
             .map_or(&mut [], |code| Arc::make_mut(code).as_mut_slice())
+    }
+    // 唯一一份指令存储按操作数增长时可能复制整段已共享的字节码；
+    // 复制前先确认引用唯一，失败时原字节码保持共享且可分片回收。
+    fn try_reserve_push(&mut self, additional: usize) -> Result<()> {
+        match self.0.as_mut() {
+            None => {
+                let mut code = Vec::new();
+                code.try_reserve_exact(additional)
+                    .map_err(|_| Error::allocation_failed("Cannot allocate compiled bytecode"))?;
+                self.0 = Some(Arc::new(code));
+            }
+            Some(code) => {
+                if let Some(unique) = Arc::get_mut(code) {
+                    unique
+                        .try_reserve(additional)
+                        .map_err(|_| Error::allocation_failed("Cannot grow compiled bytecode"))?;
+                } else {
+                    let mut copy = Vec::new();
+                    copy.try_reserve_exact(code.len() + additional)
+                        .map_err(|_| Error::allocation_failed("Cannot copy shared bytecode"))?;
+                    copy.extend(code.iter().cloned());
+                    self.0 = Some(Arc::new(copy));
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -725,7 +755,9 @@ pub(crate) struct Function {
     pub code: Instructions,
     pub locations: Vec<Option<crate::SourceSpan>>,
     pub lexical_depths: Vec<Option<usize>>,
-    pub locals: BTreeMap<String, String>,
+    // 槽名到源码名的映射随可见作用域增长。分页表让插入走可失败路径，
+    // 拒绝时保留已登记的名字，编译请求可以在同一 VM 内重试。
+    pub locals: crate::name_table::NameTable<String>,
 }
 pub(crate) struct Program {
     pub functions: Vec<Function>,
@@ -798,6 +830,32 @@ fn symbol(d: &Datum) -> Result<String> {
 }
 fn list(xs: Vec<Datum>) -> Datum {
     Datum::list(xs)
+}
+/// 每次编译都以一个函数槽开始。该槽的存储也要可失败，
+/// 这样拒绝分配时不会中止宿主进程，调用方可以重试同一请求。
+fn initial_function_table(interactive: bool) -> Result<Vec<Function>> {
+    let mut functions = Vec::new();
+    functions
+        .try_reserve_exact(1)
+        .map_err(|_| Error::allocation_failed("Cannot allocate compiler function table"))?;
+    functions.push(Function {
+        trace_scope: if interactive {
+            TraceScope::Interaction
+        } else {
+            TraceScope::Program
+        },
+        ..Function::default()
+    });
+    Ok(functions)
+}
+/// 单元素容器同样需要可失败准备，避免初始作用域在低内存时中止宿主。
+fn single_item<T>(item: T, diagnostic: &'static str) -> Result<Vec<T>> {
+    let mut items = Vec::new();
+    items
+        .try_reserve_exact(1)
+        .map_err(|_| Error::allocation_failed(diagnostic))?;
+    items.push(item);
+    Ok(items)
 }
 fn s(name: &str) -> Datum {
     Datum::symbol(name)
@@ -1226,14 +1284,7 @@ async fn compile_with_imports_sliced(
         transformer_input: None,
         location: None,
         epoch: expansion.epoch,
-        functions: vec![Function {
-            trace_scope: if interactive {
-                TraceScope::Interaction
-            } else {
-                TraceScope::Program
-            },
-            ..Function::default()
-        }],
+        functions: initial_function_table(interactive)?,
         scopes: Vec::new(),
         locals_function: None,
         limits,
@@ -1253,7 +1304,10 @@ async fn compile_with_imports_sliced(
         namespace: None,
         realm,
         loading: BTreeSet::new(),
-        macro_scopes: vec![SyntaxScope::default()],
+        macro_scopes: single_item(
+            SyntaxScope::default(),
+            "Cannot allocate compiler macro scope",
+        )?,
         macros,
         pattern_scopes: Vec::new(),
         expansion,
@@ -1261,7 +1315,10 @@ async fn compile_with_imports_sliced(
         initializers: BTreeMap::new(),
         reentrant: executor.is_some(),
         executor,
-        record_scopes: vec![RecordScope::default()],
+        record_scopes: single_item(
+            RecordScope::default(),
+            "Cannot allocate compiler record scope",
+        )?,
     };
     if let Some(session) = session {
         c.imports = Some(session.imports);
@@ -1488,6 +1545,9 @@ impl Compiler<'_> {
         };
         let binding = self.identifier_binding_ref(datum);
         let mut additions = Vec::new();
+        additions
+            .try_reserve(self.binding_uses.len())
+            .map_err(|_| Error::allocation_failed("Cannot retain expansion use index"))?;
         for (index, uses) in self.binding_uses.iter().enumerate() {
             copy_work::charge(self, 0, 1 + key.len() as u64)?;
             if !uses.names.contains_key(key) && !self.local_expansion_binding(uses, &binding)? {
@@ -1499,9 +1559,11 @@ impl Compiler<'_> {
         }
         // Complete reservations across all enclosing bodies before recording any use.
         for index in additions {
-            self.binding_uses[index]
-                .names
-                .insert(key.into(), name.into());
+            self.binding_uses[index].names.try_set(
+                crate::syntax::identifier_text(key)?,
+                crate::syntax::identifier_text(name)?,
+                "Cannot record expansion use",
+            )?;
         }
         Ok(())
     }
@@ -1797,6 +1859,59 @@ impl Compiler<'_> {
         }
         self.fresh = cursor;
         Ok(())
+    }
+    /// 追加一个尚未填充的函数槽。函数表增长与槽本身的存储都要可失败，
+    /// 失败时不改变函数表长度，调用方可在同一 VM 内重试。
+    fn push_function_slot(&mut self) -> Result<usize> {
+        self.expansion.cancellation.check()?;
+        self.functions
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot grow compiler function table"))?;
+        let id = self.functions.len();
+        self.functions.push(Function::default());
+        Ok(id)
+    }
+    /// 参数作用域与函数槽一起准备：作用域收集、槽名分配或函数表增长失败时，
+    /// 函数表长度与作用域栈都回到调用前，原 VM 可重试。
+    fn open_parameter_function(
+        &mut self,
+        mut params: Vec<String>,
+        mut rest: Option<String>,
+    ) -> Result<usize> {
+        let mut scope = Vec::new();
+        scope
+            .try_reserve_exact(params.len() + usize::from(rest.is_some()))
+            .map_err(|_| Error::allocation_failed("Cannot retain closure scope names"))?;
+        for name in params.iter().chain(rest.iter()) {
+            scope.push(crate::syntax::identifier_text(name)?);
+        }
+        // 生成的槽名按 JVM 兼容编译器的词法顺序排序。
+        scope.sort_unstable();
+        if scope.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(error("Duplicate lambda formal"));
+        }
+        let id = self.push_function_slot()?;
+        let scopes = self.scopes.len();
+        let result = self.push_scope(scope).and_then(|()| {
+            for name in params.iter_mut().chain(rest.iter_mut()) {
+                *name = crate::syntax::identifier_text(self.slot_ref(name))?;
+            }
+            Ok(())
+        });
+        if let Err(failure) = result {
+            while self.scopes.len() > scopes {
+                self.pop_scope();
+            }
+            self.functions.truncate(id);
+            return Err(failure);
+        }
+        self.functions[id] = Function {
+            trace_scope: TraceScope::Body,
+            params,
+            rest,
+            ..Function::default()
+        };
+        Ok(id)
     }
     fn push_assigned_scope(&mut self, bindings: ScopeBindings<String>) -> Result<()> {
         self.expansion.reserve_frame(&mut self.scopes)?;
@@ -2285,11 +2400,18 @@ impl Compiler<'_> {
         if is_list {
             for i in 1..xs.len() {
                 if self.marker(&xs[i]).is_some() {
-                    result = self.qq(
-                        &Datum::List(xs[i..].to_vec(), tail.cloned().map(Box::new), None),
-                        level,
-                        nesting + 1,
-                    )?;
+                    let mut rest = Vec::new();
+                    syntax_rules::copy_work::reserve_slots(self, &mut rest, xs.len() - i)?;
+                    for item in &xs[i..] {
+                        rest.push(item.try_copy(&self.expansion.cancellation)?);
+                    }
+                    let dotted = match tail {
+                        Some(tail) => Some(crate::syntax::syntax_box(
+                            tail.try_copy(&self.expansion.cancellation)?,
+                        )?),
+                        None => None,
+                    };
+                    result = self.qq(&Datum::List(rest, dotted, None), level, nesting + 1)?;
                     count = i;
                     break;
                 }
@@ -2354,10 +2476,11 @@ impl Compiler<'_> {
                     self.expansion.cancellation.check()?;
                 }
                 if locals.get(slot) != Some(name) {
-                    locals.insert(
+                    locals.try_set(
                         crate::syntax::identifier_text(slot)?,
                         crate::syntax::identifier_text(name)?,
-                    );
+                        "Cannot record compiled local name",
+                    )?;
                 }
             }
         }
@@ -2397,6 +2520,17 @@ impl Compiler<'_> {
             }),
             _ => None,
         };
+        // 指令、源码位置与词法深度必须同步增长。三项都在顺序号提交前预留，
+        // 任一项被拒绝时该次 emit 不留下半条指令。
+        function.code.try_reserve_push(1)?;
+        function
+            .locations
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot grow compiled source locations"))?;
+        function
+            .lexical_depths
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot grow compiled lexical depths"))?;
         self.count += 1;
         function.code.push(op);
         function.locations.push(self.location.clone());
@@ -2623,7 +2757,15 @@ impl Compiler<'_> {
                     .as_deref()
                     .cloned()
                     .unwrap_or_else(|| event.invocation.clone());
-                failure.cause = Some(crate::ErrorCause::from_shared(Arc::new(failure.clone())));
+                // The expansion error is also exposed as the diagnostic cause.  Do not use
+                // `Arc::new(failure.clone())` here: cloning the suppressed diagnostics and
+                // allocating the shared cause must remain recoverable when the allocator is
+                // already refusing requests.
+                if let Some(cause) = failure.try_diagnostic_copy() {
+                    failure.set_owned_cause(cause);
+                } else {
+                    failure.diagnostic_allocation_failed = true;
+                }
                 failure.set_diagnostic_span(span.expanded(event.clone()));
                 failure
             })?;
@@ -2903,9 +3045,9 @@ impl Compiler<'_> {
         let body = BodyExpansion {
             scope_depth: region_depth,
             forms: Vec::new(),
-            declared: BTreeSet::new(),
-            definitions: BTreeSet::new(),
-            syntax_definitions: BTreeSet::new(),
+            declared: crate::name_table::NameTable::new(),
+            definitions: crate::name_table::NameTable::new(),
+            syntax_definitions: crate::name_table::NameTable::new(),
             expression: false,
             local,
         };
@@ -2913,7 +3055,7 @@ impl Compiler<'_> {
         self.binding_uses.push(ExpansionUses {
             runtime_depth: self.scopes.len(),
             macro_depth: self.macro_scopes.len(),
-            names: BTreeMap::new(),
+            names: crate::name_table::NameTable::new(),
         });
         Ok(body)
     }
@@ -2933,7 +3075,7 @@ impl Compiler<'_> {
             return Ok(body.forms);
         }
         if body.local || !self.interactive || self.namespace.is_some() {
-            for name in &body.definitions {
+            for name in body.definitions.keys() {
                 self.emit(f, Op::Declare(self.slot(name)))?;
             }
         }
@@ -3012,7 +3154,12 @@ impl Compiler<'_> {
         Ok(result)
     }
     fn reserve_name(&mut self, name: String, body: &mut BodyExpansion) -> Result<()> {
-        if !body.declared.insert(name.clone()) {
+        let declared = body.declared.try_set(
+            crate::syntax::identifier_text(&name)?,
+            (),
+            "Cannot record declared body name",
+        )?;
+        if declared.is_some() {
             return Ok(());
         }
         self.check_expansion_binding_change(&name)?;
@@ -3191,11 +3338,11 @@ impl Compiler<'_> {
                             &xs[1..],
                             kind.as_deref() == Some("letrec-syntax"),
                         )?;
-                        if body.local && names.iter().any(|name| body.declared.contains(name)) {
+                        if body.local && names.iter().any(|name| body.declared.contains_key(name)) {
                             return Err(error("Duplicate syntax and runtime binding"));
                         }
                         c.expand_body(&xs[2..], body, nesting + 1, None)?;
-                        if body.local && names.iter().any(|name| body.declared.contains(name)) {
+                        if body.local && names.iter().any(|name| body.declared.contains_key(name)) {
                             return Err(error("Duplicate syntax and runtime binding"));
                         }
                         Ok(names)
@@ -3221,8 +3368,20 @@ impl Compiler<'_> {
                         self.record_form(form, kind.as_deref() == Some("define-condition-type"))?;
                     if let Some(Datum::RecordSetup(setup)) = expanded.first() {
                         self.check_expansion_binding_change(&setup.name)?;
-                        if body.declared.contains(&setup.name)
-                            || !body.syntax_definitions.insert(setup.name.clone())
+                        if body.declared.contains_key(&setup.name) {
+                            return Err(Error::try_message(
+                                ErrorKind::Syntax,
+                                "Duplicate record binding",
+                            ));
+                        }
+                        if body
+                            .syntax_definitions
+                            .try_set(
+                                crate::syntax::identifier_text(&setup.name)?,
+                                (),
+                                "Cannot record record binding",
+                            )?
+                            .is_some()
                         {
                             return Err(Error::try_message(
                                 ErrorKind::Syntax,
@@ -3265,17 +3424,45 @@ impl Compiler<'_> {
                             _ => symbol(d),
                         })
                         .collect::<Result<Vec<_>>>()?;
-                    let mut seen = BTreeSet::new();
-                    let names = names
-                        .into_iter()
-                        .filter(|n| seen.insert(n.clone()))
-                        .collect::<Vec<_>>();
+                    let mut seen = crate::name_table::NameTable::new();
+                    let mut unique = Vec::new();
+                    syntax_rules::copy_work::reserve_slots(self, &mut unique, names.len())?;
+                    for name in names {
+                        syntax_rules::copy_work::charge(
+                            self,
+                            (name.len() as u64).saturating_add(32),
+                            name.len() as u64,
+                        )?;
+                        let duplicate = seen
+                            .try_set(
+                                crate::syntax::identifier_text(&name)?,
+                                (),
+                                "Cannot record enumeration member",
+                            )?
+                            .is_some();
+                        if !duplicate {
+                            unique.push(name);
+                        }
+                    }
+                    let names = unique;
                     let runtime = self.fresh_syntax_key()?;
                     self.reserve_name(runtime.clone(), body)?;
                     for (name, slot) in [(name, None), (constructor, Some(self.slot(&runtime)))] {
                         self.check_expansion_binding_change(&name)?;
-                        if body.declared.contains(&name)
-                            || !body.syntax_definitions.insert(name.clone())
+                        if body.declared.contains_key(&name) {
+                            return Err(Error::try_message(
+                                ErrorKind::Syntax,
+                                "Duplicate enumeration binding",
+                            ));
+                        }
+                        if body
+                            .syntax_definitions
+                            .try_set(
+                                crate::syntax::identifier_text(&name)?,
+                                (),
+                                "Cannot record enumeration binding",
+                            )?
+                            .is_some()
                         {
                             return Err(Error::try_message(
                                 ErrorKind::Syntax,
@@ -3330,9 +3517,19 @@ impl Compiler<'_> {
                     }
                     let name = symbol(&xs[1])?;
                     self.check_expansion_binding_change(&name)?;
-                    if body.declared.contains(&name)
-                        || !body.syntax_definitions.insert(name.clone()) && !self.interactive
-                    {
+                    if body.declared.contains_key(&name) {
+                        return Err(error("Duplicate syntax and runtime binding"));
+                    }
+                    // 记录名称本身可失败；交互模式下重复登记仍按原语义放行。
+                    let duplicate = body
+                        .syntax_definitions
+                        .try_set(
+                            crate::syntax::identifier_text(&name)?,
+                            (),
+                            "Cannot record syntax definition",
+                        )?
+                        .is_some();
+                    if duplicate && !self.interactive {
                         return Err(error("Duplicate syntax and runtime binding"));
                     }
                     self.define_macro(name, &xs[2])?;
@@ -3360,10 +3557,19 @@ impl Compiler<'_> {
                     return Err(error("Definition after expression"));
                 }
                 for name in names {
-                    if body.syntax_definitions.contains(&name) {
+                    if body.syntax_definitions.contains_key(&name) {
                         return Err(error("Duplicate syntax and runtime binding"));
                     }
-                    if !body.definitions.insert(name.clone()) && !self.interactive {
+                    // 定义名集合的增长同样可失败，失败时不发布该定义。
+                    let duplicate = body
+                        .definitions
+                        .try_set(
+                            crate::syntax::identifier_text(&name)?,
+                            (),
+                            "Cannot record body definition",
+                        )?
+                        .is_some();
+                    if duplicate && !self.interactive {
                         return Err(error("Duplicate internal definition"));
                     }
                     self.reserve_name(name, body)?;
@@ -3376,7 +3582,7 @@ impl Compiler<'_> {
             syntax_rules::copy_work::reserve_slots(self, &mut body.forms, 1)?;
             let staged = match input_start {
                 Some(start) => StagedForm::Input(start + index),
-                None => StagedForm::Expanded(form.clone()),
+                None => StagedForm::Expanded(form.try_copy(&self.expansion.cancellation)?),
             };
             body.forms.push((staged, inner));
         }
@@ -3389,13 +3595,23 @@ impl Compiler<'_> {
         match &args[0] {
             d if d.as_symbol().is_some() && args.len() <= 2 => Ok((
                 symbol(d)?,
-                args.get(1).cloned().unwrap_or(Datum::Unspecified),
+                match args.get(1) {
+                    Some(rhs) => rhs.try_copy(&self.expansion.cancellation)?,
+                    None => Datum::Unspecified,
+                },
             )),
             Datum::List(xs, tail, _) if !xs.is_empty() && args.len() >= 2 => {
                 let name = symbol(&xs[0])?;
-                let params = Datum::List(xs[1..].to_vec(), tail.clone(), None);
-                let mut body = vec![core_form("lambda"), params];
-                body.extend_from_slice(&args[1..]);
+                let params =
+                    Datum::copy_list_tail(&xs[1..], tail.as_deref(), &self.expansion.cancellation)?;
+                let mut body = Vec::new();
+                body.try_reserve(2 + args.len() - 1)
+                    .map_err(|_| Error::allocation_failed("Cannot retain definition body"))?;
+                body.push(core_form("lambda"));
+                body.push(params);
+                for argument in &args[1..] {
+                    body.push(argument.try_copy(&self.expansion.cancellation)?);
+                }
                 Ok((name, list(body)))
             }
             _ => Err(error("Invalid definition binding")),
@@ -3536,43 +3752,10 @@ impl Compiler<'_> {
     }
     fn prepare_parameter_scope(
         &mut self,
-        mut params: Vec<String>,
-        mut rest: Option<String>,
+        params: Vec<String>,
+        rest: Option<String>,
     ) -> Result<usize> {
-        let mut scope = Vec::new();
-        scope
-            .try_reserve_exact(params.len() + usize::from(rest.is_some()))
-            .map_err(|_| Error::allocation_failed("Cannot retain closure scope names"))?;
-        for name in params.iter().chain(rest.iter()) {
-            scope.push(crate::syntax::identifier_text(name)?);
-        }
-        // Generated slot names follow the lexical order used by the JVM-compatible compiler.
-        scope.sort_unstable();
-        if scope.windows(2).any(|pair| pair[0] == pair[1]) {
-            return Err(error("Duplicate lambda formal"));
-        }
-        self.functions
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Cannot grow compiler function table"))?;
-        let id = self.functions.len();
-        self.push_scope(scope)?;
-        let assign_slots = (|| {
-            for name in params.iter_mut().chain(rest.iter_mut()) {
-                *name = crate::syntax::identifier_text(self.slot_ref(name))?;
-            }
-            Ok(())
-        })();
-        if let Err(e) = assign_slots {
-            self.pop_scope();
-            return Err(e);
-        }
-        self.functions.push(Function {
-            trace_scope: TraceScope::Body,
-            params,
-            rest,
-            ..Function::default()
-        });
-        Ok(id)
+        self.open_parameter_function(params, rest)
     }
     fn compile_values(
         &mut self,
@@ -3621,8 +3804,7 @@ impl Compiler<'_> {
                 )?;
                 groups.push((names, rest));
             }
-            let id = self.functions.len();
-            self.functions.push(Function::default());
+            let id = self.push_function_slot()?;
             self.push_scope(scope)?;
             for (names, rest) in &mut groups {
                 for name in names {

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T12:20:00.000000+00:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0。新增小步 T04-04.1132 至 .1138 及对应证据批次，T04-04 保持进行中。",
-  "headline": "修复解码缓冲扩容失败导致的中止并重放全量",
+  "updated": "2026-12-11T21:13:00+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1145 当前源码分配索引、.1146 std 根恢复、.1147 no_std 根恢复；T04-04 继续进行中。",
+  "headline": "宏展开错误 cause 已改为可失败复制；双配置定点回归 264/264 通过",
   "current_task_id": "T04-04",
-  "current_detail": "旧版解码缓冲第二次扩容被拒绝时，std 与 no_std 均以退出码 134 中止。修复后在消费底层字节前预留位置，失败不改变两端端口。std 3615/3615、no_std 3035/3035、分配故障组 260/260、共享程序 1380/1380 通过，静态门禁通过。",
-  "boundary": "各数字对应本轮固定源码及其限定语料，不相加为语言完成度。MCU、RK3576 真机与发布方签名仍受外部条件限制。",
+  "current_detail": "权威交付主仓为 ${SCHEME_PROJECT}，main 分支 HEAD 2a507851，工作树 40 条变更（21 个已修改、19 个未跟踪）；JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 HEAD be9e30c，工作树干净。当前会话 worktree 仅为上下文。远端 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT} 已同步并完成 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；T04-04 仍需继续覆盖尚未注入的容器、间接构造和全域 OOM。 宏展开错误 cause 现使用可失败诊断复制与宿主 cause 存储，远端 std/no_std allocator_recovery 264/264 通过；其余分配清单继续审查。",
+  "boundary": "本轮 15 项为当前源码限定入口的故障注入证据，不能相加为全域 OOM 或整机验收；Rust 编译、测试和证据生成均在远端 ${SCHEME_REMOTE_ROOT} 执行。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137636,9 +137636,211 @@
       ],
       "verified_task_ids": [],
       "sha256": "363549cf8b1128e11b77ef8d3208533276054fa662e14f069f9dd00589f1550e"
+    },
+    {
+      "id": "jvm-current-be9e30c-r01-upstream-identity",
+      "title": "确认唯一 JVM 上游目录与固定快照逐字节一致",
+      "detail": "唯一 JVM 上游目录的 602 个文件、提交、工作区状态和可执行位已与固定快照逐项核对一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r01-upstream-identity/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e4111ef757197aebacc66e747205a06b008f256cc0cfeeb4018e4335a0689f04"
+    },
+    {
+      "id": "compiler-allocation-20261211-r01",
+      "title": "编译器分配失败恢复与专项回归",
+      "detail": "自动测试 135/135 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-allocation-20261211-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab54b9e8c032bb3f7b764f6326298bb99ea2b2cf2b38dae1706f5e73771cf87d"
+    },
+    {
+      "id": "workspace-20261211-r03-std",
+      "title": "默认特性全量工作区回归",
+      "detail": "自动测试 3444/3444 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/workspace-20261211-r03-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ccd244c4207065bbf9df8732eee2e809a42afa1a0d3247c7988dd4a07d76f709"
+    },
+    {
+      "id": "workspace-20261211-r03-no_std",
+      "title": "无默认特性全量工作区回归",
+      "detail": "自动测试 3031/3031 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/workspace-20261211-r03-no_std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "064b362d04151f7062cdda50b29cdf555582109dea70aefce0acb67beb981cfd"
+    },
+    {
+      "id": "static-gates-20261211-r01",
+      "title": "NameTable 迁移后的静态门禁",
+      "detail": "当前 NameTable 迁移后的格式、默认/no_std Clippy 警告门禁及 no_std 工作区编译检查；不裁定完整语言、设备或发布签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/static-gates-20261211-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "376733e375fa7050e775ee4611a825a220e8724975baa5627dc7e860d87d60fe"
+    },
+    {
+      "id": "current-source-20261211-r05-license",
+      "title": "当前源码许可证与依赖清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r05-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7864fdc727e4ca783fc5fd335466f4df333041d3f32d64ee3498cf15bdd7ae76"
+    },
+    {
+      "id": "current-source-20261211-r01-allocation",
+      "title": "当前源码双配置 MIR 分配入口索引",
+      "detail": "固定工具链从同版离线归档编译的两种配置。逐行索引带语言核心源码位置、赋值结果及参数列表的 MIR 调用。候选类别是审查线索，容器预留、类型、间接回调和依赖内部可能改变实际分配；逐入口注入与恢复单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r01-allocation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c1027104c59efa4b8ed8418c6535cbb0fd85b44a37540e19981d0f616e4f198"
+    },
+    {
+      "id": "current-source-20261211-r01-root-std",
+      "title": "当前源码 std 宿主根分配恢复",
+      "detail": "已预留槽位的根复用零分配。登记表扩容从每个标定点持续拒绝申请，要求空诊断 Resource、全部旧根保活、GC 和同 VM 恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r01-root-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bce5ce57806aadd9aee0f3ba7ed36641808b6df30f7ac9aca3a6f31d5f9a064"
+    },
+    {
+      "id": "current-source-20261211-r01-root-nostd",
+      "title": "当前源码 no_std 宿主根分配恢复",
+      "detail": "已预留槽位的根复用零分配。登记表扩容从每个标定点持续拒绝申请，要求空诊断 Resource、全部旧根保活、GC 和同 VM 恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r01-root-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65489cde113a92d19237a9d49d9f42cb2ee4b55a6d1c9fba5de89bc54e846ff3"
+    },
+    {
+      "id": "current-source-20261211-r02-allocation-focused",
+      "title": "当前源码 std 低内存构造与数值恢复定点回归",
+      "detail": "当前源码 std 运行时低内存定点恢复：挂起令牌三个构造分配点、未捕获条件根与快照、诊断消息、复数装箱和宽整数复制。每项都在原 VM 检查 Resource/恢复，解除拒绝后重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r02-allocation-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46277e046c28589f189e65d5808be25cc7f7bd8ade3c05aef9051cb9bf2b6151"
+    },
+    {
+      "id": "current-source-20261211-r02-allocation-focused-nostd",
+      "title": "当前源码 no_std 低内存构造与数值恢复定点回归",
+      "detail": "当前源码 no_std 运行时低内存定点恢复：未捕获条件根与快照、诊断消息、复数装箱和宽整数复制。每项在原 VM 检查 Resource/恢复并解除拒绝后重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r02-allocation-focused-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dcf3a5953b5ccb94ff87b844058fe6b2fb4ab85754d38e5a1349ae9644445283"
+    },
+    {
+      "id": "current-source-20261211-r03-negation",
+      "title": "当前源码双配置一元实数与复数取负恢复",
+      "detail": "当前源码 std 与 no_std 的一元实数/复数取负路径：逐申请拒绝并检查 Resource、旧绑定和同一 VM 重试；证明 Number::negated 的原位取负不会留下不可失败分配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r03-negation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "904e95da99e74c2dcb00261ea8103bfd7ff99835db8533535994f3f140f29bf8"
+    },
+    {
+      "id": "current-source-20261211-r04-registration",
+      "title": "当前源码双配置宿主表注册恢复",
+      "detail": "当前源码 Vm::add_native_library/dispatch table registration：std 与 no_std 各覆盖空表、唯一快照和共享快照，逐个拒绝所有已观测表扩容申请；旧注册仍可调用，失败后同一 VM 重新注册并执行新过程与宏。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r04-registration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2bd5c5dfb0821614867d2c7845b8804d40aff24da6eeabcbf51e11be20ec8d8a"
+    },
+    {
+      "id": "current-source-20261211-r06-directory-and-allocator-regression",
+      "title": "权威目录核对及当前源码低内存专项回归",
+      "detail": "权威 Rust 主仓与 JVM 对标目录、会话 worktree 和远端构建目录已重新核对；远端 std/no_std allocator_recovery 与 operand_stack_allocation 共 326/326 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r06-directory-and-allocator-regression/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a72679e931c6a81418d196f5c28d42636946c5e3f9daa7282396ed2e2faddd70"
+    },
+    {
+      "id": "current-source-20261211-r07-cause-copy-recovery",
+      "title": "宏展开错误 cause 的可失败复制回归",
+      "detail": "替换宏展开错误路径中 Arc::new(failure.clone())；指定远端 std/no_std allocator_recovery 共 264/264 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r07-cause-copy-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b871334a46b1492ddba6d308cceb3e2f8f9fb8c9f7c6529e266c7029c7d1aed7"
     }
   ],
   "limits": [
+    "本批 workspace-20261211-r03：默认特性 3,444/3,444、无默认特性 3,031/3,031，均由远端 34 个测试目标汇总，失败/忽略/过滤均为 0。",
+    "本批 static-gates-20261211-r01：fmt、默认/no_std Clippy 和 no_std workspace check 共 4 项门禁全部通过。",
+    "本批证据 compiler-allocation-20261211-r01：allocator_recovery 135/135，通过新增函数表 168 字节和字节码 8192 字节拒绝后的原 VM 恢复。",
+    "进度页服务：http://127.0.0.1:8784/PROJECT_TODO.html；8783 被外部旧发布服务占用，未作为本项目 tracker 使用。",
+    "当前真实代码目录：${SCHEME_PROJECT}；会话工作树 ${SCHEME_SESSION_WORKTREE} 不作为项目代码目录。",
     "任务范围和本次增减见页面的范围修订，历次数量见对应保存点。",
     "当前 JVM 唯一来源为 ../languages/parrot-scheme-jvm 的 be9e30c。该来源的 602 个文件已核对，4 个变化为 CLI POM、LanguageServer、LanguageToolsIT 和 SDK 文档；最新原版 JUnit 的 1 项 shaded CLI 元数据失败明确保留，不能当作参考实现全部通过。",
     "2026-11-23用户确认暂无MCU和RK3576真机，两项板测受外部条件阻塞；继续远端软件和仿真，保留真实设备验收范围。",
@@ -137654,6 +137856,43 @@
     "latency-review-r01原始测量成功，但首次登记摘要超过页面4MiB上限；原固定目录保留，页面改登记同原件摘要的紧凑r02，不重复计算样本。",
     "input-status-r01首次误用regression报告格式，摘要计数不适用；原目录保留，页面采用同原件的validation失败批次r01-execution-failed，实际42/50通过。",
     "repl-interrupt-r02保留三处真实SIGINT差异；修复后的r03四组双CLI中断及同进程恢复全部通过。",
-    "engineering-20261123-r32首次误用regression摘要格式，计数不适用；同一14/14成功原件另以validation登记r33，旧摘要保留且不用于通过裁定。"
-  ]
+    "engineering-20261123-r32首次误用regression摘要格式，计数不适用；同一14/14成功原件另以validation登记r33，旧摘要保留且不用于通过裁定。",
+    "本轮新增：当前源码 std 定点低内存回归 6/6、no_std 定点低内存回归 5/5，覆盖挂起令牌、未捕获条件、诊断消息、复数装箱及宽整数复制；解除拒绝后同一 VM 重试通过。",
+    "本轮新增：当前源码 std 6/6、no_std 5/5 构造与数值恢复，取负双配置 2/2 通过；解除拒绝后同一 VM 重试成功。",
+    "本轮新增：当前源码 std 6/6、no_std 5/5、取负 2/2、宿主表注册 2/2 通过；解除拒绝后同一 VM 重试成功。",
+    "本轮目录审计及低内存定点回归：远端 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；该批不裁定全域 OOM。"
+  ],
+  "code_layout": {
+    "entries": [
+      {
+        "name": "当前权威代码目录：parrot-scheme-rust",
+        "path": "${SCHEME_PROJECT}",
+        "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
+        "git": "main，HEAD 2a507851；工作树有 40 条变更（21 个已修改、19 个未跟踪）",
+        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；所有源码编译和测试按约束在远端隔离环境执行。"
+      },
+      {
+        "name": "JVM 行为对标参考仓",
+        "path": "../languages/parrot-scheme-jvm",
+        "role": "parrot-scheme-jvm 的最新语言规范、语义和非 FlowBot/Android 行为参考。",
+        "git": "main，HEAD be9e30c；工作树干净",
+        "relation": "Rust 实现只读对标该冻结来源；不与 Rust 主仓共享写入。"
+      },
+      {
+        "name": "当前会话隔离 worktree",
+        "path": "${SCHEME_SESSION_WORKTREE}",
+        "role": "本次对话的 Codex 隔离工作上下文。",
+        "git": "detached HEAD；工作树有 205 条变更（132 个已修改、73 个未跟踪；仅会话上下文）",
+        "relation": "仅用于会话工具上下文；交付、提交和推送以 Rust 语言运行时主仓为准。"
+      },
+      {
+        "name": "远端构建与测试目录",
+        "path": "${SCHEME_REMOTE_ROOT}",
+        "role": "指定远端机器上的独立、干净构建测试工作区。",
+        "git": "远端路径；本机不在此目录编译或测试；本次根分区约 115G 可用",
+        "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
+      }
+    ],
+    "note": "目录清单于 2026-12-11T21:00:56+08:00 核对。绝对路径因用户明确要求确认当前代码目录而展示；目录说明不计入任务总数、完成数量或验收证据。"
+  }
 }
