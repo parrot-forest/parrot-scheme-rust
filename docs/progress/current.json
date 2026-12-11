@@ -4,7 +4,7 @@
   "scope_change": "父任务新增 0、移除 0、状态变化 0；完成目录页面稳定化并记录提交后精确 HEAD 的不可变证据；既有设备与生产签名外部阻塞保持不变。",
   "headline": "权威 Rust 代码目录状态已同步，精确 HEAD 见目录证据；继续收口未覆盖验收入口",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支，工作树清洁并与 origin/main 同步；JVM 对标仓为 ../languages/parrot-scheme-jvm，main 分支，工作树清洁。当前会话 ${SCHEME_SESSION_WORKTREE} 是另一个 detached Parrot worktree，存在未提交修改，不是 Scheme 交付目录。所有构建与测试继续只在 ${SCHEME_REMOTE_HOST}:1922 的 ${SCHEME_REMOTE_ROOT} 独立环境执行；本机只做源码、Git 和进度页维护。每次核对瞬间的完整 HEAD 记录在 code-directory-20261212-r03。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支，工作树清洁并与 origin/main 同步；JVM 对标仓为 ../languages/parrot-scheme-jvm，main 分支，工作树清洁。当前会话 ${SCHEME_SESSION_WORKTREE} 是另一个 detached Parrot worktree，存在未提交修改，不是 Scheme 交付目录。所有构建与测试继续只在 ${SCHEME_REMOTE_HOST}:1922 的 ${SCHEME_REMOTE_ROOT} 独立环境执行；本机只做源码、Git 和进度页维护。每次核对瞬间的完整 HEAD 按不可变目录证据批次记录。",
   "boundary": "本轮覆盖 compiler、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard、DirectoryFiles::open 文件句柄的可失败装箱及双配置合批；预期 panic 由测试捕获。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
@@ -138249,14 +138249,14 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；工作树清洁；origin/main 已同步（精确 HEAD 见 code-directory-20261212-r03）。",
+        "git": "main；工作树清洁；origin/main 已同步（精确 HEAD 按不可变目录证据批次记录）。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 最新语言规范、语义和非 FlowBot/Android 行为参考。",
-        "git": "main；工作树清洁（精确 HEAD 见 code-directory-20261212-r03）。",
+        "git": "main；工作树清洁（精确 HEAD 按不可变目录证据批次记录）。",
         "relation": "Rust 只读对标此目录；两仓独立，不共享写入。"
       },
       {
