@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T02:25:31.980959+08:00",
+  "updated": "2026-12-12T02:27:29.141327+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1157、T04-04.1158；本轮完成 Rust/JVM/worktree/远端目录核对并刷新进度页目录清单。",
   "headline": "已核对权威代码目录并登记最新分配审计与资源失败恢复证据",
   "current_task_id": "T04-04",
-  "current_detail": "最新 Rust 交付主仓为 ${SCHEME_PROJECT}，main，HEAD b1a7f488；当前有 4 条仅进度与证据文件的未提交状态，源码本体未改写。JVM 对标仓为 ../languages/parrot-scheme-jvm，main，HEAD be9e30c，工作树干净。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 为 detached HEAD cd964df8，检测到 205 条状态行，不是交付目录。本机不编译测试，远端工作区为 ${SCHEME_REMOTE_ROOT}。",
+  "current_detail": "最新 Rust 交付主仓为 ${SCHEME_PROJECT}，main；页面生成时工作树干净，HEAD 以 git rev-parse 实时核对。JVM 对标仓为 ../languages/parrot-scheme-jvm，main，工作树干净。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 为 detached HEAD，检测到 205 条状态行，不是交付目录。本机不编译测试，远端工作区为 ${SCHEME_REMOTE_ROOT}。",
   "boundary": "本轮只更新已核对的代码目录、Git 状态与进度页，并登记最新远端证据；不把当前会话 worktree 作为交付仓，不关闭 T04-04 全域 OOM、T04-03 设备时延、MCU/RK3576 真机或生产签名退出条件。",
   "queue": [
     "T04-04",
@@ -137962,8 +137962,8 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；HEAD b1a7f488；当前 4 条未提交状态（docs/TASKS.md、docs/progress/current.json、两个新证据目录）；源码构建与测试结果来自远端。",
-        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。；本轮目录与证据进度已提交为 b1a7f488。"
+        "git": "main；页面生成时工作树干净；HEAD 以 git rev-parse 实时核对；源码构建与测试结果来自远端。",
+        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。"
       },
       {
         "name": "JVM 行为对标参考仓",
@@ -137976,7 +137976,7 @@
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的 Codex 隔离上下文；不是 Scheme 交付目录。",
-        "git": "detached HEAD cd964df8；检测到 205 条状态行；包含 Parrot 上游上下文改动。",
+        "git": "detached HEAD；检测到 205 条状态行；包含 Parrot 上下文改动。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
       },
       {
@@ -137987,6 +137987,6 @@
         "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单于 2026-12-12T02:18:47.805387+08:00 依据 pwd、git 根目录、分支、HEAD 和工作树状态重新核对并在提交 b1a7f488 后复核；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-12T02:18:47.805387+08:00 依据 pwd、git 根目录、分支、HEAD 和工作树状态重新核对并在进度提交后复核；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
