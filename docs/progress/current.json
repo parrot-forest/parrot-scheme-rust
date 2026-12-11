@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T05:34:13+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1166-.1173；完成编译器、syntax-rules、scoped enrollment、异步 completion 和 Managed Host 回调入口的可失败装箱及合批回归；设备/签名外部阻塞仍保留。",
-  "headline": "异步与 Managed Host 回调故障恢复已验证，继续收口 T04-04 未覆盖入口",
+  "updated": "2026-12-12T06:04:07+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1174-.1176；HostAuthority admission guard 与标准文件句柄已完成双配置合批回归；设备/签名外部阻塞仍保留。",
+  "headline": "HostAuthority 与标准文件句柄双配置回归已验证，继续收口 T04-04 未覆盖入口",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；最新 HEAD 为 166a465c，工作树干净，已推送到 GitHub。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近一次合批远端 allocator_recovery std 139/139、no_std 130/130，async_io 7/7、managed_host_execution 6/6，no_std cargo check 通过。",
-  "boundary": "本轮覆盖 compiler、syntax-rules、scoped enrollment、异步拥有通道 completion、Managed Host enrollment/retirement 回调的可失败装箱，并完成双配置 allocator_recovery 合批；std-only no_std 单测无匹配项已明确记录。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；当前提交为 eceb5b8a，origin/main 仍为 1fd4bc58，提交后工作树已清洁。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近双配置合批 360/360 通过：std allocator_recovery 139/139、no_std 130/130、异步/文件/宿主定点 91/91，no_std cargo check 与 fmt 均通过。",
+  "boundary": "本轮覆盖 compiler、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard、DirectoryFiles::open 文件句柄的可失败装箱及双配置合批；预期 panic 由测试捕获。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -138132,6 +138132,45 @@
       ],
       "verified_task_ids": [],
       "sha256": "8d722ced16a549b7d3c80b41354ba9839d506e3044bb03fcdf73b590ba1cc080"
+    },
+    {
+      "id": "host-authority-guard-20261212-r01",
+      "title": "HostAuthority admission guard 可失败装箱",
+      "detail": "仅覆盖 HostAuthority admission_guard 的可失败装箱；std host_registry、no_std 编译和格式检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/host-authority-guard-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5144aa077f512acca9fe1773790d83b79f74c8a31f9e130be58279b5a9db5ba6"
+    },
+    {
+      "id": "file-handle-box-20261212-r01",
+      "title": "标准文件系统句柄可失败装箱",
+      "detail": "仅覆盖 DirectoryFiles::open 文件句柄的可失败装箱；std files 单测、java_files 回归和格式检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/file-handle-box-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bafd9e2e180b9731c3f7452a8a6bc6cde3ea3ee927dc56fc1c05611d14bcb19d"
+    },
+    {
+      "id": "host-files-regression-20261212-r01",
+      "title": "HostAuthority 与标准文件句柄双配置合批回归",
+      "detail": "HostAuthority admission guard 与 DirectoryFiles::open 文件句柄改动后的双配置回归；std/no_std allocator_recovery、异步/文件/宿主定点、格式和 no_std 编译检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/host-files-regression-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9fcdc17189fc61b8fef4b708ebf6497dff9813294cd14fc68587247fae403d17"
     }
   ],
   "limits": [
@@ -138170,21 +138209,21 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；页面访问时实时核对 HEAD、origin/main 和工作树状态；源码构建与测试结果来自远端。",
-        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。"
+        "git": "main；当前 HEAD eceb5b8a；origin/main 1fd4bc58；页面访问时实时核对 HEAD、origin/main 和工作树状态；提交后工作树干净。",
+        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。双配置合批证据与源码修复已提交，待推送到 origin/main。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 最新语言规范、语义和非 FlowBot/Android 行为参考。",
-        "git": "main；页面访问时实时核对 HEAD、origin/main 和工作树状态。",
+        "git": "main；HEAD be9e30c；工作树干净；页面访问时实时核对提交和工作树状态。",
         "relation": "Rust 只读对标此目录；两仓独立，不共享写入。"
       },
       {
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的 Codex 隔离上下文；不是 Scheme 交付目录。",
-        "git": "detached HEAD；检测到 205 条状态行；包含 Parrot 上下文改动。",
+        "git": "detached HEAD；检测到会话上下文改动；不是 Scheme 交付目录。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
       },
       {
@@ -138195,6 +138234,6 @@
         "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单于 2026-12-12T05:34:13+08:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main HEAD 166a465c，工作树干净；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-12T06:04:07+08:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main HEAD eceb5b8a，origin/main 1fd4bc58，提交后工作树干净；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }

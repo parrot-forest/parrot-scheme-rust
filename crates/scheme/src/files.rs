@@ -196,8 +196,15 @@ impl FileSystem for DirectoryFiles {
         }
         flags
             .open(self.resolve(filename))
-            .map(|f| Box::new(f) as Box<dyn FileHandle>)
             .map_err(Self::path_error)
+            .and_then(|f| {
+                <Box<_> as fallible_collections::FallibleBox<_>>::try_new(f)
+                    .map(|handle| handle as Box<dyn FileHandle>)
+                    .map_err(|_| FileError {
+                        kind: FileErrorKind::Read,
+                        message: "File handle allocation failed".into(),
+                    })
+            })
     }
     fn exists(&self, filename: &str) -> FileResult<bool> {
         match self.lookup_path(filename) {

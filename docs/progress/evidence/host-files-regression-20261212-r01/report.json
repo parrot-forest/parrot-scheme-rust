@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 360,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "validation",
+  "metrics": {
+    "success": true,
+    "scope": "HostAuthority admission guard 与 DirectoryFiles::open 文件句柄改动后的双配置回归；std/no_std allocator_recovery、异步/文件/宿主定点、格式和 no_std 编译检查。",
+    "source_unchanged": true,
+    "source_manifest_sha256": "c8b663e357618e04a46974fcb040a8d76092e71b6d03f42d3672b2185184b54b",
+    "fmt_check": true,
+    "std": {
+      "allocator_recovery": {
+        "passed": 139,
+        "tests": 139,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      },
+      "async_io_unit": {
+        "passed": 7,
+        "tests": 7,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 896,
+        "exit_code": 0
+      },
+      "files_unit": {
+        "passed": 2,
+        "tests": 2,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 901,
+        "exit_code": 0
+      },
+      "java_async_io": {
+        "passed": 24,
+        "tests": 24,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 570,
+        "exit_code": 0
+      },
+      "java_files": {
+        "passed": 40,
+        "tests": 40,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 554,
+        "exit_code": 0
+      },
+      "managed_host_execution": {
+        "passed": 6,
+        "tests": 6,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      },
+      "host_registry": {
+        "passed": 12,
+        "tests": 12,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      }
+    },
+    "no_std": {
+      "allocator_recovery": {
+        "passed": 130,
+        "tests": 130,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      },
+      "cargo_check": {
+        "passed": true,
+        "exit_code": 0
+      }
+    },
+    "tests_run": 360,
+    "passed": 360,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 2921,
+    "exit_code": 0,
+    "commands": [
+      "cargo fmt --all -- --check",
+      "cargo test --offline --locked -p parrot-scheme-rust --test allocator_recovery -- --nocapture --test-threads=1",
+      "cargo test --offline --locked -p parrot-scheme-rust --lib async_io:: -- --nocapture --test-threads=1",
+      "cargo test --offline --locked -p parrot-scheme-rust --lib files:: -- --nocapture --test-threads=1",
+      "cargo test --offline --locked -p parrot-scheme-rust --test java_runtime java_async_io -- --nocapture --test-threads=1",
+      "cargo test --offline --locked -p parrot-scheme-rust --test java_runtime java_files -- --nocapture --test-threads=1",
+      "cargo test --offline --locked -p parrot-scheme-rust --test managed_host_execution -- --nocapture --test-threads=1",
+      "cargo test --offline --locked -p parrot-scheme-rust --test host_registry -- --nocapture --test-threads=1",
+      "cargo test --offline --locked -p parrot-scheme-rust --no-default-features --test allocator_recovery -- --nocapture --test-threads=1",
+      "cargo check --offline --locked -p parrot-scheme-rust --no-default-features"
+    ],
+    "notes": [
+      "std allocator_recovery 139/139；no_std allocator_recovery 130/130",
+      "std async_io 7/7、files 2/2、java_async_io 24/24、java_files 40/40、managed_host_execution 6/6、host_registry 12/12",
+      "内部模块过滤的预期 panic 均由测试捕获并最终通过；首次错误的独立 async_io target 命令未计入本批",
+      "本批只覆盖实际入口组合，不裁定 T04-04 全域 OOM"
+    ]
+  },
+  "scope": "HostAuthority admission guard 与 DirectoryFiles::open 文件句柄改动后的双配置回归；std/no_std allocator_recovery、异步/文件/宿主定点、格式和 no_std 编译检查。",
+  "source_report": ".env/host-files-regression-20261212-r01.json",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T22:00:52.403782+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}

@@ -151,12 +151,15 @@ impl HostAuthority {
             ));
         }
         let started = clock.now();
+        let admission_guard =
+            <Box<_> as fallible_collections::FallibleBox<_>>::try_new(admission_guard)
+                .map_err(|_| Error::allocation_failed("Host admission guard allocation failed"))?;
         Ok(Arc::new(Self {
             identity,
             trace: trace.into(),
             capabilities,
             clock,
-            admission_guard: Box::new(admission_guard),
+            admission_guard,
             started,
             lifetime_ns: lifetime.as_nanos() as u64,
             budget: Mutex::new(Budget {
