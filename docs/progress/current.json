@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T01:50:52.287908+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1156 scoped 宿主注册路由的分配拒绝与重试；T04-04 继续进行中。",
-  "headline": "scoped 宿主注册路由分配拒绝与同 Fiber 重试已通过远端定点门禁",
+  "updated": "2026-12-12T02:25:31.980959+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1157、T04-04.1158；本轮完成 Rust/JVM/worktree/远端目录核对并刷新进度页目录清单。",
+  "headline": "已核对权威代码目录并登记最新分配审计与资源失败恢复证据",
   "current_task_id": "T04-04",
-  "current_detail": "当前源码将 enroll_scoped 的命令准入标志、路由键与路由对象改为可失败 triomphe 引用；远端 scoped 分配拒绝与重试探针、command_authority 7/7、host_bindings 6/6、host_registry 单元 10/10、no_std check 与 fmt 通过。权威 Rust 主仓为 ${SCHEME_PROJECT}（HEAD c220a7b7，工作树干净）；本机不编译测试。",
-  "boundary": "本轮只覆盖 scoped 宿主注册路由发布链的可失败分配、状态原子性和同 Fiber/注册表重试；不关闭 T04-04 全域 OOM、MCU/RK3576 真机或生产签名退出条件。",
+  "current_detail": "最新 Rust 交付主仓为 ${SCHEME_PROJECT}，main，HEAD b1a7f488；当前有 4 条仅进度与证据文件的未提交状态，源码本体未改写。JVM 对标仓为 ../languages/parrot-scheme-jvm，main，HEAD be9e30c，工作树干净。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 为 detached HEAD cd964df8，检测到 205 条状态行，不是交付目录。本机不编译测试，远端工作区为 ${SCHEME_REMOTE_ROOT}。",
+  "boundary": "本轮只更新已核对的代码目录、Git 状态与进度页，并登记最新远端证据；不把当前会话 worktree 作为交付仓，不关闭 T04-04 全域 OOM、T04-03 设备时延、MCU/RK3576 真机或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137898,6 +137898,32 @@
       ],
       "verified_task_ids": [],
       "sha256": "da718f5e8525560ac8cd881f07ac81161cc1c4a8ee02b595e9c0a9f11d0a74b0"
+    },
+    {
+      "id": "allocation-audit-20261212-r01",
+      "title": "最新 SDK 双配置 MIR 分配入口清单与定位探针",
+      "detail": "固定工具链从同版离线归档编译的两种配置。逐行索引带语言核心源码位置、赋值结果及参数列表的 MIR 调用。候选类别是审查线索，容器预留、类型、间接回调和依赖内部可能改变实际分配；逐入口注入与恢复单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/allocation-audit-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02ff80d10fd3c6eca670225b397033c509eef4902982e5b57a17154716e53dff"
+    },
+    {
+      "id": "current-source-20261212-r11-failure-recovery",
+      "title": "受控资源上限失败后的同 VM 恢复",
+      "detail": "同一公开VM分别注入source/work/allocation/snapshot/output五类资源失败；每次失败后继续(+ 40 2)及列表分配并核对42和(1 2 3)。通过仅证明这些受控上限下的恢复与错误分类，不证明任意宿主分配失败、断电恢复、设备OOM或所有对象图路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261212-r11-failure-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f46f37fe1c651d09f549a92ecc2e62392afe8daa52d355b98292b982a913561"
     }
   ],
   "limits": [
@@ -137933,34 +137959,34 @@
   "code_layout": {
     "entries": [
       {
-        "name": "当前权威代码目录：parrot-scheme-rust",
+        "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
-        "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main；工作树干净；与 origin/main 同步；最新提交可由 git log --oneline 核对",
-        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；这是当前唯一交付代码目录；所有源码编译和测试按约束在远端隔离环境执行。"
+        "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
+        "git": "main；HEAD b1a7f488；当前 4 条未提交状态（docs/TASKS.md、docs/progress/current.json、两个新证据目录）；源码构建与测试结果来自远端。",
+        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。；本轮目录与证据进度已提交为 b1a7f488。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
-        "role": "parrot-scheme-jvm 的最新语言规范、语义和非 FlowBot/Android 行为参考。",
-        "git": "main；HEAD be9e30cb（be9e30cb6215fd127c0574f809f44c35e2348ec9）；工作树干净；与 origin/main 同步",
-        "relation": "Rust 实现只读对标该冻结来源；不与 Rust 主仓共享写入。"
+        "role": "parrot-scheme-jvm 最新语言规范、语义和非 FlowBot/Android 行为参考。",
+        "git": "main；HEAD be9e30c；工作树干净；与 origin/main 同步。",
+        "relation": "Rust 只读对标此目录；两仓独立，不共享写入。"
       },
       {
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
-        "role": "本次对话的 Codex 隔离工作上下文。",
-        "git": "detached HEAD；检测到 205 条状态行；仅会话上下文，不是交付代码目录",
-        "relation": "仅用于会话工具上下文；交付、提交和推送以 Rust 语言运行时主仓为准。"
+        "role": "本次对话的 Codex 隔离上下文；不是 Scheme 交付目录。",
+        "git": "detached HEAD cd964df8；检测到 205 条状态行；包含 Parrot 上游上下文改动。",
+        "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_ROOT}",
-        "role": "指定远端机器上的独立、干净构建测试工作区。",
-        "git": "远端路径；独立工作区；本机不在此目录编译或测试；用于构建、测试、交叉检查和证据采集",
-        "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
+        "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
+        "git": "远端独立工作区；通过 ${SCHEME_REMOTE_HOST}:1922 访问；本机不在此目录编译或测试。",
+        "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单及主仓状态于 2026-12-12 本轮迁移验收后再次核对；权威交付目录为 ${SCHEME_PROJECT}，main 工作树干净并与 origin/main 同步。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-12T02:18:47.805387+08:00 依据 pwd、git 根目录、分支、HEAD 和工作树状态重新核对并在提交 b1a7f488 后复核；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 5,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "validation",
+  "metrics": {
+    "schema_version": 1,
+    "success": true,
+    "tests": 5,
+    "passed": 5,
+    "cases": [
+      {
+        "name": "source",
+        "error_kind": "Resource",
+        "diagnostic": "Source budget exhausted",
+        "passed": true
+      },
+      {
+        "name": "work",
+        "error_kind": "Resource",
+        "diagnostic": "Work budget exhausted",
+        "passed": true
+      },
+      {
+        "name": "allocation",
+        "error_kind": "Resource",
+        "diagnostic": "Allocation budget exhausted",
+        "passed": true
+      },
+      {
+        "name": "snapshot",
+        "error_kind": "Resource",
+        "diagnostic": "Continuation snapshot budget exhausted",
+        "passed": true
+      },
+      {
+        "name": "output",
+        "error_kind": "Resource",
+        "diagnostic": "Output limit exceeded",
+        "passed": true
+      }
+    ],
+    "source_unchanged": true,
+    "execution": {
+      "timestamp": "2026-12-11T18:07:13.755491+00:00",
+      "hostname": "isolated-builder",
+      "system": "Linux",
+      "machine": "x86_64",
+      "project_root": "${SCHEME_REMOTE_ROOT}",
+      "isolated_paths": {
+        "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+        "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+        "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+        "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+        "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+      },
+      "versions": {
+        "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+        "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+        "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+        "python": "Python 3.12.3"
+      }
+    },
+    "probe_sha256": "61126475c4d60789ae031fcdf6b805e17904718aee07ef646a7eac30973397f7",
+    "scope": "同一公开VM分别注入source/work/allocation/snapshot/output五类资源失败；每次失败后继续(+ 40 2)及列表分配并核对42和(1 2 3)。通过仅证明这些受控上限下的恢复与错误分类，不证明任意宿主分配失败、断电恢复、设备OOM或所有对象图路径。",
+    "resolved_manifests": {
+      "num-bigint": "${SCHEME_REMOTE_ROOT}/third_party/num-bigint-0.4.8/Cargo.toml",
+      "parrot-scheme-rust": "${SCHEME_REMOTE_ROOT}/crates/scheme/Cargo.toml"
+    },
+    "_omitted_from_summary": [
+      {
+        "field": "steps",
+        "entries": 4
+      },
+      {
+        "field": "source_digests",
+        "entries": 392
+      }
+    ],
+    "_full_data": "完整数据保留在同批次raw.json，source_sha256固定原件摘要。"
+  },
+  "scope": "同一公开VM分别注入source/work/allocation/snapshot/output五类资源失败；每次失败后继续(+ 40 2)及列表分配并核对42和(1 2 3)。通过仅证明这些受控上限下的恢复与错误分类，不证明任意宿主分配失败、断电恢复、设备OOM或所有对象图路径。",
+  "source_report": "docs/evidence/current-source-20261212-r11-failure-recovery.json",
+  "source_sha256": "d2200d1792ebbf3cae3a5abefae8a63efc34a872b388d16f0773a1b94f25fff7",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T18:08:49.760594+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}
