@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261212-r04",
+  "verified_at": "2026-12-12T07:21:41+08:00",
+  "purpose": "本次用户要求的当前代码目录复核；纠正页面把 Rust 工作树误标为清洁的问题。",
+  "authoritative_rust": {
+    "path": "${SCHEME_PROJECT}",
+    "git_root": "${SCHEME_PROJECT}",
+    "branch": "main",
+    "head": "21b07f87a4e4b3344a771dc43c92b1a4f7ddf672",
+    "head_short": "21b07f87",
+    "status_head": "## main",
+    "modified_count": 13,
+    "untracked_count": 0,
+    "status_sha256": "275f99008703a3641692446d3a450f120cd9cdcf0e1d117291efaaa1d584a084",
+    "upstream": null,
+    "origin_main": "21b07f87a4e4b3344a771dc43c92b1a4f7ddf672",
+    "clean": false,
+    "remote": "https://github.com/zshuo336/parrot-scheme-rust.git",
+    "role": "R6RS Scheme 语言、编译器、VM、运行时、CLI、测试与文档的唯一 Rust 交付主仓。"
+  },
+  "jvm_reference": {
+    "path": "../languages/parrot-scheme-jvm",
+    "git_root": "../languages/parrot-scheme-jvm",
+    "branch": "main",
+    "head": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+    "head_short": "be9e30c",
+    "status_head": "## main...origin/main",
+    "modified_count": 0,
+    "untracked_count": 0,
+    "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "upstream": "origin/main",
+    "origin_main": null,
+    "clean": true,
+    "remote": "https://github.com/zshuo336/parrot-scheme-jvm.git",
+    "role": "parrot-scheme-jvm 最新非 FlowBot、非 Android 语言行为与语义参考，只读对标。"
+  },
+  "current_session_worktree": {
+    "path": "${SCHEME_SESSION_WORKTREE}",
+    "git_root": "${SCHEME_SESSION_WORKTREE}",
+    "branch": "(detached)",
+    "head": "cd964df86707ce10d36d68bcbe21fa21da1a96e9",
+    "head_short": "cd964df8",
+    "status_head": "## HEAD (no branch)",
+    "modified_count": 132,
+    "untracked_count": 73,
+    "status_sha256": "4d1318d4f733352e21847ae6ca1d8ccdd9b4c9fd5690704f40d5269a68784d79",
+    "upstream": null,
+    "origin_main": null,
+    "clean": false,
+    "remote": "https://github.com/zshuo336/parrot.git",
+    "role": "当前对话的 Parrot 隔离 worktree，不是 Scheme 交付目录。"
+  },
+  "remote_build": {
+    "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+    "role": "所有 Scheme 编译、测试与证据采集的独立远端工作区。",
+    "build_policy": "本机不编译、不测试。"
+  },
+  "conclusion": {
+    "rust_is_authoritative": true,
+    "rust_worktree_clean": false,
+    "rust_head_matches_origin_main": true,
+    "jvm_worktree_clean": true,
+    "session_is_delivery_repo": false
+  },
+  "notes": [
+    "Rust 当前有 13 个已跟踪文件未提交；本次仅更新追踪与页面，未把未提交状态误报为已同步。",
+    "目录确认不改变任务完成数量；T04-04 仍为进行中，设备与生产签名阻塞保持。"
+  ]
+}

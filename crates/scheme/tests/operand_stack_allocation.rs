@@ -1604,10 +1604,10 @@ fn collection_allocation_failures_preserve_roots_code_and_unreleased_payloads() 
         let live = Arc::new(AtomicUsize::new(0));
         let dead = Arc::new(AtomicUsize::new(0));
         let rooted = vm
-            .import_reference(token.wrap(DropCount(live.clone())))
+            .import_reference(token.wrap(DropCount(live.clone())).unwrap())
             .unwrap();
         drop(
-            vm.import_reference(token.wrap(DropCount(dead.clone())))
+            vm.import_reference(token.wrap(DropCount(dead.clone())).unwrap())
                 .unwrap(),
         );
         (vm, closure, rooted, live, dead)

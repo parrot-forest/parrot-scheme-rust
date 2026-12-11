@@ -818,7 +818,7 @@ fn host_writer_recovers_at_each_workspace_or_output_allocation() {
     let old = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
     let root = if kind == "host" {
         let ty = HostType::<usize>::new("writer.probe").unwrap();
-        vm.import_reference(ty.wrap(7)).unwrap()
+        vm.import_reference(ty.wrap(7).unwrap()).unwrap()
     } else {
         let source = match kind {
             "wide" => "(make-vector 8193 #t)",
@@ -6154,7 +6154,7 @@ fn host_type_and_reference_errors_survive_allocation_denial() {
     let mut vm = Vm::default();
     let old = HostType::<u64>::new("typed-ref").unwrap();
     let other = HostType::<u64>::new("typed-ref").unwrap();
-    let saved = old.wrap(41);
+    let saved = old.wrap(41).unwrap();
     let root = vm.import_reference(saved.clone()).unwrap();
     let number = vm.import_value(&Datum::Boolean(true), true).unwrap();
     let object = vm
@@ -6199,6 +6199,63 @@ fn host_type_and_reference_errors_survive_allocation_denial() {
     );
     assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
     assert!(HostType::<u64>::new("typed-ref").is_ok());
+}
+
+#[test]
+fn host_reference_wrap_allocation_failure_recovers_without_panic() {
+    const NAME: &str = "host_reference_wrap_allocation_failure_recovers_without_panic";
+    const CHILD: &str = "PARROT_SCHEME_REFERENCE_WRAP";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["payload", "reference"]);
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let token = HostType::<usize>::new("wrap-recovery").unwrap();
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(
+        match site {
+            "payload" => 1,
+            "reference" => 3,
+            _ => unreachable!(),
+        },
+        Ordering::Relaxed,
+    );
+    THRESHOLD.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = token.wrap(42);
+    ACTIVE.store(false, Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(false, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    THRESHOLD.store(0, Ordering::Relaxed);
+    let error = result.expect_err("host reference allocation should be rejected");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_ne!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    if PERSISTENT.load(Ordering::Relaxed) {
+        assert!(error.message.is_empty());
+    } else {
+        assert_eq!(
+            error.message,
+            match site {
+                "payload" => "Host reference payload allocation failed",
+                "reference" => "Host reference allocation failed",
+                _ => unreachable!(),
+            }
+        );
+    }
+    PERSISTENT.store(false, Ordering::Relaxed);
+    let reference = token
+        .wrap(42)
+        .expect("host reference must recover after denial");
+    let mut vm = Vm::default();
+    let root = vm.import_reference(reference).unwrap();
+    assert_eq!(
+        *token.unwrap(&vm.export_reference(&root).unwrap()).unwrap(),
+        42
+    );
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
 }
 
 #[test]

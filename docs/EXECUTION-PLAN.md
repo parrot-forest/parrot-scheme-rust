@@ -705,6 +705,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 验证补充（T04-04.1155）：在指定远端注入普通绑定和 scoped 命令绑定的关闭标志分配拒绝，确认 Resource、状态无半提交，解除拒绝后同一注册表重试/关闭；补跑 host_bindings、command_authority、host_registry 单元及 no_std check。
 验证补充（T04-04.1156）：在指定远端对 scoped enrollment 的命令准入标志、路由键和路由对象逐处注入拒绝，确认 Resource、失败不半提交，解除拒绝后同一 Fiber/注册表重试并关闭；补跑命令权限、宿主绑定、host_registry 单元及 no_std check。
 
+验证补充（T04-04.1177）：在指定远端对 `HostType::wrap` 的载荷、载荷容器和外层引用逐点拒绝分配，确认 `Resource`、旧 VM 状态和同 VM 重试；std `allocator_recovery`、no_std `allocator_recovery`、宿主引用专项、fmt 与 no_std check 绑定同一候选。目录状态另由 `code-directory-20261212-r04` 记录，不能把未提交源码误报为已同步。
+
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
 实现：datum消费后回收前缀；增量行列和输入位置，不反复重建累计文本和摘要。

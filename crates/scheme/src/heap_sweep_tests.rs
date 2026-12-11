@@ -25,10 +25,13 @@ fn cancellation_during_sweep_keeps_roots_and_allows_reuse_and_retry() {
         .alloc(Object::Pair(Value::Nil, Value::Nil, true))
         .unwrap();
     for _ in 0..8192 {
-        heap.alloc(Object::HostReference(kind.wrap(Retire {
-            count: count.clone(),
-            cancel: token.clone(),
-        })))
+        heap.alloc(Object::HostReference(
+            kind.wrap(Retire {
+                count: count.clone(),
+                cancel: token.clone(),
+            })
+            .unwrap(),
+        ))
         .unwrap();
     }
     let before = heap.bytes;
@@ -80,10 +83,13 @@ fn cancellation_during_automatic_sweep_preserves_owner_cleanup_and_closure() {
     let kind = crate::HostType::new("retire").unwrap();
     for _ in 0..512 {
         vm.heap
-            .alloc(Object::HostReference(kind.wrap(Retire {
-                count: count.clone(),
-                cancel: vm.cancellation.clone(),
-            })))
+            .alloc(Object::HostReference(
+                kind.wrap(Retire {
+                    count: count.clone(),
+                    cancel: vm.cancellation.clone(),
+                })
+                .unwrap(),
+            ))
             .unwrap();
     }
     let error = vm.run_slice(1).unwrap_err();

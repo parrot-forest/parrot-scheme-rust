@@ -1,6 +1,7 @@
 use crate::{Error, ErrorKind, NativeContext, Result, Root, Vm, heap::Object};
-use alloc::sync::Arc;
+use alloc::boxed::Box;
 use core::{any::Any, fmt, marker::PhantomData};
+use fallible_collections::FallibleBox;
 
 pub struct HostType<T: Send + Sync + 'static> {
     pub(crate) identity: triomphe::Arc<str>,
@@ -37,11 +38,22 @@ impl<T: Send + Sync + 'static> HostType<T> {
             payload: PhantomData,
         })
     }
-    pub fn wrap(&self, payload: T) -> HostReference {
-        HostReference(Arc::new(Reference {
+    /// 将宿主载荷装入类型化引用。
+    ///
+    /// 宿主引用的两个堆对象（载荷和外层引用）都使用可失败分配。这样在
+    /// 低内存或分配器拒绝时，调用方能收到 `Resource`，而不是在公开宿主
+    /// API 中因 `Arc::new` 终止进程。
+    pub fn wrap(&self, payload: T) -> Result<HostReference> {
+        let payload: Box<dyn Any + Send + Sync> = <Box<T> as FallibleBox<T>>::try_new(payload)
+            .map_err(|_| Error::allocation_failed("Host reference payload allocation failed"))?;
+        let payload = triomphe::Arc::try_new(payload)
+            .map_err(|_| Error::allocation_failed("Host reference payload allocation failed"))?;
+        triomphe::Arc::try_new(Reference {
             identity: self.identity.clone(),
-            payload: Arc::new(payload),
-        }))
+            payload,
+        })
+        .map(HostReference)
+        .map_err(|_| Error::allocation_failed("Host reference allocation failed"))
     }
     pub fn accepts(&self, value: &HostReference) -> bool {
         triomphe::Arc::ptr_eq(&self.identity, &value.0.identity)
@@ -56,16 +68,18 @@ impl<T: Send + Sync + 'static> HostType<T> {
         value
             .0
             .payload
+            .as_ref()
+            .as_ref()
             .downcast_ref()
             .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid host payload"))
     }
 }
 struct Reference {
     identity: triomphe::Arc<str>,
-    payload: Arc<dyn Any + Send + Sync>,
+    payload: triomphe::Arc<Box<dyn Any + Send + Sync>>,
 }
 #[derive(Clone)]
-pub struct HostReference(Arc<Reference>);
+pub struct HostReference(triomphe::Arc<Reference>);
 impl HostReference {
     pub(crate) fn has_type(&self, token: &triomphe::Arc<str>) -> bool {
         triomphe::Arc::ptr_eq(token, &self.0.identity)
@@ -74,12 +88,12 @@ impl HostReference {
         &self.0.identity
     }
     pub(crate) fn identity(&self) -> usize {
-        Arc::as_ptr(&self.0) as usize
+        triomphe::Arc::as_ptr(&self.0) as usize
     }
 }
 impl PartialEq for HostReference {
     fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
+        triomphe::Arc::ptr_eq(&self.0, &other.0)
     }
 }
 impl Eq for HostReference {}

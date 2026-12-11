@@ -1309,7 +1309,10 @@ mod tests {
             vm.eval("(define probe #f)").unwrap();
             let payload = Arc::new(());
             let weak = Arc::downgrade(&payload);
-            let reference = crate::HostType::new("diagnostic").unwrap().wrap(payload);
+            let reference = crate::HostType::new("diagnostic")
+                .unwrap()
+                .wrap(payload)
+                .unwrap();
             let object = vm.heap.alloc(Object::HostReference(reference)).unwrap();
             vm.heap
                 .set_binding(&vm.global, "probe", Some(object))

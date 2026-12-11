@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 fn type_token_identity() {
     let first = HostType::<String>::new("example.node").unwrap();
     let second = HostType::<String>::new("example.node").unwrap();
-    let value = first.wrap("private".into());
+    let value = first.wrap("private".into()).unwrap();
     assert!(first.accepts(&value));
     assert!(!second.accepts(&value));
     assert_eq!(first.unwrap(&value).unwrap(), "private");
@@ -30,7 +30,10 @@ fn opaque_printing() {
             panic!("payload leaked")
         }
     }
-    let reference = HostType::new("example.resource").unwrap().wrap(Private);
+    let reference = HostType::new("example.resource")
+        .unwrap()
+        .wrap(Private)
+        .unwrap();
     let mut vm = Vm::default();
     let value = vm.import_reference(reference.clone()).unwrap();
     assert_eq!(vm.value_kind(&value).unwrap(), ValueKind::HostReference);
@@ -41,8 +44,8 @@ fn opaque_printing() {
 #[test]
 fn reference_equality() {
     let token = HostType::new("example.resource").unwrap();
-    let a = token.wrap("same".to_string());
-    let b = token.wrap("same".to_string());
+    let a = token.wrap("same".to_string()).unwrap();
+    let b = token.wrap("same".to_string()).unwrap();
     let mut vm = Vm::default();
     let first = vm.import_reference(a.clone()).unwrap();
     let same = vm.import_reference(a).unwrap();
@@ -79,8 +82,8 @@ fn reference_equality() {
 #[test]
 fn references_cross_vm_calls() {
     let token = HostType::new("example.resource").unwrap();
-    let first = token.wrap("same".to_string());
-    let second = token.wrap("same".to_string());
+    let first = token.wrap("same".to_string()).unwrap();
+    let second = token.wrap("same".to_string()).unwrap();
     let mut vm = Vm::default();
     vm.add_native_library(
         NativeLibrary::new(

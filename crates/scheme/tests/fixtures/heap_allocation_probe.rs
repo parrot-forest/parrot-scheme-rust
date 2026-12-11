@@ -160,7 +160,7 @@ fn run_growth(threshold: usize, index: bool, persistent: bool) {
     THRESHOLD.store(threshold, Ordering::Relaxed);
     let mut vm = Vm::default();
     let host_type = HostType::<usize>::new("allocation-probe").unwrap();
-    let reference = host_type.wrap(42);
+    let reference = host_type.wrap(42).unwrap();
     let original = vm.import_reference(reference.clone()).unwrap();
     let survivor = vm
         .import_value(&Datum::list(vec![Datum::Boolean(true)]), true)

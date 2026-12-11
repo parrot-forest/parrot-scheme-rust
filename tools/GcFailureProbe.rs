@@ -52,14 +52,14 @@ fn main() {
     let old = vm.eval("(factory 42)").unwrap().objects.remove(0);
     let continuation = vm.eval("(call/cc (lambda (k) k))").unwrap().objects.remove(0);
     let kind = HostType::<usize>::new("gc-failure").unwrap();
-    let reference = vm.import_reference(kind.wrap(7)).unwrap();
+    let reference = vm.import_reference(kind.wrap(7).unwrap()).unwrap();
     let held = (0..1024).map(|_| vm.import_value(&Datum::Boolean(true), false).unwrap()).collect::<Vec<_>>();
     // Retain a high slot count and unreachable code before the measured collection.
     drop(vm.eval("(lambda (x) (+ x 1))").unwrap());
     if automatic {
         vm.start("(+ 40 2)").unwrap();
         // Newly unreachable heap slots force the object threshold at the next instruction.
-        let marker = kind.wrap(9);
+        let marker = kind.wrap(9).unwrap();
         for _ in 0..8192 {
             drop(vm.import_reference(marker.clone()).unwrap());
         }

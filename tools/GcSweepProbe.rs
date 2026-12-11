@@ -56,7 +56,7 @@ fn main() {
     let reject = args[2] == "reject";
     let mut vm = Vm::default();
     let kind = HostType::<usize>::new("sweep-probe").unwrap();
-    let reference = kind.wrap(42);
+    let reference = kind.wrap(42).unwrap();
     let survivor = vm.import_reference(reference.clone()).unwrap();
     let pair = vm
         .import_value(&Datum::list(vec![Datum::Boolean(true)]), true)

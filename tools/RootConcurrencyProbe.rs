@@ -26,7 +26,7 @@ fn main() {
             .import_reference(kind.wrap(Tracked {
                 drops: drops.clone(),
                 owner,
-            }))
+            }).unwrap())
             .unwrap();
         let start = Arc::new(Barrier::new(3));
         let release = Arc::new(Barrier::new(3));

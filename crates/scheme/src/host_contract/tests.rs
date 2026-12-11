@@ -131,7 +131,7 @@ fn unicode_and_collection_schemas_bound_actual_elements() {
     assert!(Schema::new(Kind::Any, 1_048_577).is_err());
     let token = HostType::<u8>::new("test.reference").unwrap();
     let other = HostType::<u8>::new("test.reference").unwrap();
-    let root = vm.import_reference(token.wrap(7)).unwrap();
+    let root = vm.import_reference(token.wrap(7).unwrap()).unwrap();
     assert!(Schema::reference(&token).accepts(&vm, &root).unwrap());
     assert!(!Schema::reference(&other).accepts(&vm, &root).unwrap());
     assert!(

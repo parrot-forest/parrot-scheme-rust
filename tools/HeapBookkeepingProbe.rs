@@ -75,7 +75,7 @@ fn main() {
     SLOT_MINIMUM.store(index_bytes * 32, Ordering::Relaxed);
     let mut vm = Vm::default();
     let kind = HostType::<usize>::new("bookkeeping-probe").unwrap();
-    let reference = kind.wrap(42);
+    let reference = kind.wrap(42).unwrap();
     let survivor = vm.import_reference(reference.clone()).unwrap();
     let pair = vm
         .import_value(&Datum::list(vec![Datum::Boolean(true)]), true)
@@ -137,7 +137,7 @@ fn main() {
     );
     assert_eq!(vm.write_value(&pair).unwrap(), "(#t)");
     assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
-    let next = vm.import_reference(kind.wrap(7)).unwrap();
+    let next = vm.import_reference(kind.wrap(7).unwrap()).unwrap();
     assert_eq!(*kind.unwrap(&vm.export_reference(&next).unwrap()).unwrap(), 7);
     println!(
         "{index_bytes}\t{}\t{}\ttrue",

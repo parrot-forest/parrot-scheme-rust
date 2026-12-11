@@ -87,7 +87,7 @@ fn error_snapshot_releases_roots_and_host_causes_recursively() {
     let mut vm = Vm::default();
     let kind = HostType::new("test.resource").unwrap();
     let root = vm
-        .import_reference(kind.wrap(Resource(dropped.clone())))
+        .import_reference(kind.wrap(Resource(dropped.clone()))?)
         .unwrap();
     let mut error = Error::host(RootCause {
         _root: root.clone(),
