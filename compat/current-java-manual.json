@@ -123,7 +123,7 @@
     "cli/src/test/java/parrot/lang/scheme/cli/JsonIOTest.java": "8f0b5a9e1fd4c4de36fab42c421d58f811f6c58605fc9f659381951726f0459f",
     "cli/src/test/java/parrot/lang/scheme/cli/LanguageDocumentTest.java": "8f20f9c0d5a0cb774960b3e9d325c348202a0b9089096113fb5eb0af788495ab",
     "cli/src/test/java/parrot/lang/scheme/cli/LanguageServerTest.java": "2805ac8082e8d0252099f1d5eb269d0afd69f69ab7ee08afa3588bdf2516151e",
-    "cli/src/test/java/parrot/lang/scheme/cli/LanguageToolsIT.java": "f3b75b716f0c7842d689979ba4aecc89aaedccd91baa411652a2a6ee64346f18",
+    "cli/src/test/java/parrot/lang/scheme/cli/LanguageToolsIT.java": "08e5e4f1742ac8fe7a98032e125621e63fe703075db1e634ca886f35c9afd423",
     "cli/src/test/java/parrot/lang/scheme/cli/LanguageToolsTest.java": "50986043ce3c9f0bd40c11fedc7934ab1fd0eb5e7e46dd9211ba261fe047996f",
     "cli/src/test/java/parrot/lang/scheme/cli/MainTest.java": "01ad9363e46099d34193320bcb7df8bbbb92c66e1f5ae1f138d3ddec1fd84d62",
     "cli/src/test/java/parrot/lang/scheme/cli/PackagedCliIT.java": "2a4ba0f43215c7c195a5c4c261d833baf0798bcee65e0479551843731245891d",
@@ -6498,7 +6498,8 @@
         "LanguageToolsIT#packagedLspUsesRealStdioByteFramesWithoutBannerOrLogs/3",
         "LanguageToolsIT#packagedLspUsesRealStdioByteFramesWithoutBannerOrLogs/4",
         "LanguageToolsIT#packagedLspUsesRealStdioByteFramesWithoutBannerOrLogs/5",
-        "LanguageToolsIT#packagedLspUsesRealStdioByteFramesWithoutBannerOrLogs/6"
+        "LanguageToolsIT#packagedLspUsesRealStdioByteFramesWithoutBannerOrLogs/6",
+        "LanguageToolsIT#packagedLspUsesRealStdioByteFramesWithoutBannerOrLogs/7"
       ]
     },
     {

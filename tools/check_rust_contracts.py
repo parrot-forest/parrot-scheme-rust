@@ -47,7 +47,21 @@ def main():
             declaration = compiler[start:end]
             internal_sha256 = hashlib.sha256(declaration.encode()).hexdigest()
             # 使用实现里的确切指令声明；不构造或执行宏计划，仅检查操作数字段类型。
-            prelude = 'use parrot_scheme_rust::{Datum as RuntimeDatum, SourceSpan};\nuse std::{collections::BTreeMap, sync::Arc};\nmod syntax { #[derive(Clone, Debug)] pub enum Plan {} }\n'
+            prelude = ('use parrot_scheme_rust::{Datum as RuntimeDatum, Error, SourceSpan};\n'
+                       'use std::{collections::BTreeMap, sync::Arc};\n'
+                       '// compiler.rs uses the crate-local one-parameter Result alias.\n'
+                       '// Recreate that alias in the standalone contract crate.\n'
+                       'type Result<T> = core::result::Result<T, Error>;\n'
+                       'mod syntax { #[derive(Clone, Debug)] pub enum Plan {} }\n'
+                       'mod name_table { #[derive(Clone, Debug, Default)] pub struct NameTable<T>(core::marker::PhantomData<T>); }\n')
+            # The extracted compiler declarations are compiled outside the defining
+            # crate, so their crate-private allocation diagnostic constructor is not
+            # visible.  Preserve the same public error kind/message semantics through
+            # the public constructor while keeping the declaration under test intact.
+            declaration = declaration.replace(
+                'Error::allocation_failed(',
+                'Error::try_message(parrot_scheme_rust::ErrorKind::Resource, ',
+            )
             compiled_source = output / (case['id'] + '.rs')
             compiled_source.write_text(prelude + declaration + '\n' + source.read_text())
         command = ['rustc', '--edition=2024', '--crate-name', 'contract_' + case['id'], '--emit=metadata',

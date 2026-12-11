@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 4638,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "migration",
+  "metrics": {
+    "generated": 1576,
+    "manual_migrated": 3062,
+    "unported": 0,
+    "passed": 4638,
+    "failed": 0,
+    "execution_complete": true,
+    "all_java_assertions_passed": true
+  },
+  "scope": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+  "source_report": "docs/evidence/java-current-20261212-r03.json",
+  "source_sha256": "a904e3d57bbbe179c5b757cf17d4df96ce368f008c0eb904642995acfebb22e9",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T17:34:44.526435+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}

@@ -451,10 +451,11 @@ fn packaged_lsp_uses_real_stdio_frames_without_logs() {
     }
     let output = process(&directory, &input, &["--lsp"]);
     let mut output = Cursor::new(output);
-    assert!(
-        json_io::read(&mut output).unwrap().unwrap()["result"]
-            .get("capabilities")
-            .is_some()
+    let initialization = json_io::read(&mut output).unwrap().unwrap();
+    assert!(initialization["result"].get("capabilities").is_some());
+    assert_eq!(
+        initialization["result"]["serverInfo"]["version"],
+        env!("CARGO_PKG_VERSION")
     );
     assert_eq!(
         json_io::read(&mut output).unwrap().unwrap()["method"],

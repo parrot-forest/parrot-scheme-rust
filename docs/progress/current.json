@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T00:35:40+08:00",
+  "updated": "2026-12-12T01:41:19.131280+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1156 scoped 宿主注册路由的分配拒绝与重试；T04-04 继续进行中。",
   "headline": "scoped 宿主注册路由分配拒绝与同 Fiber 重试已通过远端定点门禁",
   "current_task_id": "T04-04",
@@ -137872,6 +137872,32 @@
       ],
       "verified_task_ids": [],
       "sha256": "b05cc8abf7a89a8f4ba7e2e44c1665c3a9d70f7d06674ff5f8310446342d441e"
+    },
+    {
+      "id": "contracts-20261212-r04",
+      "title": "Rust API 合同探针修复验收",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/contracts-20261212-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d66ab1cd7497e62d49bbdd499b70dbd449052e91f2a4a787ef78ec42296c647"
+    },
+    {
+      "id": "java-current-20261212-r03",
+      "title": "按最新 JVM 对标源码复核全部迁移测试",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/java-current-20261212-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da718f5e8525560ac8cd881f07ac81161cc1c4a8ee02b595e9c0a9f11d0a74b0"
     }
   ],
   "limits": [
@@ -137910,7 +137936,7 @@
         "name": "当前权威代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main；HEAD c220a7b7（c220a7b754ea534238d1637d86097cc4d2efe709）；工作树干净；与 origin/main 同步",
+        "git": "main；HEAD 350471f9；工作树有 7 条状态行（本次包含合同 harness、迁移适配与两批进度证据）；提交前状态，远端 origin/main 仍为 350471f9",
         "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；这是当前唯一交付代码目录；所有源码编译和测试按约束在远端隔离环境执行。"
       },
       {
@@ -137935,6 +137961,6 @@
         "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
       }
     ],
-    "note": "目录清单及主仓状态于 2026-12-12T00:35:40+08:00 更新；已确认当前交付代码目录为 ${SCHEME_PROJECT}。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单及主仓状态于 2026-12-12 本轮迁移验收后再次核对；权威交付目录为 ${SCHEME_PROJECT}，当前 HEAD 350471f9，工作树包含本轮待提交修改。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
