@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-11T22:50:32+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1154 宿主绑定作用域发布的分配拒绝与回滚；T04-04 继续进行中。",
-  "headline": "宿主绑定作用域发布低内存修复已通过远端 std/no_std 定点门禁",
+  "updated": "2026-12-11T23:24:22+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1155 宿主绑定关闭标志的分配拒绝与重试；T04-04 继续进行中。",
+  "headline": "宿主绑定关闭标志分配拒绝与同注册表重试已通过远端定点门禁",
   "current_task_id": "T04-04",
-  "current_detail": "已核对权威 Rust 主仓 ${SCHEME_PROJECT}：main，工作树干净并与 GitHub origin/main 同步；JVM 对标 ../languages/parrot-scheme-jvm：main，工作树干净并与 origin/main 同步。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 仅作上下文，不是交付代码目录；远端构建目录为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
-  "boundary": "本次仅更新代码目录清单与进度页说明，不在本机编译或测试；Rust 编译、测试、证据采集仍只在指定远端隔离目录执行。",
+  "current_detail": "当前源码将 HostRegistry::bind 与 ScopedEnrollment::bind 的关闭标志从不可失败 std Arc 改为 triomphe::Arc::try_new；远端普通/命令绑定单次及持续拒绝 4/4 通过，host_bindings 6/6、command_authority 7/7、host_registry 单元 10/10、no_std check 与 fmt 通过。权威 Rust 主仓 ${SCHEME_PROJECT} 当前 main，工作树干净；JVM 对标 ../languages/parrot-scheme-jvm 保持只读参考；本机不编译测试。",
+  "boundary": "本轮只覆盖 HostRegistry 绑定关闭标志的可失败分配、状态原子性和同注册表重试；不关闭 T04-04 全域 OOM、MCU/RK3576 真机或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137846,6 +137846,19 @@
       ],
       "verified_task_ids": [],
       "sha256": "3d3fbdc281bca3db27c206db6b599602923bfa5bcd3b448293ed27c0bedc616e"
+    },
+    {
+      "id": "current-source-20261211-r09-host-registry-close-flag",
+      "title": "宿主绑定关闭标志的分配拒绝与同注册表重试",
+      "detail": "指定远端执行。普通绑定与 scoped 命令绑定各单次、持续拒绝共 4 种子进程返回 Resource；解除注入后同一注册表重试并关闭成功。host_bindings 6/6、command_authority 7/7、host_registry 单元 10/10、no_std check 与 fmt 通过。仅裁定该入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r09-host-registry-close-flag/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a88ead8b05b0038894ff5dbf29b444b4ff910a1783dbc343208c9f6cf907ef4c"
     }
   ],
   "limits": [
@@ -137874,7 +137887,8 @@
     "本轮新增：当前源码 std 6/6、no_std 5/5 构造与数值恢复，取负双配置 2/2 通过；解除拒绝后同一 VM 重试成功。",
     "本轮新增：当前源码 std 6/6、no_std 5/5、取负 2/2、宿主表注册 2/2 通过；解除拒绝后同一 VM 重试成功。",
     "本轮目录审计及低内存定点回归：远端 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；该批不裁定全域 OOM。",
-    "本批 current-source-20261211-r08：仅覆盖 HostBindings::open 作用域 owner 与 Entry 预留的两个拒绝模式；std 定点探针、host_bindings 6/6、fmt 与 no_std cargo check 通过，不裁定 T04-04 全域 OOM。"
+    "本批 current-source-20261211-r08：仅覆盖 HostBindings::open 作用域 owner 与 Entry 预留的两个拒绝模式；std 定点探针、host_bindings 6/6、fmt 与 no_std cargo check 通过，不裁定 T04-04 全域 OOM。",
+    "本批 current-source-20261211-r09：普通与 scoped 绑定关闭标志的单次/持续拒绝共 4/4 通过，解除注入后同一注册表重试并关闭成功；host_bindings 6/6、command_authority 7/7、host_registry 单元 10/10、no_std check 与 fmt 通过，不裁定 T04-04 全域 OOM。"
   ],
   "code_layout": {
     "entries": [
@@ -137907,6 +137921,6 @@
         "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
       }
     ],
-    "note": "目录清单及本次核对于 2026-12-11T22:50:32+08:00 核对；主仓和参考仓的分支、工作树及同步状态按页面读取时的 Git 状态解释，绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单及本批进展于 2026-12-11T23:24:22+08:00 更新；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
