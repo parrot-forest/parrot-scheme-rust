@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-11T22:47:02+08:00",
+  "updated": "2026-12-11T22:50:32+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1154 宿主绑定作用域发布的分配拒绝与回滚；T04-04 继续进行中。",
   "headline": "宿主绑定作用域发布低内存修复已通过远端 std/no_std 定点门禁",
   "current_task_id": "T04-04",
-  "current_detail": "已核对权威 Rust 主仓 ${SCHEME_PROJECT}：main，HEAD 5b6f73d8，工作树干净，已与 GitHub origin/main 同步；JVM 对标 ../languages/parrot-scheme-jvm：main，HEAD be9e30c，工作树干净并与 origin/main 同步。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 仅作上下文，不是交付代码目录；远端构建目录为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
+  "current_detail": "已核对权威 Rust 主仓 ${SCHEME_PROJECT}：main，工作树干净并与 GitHub origin/main 同步；JVM 对标 ../languages/parrot-scheme-jvm：main，工作树干净并与 origin/main 同步。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 仅作上下文，不是交付代码目录；远端构建目录为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
   "boundary": "本次仅更新代码目录清单与进度页说明，不在本机编译或测试；Rust 编译、测试、证据采集仍只在指定远端隔离目录执行。",
   "queue": [
     "T04-04",
@@ -137882,14 +137882,14 @@
         "name": "当前权威代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main；HEAD 5b6f73d8；工作树干净；与 origin/main 同步",
+        "git": "main；工作树干净；与 origin/main 同步（精确 HEAD 以仓库实时状态为准）",
         "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；所有源码编译和测试按约束在远端隔离环境执行。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 的最新语言规范、语义和非 FlowBot/Android 行为参考。",
-        "git": "main；HEAD be9e30c；工作树干净；与 origin/main 同步",
+        "git": "main；工作树干净；与 origin/main 同步（精确 HEAD 以仓库实时状态为准）",
         "relation": "Rust 实现只读对标该冻结来源；不与 Rust 主仓共享写入。"
       },
       {
@@ -137907,6 +137907,6 @@
         "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
       }
     ],
-    "note": "目录清单及本次核对于 2026-12-11T22:47:02+08:00 核对；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单及本次核对于 2026-12-11T22:50:32+08:00 核对；主仓和参考仓的分支、工作树及同步状态按页面读取时的 Git 状态解释，绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
