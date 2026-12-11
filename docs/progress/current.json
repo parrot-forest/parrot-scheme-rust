@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-11T21:39:27+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1145 当前源码分配索引、.1146 std 根恢复、.1147 no_std 根恢复；T04-04 继续进行中。",
-  "headline": "已核对权威代码目录：Rust 主仓 ba21d7ad 与 JVM 对标 be9e30cb 均为干净同步状态",
+  "updated": "2026-12-11T22:29:41+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1154 宿主绑定作用域发布的分配拒绝与回滚；T04-04 继续进行中。",
+  "headline": "宿主绑定作用域发布低内存修复已通过远端 std/no_std 定点门禁",
   "current_task_id": "T04-04",
-  "current_detail": "当前权威代码目录为 ${SCHEME_PROJECT}，main，HEAD ba21d7ad，工作树干净，并与 GitHub origin/main 同步。当前 JVM 行为对标目录为 ../languages/parrot-scheme-jvm，main...origin/main，HEAD be9e30cb，工作树干净。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 仅用于上下文，detached HEAD，检测到 205 条状态行，不作为交付代码目录。远端构建与测试目录仍为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}；本轮只更新目录清单和进度页，不在本机执行 Rust 编译或测试。",
-  "boundary": "目录清点是说明性记录，不改变任务状态或验收数量；Rust 编译、测试和证据生成继续只在指定远端隔离目录执行。",
+  "current_detail": "权威 Rust 主仓 ${SCHEME_PROJECT} 当前为 main、HEAD cbf3d812，工作树干净并与 GitHub origin/main 同步；JVM 对标 ../languages/parrot-scheme-jvm 为 main、HEAD be9e30cb，工作树干净。本轮将 HostBindings::open 的作用域 owner 与 Entry 预留改为可失败路径，远端 std 定点探针两种拒绝模式通过，host_bindings 6/6、fmt 和 no_std cargo check 通过；当前会话 worktree 仅作上下文，远端构建目录仍为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
+  "boundary": "本轮只覆盖宿主绑定作用域发布入口；Rust 编译、测试和证据均在指定远端隔离目录执行，不关闭 T04-04 全域 OOM、设备或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137833,6 +137833,19 @@
       ],
       "verified_task_ids": [],
       "sha256": "b871334a46b1492ddba6d308cceb3e2f8f9fb8c9f7c6529e266c7029c7d1aed7"
+    },
+    {
+      "id": "current-source-20261211-r08-host-binding-scope",
+      "title": "宿主绑定作用域发布的分配拒绝与回滚",
+      "detail": "HostBindings::open 的作用域 owner 和 Entry 预留均改为可失败路径；std 定点探针两种拒绝通过，host_bindings 6/6、fmt 和 no_std cargo check 通过。已打开绑定在发布失败时按逆序回滚。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261211-r08-host-binding-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3d3fbdc281bca3db27c206db6b599602923bfa5bcd3b448293ed27c0bedc616e"
     }
   ],
   "limits": [
@@ -137860,7 +137873,8 @@
     "本轮新增：当前源码 std 定点低内存回归 6/6、no_std 定点低内存回归 5/5，覆盖挂起令牌、未捕获条件、诊断消息、复数装箱及宽整数复制；解除拒绝后同一 VM 重试通过。",
     "本轮新增：当前源码 std 6/6、no_std 5/5 构造与数值恢复，取负双配置 2/2 通过；解除拒绝后同一 VM 重试成功。",
     "本轮新增：当前源码 std 6/6、no_std 5/5、取负 2/2、宿主表注册 2/2 通过；解除拒绝后同一 VM 重试成功。",
-    "本轮目录审计及低内存定点回归：远端 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；该批不裁定全域 OOM。"
+    "本轮目录审计及低内存定点回归：远端 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；该批不裁定全域 OOM。",
+    "本批 current-source-20261211-r08：仅覆盖 HostBindings::open 作用域 owner 与 Entry 预留的两个拒绝模式；std 定点探针、host_bindings 6/6、fmt 与 no_std cargo check 通过，不裁定 T04-04 全域 OOM。"
   ],
   "code_layout": {
     "entries": [
@@ -137868,7 +137882,7 @@
         "name": "当前权威代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main；HEAD ba21d7ad；工作树干净；与 origin/main 同步",
+        "git": "main；HEAD cbf3d812；工作树干净；与 origin/main 同步",
         "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；所有源码编译和测试按约束在远端隔离环境执行。"
       },
       {
@@ -137889,10 +137903,10 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立、干净构建测试工作区。",
-        "git": "远端路径；本机不在此目录编译或测试；本次根分区约 115G 可用",
+        "git": "远端路径；本机不在此目录编译或测试；本批定点门禁全部通过",
         "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
       }
     ],
-    "note": "目录清单于 2026-12-11T21:39:27+08:00 核对；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单及本批证据于 2026-12-11T22:29:41+08:00 核对；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }

@@ -41,6 +41,11 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 
 新 SDK 归档完成后，在指定远端用 `tools/audit_allocation_calls.py --batch <新批次> --sdk-report <该归档报告> --probes .runtime/allocation-reconciliation-20261203-r01/current-probes.json` 生成双配置索引。7 个定位检查覆盖两种配置，含 std 专有挂起钩子在 no_std 中的排除。旧版复现命令继续使用原定位检查。
 
+
+## 2026-12-11 宿主绑定作用域发布
+
+`HostBindings::open` 已打开工厂绑定后原先通过不可失败的 `Arc::new(accepted)` 发布作用域。当前实现先用可失败 `triomphe::Arc::try_new` 建立唯一 owner，再对 Entry 向量执行 `try_reserve_exact`；工厂阶段失败或发布前失败时取回唯一向量，按逆序撤销并退役已打开绑定。远端 std 探针分别拒绝 owner 和 Entry 预留，均返回 `Resource`，未遗留绑定；同一批 `host_bindings` 6/6、fmt 和 no_std `cargo check` 通过。证据：[current-source-20261211-r08-host-binding-scope](evidence/current-source-20261211-r08-host-binding-scope/report.json)。
+
 ## 复数复制与取负的定点验收
 
 冻结归档的 72 项中有 42 次进程终止。开发树改用可失败装箱与原位取负，小分数和浮点复数 28/28 恢复，宽分数的四个大整数复制仍留下 16 次失败。隔离候选通过可失败的多字长复制，在两配置各 58 项中恢复并保留原绑定。正式源码接入见 T04-04.25，发行验收见 .26。[开发树原始结果](evidence/complex-copy-20261203-r01-after.json) · [候选结果](evidence/wide-exact-copy-20261203-r01.json) · [搬迁证据](evidence/wide-exact-copy-20261203-r01-relocation.json)

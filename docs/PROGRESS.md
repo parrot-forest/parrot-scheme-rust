@@ -1,5 +1,11 @@
 # 执行进展与验收记录
 
+## 2026-12-11 宿主绑定作用域发布低内存修复
+
+`HostBindings::open` 原先用不可失败的 `Arc::new(accepted)` 发布已打开绑定。当前源码将作用域 owner 与 Entry 容器改为 `triomphe::Arc::try_new`/`try_reserve`，故障路径保留已打开绑定并按逆序撤销、退役。指定远端 std 定点探针的作用域 owner 和 Entry 预留两种拒绝均通过；同一批 `host_bindings` 6/6、`cargo fmt --check` 与 no_std `cargo check` 通过。
+
+本批不宣称 T04-04 全域 OOM 已完成；分配清单中的其它容器、间接构造、错误对象内部存储及 MCU/RK3576 真机仍按任务跟踪。源码提交 `cbf3d812`，证据见 [current-source-20261211-r08-host-binding-scope](evidence/current-source-20261211-r08-host-binding-scope/report.json)。
+
 ## 2026-12-04 本机空间清理
 
 12:20（上海时间），清理了 8 个闲置缓存目录，涉及 Rust 比较探针的增量编译、Gradle 7.5、node-gyp、Miri、Coursier 和 Cargo 公共依赖下载。清理前后在同一数据卷运行 `df -k`，可用空间由 134759972 KiB 增至 135928528 KiB，净增 1.11 GiB。此次为开发机维护，交付任务新增 0、移除 0、状态变更 0。
