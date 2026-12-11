@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261212-r06",
+  "verified_at": "2026-12-12T07:55:54+08:00",
+  "purpose": "用户要求重新确认当前代码目录；记录提交后最新 Rust 主仓、JVM 对标仓、会话 worktree 与远端构建目录的实际 Git 状态，并刷新进度页面。",
+  "authoritative_rust": {
+    "path": "${SCHEME_PROJECT}",
+    "git_root": "${SCHEME_PROJECT}",
+    "branch": "main",
+    "head": "c9636b9746c235b5f039bbbacd4fbdd9fdef17d0",
+    "head_short": "c9636b97",
+    "status_head": "## main",
+    "modified_count": 0,
+    "untracked_count": 0,
+    "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "clean": true,
+    "origin_main": "c9636b9746c235b5f039bbbacd4fbdd9fdef17d0",
+    "remote": "https://github.com/zshuo336/parrot-scheme-rust.git",
+    "role": "R6RS Scheme 语言、编译器、VM、运行时、CLI、测试与文档的唯一 Rust 交付主仓。"
+  },
+  "jvm_reference": {
+    "path": "../languages/parrot-scheme-jvm",
+    "git_root": "../languages/parrot-scheme-jvm",
+    "branch": "main",
+    "head": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+    "head_short": "be9e30c",
+    "status_head": "## main...origin/main",
+    "modified_count": 0,
+    "untracked_count": 0,
+    "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "clean": true,
+    "origin_main": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+    "remote": "https://github.com/zshuo336/parrot-scheme-jvm.git",
+    "role": "parrot-scheme-jvm 最新非 FlowBot、非 Android 语言行为与语义参考，只读对标。"
+  },
+  "current_session_worktree": {
+    "path": "${SCHEME_SESSION_WORKTREE}",
+    "git_root": "${SCHEME_SESSION_WORKTREE}",
+    "branch": "(detached)",
+    "head": "cd964df86707ce10d36d68bcbe21fa21da1a96e9",
+    "head_short": "cd964df8",
+    "status_head": "## HEAD (no branch)",
+    "modified_count": 132,
+    "untracked_count": 73,
+    "status_sha256": "4d1318d4f733352e21847ae6ca1d8ccdd9b4c9fd5690704f40d5269a68784d79",
+    "clean": false,
+    "remote": "https://github.com/zshuo336/parrot.git",
+    "role": "当前对话的 Parrot 隔离 worktree，不是 Scheme 交付目录。"
+  },
+  "remote_build": {
+    "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+    "role": "所有 Scheme 编译、测试与证据采集的独立远端工作区。",
+    "build_policy": "本机不编译、不测试。"
+  },
+  "conclusion": {
+    "rust_is_authoritative": true,
+    "rust_worktree_clean": true,
+    "rust_head_matches_origin_main": true,
+    "jvm_worktree_clean": true,
+    "session_is_delivery_repo": false
+  },
+  "notes": [
+    "Rust 主仓当前 HEAD 为 c9636b97，工作树清洁且与 origin/main 同步；GitHub 远端为 https://github.com/zshuo336/parrot-scheme-rust.git。",
+    "JVM 对标仓当前 HEAD 为 be9e30c，工作树清洁；会话 worktree 为 detached 且有 132 个已跟踪修改、73 个未跟踪文件。",
+    "本次目录核对只更新展示和证据，不改变任务状态、完成数量或外部设备阻塞。"
+  ]
+}
