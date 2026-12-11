@@ -2,7 +2,7 @@
 
 ## 当前：HostAuthority 与标准文件句柄双配置回归已验证，继续收口 T04-04 未覆盖入口
 
-交付主仓为独立 Rust 语言主仓（绝对路径通过本机环境变量 `PARROT_SCHEME_RUST_ROOT` 注入），`main` 分支；当前 main 已提交并推送，本轮源码、任务和进度证据均已归档。JVM 对标为相对参考目录 `../languages/parrot-scheme-jvm`，`main` 分支 `be9e30c`，工作树干净；本次会话 worktree 只作为隔离上下文。所有 Rust 构建、测试、格式化和证据采集继续在专用远端构建工作区执行。
+已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支，HEAD `6b54aa7e`，工作树清洁并与 `origin/main` 同步；JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支 HEAD `be9e30c`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有未提交修改的隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。
 
 本轮新增 T04-04.1166-.1176：编译器、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard 与标准文件句柄均改用可失败装箱，并在指定远端双配置回归。最新合批共 360 项通过：std `allocator_recovery` 139/139、no_std 130/130，异步/文件/宿主定点 91/91，no_std `cargo check` 和 `cargo fmt --all -- --check` 通过。该批次只覆盖本次实际入口，不关闭 T04-04 全域 OOM；MCU、RK3576 真机、物理长稳和生产签名仍按外部条件阻塞保留。
 
