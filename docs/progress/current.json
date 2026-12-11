@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-11T21:25:00+08:00",
+  "updated": "2026-12-11T21:39:27+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1145 当前源码分配索引、.1146 std 根恢复、.1147 no_std 根恢复；T04-04 继续进行中。",
-  "headline": "权威交付主仓已推送 e661aa3f；宏展开错误 cause 定点回归 264/264 通过",
+  "headline": "已核对权威代码目录：Rust 主仓 ba21d7ad 与 JVM 对标 be9e30cb 均为干净同步状态",
   "current_task_id": "T04-04",
-  "current_detail": "权威交付主仓为 ${SCHEME_PROJECT}，main 分支工作树干净，已与 GitHub origin/main 同步；JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 HEAD be9e30c，工作树干净。当前会话 worktree 仅为上下文。远端 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT} 已同步并完成 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；T04-04 仍需继续覆盖尚未注入的容器、间接构造和全域 OOM。 宏展开错误 cause 现使用可失败诊断复制与宿主 cause 存储，远端 std/no_std allocator_recovery 264/264 通过；其余分配清单继续审查。",
-  "boundary": "本轮 15 项为当前源码限定入口的故障注入证据，不能相加为全域 OOM 或整机验收；Rust 编译、测试和证据生成均在远端 ${SCHEME_REMOTE_ROOT} 执行。",
+  "current_detail": "当前权威代码目录为 ${SCHEME_PROJECT}，main，HEAD ba21d7ad，工作树干净，并与 GitHub origin/main 同步。当前 JVM 行为对标目录为 ../languages/parrot-scheme-jvm，main...origin/main，HEAD be9e30cb，工作树干净。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 仅用于上下文，detached HEAD，检测到 205 条状态行，不作为交付代码目录。远端构建与测试目录仍为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}；本轮只更新目录清单和进度页，不在本机执行 Rust 编译或测试。",
+  "boundary": "目录清点是说明性记录，不改变任务状态或验收数量；Rust 编译、测试和证据生成继续只在指定远端隔离目录执行。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137868,21 +137868,21 @@
         "name": "当前权威代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main，工作树干净，已与 GitHub origin/main 同步；具体提交哈希以本次交付回报为准",
+        "git": "main；HEAD ba21d7ad；工作树干净；与 origin/main 同步",
         "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；所有源码编译和测试按约束在远端隔离环境执行。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 的最新语言规范、语义和非 FlowBot/Android 行为参考。",
-        "git": "main，HEAD be9e30c；工作树干净",
+        "git": "main...origin/main；HEAD be9e30cb；工作树干净；与 origin/main 同步",
         "relation": "Rust 实现只读对标该冻结来源；不与 Rust 主仓共享写入。"
       },
       {
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的 Codex 隔离工作上下文。",
-        "git": "detached HEAD；工作树有 205 条变更（132 个已修改、73 个未跟踪；仅会话上下文）",
+        "git": "detached HEAD；检测到 205 条状态行；仅会话上下文",
         "relation": "仅用于会话工具上下文；交付、提交和推送以 Rust 语言运行时主仓为准。"
       },
       {
@@ -137893,6 +137893,6 @@
         "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
       }
     ],
-    "note": "目录清单于 2026-12-11T21:00:56+08:00 核对。绝对路径因用户明确要求确认当前代码目录而展示；目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-11T21:39:27+08:00 核对；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
