@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T02:27:29.141327+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1157、T04-04.1158；本轮完成 Rust/JVM/worktree/远端目录核对并刷新进度页目录清单。",
-  "headline": "已核对权威代码目录并登记最新分配审计与资源失败恢复证据",
+  "updated": "2026-12-12T02:41:32.591669+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1159、T04-04.1160、T04-04.1161；GC std/no_std 与数值 CALL 逐点故障注入已取得远端通过证据，T04-04 继续进行中。",
+  "headline": "GC 分配拒绝恢复与数值 CALL 分片故障注入已通过远端专项",
   "current_task_id": "T04-04",
-  "current_detail": "最新 Rust 交付主仓为 ${SCHEME_PROJECT}，main；页面生成时工作树干净，HEAD 以 git rev-parse 实时核对。JVM 对标仓为 ../languages/parrot-scheme-jvm，main，工作树干净。当前会话 worktree ${SCHEME_SESSION_WORKTREE} 为 detached HEAD，检测到 205 条状态行，不是交付目录。本机不编译测试，远端工作区为 ${SCHEME_REMOTE_ROOT}。",
-  "boundary": "本轮只更新已核对的代码目录、Git 状态与进度页，并登记最新远端证据；不把当前会话 worktree 作为交付仓，不关闭 T04-04 全域 OOM、T04-03 设备时延、MCU/RK3576 真机或生产签名退出条件。",
+  "current_detail": "远端 std/no_std GC 专项各观察 20 个分配点并逐点通过 20/20；数值 CALL 专项覆盖 29 组输入、std/no_std、单次和持续拒绝，共 418 个场景全部通过。失败后均核对 Resource 分类、状态保留、GC/重试和同一 VM 继续求值。权威 Rust 主仓和 JVM 对标目录保持既定清单；本机不编译测试。",
+  "boundary": "本轮只覆盖显式 GC 的已观测工作区和数值 CALL 的实际分配点；不关闭 T04-04 全域 OOM、自动 GC 全入口、MCU/RK3576 真机、性能长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137924,6 +137924,45 @@
       ],
       "verified_task_ids": [],
       "sha256": "2f46f37fe1c651d09f549a92ecc2e62392afe8daa52d355b98292b982a913561"
+    },
+    {
+      "id": "gc-failure-20261212-r01-std",
+      "title": "std GC 清扫逐点分配拒绝与恢复",
+      "detail": "指定远端 std 配置观察到 20 个 GC 工作区分配点；20/20 独立进程逐点单次拒绝均返回 Resource，账本和对象图保持，重试 GC、闭包/续延/共享环/宿主引用与同 VM 求值成功。仅覆盖显式 GC 的已观测窗口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/gc-failure-20261212-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8369896606b87fb3517cb204fb9e201f6764823f092cfaa4526e9e120ba1017"
+    },
+    {
+      "id": "gc-failure-20261212-r01-nostd",
+      "title": "no_std GC 清扫逐点分配拒绝与恢复",
+      "detail": "指定远端 no_std 配置观察到 20 个 GC 工作区分配点；20/20 独立进程逐点单次拒绝均返回 Resource，账本和对象图保持，重试 GC、闭包/续延/共享环/宿主引用与同 VM 求值成功。仅覆盖显式 GC 的已观测窗口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/gc-failure-20261212-r01-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d4b491bdc2b5a13f1dd36ae9c3c4f651a5da0fc517e4f01cec359e5707f8a79"
+    },
+    {
+      "id": "numeric-call-allocation-20261212-r01",
+      "title": "数值 CALL 分片每个分配点单次及持续拒绝",
+      "detail": "指定远端 std/no_std 共 29 组输入，418 个独立场景全部通过；覆盖奇偶、分数分量、符号谓词、精确取整的每个实际 CALL 分配点，单次/持续拒绝后均返回资源错误并在同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-call-allocation-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ede8fdee254517fc0cc3c3cae8bdec184e26e4a5e62b741e900e305a041c4305"
     }
   ],
   "limits": [
