@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T03:00:00+08:00",
+  "updated": "2026-12-12T03:42:05+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1159-.1165 与 T06-04.1524；远端全量 verify.py 24/24 通过，软件门禁保持完成，设备/签名外部阻塞仍保留。",
   "headline": "全量 Rust 质量门禁与 GC/数值故障恢复专项均通过远端验证",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 工作树干净，HEAD 302979d6，GitHub 远端为 zshuo336/parrot-scheme-rust；远端全量 verify.py 的 24 个检查全部退出码 0：std/no_std workspace、Rust 1.85 MSRV、三目标 check、Clippy、合同与嵌入探针、release 均通过；另有显式/自动/持续自动 GC 及数值 CALL 专项通过。JVM 对标为 ../languages/parrot-scheme-jvm，HEAD be9e30c，工作树干净；本机不编译测试。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支与 GitHub zshuo336/parrot-scheme-rust 对应；页面访问时实时核对 HEAD 和工作树。远端全量 verify.py 的 24 个检查全部退出码 0：std/no_std workspace、Rust 1.85 MSRV、三目标 check、Clippy、合同与嵌入探针、release 均通过；另有显式/自动/持续自动 GC 及数值 CALL 专项通过。JVM 对标为 ../languages/parrot-scheme-jvm，main 工作树干净，页面访问时实时核对 HEAD；本机不编译测试。",
   "boundary": "本轮完成软件质量门禁和资源故障恢复证据登记；不把 verify.py、仿真或专项结果扩大为 MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
@@ -138066,14 +138066,14 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；工作树干净；HEAD 302979d645e762220da03f61acb8926f787553d1（短哈希 302979d6）；页面核对时间 2026-12-12 03:00（上海）；源码构建与测试结果来自远端。",
+        "git": "main；页面访问时实时核对 HEAD、origin/main 和工作树状态；源码构建与测试结果来自远端。",
         "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 最新语言规范、语义和非 FlowBot/Android 行为参考。",
-        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9（短哈希 be9e30c）；工作树干净；与 origin/main 同步；页面核对时间 2026-12-12 03:00（上海）。",
+        "git": "main；页面访问时实时核对 HEAD、origin/main 和工作树状态。",
         "relation": "Rust 只读对标此目录；两仓独立，不共享写入。"
       },
       {
@@ -138091,6 +138091,6 @@
         "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单于 2026-12-12 03:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对，并在进度提交后复核；权威交付目录明确为 ${SCHEME_PROJECT}。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-12 03:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。页面访问时再次实时核对提交和工作树，避免进度提交后显示陈旧哈希。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
