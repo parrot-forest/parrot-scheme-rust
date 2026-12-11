@@ -3,7 +3,7 @@ use crate::{Cancellation, Datum, HostOutcome, PendingToken};
 
 pub(super) struct Slot {
     key: triomphe::Arc<()>,
-    binding: Arc<AtomicBool>,
+    binding: ClosedFlag,
     token: Option<PendingToken>,
 }
 
@@ -37,14 +37,14 @@ impl HostAuthority {
         Some(budget.pending.swap_remove(index))
     }
 
-    pub(super) fn abort_pending(&self, binding: Option<&Arc<AtomicBool>>) {
+    pub(super) fn abort_pending(&self, binding: Option<&ClosedFlag>) {
         loop {
             let slot = {
                 let mut budget = locked(&self.budget);
                 let index = budget
                     .pending
                     .iter()
-                    .position(|s| binding.is_none_or(|b| Arc::ptr_eq(b, &s.binding)));
+                    .position(|s| binding.is_none_or(|b| triomphe::Arc::ptr_eq(b, &s.binding)));
                 index.map(|i| budget.pending.swap_remove(i))
             };
             let Some(slot) = slot else { break };

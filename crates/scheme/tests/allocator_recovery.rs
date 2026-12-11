@@ -5740,6 +5740,99 @@ fn host_binding_scope_publication_recovers_after_allocator_denial() {
     check_diagnostic(&failure, Some(message));
 }
 
+#[cfg(feature = "std")]
+#[test]
+fn host_registry_close_flag_allocation_recovers_for_root_and_command_bindings() {
+    use parrot_scheme_rust::host_registry::{HostAuthority, HostIdentity, HostRegistry};
+    use parrot_scheme_rust::{Clock, Engine, ErrorKind, FiberState};
+    use std::collections::BTreeSet;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    const NAME: &str = "host_registry_close_flag_allocation_recovers_for_root_and_command_bindings";
+    const CHILD: &str = "PARROT_SCHEME_HOST_REGISTRY_CLOSE_FLAG_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["ordinary", "scoped"]);
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    struct Manual;
+    impl Clock for Manual {
+        fn now(&self) -> u64 {
+            0
+        }
+    }
+    fn authority(engine: &Engine) -> Arc<HostAuthority> {
+        let id = HostIdentity::new(engine, "close-flag".into(), "attempt".into(), 1).unwrap();
+        HostAuthority::new(
+            id,
+            "close-flag".into(),
+            BTreeSet::new(),
+            10,
+            Duration::from_secs(30),
+            Arc::new(Manual),
+        )
+        .unwrap()
+    }
+
+    let mut engine = Engine::default();
+    let registry = HostRegistry::with_manual_deadlines(|| false);
+    let fiber = engine.start("42").unwrap();
+    let authority = authority(&engine);
+    let scope = if mode == "scoped" {
+        Some(
+            registry
+                .enroll_scoped(&fiber, |_| Ok(None))
+                .expect("scope setup must succeed before injection"),
+        )
+    } else {
+        None
+    };
+
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let failure = match mode {
+        "ordinary" => match registry.bind(&fiber, authority.clone()) {
+            Ok(_) => panic!("ordinary binding allocation must be refused"),
+            Err(error) => error,
+        },
+        "scoped" => match scope.as_ref().unwrap().bind(authority.clone()) {
+            Ok(_) => panic!("command binding allocation must be refused"),
+            Err(error) => error,
+        },
+        _ => unreachable!(),
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    let expected = if mode == "ordinary" {
+        "Host binding close flag allocation failed"
+    } else {
+        "Command binding close flag allocation failed"
+    };
+    check_diagnostic(&failure, Some(expected));
+
+    // 持续拒绝只覆盖失败分支；释放注入后清除探针状态，验证原注册表仍可重试。
+    PERSISTENT.store(false, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    LATER_DENIALS.store(0, Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(false, Ordering::Relaxed);
+
+    let binding = match mode {
+        "ordinary" => registry.bind(&fiber, authority).unwrap(),
+        "scoped" => scope.as_ref().unwrap().bind(authority).unwrap(),
+        _ => unreachable!(),
+    };
+    binding.close();
+    if let Some(scope) = scope {
+        scope.close();
+    }
+    assert_eq!(fiber.state(), FiberState::Ready);
+}
+
 #[test]
 fn source_text_and_index_handles_recover_after_allocator_denial() {
     use parrot_scheme_rust::{Cancellation, DatumReader, Limits};

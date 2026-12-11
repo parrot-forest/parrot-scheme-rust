@@ -9,6 +9,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
+/// 绑定关闭标志使用可失败的引用计数分配。
+/// 它只在注册表内部共享；宿主公开 API 仍然使用标准 `Arc`。
+pub(crate) type ClosedFlag = triomphe::Arc<AtomicBool>;
+
 mod deadlines;
 mod scoped;
 mod suspension;
@@ -197,7 +201,7 @@ impl Invocation {
 #[derive(Clone)]
 pub(crate) struct Grant {
     authority: Arc<HostAuthority>,
-    closed: Arc<AtomicBool>,
+    closed: ClosedFlag,
 }
 
 #[derive(Default)]
@@ -295,7 +299,7 @@ impl Registry {
 pub struct Binding {
     registry: Arc<Registry>,
     execution: ExecutionIdentity,
-    child: Option<Arc<AtomicBool>>,
+    child: Option<ClosedFlag>,
     command_route: Option<Arc<()>>,
 }
 impl Binding {
@@ -363,7 +367,9 @@ impl HostRegistry {
         }
         let grant = Grant {
             authority,
-            closed: Arc::new(AtomicBool::new(false)),
+            closed: triomphe::Arc::try_new(AtomicBool::new(false)).map_err(|_| {
+                Error::allocation_failed("Host binding close flag allocation failed")
+            })?,
         };
         let delay = grant.remaining();
         let mut state = locked(&self.0.state);

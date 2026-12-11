@@ -36,7 +36,9 @@ impl Route {
         state
             .children
             .iter()
-            .find(|(route, g)| Arc::ptr_eq(route, &self.key) && Arc::ptr_eq(&g.closed, key))
+            .find(|(route, g)| {
+                Arc::ptr_eq(route, &self.key) && triomphe::Arc::ptr_eq(&g.closed, key)
+            })
             .map(|(_, g)| g.clone())
             .ok_or_else(denied)
     }
@@ -110,7 +112,9 @@ impl ScopedEnrollment {
         }
         let grant = Grant {
             authority,
-            closed: Arc::new(AtomicBool::new(false)),
+            closed: triomphe::Arc::try_new(AtomicBool::new(false)).map_err(|_| {
+                Error::allocation_failed("Command binding close flag allocation failed")
+            })?,
         };
         let delay = grant.remaining();
         let mut state = locked(&self.registry.state);
@@ -191,8 +195,8 @@ impl Registry {
         self.deadlines.cancel(&grant);
         Some(grant)
     }
-    pub(super) fn close_child(&self, key: &Arc<AtomicBool>) {
-        if let Some(grant) = self.remove_child(|_, g| Arc::ptr_eq(&g.closed, key)) {
+    pub(super) fn close_child(&self, key: &ClosedFlag) {
+        if let Some(grant) = self.remove_child(|_, g| triomphe::Arc::ptr_eq(&g.closed, key)) {
             grant.close();
         }
     }

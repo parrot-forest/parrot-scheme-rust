@@ -64,7 +64,7 @@ impl Deadlines {
     pub(super) fn cancel(&self, grant: &Grant) {
         let mut q = locked(&self.timer.queue);
         q.tickets
-            .retain(|t| !Arc::ptr_eq(&grant.closed, &t.grant.closed));
+            .retain(|t| !triomphe::Arc::ptr_eq(&grant.closed, &t.grant.closed));
         self.timer.changed.notify_all();
     }
     pub(super) fn poll(&self) -> Option<Duration> {
@@ -130,7 +130,7 @@ impl Timer {
         if let Some(index) = q
             .tickets
             .iter()
-            .position(|t| Arc::ptr_eq(&grant.closed, &t.grant.closed))
+            .position(|t| triomphe::Arc::ptr_eq(&grant.closed, &t.grant.closed))
         {
             if remaining.is_zero() {
                 q.tickets.swap_remove(index);
