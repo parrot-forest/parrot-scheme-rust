@@ -2,7 +2,7 @@
 
 ## 当前：编译器点尾装箱与 syntax datum 原子复制已验证，继续收口 T04-04 未覆盖入口
 
-交付主仓为 `${SCHEME_PROJECT}`，`main` 分支；当前已提交基线为 `62c22e6d`，本轮编译器与进度证据已提交并推送，工作树干净。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支 `be9e30c`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 只作为隔离上下文。所有 Rust 构建、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。
+交付主仓为 `${SCHEME_PROJECT}`，`main` 分支；当前已提交基线为 `1038ba92`，本轮编译器与进度证据已提交并推送，工作树干净。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支 `be9e30c`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 只作为隔离上下文。所有 Rust 构建、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。
 
 本轮新增 T04-04.1166-.1168：`Datum.runtime` 与 quasiquote 点尾的可失败装箱在指定远端 std/no_std 各执行单次和持续拒绝，4/4 场景均返回 `Resource`，解除注入后同一 VM 保留旧绑定并重试得到 42/0。加入该回归后 `allocator_recovery` 的 std/no_std 全量分别为 139/139、130/130；最新 syntax datum 原子复制定点回归 std/no_std 各 1/1，`cargo fmt --all -- --check` 通过。该批次只覆盖本次实际入口，不关闭 T04-04 全域 OOM；MCU、RK3576 真机、物理长稳和生产签名仍按外部条件阻塞保留。
 
