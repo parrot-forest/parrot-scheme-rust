@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 273,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "validation",
+  "metrics": {
+    "success": true,
+    "scope": "仅覆盖 syntax-rules 模式点尾与模板点尾的可失败装箱；std/no_std 定点、allocator_recovery 全量和格式检查。",
+    "source_unchanged": true,
+    "fmt_check": true,
+    "std": {
+      "syntax_case": {
+        "passed": 2,
+        "tests": 2,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 137,
+        "exit_code": 0
+      },
+      "allocator_recovery": {
+        "passed": 139,
+        "tests": 139,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      }
+    },
+    "no_std": {
+      "syntax_case": {
+        "passed": 2,
+        "tests": 2,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 128,
+        "exit_code": 0
+      },
+      "allocator_recovery": {
+        "passed": 130,
+        "tests": 130,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      }
+    },
+    "tests_run": 273,
+    "passed": 273,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 265,
+    "exit_code": 0,
+    "notes": [
+      "模式和模板点尾均通过 FallibleBox::try_new",
+      "本批不关闭 T04-04 全域 OOM"
+    ]
+  },
+  "scope": "仅覆盖 syntax-rules 模式点尾与模板点尾的可失败装箱；std/no_std 定点、allocator_recovery 全量和格式检查。",
+  "source_report": ".env/compiler-syntax-rules-tail-20261212-r01.json",
+  "source_sha256": "d1424de25f073bd8001ed44eeb1cb116fbfe91211d09237432937733ed2faf23",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T21:12:21.471408+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}

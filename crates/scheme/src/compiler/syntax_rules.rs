@@ -225,7 +225,11 @@ fn pattern(
             let tail = if let Some(tail) = tail {
                 let item = pattern(c, tail, literals, dimensions, depth, nesting + 1, false)?;
                 copy_work::charge(c, core::mem::size_of::<Pattern>() as u64, 1)?;
-                Some(Box::new(item))
+                Some(
+                    <Box<_> as fallible_collections::FallibleBox<_>>::try_new(item).map_err(
+                        |_| Error::allocation_failed("Cannot allocate syntax pattern tail"),
+                    )?,
+                )
             } else {
                 None
             };
@@ -1121,7 +1125,14 @@ impl Transformer {
             if tail.is_some() {
                 copy_work::charge(c, core::mem::size_of::<Datum>() as u64, 1)?;
             }
-            Ok(Datum::List(out, tail.map(Box::new), d.source().cloned()))
+            let tail = tail
+                .map(|tail| {
+                    <Box<_> as fallible_collections::FallibleBox<_>>::try_new(tail).map_err(|_| {
+                        Error::allocation_failed("Cannot allocate syntax template tail")
+                    })
+                })
+                .transpose()?;
+            Ok(Datum::List(out, tail, d.source().cloned()))
         }
     }
     fn repeat(

@@ -82,10 +82,14 @@ impl HostRegistry {
             .map_err(|_| Error::allocation_failed("Cannot reserve Fiber enrollment"))?;
         let key = triomphe::Arc::try_new(())
             .map_err(|_| Error::allocation_failed("Command enrollment key allocation failed"))?;
+        let selector =
+            <Box<_> as fallible_collections::FallibleBox<_>>::try_new(select).map_err(|_| {
+                Error::allocation_failed("Command enrollment selector allocation failed")
+            })?;
         let route = triomphe::Arc::try_new(Route {
             key,
             owner: current().id(),
-            selector: Box::new(select),
+            selector,
             admission: fiber.command_admission()?,
             issued: AtomicUsize::new(0),
         })

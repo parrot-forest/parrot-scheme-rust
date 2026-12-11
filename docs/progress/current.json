@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T05:02:09+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1166-.1168；完成编译器运行时、RuntimeDatum 点尾装箱和 syntax datum 原子复制的定点及双配置全量验证；设备/签名外部阻塞仍保留。",
-  "headline": "编译器点尾装箱与 syntax datum 原子复制已验证，继续收口 T04-04 未覆盖入口",
+  "updated": "2026-12-12T05:13:25+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1166-.1170；完成编译器点尾、syntax datum 原子复制、syntax-rules 模式/模板点尾及 scoped enrollment 选择器的定点与双配置全量验证；设备/签名外部阻塞仍保留。",
+  "headline": "syntax-rules 与 scoped enrollment 间接装箱已验证，继续收口 T04-04 未覆盖入口",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；最新 HEAD 为 1038ba92，工作树干净，已推送到 GitHub。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近一次远端 allocator_recovery std 139/139、no_std 130/130 全量通过。",
-  "boundary": "本轮覆盖 Datum.runtime、quasiquote、RuntimeDatum 到编译器 Datum 点尾装箱，以及 syntax_datum 原子分支的可失败复制；定点和 allocator_recovery 双配置均通过。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；当前已提交基线为 555e0a1e，本轮有 2 个未提交源文件改动。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近一次远端 allocator_recovery std 139/139、no_std 130/130 全量通过；syntax_case std/no_std 各 2/2，scoped selector std 1/1。",
+  "boundary": "本轮覆盖 compiler 点尾、RuntimeDatum 到编译器 Datum 点尾、syntax_datum 原子复制、syntax-rules 模式/模板点尾和 scoped enrollment selector 装箱；no_std scoped selector 定点无匹配项，已明确记录。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -138067,6 +138067,32 @@
       ],
       "verified_task_ids": [],
       "sha256": "b66ce348d03734d7e79bade6cc1d719dfcb82bfc8e17091958e7def9bf619acf"
+    },
+    {
+      "id": "compiler-syntax-rules-tail-20261212-r01",
+      "title": "syntax-rules 模式和模板点尾可失败装箱",
+      "detail": "仅覆盖 syntax-rules 模式点尾与模板点尾的可失败装箱；std/no_std 定点、allocator_recovery 全量和格式检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-syntax-rules-tail-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3a3306f6dcdc0436114bc6301b7331e5fccf7332c28e1524d50fa0972234e320"
+    },
+    {
+      "id": "host-scoped-selector-20261212-r01",
+      "title": "scoped enrollment 选择器可失败装箱",
+      "detail": "仅覆盖 scoped enrollment Route 的 selector 装箱；std 定点、no_std allocator_recovery 全量和格式检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/host-scoped-selector-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58bd517e45010b8dd823ffc8699b4163a27da4627b5a5bf057e561b402608260"
     }
   ],
   "limits": [
@@ -138130,6 +138156,6 @@
         "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单于 2026-12-12T05:02:09+08:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main HEAD 1038ba92，工作树干净；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-12T05:02:09+08:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main HEAD 555e0a1e，本轮有 2 个未提交源文件改动；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
