@@ -4,7 +4,7 @@
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1174-.1176；HostAuthority admission guard 与标准文件句柄已完成双配置合批回归；设备/签名外部阻塞仍保留。",
   "headline": "HostAuthority 与标准文件句柄双配置回归已验证，继续收口 T04-04 未覆盖入口",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；当前提交为 eceb5b8a，origin/main 仍为 1fd4bc58，提交后工作树已清洁。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近双配置合批 360/360 通过：std allocator_recovery 139/139、no_std 130/130、异步/文件/宿主定点 91/91，no_std cargo check 与 fmt 均通过。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；当前提交为 4859b081，origin/main 为 4859b081，提交已推送且工作树清洁。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近双配置合批 360/360 通过：std allocator_recovery 139/139、no_std 130/130、异步/文件/宿主定点 91/91，no_std cargo check 与 fmt 均通过。",
   "boundary": "本轮覆盖 compiler、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard、DirectoryFiles::open 文件句柄的可失败装箱及双配置合批；预期 panic 由测试捕获。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
@@ -138209,8 +138209,8 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；当前 HEAD eceb5b8a；origin/main 1fd4bc58；页面访问时实时核对 HEAD、origin/main 和工作树状态；提交后工作树干净。",
-        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。双配置合批证据与源码修复已提交，待推送到 origin/main。"
+        "git": "main；当前 HEAD 4859b081；origin/main 4859b081；页面访问时实时核对 HEAD、origin/main 和工作树状态；工作树干净。",
+        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。双配置合批证据与源码修复已提交并推送到 origin/main。"
       },
       {
         "name": "JVM 行为对标参考仓",
