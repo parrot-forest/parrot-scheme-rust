@@ -5833,6 +5833,92 @@ fn host_registry_close_flag_allocation_recovers_for_root_and_command_bindings() 
     assert_eq!(fiber.state(), FiberState::Ready);
 }
 
+#[cfg(feature = "std")]
+#[test]
+fn scoped_enrollment_route_allocations_recover_after_denial() {
+    use parrot_scheme_rust::host_registry::HostRegistry;
+    use parrot_scheme_rust::{Engine, ErrorKind};
+
+    const NAME: &str = "scoped_enrollment_route_allocations_recover_after_denial";
+    const CHILD: &str = "PARROT_SCHEME_SCOPED_ENROLLMENT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["all"]);
+        return;
+    };
+    let persistent = mode.ends_with(":persistent");
+    PERSISTENT.store(persistent, Ordering::Relaxed);
+    limit_injection_to_current_thread();
+
+    fn setup() -> (Engine, HostRegistry, parrot_scheme_rust::Fiber) {
+        let mut engine = Engine::default();
+        let registry = HostRegistry::with_manual_deadlines(|| false);
+        let fiber = engine.start("42").unwrap();
+        (engine, registry, fiber)
+    }
+
+    let (_engine, registry, fiber) = setup();
+    // Fiber enrollment uses an existing std Arc for its lifetime marker. Let
+    // that setup allocation pass before counting the fallible route chain.
+    PRELUDE_BYTES.store(16, Ordering::Relaxed);
+    PRELUDE_ALIGNMENT.store(8, Ordering::Relaxed);
+    PRELUDE_REMAINING.store(1, Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let scope = registry
+        .enroll_scoped(&fiber, |_| Ok(None))
+        .expect("route calibration must succeed");
+    ACTIVE.store(false, Ordering::Relaxed);
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    scope.close();
+    assert!(
+        total >= 2,
+        "expected key and route allocations, got {total}"
+    );
+
+    let ordinals: Vec<usize> = if persistent {
+        vec![1]
+    } else {
+        (1..=total).collect()
+    };
+    let mut saw_key = false;
+    let mut saw_route = false;
+    for ordinal in ordinals {
+        let (_engine, registry, fiber) = setup();
+        PRELUDE_BYTES.store(16, Ordering::Relaxed);
+        PRELUDE_ALIGNMENT.store(8, Ordering::Relaxed);
+        PRELUDE_REMAINING.store(1, Ordering::Relaxed);
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let failure = match registry.enroll_scoped(&fiber, |_| Ok(None)) {
+            Ok(_) => panic!("scoped enrollment allocation must be refused at ordinal {ordinal}"),
+            Err(error) => error,
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(failure.kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        if failure.message == "Command enrollment key allocation failed" {
+            saw_key = true;
+        }
+        if failure.message == "Command enrollment route allocation failed" {
+            saw_route = true;
+        }
+        // The failed publication must leave no scope/enrollment reservation.
+        let retry = registry
+            .enroll_scoped(&fiber, |_| Ok(None))
+            .expect("same Fiber must be reusable after route allocation failure");
+        retry.close();
+    }
+    if !persistent {
+        assert!(saw_key, "key allocation was not covered");
+        assert!(saw_route, "route allocation was not covered");
+    }
+}
+
 #[test]
 fn source_text_and_index_handles_recover_after_allocator_denial() {
     use parrot_scheme_rust::{Cancellation, DatumReader, Limits};

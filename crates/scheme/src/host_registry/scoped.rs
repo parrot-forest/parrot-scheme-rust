@@ -5,10 +5,10 @@ use std::thread::{ThreadId, current};
 type Selector = dyn Fn(&ExecutionIdentity) -> Result<Option<Arc<Binding>>> + Send + Sync;
 
 pub(super) struct Route {
-    key: Arc<()>,
+    key: triomphe::Arc<()>,
     owner: ThreadId,
     selector: Box<Selector>,
-    admission: Arc<AtomicBool>,
+    admission: triomphe::Arc<AtomicBool>,
     issued: AtomicUsize,
 }
 pub(super) fn denied() -> Error {
@@ -29,7 +29,7 @@ impl Route {
             || !state
                 .scopes
                 .iter()
-                .any(|(id, r)| id == exec && Arc::ptr_eq(&self.key, &r.key))
+                .any(|(id, r)| id == exec && triomphe::Arc::ptr_eq(&self.key, &r.key))
         {
             return Err(denied());
         }
@@ -37,7 +37,7 @@ impl Route {
             .children
             .iter()
             .find(|(route, g)| {
-                Arc::ptr_eq(route, &self.key) && triomphe::Arc::ptr_eq(&g.closed, key)
+                triomphe::Arc::ptr_eq(route, &self.key) && triomphe::Arc::ptr_eq(&g.closed, key)
             })
             .map(|(_, g)| g.clone())
             .ok_or_else(denied)
@@ -48,7 +48,7 @@ impl Route {
 pub struct ScopedEnrollment {
     registry: Arc<Registry>,
     execution: ExecutionIdentity,
-    route: Arc<Route>,
+    route: triomphe::Arc<Route>,
 }
 impl HostRegistry {
     pub fn enroll_scoped<F>(&self, fiber: &Fiber, select: F) -> Result<ScopedEnrollment>
@@ -80,13 +80,16 @@ impl HostRegistry {
             .enrolled
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Cannot reserve Fiber enrollment"))?;
-        let route = Arc::new(Route {
-            key: Arc::new(()),
+        let key = triomphe::Arc::try_new(())
+            .map_err(|_| Error::allocation_failed("Command enrollment key allocation failed"))?;
+        let route = triomphe::Arc::try_new(Route {
+            key,
             owner: current().id(),
             selector: Box::new(select),
-            admission: fiber.command_admission(),
+            admission: fiber.command_admission()?,
             issued: AtomicUsize::new(0),
-        });
+        })
+        .map_err(|_| Error::allocation_failed("Command enrollment route allocation failed"))?;
         state.scopes.push((execution.clone(), route.clone()));
         state.enrolled.push(life);
         Ok(ScopedEnrollment {
@@ -101,7 +104,7 @@ impl ScopedEnrollment {
         binding
             .command_route
             .as_ref()
-            .is_some_and(|r| Arc::ptr_eq(r, &self.route.key))
+            .is_some_and(|r| triomphe::Arc::ptr_eq(r, &self.route.key))
     }
     pub fn bind(&self, authority: Arc<HostAuthority>) -> Result<Binding> {
         if self.route.owner != current().id() || !self.route.admission.load(Ordering::Acquire) {
@@ -122,7 +125,7 @@ impl ScopedEnrollment {
             || !state
                 .scopes
                 .iter()
-                .any(|(_, r)| Arc::ptr_eq(r, &self.route))
+                .any(|(_, r)| triomphe::Arc::ptr_eq(r, &self.route))
         {
             return Err(Error::try_message(
                 ErrorKind::State,
@@ -164,7 +167,7 @@ impl ScopedEnrollment {
             let pos = state
                 .scopes
                 .iter()
-                .position(|(_, r)| Arc::ptr_eq(r, &self.route));
+                .position(|(_, r)| triomphe::Arc::ptr_eq(r, &self.route));
             pos.map(|p| state.scopes.swap_remove(p))
         };
         if removed.is_none() {
@@ -173,7 +176,7 @@ impl ScopedEnrollment {
         loop {
             let removed = self
                 .registry
-                .remove_child(|r, _| Arc::ptr_eq(r, &self.route.key));
+                .remove_child(|r, _| triomphe::Arc::ptr_eq(r, &self.route.key));
             match removed {
                 Some(g) => g.close(),
                 None => return,
@@ -187,7 +190,7 @@ impl Drop for ScopedEnrollment {
     }
 }
 impl Registry {
-    fn remove_child(&self, matches: impl Fn(&Arc<()>, &Grant) -> bool) -> Option<Grant> {
+    fn remove_child(&self, matches: impl Fn(&triomphe::Arc<()>, &Grant) -> bool) -> Option<Grant> {
         let mut state = locked(&self.state);
         let index = state.children.iter().position(|(r, g)| matches(r, g))?;
         let (_, grant) = state.children.swap_remove(index);

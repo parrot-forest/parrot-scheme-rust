@@ -209,8 +209,8 @@ struct Registrations {
     closed: bool,
     bindings: Vec<(ExecutionIdentity, Grant)>,
     enrolled: Vec<Weak<()>>,
-    scopes: Vec<(ExecutionIdentity, Arc<scoped::Route>)>,
-    children: Vec<(Arc<()>, Grant)>,
+    scopes: Vec<(ExecutionIdentity, triomphe::Arc<scoped::Route>)>,
+    children: Vec<(triomphe::Arc<()>, Grant)>,
 }
 impl Registrations {
     fn authority(&self, execution: &ExecutionIdentity) -> Result<&Grant> {
@@ -300,7 +300,7 @@ pub struct Binding {
     registry: Arc<Registry>,
     execution: ExecutionIdentity,
     child: Option<ClosedFlag>,
-    command_route: Option<Arc<()>>,
+    command_route: Option<triomphe::Arc<()>>,
 }
 impl Binding {
     pub fn execution_identity(&self) -> &ExecutionIdentity {

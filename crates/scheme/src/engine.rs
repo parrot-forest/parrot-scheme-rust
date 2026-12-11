@@ -95,7 +95,7 @@ impl FiberState {
 }
 struct Execution {
     closed: bool,
-    command_admission: Option<Arc<core::sync::atomic::AtomicBool>>,
+    command_admission: Option<triomphe::Arc<core::sync::atomic::AtomicBool>>,
     vm: Vm,
     state: FiberState,
     outcome: Option<Result<Evaluation>>,
@@ -159,12 +159,19 @@ pub struct Fiber {
     cancellation: Cancellation,
 }
 impl Fiber {
-    pub(crate) fn command_admission(&self) -> Arc<core::sync::atomic::AtomicBool> {
-        self.execution
-            .borrow_mut()
-            .command_admission
-            .get_or_insert_with(|| Arc::new(core::sync::atomic::AtomicBool::new(true)))
-            .clone()
+    pub(crate) fn command_admission(
+        &self,
+    ) -> Result<triomphe::Arc<core::sync::atomic::AtomicBool>> {
+        let mut execution = self.execution.try_borrow_mut().map_err(|_| {
+            Error::try_message(ErrorKind::State, "Cannot prepare Fiber command admission")
+        })?;
+        if let Some(flag) = &execution.command_admission {
+            return Ok(flag.clone());
+        }
+        let flag = triomphe::Arc::try_new(core::sync::atomic::AtomicBool::new(true))
+            .map_err(|_| Error::allocation_failed("Command admission allocation failed"))?;
+        execution.command_admission = Some(flag.clone());
+        Ok(flag)
     }
     pub fn execution_identity(&self) -> Result<crate::ExecutionIdentity> {
         let execution = self.execution.try_borrow().map_err(|_| {
