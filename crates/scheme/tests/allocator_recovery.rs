@@ -5652,6 +5652,94 @@ fn registered_wait_can_retry_after_reservation_allocation_failure() {
     assert_eq!(closes.load(Ordering::Relaxed), 1);
 }
 
+#[cfg(feature = "std")]
+#[test]
+fn host_binding_scope_publication_recovers_after_allocator_denial() {
+    use parrot_scheme_rust::host_bindings::{BindingFactory, HostBindings};
+    use parrot_scheme_rust::host_registry::{Binding, HostAuthority, HostIdentity, HostRegistry};
+    use parrot_scheme_rust::{Clock, Engine, Fiber, Result};
+    use std::collections::BTreeSet;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    const NAME: &str = "host_binding_scope_publication_recovers_after_allocator_denial";
+    const CHILD: &str = "PARROT_SCHEME_HOST_BINDING_SCOPE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["scope", "entries"]);
+        return;
+    };
+    let mode = allocation_mode(&mode);
+
+    struct Manual;
+    impl Clock for Manual {
+        fn now(&self) -> u64 {
+            0
+        }
+    }
+    struct StaticBinding(Arc<Binding>);
+    impl BindingFactory for StaticBinding {
+        fn open(&self, _: &Fiber) -> Result<Arc<Binding>> {
+            Ok(self.0.clone())
+        }
+    }
+    fn setup() -> (Engine, HostBindings, Fiber) {
+        let mut engine = Engine::default();
+        let registry = HostRegistry::with_manual_deadlines(|| false);
+        let identity =
+            HostIdentity::new(&engine, "scope-allocation".into(), "attempt".into(), 1).unwrap();
+        let authority = HostAuthority::new(
+            identity,
+            "scope".into(),
+            BTreeSet::new(),
+            1,
+            Duration::from_secs(30),
+            Arc::new(Manual),
+        )
+        .unwrap();
+        let fiber = engine.start("42").unwrap();
+        let binding = Arc::new(registry.bind(&fiber, authority).unwrap());
+        let plan = HostBindings::new(vec![Arc::new(StaticBinding(binding))]).unwrap();
+        (engine, plan, fiber)
+    }
+
+    limit_injection_to_current_thread();
+    // The publication owner and its pre-reserved Entry vector are the only two
+    // allocations in the successful one-factory path. Calibrate this in the
+    // child so the denial below remains independent of unrelated test setup.
+    let (_engine, plan, fiber) = setup();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let scope = plan.open(&fiber, || false).unwrap();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    scope.close().unwrap();
+    assert!(
+        total >= 2,
+        "expected publication and entry allocations, got {total}"
+    );
+
+    let (_engine, plan, fiber) = setup();
+    let (ordinal, message) = match mode {
+        "scope" => (1, "Host binding scope allocation failed"),
+        "entries" => (2, "Cannot reserve host bindings"),
+        _ => unreachable!(),
+    };
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let failure = match plan.open(&fiber, || false) {
+        Ok(_) => panic!("allocation must be refused"),
+        Err(failure) => failure,
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    check_diagnostic(&failure, Some(message));
+}
+
 #[test]
 fn source_text_and_index_handles_recover_after_allocator_denial() {
     use parrot_scheme_rust::{Cancellation, DatumReader, Limits};

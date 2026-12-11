@@ -5,6 +5,7 @@ use crate::host_registry::Binding;
 use crate::{Error, ErrorKind, Fiber, FiberState, Result};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::{ThreadId, current};
+use triomphe::Arc as FallibleArc;
 
 pub trait BindingFactory: Send + Sync {
     fn open(&self, fiber: &Fiber) -> Result<Arc<Binding>>;
@@ -67,8 +68,13 @@ impl HostBindings {
             ));
         }
         let execution = fiber.execution_identity()?;
-        let mut accepted: Vec<Entry> = Vec::new();
-        accepted
+        // Allocate the publication owner before opening any factory.  This makes
+        // the final ownership transfer fallible without losing already-opened
+        // bindings when the allocator rejects it.
+        let mut entries = FallibleArc::try_new(Vec::<Entry>::new())
+            .map_err(|_| Error::allocation_failed("Host binding scope allocation failed"))?;
+        FallibleArc::get_mut(&mut entries)
+            .expect("fresh host binding scope")
             .try_reserve_exact(self.factories.len())
             .map_err(|_| Error::allocation_failed("Cannot reserve host bindings"))?;
         let check = || {
@@ -81,6 +87,7 @@ impl HostBindings {
             }
         };
         let enrollment = protected(|| {
+            let accepted = FallibleArc::get_mut(&mut entries).expect("fresh host binding scope");
             for factory in &self.factories {
                 check()?;
                 let binding = factory.open(fiber)?;
@@ -107,12 +114,16 @@ impl HostBindings {
             check()
         });
         if let Err(failure) = enrollment {
+            let accepted = match FallibleArc::try_unwrap(entries) {
+                Ok(accepted) => accepted,
+                Err(_) => unreachable!("private host binding scope is uniquely owned"),
+            };
             return merge_cleanup(Err(failure), retire_all(&accepted, revoke_all(&accepted)));
         }
         Ok(BindingScope {
             owner: current().id(),
             state: Mutex::new(ScopeState {
-                entries: Some(Arc::new(accepted)),
+                entries: Some(entries),
                 revoking: None,
                 revoked: false,
             }),
@@ -122,7 +133,7 @@ impl HostBindings {
 }
 
 struct ScopeState {
-    entries: Option<Arc<Vec<Entry>>>,
+    entries: Option<FallibleArc<Vec<Entry>>>,
     revoking: Option<ThreadId>,
     revoked: bool,
 }
