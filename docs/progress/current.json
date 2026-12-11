@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-11T21:13:00+08:00",
+  "updated": "2026-12-11T21:18:00+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1145 当前源码分配索引、.1146 std 根恢复、.1147 no_std 根恢复；T04-04 继续进行中。",
-  "headline": "宏展开错误 cause 已改为可失败复制；双配置定点回归 264/264 通过",
+  "headline": "权威交付主仓已推送 e661aa3f；宏展开错误 cause 定点回归 264/264 通过",
   "current_task_id": "T04-04",
-  "current_detail": "权威交付主仓为 ${SCHEME_PROJECT}，main 分支 HEAD 2a507851，工作树 40 条变更（21 个已修改、19 个未跟踪）；JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 HEAD be9e30c，工作树干净。当前会话 worktree 仅为上下文。远端 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT} 已同步并完成 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；T04-04 仍需继续覆盖尚未注入的容器、间接构造和全域 OOM。 宏展开错误 cause 现使用可失败诊断复制与宿主 cause 存储，远端 std/no_std allocator_recovery 264/264 通过；其余分配清单继续审查。",
+  "current_detail": "权威交付主仓为 ${SCHEME_PROJECT}，main 分支 HEAD e661aa3f，工作树干净；JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 HEAD be9e30c，工作树干净。当前会话 worktree 仅为上下文。远端 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT} 已同步并完成 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；T04-04 仍需继续覆盖尚未注入的容器、间接构造和全域 OOM。 宏展开错误 cause 现使用可失败诊断复制与宿主 cause 存储，远端 std/no_std allocator_recovery 264/264 通过；其余分配清单继续审查。",
   "boundary": "本轮 15 项为当前源码限定入口的故障注入证据，不能相加为全域 OOM 或整机验收；Rust 编译、测试和证据生成均在远端 ${SCHEME_REMOTE_ROOT} 执行。",
   "queue": [
     "T04-04",
@@ -137868,7 +137868,7 @@
         "name": "当前权威代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main，HEAD 2a507851；工作树有 40 条变更（21 个已修改、19 个未跟踪）",
+        "git": "main，HEAD e661aa3f；工作树干净，增量已推送 GitHub main",
         "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；所有源码编译和测试按约束在远端隔离环境执行。"
       },
       {
