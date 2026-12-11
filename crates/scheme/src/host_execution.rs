@@ -1,5 +1,7 @@
 //! 执行级宿主管理。撤销可以来自控制线程，回收固定在终态 Fiber 的所有者线程。
-use crate::{AwaitError, Evaluation, Execution, ExecutionScope, Fiber, Result, SchemeExecutor};
+use crate::{
+    AwaitError, Enrollment, Evaluation, Execution, ExecutionScope, Fiber, Result, SchemeExecutor,
+};
 use crate::{Error, ErrorKind};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -113,11 +115,8 @@ impl HostExecution {
     {
         let gate = Arc::new(Gate::default());
         let enrollment = gate.clone();
-        let execution = executor.submit_with(
-            source,
-            budget,
-            arguments,
-            Some(Box::new(move |fiber| {
+        let enrollment_callback: Enrollment =
+            <Box<_> as fallible_collections::FallibleBox<_>>::try_new(move |fiber: &Fiber| {
                 let _opening = enrollment.enter()?;
                 let token = fiber.cancellation();
                 if enrollment.cancelled.load(Ordering::Acquire) || token.is_cancelled() {
@@ -128,13 +127,22 @@ impl HostExecution {
                 let scope = open(fiber, &|| token.is_cancelled())?;
                 *lock(&enrollment.revoke) = Some(scope.revoke);
                 let retirement = enrollment.clone();
-                Ok(Box::new(move |fiber| {
-                    let _closing = retirement.enter()?;
-                    lock(&retirement.revoke).take();
-                    (scope.retire)(fiber)
-                }))
-            })),
-        )?;
+                let retirement_scope: ExecutionScope =
+                    <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+                        move |fiber: &Fiber| {
+                            let _closing = retirement.enter()?;
+                            lock(&retirement.revoke).take();
+                            (scope.retire)(fiber)
+                        },
+                    )
+                    .map_err(|_| {
+                        Error::allocation_failed("Host retirement callback allocation failed")
+                    })?;
+                Ok(retirement_scope)
+            })
+            .map_err(|_| Error::allocation_failed("Host enrollment callback allocation failed"))?;
+        let execution =
+            executor.submit_with(source, budget, arguments, Some(enrollment_callback))?;
         Ok(Self { execution, gate })
     }
 

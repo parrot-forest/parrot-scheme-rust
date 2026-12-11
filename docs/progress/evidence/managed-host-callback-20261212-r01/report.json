@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 6,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "validation",
+  "metrics": {
+    "success": true,
+    "scope": "仅覆盖 HostExecution::submit_managed 的 enrollment 与 retirement 回调可失败装箱；std managed_host_execution 单测、no_std 编译和格式检查。",
+    "source_unchanged": true,
+    "fmt_check": true,
+    "std": {
+      "managed_host_execution": {
+        "passed": 6,
+        "tests": 6,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      }
+    },
+    "no_std": {
+      "managed_host_execution": {
+        "passed": 0,
+        "tests": 0,
+        "filtered": 0,
+        "reason": "std-only integration test"
+      },
+      "cargo_check": {
+        "passed": true,
+        "exit_code": 0
+      }
+    },
+    "tests_run": 6,
+    "passed": 6,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0,
+    "exit_code": 0,
+    "notes": [
+      "两个回调均在 executor 发布前使用 FallibleBox::try_new",
+      "no_std 定点明确为 std-only 无匹配项",
+      "本批不关闭 T04-04 全域 OOM"
+    ]
+  },
+  "scope": "仅覆盖 HostExecution::submit_managed 的 enrollment 与 retirement 回调可失败装箱；std managed_host_execution 单测、no_std 编译和格式检查。",
+  "source_report": ".env/managed-host-callback-20261212-r01.json",
+  "source_sha256": "371dc6e3946265459d9d2f729c28309796a22a265702da1bd1bc1fe93c533722",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T21:26:21.284718+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}

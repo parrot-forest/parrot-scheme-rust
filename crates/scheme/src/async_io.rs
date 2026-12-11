@@ -349,32 +349,35 @@ impl Vm {
             || Ok(()),
         )?;
         let completion_token = token.clone();
-        let completion: IoCompletion = Box::new(move |reply| {
-            let result = reply
-                .map_err(|cause| {
-                    let mut error = io_error("Owned channel callback failed");
-                    error.set_boxed_cause(cause);
-                    error
-                })
-                .and_then(|reply| match reply {
-                    IoReply::Read(None) if read => Ok(Datum::Boolean(false)),
-                    IoReply::Read(Some(bytes)) if read && bytes.len() <= 1 => {
-                        Ok(Datum::Bytevector(bytes))
+        let completion: IoCompletion = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+            move |reply: HostIoResult<IoReply>| {
+                let result = reply
+                    .map_err(|cause| {
+                        let mut error = io_error("Owned channel callback failed");
+                        error.set_boxed_cause(cause);
+                        error
+                    })
+                    .and_then(|reply| match reply {
+                        IoReply::Read(None) if read => Ok(Datum::Boolean(false)),
+                        IoReply::Read(Some(bytes)) if read && bytes.len() <= 1 => {
+                            Ok(Datum::Bytevector(bytes))
+                        }
+                        IoReply::Written(n) if !read && n <= count => {
+                            Ok(Datum::Number(Number::integer(n as i64)))
+                        }
+                        _ => Err(io_error("Invalid channel completion count or direction")),
+                    });
+                match result {
+                    Ok(datum) => {
+                        let _ = completion_token.succeed(vec![datum]);
                     }
-                    IoReply::Written(n) if !read && n <= count => {
-                        Ok(Datum::Number(Number::integer(n as i64)))
+                    Err(error) => {
+                        completion_token.fail(error);
                     }
-                    _ => Err(io_error("Invalid channel completion count or direction")),
-                });
-            match result {
-                Ok(datum) => {
-                    let _ = completion_token.succeed(vec![datum]);
                 }
-                Err(error) => {
-                    completion_token.fail(error);
-                }
-            }
-        });
+            },
+        )
+        .map_err(|_| Error::allocation_failed("Owned channel completion allocation failed"))?;
         self.owned_operation = Some(Operation {
             serial: token.operation_id(),
             read,

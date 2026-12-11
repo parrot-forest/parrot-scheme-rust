@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T05:14:07+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1166-.1170；完成编译器点尾、syntax datum 原子复制、syntax-rules 模式/模板点尾及 scoped enrollment 选择器的定点与双配置全量验证；设备/签名外部阻塞仍保留。",
-  "headline": "syntax-rules 与 scoped enrollment 间接装箱已验证，继续收口 T04-04 未覆盖入口",
+  "updated": "2026-12-12T05:33:14+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1166-.1173；完成编译器、syntax-rules、scoped enrollment、异步 completion 和 Managed Host 回调入口的可失败装箱及合批回归；设备/签名外部阻塞仍保留。",
+  "headline": "异步与 Managed Host 回调故障恢复已验证，继续收口 T04-04 未覆盖入口",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；最新 HEAD 为 95ed5627，工作树干净，已推送到 GitHub。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近一次远端 allocator_recovery std 139/139、no_std 130/130 全量通过；syntax_case std/no_std 各 2/2，scoped selector std 1/1。",
-  "boundary": "本轮覆盖 compiler 点尾、RuntimeDatum 到编译器 Datum 点尾、syntax_datum 原子复制、syntax-rules 模式/模板点尾和 scoped enrollment selector 装箱；no_std scoped selector 定点无匹配项，已明确记录。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；当前已提交基线为 c60ce2c9，本轮有 2 个未提交源文件改动。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近一次合批远端 allocator_recovery std 139/139、no_std 130/130，async_io 7/7、managed_host_execution 6/6，no_std cargo check 通过。",
+  "boundary": "本轮覆盖 compiler、syntax-rules、scoped enrollment、异步拥有通道 completion、Managed Host enrollment/retirement 回调的可失败装箱，并完成双配置 allocator_recovery 合批；std-only no_std 单测无匹配项已明确记录。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -138093,6 +138093,45 @@
       ],
       "verified_task_ids": [],
       "sha256": "58bd517e45010b8dd823ffc8699b4163a27da4627b5a5bf057e561b402608260"
+    },
+    {
+      "id": "async-owned-completion-20261212-r01",
+      "title": "异步拥有通道 completion 回调可失败装箱",
+      "detail": "仅覆盖 Vm::owned_call 异步 completion 回调发布前的可失败装箱；std async_io 单测、no_std 编译和格式检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/async-owned-completion-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e960a108ef584d594310ebc4828741c0539738bad253574d5711a024bcb9969f"
+    },
+    {
+      "id": "managed-host-callback-20261212-r01",
+      "title": "Managed Host enrollment 与 retirement 回调可失败装箱",
+      "detail": "仅覆盖 HostExecution::submit_managed 的 enrollment 与 retirement 回调可失败装箱；std managed_host_execution 单测、no_std 编译和格式检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-host-callback-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f6b53b664f7ce87badeef599a16437bc26af02ef7bc86588b6abcf8074d8c80"
+    },
+    {
+      "id": "host-boxing-regression-20261212-r01",
+      "title": "异步与 Managed Host 回调改动后的双配置合批回归",
+      "detail": "异步 completion 与 Managed Host 回调改动后的 allocator_recovery 合批回归；std/no_std 全量及格式。",
+      "repository": "main",
+      "report": "docs/progress/evidence/host-boxing-regression-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d722ced16a549b7d3c80b41354ba9839d506e3044bb03fcdf73b590ba1cc080"
     }
   ],
   "limits": [
@@ -138156,6 +138195,6 @@
         "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单于 2026-12-12T05:14:07+08:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main HEAD 95ed5627，工作树干净；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-12T05:14:07+08:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main HEAD c60ce2c9，本轮有 2 个未提交源文件改动；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
