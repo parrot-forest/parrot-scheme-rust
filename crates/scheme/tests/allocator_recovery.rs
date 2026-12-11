@@ -79,6 +79,63 @@ fn compiler_function_table_failure_keeps_the_session_usable() {
 }
 
 #[test]
+fn compiler_runtime_dotted_tail_failure_keeps_the_session_usable() {
+    const NAME: &str = "compiler_runtime_dotted_tail_failure_keeps_the_session_usable";
+    const CHILD: &str = "PARROT_SCHEME_COMPILER_RUNTIME_TAIL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        let modes = if cfg!(feature = "std") {
+            ["tail:20", "tail-persistent:20"]
+        } else {
+            ["tail:19", "tail-persistent:19"]
+        };
+        run_container_children(NAME, CHILD, &modes);
+        return;
+    };
+    let (kind, skip) = mode.split_once(':').unwrap_or((mode.as_str(), "0"));
+    let persistent = kind == "tail-persistent";
+    assert!(matches!(kind, "tail" | "tail-persistent"));
+    let mut vm = Vm::default();
+    vm.eval("(define keep 41)").unwrap();
+    limit_injection_to_current_thread();
+    let boxed = std::mem::size_of::<parrot_scheme_rust::Datum>();
+    EXACT_BYTES.store(boxed, Ordering::Relaxed);
+    THRESHOLD.store(boxed, Ordering::Relaxed);
+    SKIP_EXACT_MATCHES.store(skip.parse().unwrap(), Ordering::Relaxed);
+    EXACT_SEEN.store(0, Ordering::Relaxed);
+    PERSISTENT.store(persistent, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm.eval("(case 1 (((1 . 2)) 42) (else 0))");
+    ACTIVE.store(false, Ordering::Relaxed);
+    PERSISTENT.store(false, Ordering::Relaxed);
+    let error = match result {
+        Ok(value) => panic!(
+            "runtime dotted-tail allocation should fail; exact-seen={} value={value:?}",
+            EXACT_SEEN.load(Ordering::Relaxed)
+        ),
+        Err(error) => error,
+    };
+    assert_eq!(error.kind, ErrorKind::Resource);
+    println!(
+        "runtime-tail exact-seen={} failed-bytes={}",
+        EXACT_SEEN.load(Ordering::Relaxed),
+        FAILED_BYTES.load(Ordering::Relaxed)
+    );
+    if !persistent {
+        assert_eq!(error.message, "Cannot allocate runtime list tail");
+    }
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), boxed);
+    EXACT_BYTES.store(0, Ordering::Relaxed);
+    THRESHOLD.store(0, Ordering::Relaxed);
+    SKIP_EXACT_MATCHES.store(0, Ordering::Relaxed);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ keep 1)").unwrap().values, ["42"]);
+    assert_eq!(
+        vm.eval("(case 1 (((1 . 2)) 42) (else 0))").unwrap().values,
+        ["0"]
+    );
+}
+
+#[test]
 fn failed_reader_assembly_preserves_large_children_for_sliced_release() {
     use std::num::NonZeroUsize;
     const NAME: &str = "failed_reader_assembly_preserves_large_children_for_sliced_release";

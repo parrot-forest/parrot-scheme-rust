@@ -529,24 +529,37 @@ impl Datum {
             _ => None,
         }
     }
-    pub(crate) fn from_runtime(d: &RuntimeDatum) -> Self {
+    pub(crate) fn from_runtime(d: &RuntimeDatum) -> Result<Self> {
         match d {
-            RuntimeDatum::Unspecified => Self::Unspecified,
-            RuntimeDatum::Boolean(b) => Self::Boolean(*b, None),
-            RuntimeDatum::Symbol(s) => Self::Symbol(s.clone(), None),
-            RuntimeDatum::Vector(xs) => {
-                Self::Vector(xs.iter().map(Self::from_runtime).collect(), None)
-            }
+            RuntimeDatum::Unspecified => Ok(Self::Unspecified),
+            RuntimeDatum::Boolean(b) => Ok(Self::Boolean(*b, None)),
+            RuntimeDatum::Symbol(s) => Ok(Self::Symbol(s.clone(), None)),
+            RuntimeDatum::Vector(xs) => Ok(Self::Vector(
+                xs.iter()
+                    .map(Self::from_runtime)
+                    .collect::<Result<Vec<_>>>()?,
+                None,
+            )),
             RuntimeDatum::List(xs, tail) => {
-                let mut xs = xs.iter().map(Self::from_runtime).collect::<Vec<_>>();
-                let mut tail = tail.as_deref().map(Self::from_runtime);
+                let mut xs = xs
+                    .iter()
+                    .map(Self::from_runtime)
+                    .collect::<Result<Vec<_>>>()?;
+                let mut tail = tail.as_deref().map(Self::from_runtime).transpose()?;
                 while let Some(Self::List(more, next, _)) = tail {
                     xs.extend(more);
                     tail = next.map(|t| *t);
                 }
-                Self::List(xs, tail.map(Box::new), None)
+                let tail = tail
+                    .map(|value| {
+                        <Box<_> as fallible_collections::FallibleBox<_>>::try_new(value).map_err(
+                            |_| Error::allocation_failed("Cannot allocate compiler list tail"),
+                        )
+                    })
+                    .transpose()?;
+                Ok(Self::List(xs, tail, None))
             }
-            _ => Self::Literal(d.clone(), None),
+            _ => Ok(Self::Literal(d.clone(), None)),
         }
     }
     pub(crate) fn runtime(&self) -> Result<RuntimeDatum> {
@@ -559,13 +572,20 @@ impl Datum {
                 RuntimeDatum::Vector(xs.iter().map(Self::runtime).collect::<Result<Vec<_>>>()?)
             }
             Self::Literal(d, _) | Self::Constant(d) => d.clone(),
-            Self::List(xs, tail, _) => RuntimeDatum::List(
-                xs.iter().map(Self::runtime).collect::<Result<Vec<_>>>()?,
-                tail.as_deref()
+            Self::List(xs, tail, _) => {
+                let values = xs.iter().map(Self::runtime).collect::<Result<Vec<_>>>()?;
+                let tail = tail
+                    .as_deref()
                     .map(Self::runtime)
                     .transpose()?
-                    .map(Box::new),
-            ),
+                    .map(|value| {
+                        <Box<_> as fallible_collections::FallibleBox<_>>::try_new(value).map_err(
+                            |_| Error::allocation_failed("Cannot allocate runtime list tail"),
+                        )
+                    })
+                    .transpose()?;
+                RuntimeDatum::List(values, tail)
+            }
             Self::Core(_)
             | Self::Builtin(_)
             | Self::RecordSetup(_)
@@ -2326,7 +2346,11 @@ impl Compiler<'_> {
                 xs.extend_from_slice(more);
                 tail.clone()
             } else {
-                Some(Box::new(b.clone()))
+                Some(
+                    <Box<_> as fallible_collections::FallibleBox<_>>::try_new(b.clone()).map_err(
+                        |_| Error::allocation_failed("Cannot allocate quasiquote list tail"),
+                    )?,
+                )
             };
             Ok(Datum::Constant(RuntimeDatum::List(xs, tail)))
         } else {

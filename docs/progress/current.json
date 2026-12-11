@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T03:50:49+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1159-.1165 与 T06-04.1524；远端全量 verify.py 24/24 通过，软件门禁保持完成，设备/签名外部阻塞仍保留。",
-  "headline": "全量 Rust 质量门禁与 GC/数值故障恢复专项均通过远端验证",
+  "updated": "2026-12-12T04:29:32+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1166-.1167；完成编译器运行时与 RuntimeDatum 点尾装箱拒绝/恢复的远端 std/no_std 验证；设备/签名外部阻塞仍保留。",
+  "headline": "编译器与 RuntimeDatum 点尾装箱拒绝与恢复已验证，继续收口 T04-04 未覆盖入口",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支与 GitHub zshuo336/parrot-scheme-rust 对应；页面访问时实时核对 HEAD 和工作树。远端全量 verify.py 的 24 个检查全部退出码 0：std/no_std workspace、Rust 1.85 MSRV、三目标 check、Clippy、合同与嵌入探针、release 均通过；另有显式/自动/持续自动 GC 及数值 CALL 专项通过。JVM 对标为 ../languages/parrot-scheme-jvm，main 工作树干净，页面访问时实时核对 HEAD；本机不编译测试。",
-  "boundary": "本轮完成软件质量门禁和资源故障恢复证据登记；不把 verify.py、仿真或专项结果扩大为 MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；当前已提交基线为 0966de97，本轮有 5 个未提交源文件改动。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。",
+  "boundary": "本轮覆盖 Datum.runtime、quasiquote 与 RuntimeDatum 到编译器 Datum 点尾装箱的单次/持续拒绝及同 VM 恢复；allocator_recovery std/no_std 全量为 139/139、130/130。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -138028,6 +138028,32 @@
       ],
       "verified_task_ids": [],
       "sha256": "f3f7e54ad52a9729c6d7a1ac3fa6158f1923ee36e467c54f9902ab9b443228fc"
+    },
+    {
+      "id": "compiler-runtime-tail-20261212-r01",
+      "title": "编译器运行时点尾装箱拒绝与恢复",
+      "detail": "仅覆盖 Datum.runtime 列表点尾与 quasiquote 列表点尾的可失败装箱；std/no_std 单次和持续拒绝、同 VM 恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-runtime-tail-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bcc0666dd827a78e31abdbbb3b6c6881746d9183a12f756d17411d182962875b"
+    },
+    {
+      "id": "compiler-from-runtime-tail-20261212-r01",
+      "title": "RuntimeDatum 到编译器 Datum 的点尾可失败装箱",
+      "detail": "仅覆盖 RuntimeDatum 到编译器 Datum 的列表点尾转换；std/no_std allocator_recovery 全量、编译器转换单测及格式检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-from-runtime-tail-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fcf6dc70049350b6f5e6ff779b8bda8dd4e131f3bdb1d5048beb9c833a00b01d"
     }
   ],
   "limits": [
@@ -138091,6 +138117,6 @@
         "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单于 2026-12-12 03:50（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。页面访问时再次实时核对提交和工作树，避免进度提交后显示陈旧哈希。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单于 2026-12-12T04:29:32+08:00（上海）依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main 基线 0966de97，存在 5 个未提交源代码改动；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }

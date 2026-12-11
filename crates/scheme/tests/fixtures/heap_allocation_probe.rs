@@ -14,6 +14,7 @@ static PRELUDE_ALIGNMENT: AtomicUsize = AtomicUsize::new(0);
 static PRELUDE_REMAINING: AtomicUsize = AtomicUsize::new(0);
 static SKIP_EXACT_MATCHES: AtomicUsize = AtomicUsize::new(0);
 static EXACT_BYTES: AtomicUsize = AtomicUsize::new(0);
+static EXACT_SEEN: AtomicUsize = AtomicUsize::new(0);
 static FAILED_BYTES: AtomicUsize = AtomicUsize::new(0);
 static IMPORTS: AtomicUsize = AtomicUsize::new(0);
 static PERSISTENT: AtomicBool = AtomicBool::new(false);
@@ -97,6 +98,9 @@ fn reject(size: usize, alignment: usize) -> bool {
     let unit = PAYLOAD_MULTIPLE.load(Ordering::Relaxed);
     let expected_alignment = PAYLOAD_ALIGNMENT.load(Ordering::Relaxed);
     let exact = EXACT_BYTES.load(Ordering::Relaxed);
+    if exact != 0 && size == exact {
+        EXACT_SEEN.fetch_add(1, Ordering::Relaxed);
+    }
     if (exact == 0 || size == exact) && size >= THRESHOLD.load(Ordering::Relaxed)
         && (expected_alignment == 0 || alignment == expected_alignment)
         && (unit == 0 || size % unit == 0)

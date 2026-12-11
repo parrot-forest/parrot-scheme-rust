@@ -55,6 +55,22 @@ fn imports(libraries: &str, specs: &str) -> crate::libraries::SharedImports {
 }
 
 #[test]
+fn runtime_conversion_preserves_a_dotted_list_tail() {
+    let datum = Datum::List(
+        vec![Datum::Boolean(true, None)],
+        Some(Box::new(Datum::Symbol("tail".into(), None))),
+        None,
+    );
+    assert_eq!(
+        datum.runtime().unwrap(),
+        crate::Datum::List(
+            vec![crate::Datum::Boolean(true)],
+            Some(Box::new(crate::Datum::Symbol("tail".into()))),
+        )
+    );
+}
+
+#[test]
 fn emit_wide_scope_can_cancel_registration_and_retry() {
     let limits = Limits::default();
     let mut expansion = Expansion::default();
@@ -376,12 +392,13 @@ fn retained_syntax_rules_poll_the_defining_cancellation_before_matching() {
     let mut compiler = compiler(&limits, &mut expansion);
     let source = crate::read("(syntax-rules () ((_ x ...) (list x ...)))", &limits).unwrap();
     let rules =
-        syntax_rules::Transformer::parse(&mut compiler, &Datum::from_runtime(&source[0])).unwrap();
+        syntax_rules::Transformer::parse(&mut compiler, &Datum::from_runtime(&source[0]).unwrap())
+            .unwrap();
     let input = crate::read("(m 1 2)", &limits).unwrap();
     token.cancel();
     assert_eq!(
         rules
-            .expand(&mut compiler, &Datum::from_runtime(&input[0]))
+            .expand(&mut compiler, &Datum::from_runtime(&input[0]).unwrap())
             .unwrap_err()
             .kind,
         ErrorKind::Cancelled

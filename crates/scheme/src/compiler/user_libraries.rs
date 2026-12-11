@@ -544,7 +544,7 @@ impl Compiler<'_> {
                 converted = declaration.body[1..]
                     .iter()
                     .map(Datum::from_runtime)
-                    .collect::<Vec<_>>();
+                    .collect::<Result<Vec<_>>>()?;
                 &converted
             }
         };
