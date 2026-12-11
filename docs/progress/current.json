@@ -4,7 +4,7 @@
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1174-.1176；HostAuthority admission guard 与标准文件句柄已完成双配置合批回归；设备/签名外部阻塞仍保留。",
   "headline": "HostAuthority 与标准文件句柄双配置回归已验证，继续收口 T04-04 未覆盖入口",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main 分支；本地 main、origin/main 和工作树状态已核对并同步，当前工作树清洁。JVM 对标为 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。远端构建与测试目录为 ${SCHEME_REMOTE_ROOT}；本机只做源码、Git 和进度页维护。最近双配置合批 360/360 通过：std allocator_recovery 139/139、no_std 130/130、异步/文件/宿主定点 91/91，no_std cargo check 与 fmt 均通过。",
+  "current_detail": "权威 Rust 主仓为独立语言交付主仓（绝对路径由本机环境变量 PARROT_SCHEME_RUST_ROOT 指定），main 分支；本地 main、origin/main 和工作树状态已核对并同步，当前工作树清洁。JVM 对标为相对参考目录 ../languages/parrot-scheme-jvm，main 分支 be9e30c，工作树干净。所有构建与测试均在专用远端构建工作区执行；本机只做源码、Git 和进度页维护。最近双配置合批 360/360 通过：std allocator_recovery 139/139、no_std 130/130、异步/文件/宿主定点 91/91，no_std cargo check 与 fmt 均通过。",
   "boundary": "本轮覆盖 compiler、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard、DirectoryFiles::open 文件句柄的可失败装箱及双配置合批；预期 panic 由测试捕获。结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
@@ -138178,7 +138178,7 @@
     "本批 static-gates-20261211-r01：fmt、默认/no_std Clippy 和 no_std workspace check 共 4 项门禁全部通过。",
     "本批证据 compiler-allocation-20261211-r01：allocator_recovery 135/135，通过新增函数表 168 字节和字节码 8192 字节拒绝后的原 VM 恢复。",
     "进度页服务：http://127.0.0.1:8784/PROJECT_TODO.html；8783 被外部旧发布服务占用，未作为本项目 tracker 使用。",
-    "当前真实代码目录：${SCHEME_PROJECT}；会话工作树 ${SCHEME_SESSION_WORKTREE} 不作为项目代码目录。",
+    "权威交付主仓由 PARROT_SCHEME_RUST_ROOT 指定；当前会话 worktree 不作为项目代码目录。",
     "任务范围和本次增减见页面的范围修订，历次数量见对应保存点。",
     "当前 JVM 唯一来源为 ../languages/parrot-scheme-jvm 的 be9e30c。该来源的 602 个文件已核对，4 个变化为 CLI POM、LanguageServer、LanguageToolsIT 和 SDK 文档；最新原版 JUnit 的 1 项 shaded CLI 元数据失败明确保留，不能当作参考实现全部通过。",
     "2026-11-23用户确认暂无MCU和RK3576真机，两项板测受外部条件阻塞；继续远端软件和仿真，保留真实设备验收范围。",
@@ -138207,10 +138207,10 @@
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
-        "path": "${SCHEME_PROJECT}",
+        "path": "${PARROT_SCHEME_RUST_ROOT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
         "git": "main；页面访问时实时核对 HEAD、origin/main 和工作树状态；当前提交已推送，工作树清洁。",
-        "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；目录核对后作为交付、提交和推送来源。双配置合批证据与源码修复已提交并推送到 origin/main。"
+        "relation": "独立 Git 远端项目；目录核对后作为交付、提交和推送来源。双配置合批证据与源码修复已提交并推送。"
       },
       {
         "name": "JVM 行为对标参考仓",
@@ -138221,19 +138221,19 @@
       },
       {
         "name": "当前会话隔离 worktree",
-        "path": "${SCHEME_SESSION_WORKTREE}",
+        "path": "<当前会话隔离 worktree>",
         "role": "本次对话的 Codex 隔离上下文；不是 Scheme 交付目录。",
         "git": "detached HEAD；检测到会话上下文改动；不是 Scheme 交付目录。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
-        "path": "${SCHEME_REMOTE_ROOT}",
+        "path": "~/parrot/lang/scheme",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "远端独立工作区；通过 ${SCHEME_REMOTE_HOST}:1922 访问；本机不在此目录编译或测试。",
+        "git": "专用远端独立工作区；通过固定 SSH 端口访问；本机不在此目录编译或测试。",
         "relation": "所有 Rust/语言编译、测试、差分、资源故障和发行门禁在此隔离环境执行；结果回拉到 Rust 主仓进度证据。"
       }
     ],
-    "note": "目录清单已依据 pwd、git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录明确为 ${SCHEME_PROJECT}。当前 main 与 origin/main 已同步，工作树清洁；JVM 参考 be9e30c 工作树干净；页面访问时再次实时核对提交和工作树。绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单已依据 pwd、Git 根目录、分支、HEAD、远端和工作树状态重新核对；权威交付目录由 PARROT_SCHEME_RUST_ROOT 指定，JVM 参考使用相对路径，远端使用专用构建工作区。当前 main 与 origin/main 已同步，工作树清洁；页面访问时再次实时核对提交和工作树。个人目录字符串不写入项目进度数据。"
   }
 }
