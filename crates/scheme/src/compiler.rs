@@ -1828,7 +1828,7 @@ impl Compiler<'_> {
             Datum::Builtin(name) => Datum::Builtin(name),
             _ => {
                 copy_work::datum(self, datum)?;
-                datum.clone()
+                datum.copy_atom(&self.expansion.cancellation)?
             }
         })
     }

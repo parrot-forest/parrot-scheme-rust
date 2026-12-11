@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 2,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "validation",
+  "metrics": {
+    "success": true,
+    "scope": "仅覆盖 Compiler::syntax_datum 原子分支的复制；std/no_std 定点资源恢复和格式检查。",
+    "source_unchanged": true,
+    "fmt_check": true,
+    "std": {
+      "datum_to_syntax_recovers_at_each_call_allocation": {
+        "passed": 1,
+        "tests": 1,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 138,
+        "exit_code": 0
+      }
+    },
+    "no_std": {
+      "datum_to_syntax_recovers_at_each_call_allocation": {
+        "passed": 1,
+        "tests": 1,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 129,
+        "exit_code": 0
+      }
+    },
+    "tests_run": 2,
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 267,
+    "exit_code": 0,
+    "notes": [
+      "syntax_datum 原子分支使用 Datum::copy_atom 并传播其 Resource 错误",
+      "远端 cargo fmt --all -- --check 通过",
+      "本批不关闭 T04-04 全域 OOM"
+    ]
+  },
+  "scope": "仅覆盖 Compiler::syntax_datum 原子分支的复制；std/no_std 定点资源恢复和格式检查。",
+  "source_report": ".env/compiler-syntax-atom-copy-20261212-r01.json",
+  "source_sha256": "64266fd9cf7f4e45bd7d6bffcdc1f5739d7443d1c1d7f45cd34f7c1904768d58",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T20:55:08.604219+00:00",
+    "hostname": "isolated-builder",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "isolated_paths": {
+      "RUSTUP_HOME": "${SCHEME_REMOTE_ROOT}/.env/rustup",
+      "CARGO_HOME": "${SCHEME_REMOTE_ROOT}/.env/cargo",
+      "CARGO_TARGET_DIR": "${SCHEME_REMOTE_ROOT}/.env/target",
+      "JAVA_HOME": "${SCHEME_REMOTE_ROOT}/.env/jdk",
+      "TMPDIR": "${SCHEME_REMOTE_ROOT}/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}
