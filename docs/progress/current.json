@@ -4,7 +4,7 @@
   "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1154 宿主绑定作用域发布的分配拒绝与回滚；T04-04 继续进行中。",
   "headline": "宿主绑定作用域发布低内存修复已通过远端 std/no_std 定点门禁",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓 ${SCHEME_PROJECT} 当前为 main、HEAD 5154a68a，工作树干净并与 GitHub origin/main 同步；JVM 对标 ../languages/parrot-scheme-jvm 为 main、HEAD be9e30cb，工作树干净。本轮将 HostBindings::open 的作用域 owner 与 Entry 预留改为可失败路径，远端 std 定点探针两种拒绝模式通过，host_bindings 6/6、fmt 和 no_std cargo check 通过；当前会话 worktree 仅作上下文，远端构建目录仍为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
+  "current_detail": "权威 Rust 主仓 ${SCHEME_PROJECT} 当前为 main，工作树干净并与 GitHub origin/main 同步；JVM 对标 ../languages/parrot-scheme-jvm 为 main、HEAD be9e30cb，工作树干净。本轮将 HostBindings::open 的作用域 owner 与 Entry 预留改为可失败路径，远端 std 定点探针两种拒绝模式通过，host_bindings 6/6、fmt 和 no_std cargo check 通过；当前会话 worktree 仅作上下文，远端构建目录仍为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
   "boundary": "本轮只覆盖宿主绑定作用域发布入口；Rust 编译、测试和证据均在指定远端隔离目录执行，不关闭 T04-04 全域 OOM、设备或生产签名退出条件。",
   "queue": [
     "T04-04",
@@ -137882,7 +137882,7 @@
         "name": "当前权威代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前交付主仓。",
-        "git": "main；HEAD 5154a68a；工作树干净；与 origin/main 同步",
+        "git": "main；工作树干净；与 origin/main 同步（精确 HEAD 以仓库实时状态为准）",
         "relation": "独立 Git 远端 https://github.com/zshuo336/parrot-scheme-rust.git；所有源码编译和测试按约束在远端隔离环境执行。"
       },
       {
