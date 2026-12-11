@@ -1,8 +1,8 @@
 # parrot-scheme-rust 总任务清单
 
-## 当前：权威目录已确认，宏展开错误 cause 修复后定点回归 264/264 通过
+## 当前：权威目录已确认（Rust 302979d6、JVM be9e30c），宏展开错误 cause 修复后定点回归 264/264 通过
 
-交付主仓为 `${SCHEME_PROJECT}`，`main` 分支工作树干净，已与 GitHub `main` 同步；JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支 HEAD `be9e30c` 且工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 只作为隔离上下文。所有 Rust 构建和测试继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。
+交付主仓为 `${SCHEME_PROJECT}`，`main` 分支工作树干净，HEAD `302979d6`，已与 GitHub `zshuo336/parrot-scheme-rust` 的 `main` 同步；JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支 HEAD `be9e30c` 且工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 只作为隔离上下文。所有 Rust 构建和测试继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。
 
 本轮远端对权威源码完成 `allocator_recovery`：std 135/135、no_std 129/129；`operand_stack_allocation`：std 35/35、no_std 27/27，共 326/326 通过。 宏展开错误 cause 已从 `Arc::new(failure.clone())` 改为可失败诊断复制与宿主 cause 存储，修复后的 std/no_std `allocator_recovery` 另通过 264/264。该批次覆盖当前已实现的低内存恢复入口，不能关闭 T04-04 的全域 OOM 退出条件。T04-04 继续按分配清单审查容器增长、间接构造、错误对象内部存储及剩余故障注入；MCU、RK3576 真机和生产签名仍按外部条件阻塞保留。
 
