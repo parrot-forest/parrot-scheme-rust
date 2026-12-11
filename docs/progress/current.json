@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-11T23:24:22+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1155 宿主绑定关闭标志的分配拒绝与重试；T04-04 继续进行中。",
-  "headline": "宿主绑定关闭标志分配拒绝与同注册表重试已通过远端定点门禁",
+  "updated": "2026-12-12T00:24:23+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1156 scoped 宿主注册路由的分配拒绝与重试；T04-04 继续进行中。",
+  "headline": "scoped 宿主注册路由分配拒绝与同 Fiber 重试已通过远端定点门禁",
   "current_task_id": "T04-04",
-  "current_detail": "当前源码将 HostRegistry::bind 与 ScopedEnrollment::bind 的关闭标志从不可失败 std Arc 改为 triomphe::Arc::try_new；远端普通/命令绑定单次及持续拒绝 4/4 通过，host_bindings 6/6、command_authority 7/7、host_registry 单元 10/10、no_std check 与 fmt 通过。权威 Rust 主仓 ${SCHEME_PROJECT} 当前 main，工作树干净；JVM 对标 ../languages/parrot-scheme-jvm 保持只读参考；本机不编译测试。",
-  "boundary": "本轮只覆盖 HostRegistry 绑定关闭标志的可失败分配、状态原子性和同注册表重试；不关闭 T04-04 全域 OOM、MCU/RK3576 真机或生产签名退出条件。",
+  "current_detail": "当前源码将 enroll_scoped 的命令准入标志、路由键与路由对象改为可失败 triomphe 引用；远端 scoped 分配拒绝与重试探针、command_authority 7/7、host_bindings 6/6、host_registry 单元 10/10、no_std check 与 fmt 通过。权威 Rust 主仓为 ${SCHEME_PROJECT}；本机不编译测试。",
+  "boundary": "本轮只覆盖 scoped 宿主注册路由发布链的可失败分配、状态原子性和同 Fiber/注册表重试；不关闭 T04-04 全域 OOM、MCU/RK3576 真机或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137859,6 +137859,19 @@
       ],
       "verified_task_ids": [],
       "sha256": "a88ead8b05b0038894ff5dbf29b444b4ff910a1783dbc343208c9f6cf907ef4c"
+    },
+    {
+      "id": "current-source-20261212-r10-scoped-route",
+      "title": "scoped 宿主注册路由的分配拒绝与同 Fiber 重试",
+      "detail": "指定远端执行。命令准入标志、路由键和路由对象的逐处拒绝与持续拒绝均返回 Resource；失败后同一 Fiber/注册表重试并关闭。command_authority 7/7、host_bindings 6/6、host_registry 单元 10/10、no_std check 与 fmt 通过。仅裁定该入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/current-source-20261212-r10-scoped-route/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b05cc8abf7a89a8f4ba7e2e44c1665c3a9d70f7d06674ff5f8310446342d441e"
     }
   ],
   "limits": [
@@ -137888,7 +137901,8 @@
     "本轮新增：当前源码 std 6/6、no_std 5/5、取负 2/2、宿主表注册 2/2 通过；解除拒绝后同一 VM 重试成功。",
     "本轮目录审计及低内存定点回归：远端 std allocator_recovery 135/135、no_std 129/129、std operand_stack_allocation 35/35、no_std 27/27，共 326/326；该批不裁定全域 OOM。",
     "本批 current-source-20261211-r08：仅覆盖 HostBindings::open 作用域 owner 与 Entry 预留的两个拒绝模式；std 定点探针、host_bindings 6/6、fmt 与 no_std cargo check 通过，不裁定 T04-04 全域 OOM。",
-    "本批 current-source-20261211-r09：普通与 scoped 绑定关闭标志的单次/持续拒绝共 4/4 通过，解除注入后同一注册表重试并关闭成功；host_bindings 6/6、command_authority 7/7、host_registry 单元 10/10、no_std check 与 fmt 通过，不裁定 T04-04 全域 OOM。"
+    "本批 current-source-20261211-r09：普通与 scoped 绑定关闭标志的单次/持续拒绝共 4/4 通过，解除注入后同一注册表重试并关闭成功；host_bindings 6/6、command_authority 7/7、host_registry 单元 10/10、no_std check 与 fmt 通过，不裁定 T04-04 全域 OOM。",
+    "本批 current-source-20261212-r10：scoped enrollment 路由发布链逐处与持续拒绝通过，失败后同一 Fiber/注册表重试并关闭；command_authority 7/7、host_bindings 6/6、host_registry 单元 10/10、no_std check 与 fmt 通过，不裁定 T04-04 全域 OOM。"
   ],
   "code_layout": {
     "entries": [
@@ -137921,6 +137935,6 @@
         "relation": "通过 ${SCHEME_REMOTE_HOST}:1922 使用；仅用于构建、测试、交叉检查和证据采集。"
       }
     ],
-    "note": "目录清单及本批进展于 2026-12-11T23:24:22+08:00 更新；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
+    "note": "目录清单及本批进展于 2026-12-12T00:24:23+08:00 更新；绝对路径因用户明确要求确认当前代码目录而展示。目录说明不计入任务总数、完成数量或验收证据。"
   }
 }
