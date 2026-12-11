@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T02:41:32.591669+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1159、T04-04.1160、T04-04.1161；GC std/no_std 与数值 CALL 逐点故障注入已取得远端通过证据，T04-04 继续进行中。",
-  "headline": "GC 分配拒绝恢复与数值 CALL 分片故障注入已通过远端专项",
+  "updated": "2026-12-12T02:50:42.568087+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增 T04-04.1159-.1165 与 T06-04.1524；远端全量 verify.py 24/24 通过，软件门禁保持完成，设备/签名外部阻塞仍保留。",
+  "headline": "全量 Rust 质量门禁与 GC/数值故障恢复专项均通过远端验证",
   "current_task_id": "T04-04",
-  "current_detail": "远端 std/no_std GC 专项各观察 20 个分配点并逐点通过 20/20；数值 CALL 专项覆盖 29 组输入、std/no_std、单次和持续拒绝，共 418 个场景全部通过。失败后均核对 Resource 分类、状态保留、GC/重试和同一 VM 继续求值。权威 Rust 主仓和 JVM 对标目录保持既定清单；本机不编译测试。",
-  "boundary": "本轮只覆盖显式 GC 的已观测工作区和数值 CALL 的实际分配点；不关闭 T04-04 全域 OOM、自动 GC 全入口、MCU/RK3576 真机、性能长稳或生产签名退出条件。",
+  "current_detail": "远端全量 verify.py 的 24 个检查全部退出码 0：std/no_std workspace、Rust 1.85 MSRV、三目标 check、Clippy、合同与嵌入探针、release 均通过；另有显式/自动/持续自动 GC 及数值 CALL 专项通过。权威 Rust 主仓和 JVM 对标目录保持既定清单；本机不编译测试。",
+  "boundary": "本轮完成软件质量门禁和资源故障恢复证据登记；不把 verify.py、仿真或专项结果扩大为 MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137963,6 +137963,71 @@
       ],
       "verified_task_ids": [],
       "sha256": "ede8fdee254517fc0cc3c3cae8bdec184e26e4a5e62b741e900e305a041c4305"
+    },
+    {
+      "id": "gc-failure-20261212-r02-automatic-std",
+      "title": "std 自动 GC 分配拒绝与恢复",
+      "detail": "指定远端 std 配置在自动回收窗口观察到 20 个分配点；20/20 独立进程逐点拒绝均返回 Resource，自动回收安全退出，闭包/续延/共享环/宿主引用及同 VM 求值保持。仅覆盖所测自动 GC 窗口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/gc-failure-20261212-r02-automatic-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7da81512f3af5fb55aaf8d7e50ef5057fc09f037b9e29eec768fd706a38a5c48"
+    },
+    {
+      "id": "gc-failure-20261212-r02-automatic-nostd",
+      "title": "no_std 自动 GC 分配拒绝与恢复",
+      "detail": "指定远端 no_std 配置在自动回收窗口观察到 20 个分配点；20/20 独立进程逐点拒绝均返回 Resource，自动回收安全退出，闭包/续延/共享环/宿主引用及同 VM 求值保持。仅覆盖所测自动 GC 窗口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/gc-failure-20261212-r02-automatic-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6e9f5e76628289feb5b61008f2bed3dc473e5775709dc7bad6cfa6210aa29783"
+    },
+    {
+      "id": "gc-failure-20261212-r03-automatic-persistent-std",
+      "title": "std 自动 GC 持续分配拒绝与恢复",
+      "detail": "指定远端 std 配置在自动回收窗口持续拒绝每个已观测分配点；20/20 独立进程返回 Resource 并安全降级，解除拒绝后闭包/续延/共享环/宿主引用及同 VM 求值恢复。仅覆盖所测自动 GC 窗口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/gc-failure-20261212-r03-automatic-persistent-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "517f28f0c62f7186229ff26d34deadcca791013f0974b27a09973c7d7948aac0"
+    },
+    {
+      "id": "gc-failure-20261212-r03-automatic-persistent-nostd",
+      "title": "no_std 自动 GC 持续分配拒绝与恢复",
+      "detail": "指定远端 no_std 配置在自动回收窗口持续拒绝每个已观测分配点；20/20 独立进程返回 Resource 并安全降级，解除拒绝后闭包/续延/共享环/宿主引用及同 VM 求值恢复。仅覆盖所测自动 GC 窗口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/gc-failure-20261212-r03-automatic-persistent-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0cc1f5ff2d2cb31928ecc0cb163d34b5ccb6f51ed8de2a7e3125605eb9576902"
+    },
+    {
+      "id": "rust-verification-20261212-r01",
+      "title": "当前源码全量 Rust 质量门禁",
+      "detail": "远端 verify.py 执行 24 个检查，格式、Clippy、静态合同、嵌入探针、std/no_std workspace、三目标 check、release 及 Rust 1.85 MSRV 全部退出码 0；源码验证期间摘要不变。设备、生产签名和物理板测仍按外部阻塞跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/rust-verification-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f3f7e54ad52a9729c6d7a1ac3fa6158f1923ee36e467c54f9902ab9b443228fc"
     }
   ],
   "limits": [
