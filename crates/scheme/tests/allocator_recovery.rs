@@ -79,6 +79,71 @@ fn compiler_function_table_failure_keeps_the_session_usable() {
 }
 
 #[test]
+fn native_callback_and_contract_publication_report_resource() {
+    use parrot_scheme_rust::host_contract::{Declaration, Effect, HostFunctionSpec, ThreadPolicy};
+
+    const NAME: &str = "native_callback_and_contract_publication_report_resource";
+    const CHILD: &str = "PARROT_SCHEME_NATIVE_PUBLICATION_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["callback", "spec"]);
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    assert!(matches!(mode, "callback" | "spec"));
+    limit_injection_to_current_thread();
+    let mut vm = Vm::default();
+    vm.eval("(define saved 41)").unwrap();
+    let spec = HostFunctionSpec::new(Declaration {
+        capability: "probe.call".into(),
+        effect: Effect::Pure,
+        thread: ThreadPolicy::Owner,
+        minimum_arguments: 0,
+        arguments: vec![],
+        results: vec![],
+        cost_units: 1,
+        maximum_wait: core::time::Duration::from_secs(1),
+    })
+    .unwrap();
+
+    ACTIVE.store(true, Ordering::Relaxed);
+    THRESHOLD.store(1, Ordering::Relaxed);
+    let failure = match mode {
+        "callback" => match NativeFunction::new(0, 0, |_, _| Ok(Vec::new())) {
+            Ok(_) => panic!("native callback allocation must be refused"),
+            Err(error) => error,
+        },
+        "spec" => match spec.synchronous(|_, _| Ok(()), |_, _| Ok(Vec::new())) {
+            Ok(_) => panic!("host function specification allocation must be refused"),
+            Err(error) => error,
+        },
+        _ => unreachable!(),
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    THRESHOLD.store(0, Ordering::Relaxed);
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    check_diagnostic(&failure, None);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+
+    let function = NativeFunction::new(0, 0, |context, _| Ok(vec![context.integer(42)?])).unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "native publication",
+            vec![1],
+            BTreeMap::from([("answer".into(), function)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        vm.eval("(import (native publication)) (answer)")
+            .unwrap()
+            .values,
+        ["42"]
+    );
+    assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+}
+
+#[test]
 fn compiler_runtime_dotted_tail_failure_keeps_the_session_usable() {
     const NAME: &str = "compiler_runtime_dotted_tail_failure_keeps_the_session_usable";
     const CHILD: &str = "PARROT_SCHEME_COMPILER_RUNTIME_TAIL";

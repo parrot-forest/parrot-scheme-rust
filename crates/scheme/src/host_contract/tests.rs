@@ -1,6 +1,6 @@
 use super::*;
 use crate::{Datum, NativeLibrary};
-use alloc::{collections::BTreeMap, vec};
+use alloc::{collections::BTreeMap, sync::Arc, vec};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
 fn declaration() -> Declaration {

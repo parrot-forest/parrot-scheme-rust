@@ -427,7 +427,9 @@ impl HostRegistry {
             + Sync
             + 'static,
     {
-        let spec = Arc::new(spec);
+        let spec = triomphe::Arc::try_new(spec).map_err(|_| {
+            Error::allocation_failed("Host function specification allocation failed")
+        })?;
         let checked = spec.clone();
         let state = self.0.clone();
         let mut function = NativeFunction::new(

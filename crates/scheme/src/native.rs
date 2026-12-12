@@ -1,5 +1,5 @@
 use crate::{Cancellation, Datum, Error, ErrorKind, Limits, Number, Result, Root, Vm};
-use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+use alloc::{boxed::Box, collections::BTreeMap, string::String, sync::Arc, vec::Vec};
 use core::sync::atomic::{AtomicBool, Ordering};
 
 /// A host-selected execution domain shared by VMs on one scheduler or OS thread.
@@ -30,15 +30,19 @@ type Body = dyn for<'a> Fn(&mut NativeContext<'a>, &[Root]) -> Result<Vec<Root>>
 #[cfg(feature = "std")]
 type AsyncBody =
     dyn for<'a> Fn(&mut NativeContext<'a>, &[Root]) -> Result<crate::HostOutcome> + Send + Sync;
+type Declaration = triomphe::Arc<crate::host_contract::HostFunctionSpec>;
+type BodyStorage = triomphe::Arc<Box<Body>>;
+#[cfg(feature = "std")]
+type AsyncBodyStorage = triomphe::Arc<Box<AsyncBody>>;
 
 #[derive(Clone)]
 pub struct NativeFunction {
     pub(crate) minimum: usize,
     pub(crate) maximum: usize,
-    pub(crate) declaration: Option<Arc<crate::host_contract::HostFunctionSpec>>,
-    body: Arc<Body>,
+    pub(crate) declaration: Option<Declaration>,
+    body: BodyStorage,
     #[cfg(feature = "std")]
-    async_body: Option<Arc<AsyncBody>>,
+    async_body: Option<AsyncBodyStorage>,
     #[cfg(feature = "std")]
     pub(crate) registry: Option<Arc<crate::host_registry::Registry>>,
 }
@@ -53,11 +57,15 @@ impl NativeFunction {
                 "Native arity must be between 0 and 4096",
             ));
         }
+        let body: Box<Body> = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(body)
+            .map_err(|_| Error::allocation_failed("Native callback allocation failed"))?;
+        let body = triomphe::Arc::try_new(body)
+            .map_err(|_| Error::allocation_failed("Native callback storage allocation failed"))?;
         Ok(Self {
             minimum,
             maximum,
             declaration: None,
-            body: Arc::new(body),
+            body,
             #[cfg(feature = "std")]
             async_body: None,
             #[cfg(feature = "std")]
@@ -78,7 +86,14 @@ impl NativeFunction {
                 "Missing asynchronous dispatch",
             ))
         })?;
-        function.async_body = Some(Arc::new(body));
+        let body: Box<AsyncBody> = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(body)
+            .map_err(|_| {
+                Error::allocation_failed("Native asynchronous callback allocation failed")
+            })?;
+        let body = triomphe::Arc::try_new(body).map_err(|_| {
+            Error::allocation_failed("Native asynchronous callback storage allocation failed")
+        })?;
+        function.async_body = Some(body);
         Ok(function)
     }
 }
@@ -181,7 +196,7 @@ pub struct NativeContext<'a> {
     #[cfg(feature = "std")]
     asynchronous: bool,
     #[cfg(feature = "std")]
-    declaration: Option<&'a Arc<crate::host_contract::HostFunctionSpec>>,
+    declaration: Option<&'a Declaration>,
     #[cfg(feature = "std")]
     pub(crate) operation: Option<u64>,
     #[cfg(feature = "std")]

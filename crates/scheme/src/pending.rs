@@ -73,7 +73,7 @@ struct State {
     close: Option<Hook>,
 }
 struct Shared {
-    declaration: Option<Arc<crate::host_contract::HostFunctionSpec>>,
+    declaration: Option<triomphe::Arc<crate::host_contract::HostFunctionSpec>>,
     state: Mutex<State>,
     clock: Arc<dyn Clock>,
     started: u64,
@@ -164,7 +164,7 @@ impl PendingToken {
         clock: Arc<dyn Clock>,
         operation: u64,
         identity: Identity,
-        declaration: Option<Arc<crate::host_contract::HostFunctionSpec>>,
+        declaration: Option<triomphe::Arc<crate::host_contract::HostFunctionSpec>>,
         cancel: impl FnOnce() -> Result<()> + Send + 'static,
         close: impl FnOnce() -> Result<()> + Send + 'static,
     ) -> Result<Self> {

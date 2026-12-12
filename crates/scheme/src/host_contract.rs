@@ -25,7 +25,7 @@ use crate::heap::{Object, Value};
 use crate::{
     Error, ErrorKind, HostType, NativeContext, NativeFunction, Number, Result, Root, ValueKind, Vm,
 };
-use alloc::{string::String, sync::Arc, vec::Vec};
+use alloc::{string::String, vec::Vec};
 use core::time::Duration;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -237,7 +237,9 @@ impl HostFunctionSpec {
         A: Fn(&Declaration, &NativeContext<'_>) -> Result<()> + Send + Sync + 'static,
         F: Fn(&mut NativeContext<'_>, &[Root]) -> Result<Vec<Root>> + Send + Sync + 'static,
     {
-        let spec = Arc::new(self);
+        let spec = triomphe::Arc::try_new(self).map_err(|_| {
+            Error::allocation_failed("Host function specification allocation failed")
+        })?;
         let checked = spec.clone();
         let mut function = NativeFunction::new(
             spec.0.minimum_arguments,
@@ -261,7 +263,9 @@ impl HostFunctionSpec {
             + Sync
             + 'static,
     {
-        let spec = Arc::new(self);
+        let spec = triomphe::Arc::try_new(self).map_err(|_| {
+            Error::allocation_failed("Host function specification allocation failed")
+        })?;
         let checked = spec.clone();
         let mut function = NativeFunction::asynchronous(
             spec.0.minimum_arguments,
