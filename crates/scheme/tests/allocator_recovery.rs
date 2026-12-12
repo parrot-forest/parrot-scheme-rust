@@ -232,6 +232,52 @@ fn managed_scope_publication_reports_resource() {
 }
 
 #[test]
+#[cfg(feature = "std")]
+fn managed_host_gate_publication_reports_resource() {
+    use parrot_scheme_rust::host_execution::{HostExecution, ManagedScope};
+    use parrot_scheme_rust::{EngineConfig, SchemeExecutor};
+    use std::time::Duration;
+
+    const NAME: &str = "managed_host_gate_publication_reports_resource";
+    const CHILD: &str = "PARROT_SCHEME_MANAGED_HOST_GATE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["gate"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "gate");
+    let executor = SchemeExecutor::new(EngineConfig::default(), 4, 1, 31).unwrap();
+    let source = String::from("42");
+    let arguments = vec![String::from("gate.ss")];
+    let failure_arguments = arguments.clone();
+    limit_injection_to_current_thread();
+    ACTIVE.store(true, Ordering::Relaxed);
+    THRESHOLD.store(1, Ordering::Relaxed);
+    let failure = match HostExecution::submit_managed(
+        &executor,
+        &source,
+        1_000_000,
+        failure_arguments,
+        |_, _| panic!("gate allocation failure must precede enrollment"),
+    ) {
+        Ok(_) => panic!("managed host gate allocation must be refused"),
+        Err(error) => error,
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    THRESHOLD.store(0, Ordering::Relaxed);
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    check_diagnostic(&failure, None);
+
+    let handle = HostExecution::submit_managed(&executor, &source, 1_000_000, arguments, |_, _| {
+        ManagedScope::try_new(|| Ok(()), |_| Ok(()))
+    })
+    .unwrap();
+    assert_eq!(handle.wait(Duration::from_secs(5)).unwrap().values, ["42"]);
+    handle.close().unwrap();
+    executor.close();
+    assert!(executor.await_termination(Duration::from_secs(5)).unwrap());
+}
+
+#[test]
 fn compiler_runtime_dotted_tail_failure_keeps_the_session_usable() {
     const NAME: &str = "compiler_runtime_dotted_tail_failure_keeps_the_session_usable";
     const CHILD: &str = "PARROT_SCHEME_COMPILER_RUNTIME_TAIL";

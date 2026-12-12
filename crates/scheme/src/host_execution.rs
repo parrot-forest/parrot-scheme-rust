@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::{ThreadId, current};
 use std::time::Duration;
+use triomphe::Arc as FallibleArc;
 
 type Revoke = Box<dyn FnOnce() -> Result<()> + Send>;
 
@@ -100,7 +101,7 @@ impl Gate {
 #[derive(Clone)]
 pub struct HostExecution {
     execution: Execution,
-    gate: Arc<Gate>,
+    gate: FallibleArc<Gate>,
 }
 
 impl HostExecution {
@@ -124,7 +125,8 @@ impl HostExecution {
     where
         F: FnOnce(&Fiber, &dyn Fn() -> bool) -> Result<ManagedScope> + Send + 'static,
     {
-        let gate = Arc::new(Gate::default());
+        let gate = FallibleArc::try_new(Gate::default())
+            .map_err(|_| Error::allocation_failed("Managed host gate allocation failed"))?;
         let enrollment = gate.clone();
         let enrollment_callback: Enrollment =
             <Box<_> as fallible_collections::FallibleBox<_>>::try_new(move |fiber: &Fiber| {
