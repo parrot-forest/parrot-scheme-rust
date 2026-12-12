@@ -21,6 +21,18 @@ static FAIL_NEXT_HOST_DEADLINE_TIMER: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
 #[cfg(all(feature = "std", feature = "test-support"))]
+static FAIL_NEXT_HOST_IDENTITY_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+static FAIL_NEXT_HOST_AUTHORITY_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+static FAIL_NEXT_HOST_ENROLLMENT_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(feature = "std", feature = "test-support"))]
 static FAIL_NEXT_OWNED_CHANNEL_FACTORY: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
@@ -60,6 +72,21 @@ pub(crate) fn fail_next_host_deadline_timer() {
 }
 
 #[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_host_identity_arc() {
+    FAIL_NEXT_HOST_IDENTITY_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_host_authority_arc() {
+    FAIL_NEXT_HOST_AUTHORITY_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_host_enrollment_arc() {
+    FAIL_NEXT_HOST_ENROLLMENT_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
 pub(crate) fn fail_next_owned_channel_factory() {
     FAIL_NEXT_OWNED_CHANNEL_FACTORY.store(true, core::sync::atomic::Ordering::Release);
 }
@@ -87,6 +114,21 @@ pub(crate) fn consume_host_registry_owner_failure() -> bool {
 #[cfg(all(feature = "std", feature = "test-support"))]
 pub(crate) fn consume_host_deadline_timer_failure() -> bool {
     FAIL_NEXT_HOST_DEADLINE_TIMER.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_host_identity_arc_failure() -> bool {
+    FAIL_NEXT_HOST_IDENTITY_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_host_authority_arc_failure() -> bool {
+    FAIL_NEXT_HOST_AUTHORITY_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_host_enrollment_arc_failure() -> bool {
+    FAIL_NEXT_HOST_ENROLLMENT_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
 }
 
 #[cfg(all(feature = "std", feature = "test-support"))]

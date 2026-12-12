@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "workspace-regression-20261212-r02",
+  "verified_at": "2026-12-12T15:34:44.256294+00:00",
+  "passed": true,
+  "success": true,
+  "purpose": "宿主注册公开句柄候选修改后的指定远端 workspace 合批回归；不把全量通过扩大为全域 OOM、真实设备或生产签名验收。",
+  "execution": {
+    "host": "${SCHEME_REMOTE_HOST}:1922",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "command": "cargo test --offline --locked --workspace --no-fail-fast",
+    "log": ".runtime/workspace-regression-20261212-r02.log"
+  },
+  "metrics": {
+    "result_blocks": 45,
+    "passed": 3628,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0,
+    "timed_out": 0
+  },
+  "checks": [
+    {
+      "name": "workspace test result blocks",
+      "passed": true,
+      "count": 45
+    },
+    {
+      "name": "workspace tests",
+      "passed": 3628,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    }
+  ],
+  "behavior": "语言核心、分配恢复、迁移语料、宿主、CLI、集成和文档测试均通过；本批未覆盖MCU/RK3576真机与生产签名。",
+  "verified_task_ids": []
+}

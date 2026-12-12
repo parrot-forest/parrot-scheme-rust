@@ -59,7 +59,7 @@ impl HostRegistry {
         if fiber.state() != FiberState::Ready {
             return Err(Error::try_message(ErrorKind::State, "Fiber must be ready"));
         }
-        let life = Arc::downgrade(fiber.enrollment.get_or_init(|| Arc::new(())));
+        let life = super::fiber_enrollment_life(fiber)?;
         let mut state = locked(&self.0.state);
         state.enrolled.retain(|weak| weak.strong_count() != 0);
         if state.closed

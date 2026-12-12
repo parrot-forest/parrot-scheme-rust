@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "id": "host-identity-authority-enrollment-20261212-r01",
+  "verified_at": "2026-12-12T15:19:53.053551+00:00",
+  "passed": true,
+  "success": true,
+  "purpose": "验证 HostIdentity、HostAuthority 和 Fiber enrollment 公开句柄发布在受控分配拒绝下返回 Resource，解除拒绝后同一进程恢复；不裁定全域 OOM。",
+  "execution": {
+    "host": "${SCHEME_REMOTE_HOST}:1922",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo test --offline --locked -p parrot-scheme-rust --features test-support --test host_registry_allocation -- --nocapture",
+      "cargo test --offline --locked -p parrot-scheme-rust --features test-support --test host_registry --test host_bindings --test registry_executor --test managed_host_execution --test host_execution_identity",
+      "cargo test --locked --offline -p parrot-scheme-rust --features test-support --test allocator_recovery -- --test-threads=1",
+      "cargo test --locked --offline -p parrot-scheme-rust --no-default-features --test allocator_recovery -- --test-threads=1",
+      "cargo check --offline --locked -p parrot-scheme-rust --no-default-features",
+      "cargo fmt --all -- --check"
+    ]
+  },
+  "source_files": {
+    "crates/scheme/src/host_registry.rs": "fc475e4bb73a4fd1eaff91bddcb63669e0956d37ffa9b846aa6c9cce856b3ebc",
+    "crates/scheme/src/host_registry/scoped.rs": "f759e1ee4783e1e8c3e5913c05715c804a4b1886e2fba913c44466025dd58eda",
+    "crates/scheme/src/lib.rs": "81d7e305b24e61eee6b4ca6906b30093d4fab715d801b151fba9dcada539399d",
+    "crates/scheme/src/runtime_costs.rs": "5cf94ef3e62f389a03ef05b3a99e36a8d00ab19faf4fc17780590b75be67c146",
+    "crates/scheme/tests/host_registry_allocation.rs": "0564bab0eafc5fe74b8d4aa956e7e588afcddf79e2c8dadeb022c281363de0a5"
+  },
+  "checks": [
+    {
+      "name": "host_registry_allocation",
+      "passed": true,
+      "tests": 6,
+      "failed": 0,
+      "summary": "6/6；HostIdentity、HostAuthority、Fiber enrollment 各自验证单次拒绝、Resource 返回、解除拒绝后重试。"
+    },
+    {
+      "name": "host_related_regression",
+      "passed": true,
+      "tests": 33,
+      "failed": 0,
+      "summary": "host_registry 12/12、host_bindings 6/6、host_execution_identity 4/4、registry_executor 5/5、managed_host_execution 6/6。"
+    },
+    {
+      "name": "allocator_recovery_std",
+      "passed": true,
+      "tests": 144,
+      "failed": 0,
+      "summary": "144/144。"
+    },
+    {
+      "name": "allocator_recovery_no_std",
+      "passed": true,
+      "tests": 133,
+      "failed": 0,
+      "summary": "133/133。"
+    },
+    {
+      "name": "no_std_check",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "fmt_check",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "metrics": {
+    "focused_tests": 6,
+    "host_related_tests": 33,
+    "allocator_recovery_std": {
+      "passed": 144,
+      "total": 144
+    },
+    "allocator_recovery_no_std": {
+      "passed": 133,
+      "total": 133
+    },
+    "tests_without_gate_overlap": 316,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0,
+    "no_std_check": true,
+    "fmt_check": true
+  },
+  "behavior": {
+    "single_rejection": "HostIdentity、HostAuthority、Fiber enrollment 均返回 ErrorKind::Resource；不发布半成品。",
+    "recovery": "解除一次性拒绝后，同一进程创建句柄或重新绑定成功；HostRegistry 绑定关闭并清理。",
+    "compatibility": "本批仅新增 test-support 故障注入和可失败公开句柄路径，未改变 Scheme 语言代码。"
+  },
+  "verified_task_ids": []
+}

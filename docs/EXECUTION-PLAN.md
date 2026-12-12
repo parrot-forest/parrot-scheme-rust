@@ -1,3 +1,15 @@
+## 2026-12-12 宿主候选后的 workspace 合批回归
+
+在宿主身份、权限和 Fiber enrollment 公开句柄改动同步到指定远端后，执行 `cargo test --offline --locked --workspace --no-fail-fast`。45 个结果块共 3628 项通过，失败、忽略、过滤和超时均为 0；这确认当前候选没有引入 workspace 回归，但不关闭 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。证据：`workspace-regression-20261212-r02`。
+
+## 2026-12-12 宿主身份、权限与 Fiber enrollment 公开句柄发布
+
+`HostIdentity::with_engine_identity`、`HostAuthority::with_admission_guard` 和共享 Fiber enrollment 路径先使用可失败装箱，再发布公开句柄；test-support 可精确拒绝一次发布，返回 `ErrorKind::Resource`，不产生半成品。解除拒绝后同一进程重新创建身份、权限对象并绑定 Fiber 成功。指定远端定点 6/6，宿主关联回归 33/33，std/no_std `allocator_recovery` 144/144、133/133，no_std `cargo check` 与 `cargo fmt --all -- --check` 全部通过。证据：`host-identity-authority-enrollment-20261212-r01`。本批只关闭这三个公开句柄入口，不关闭 T04-04 全域 OOM、真实设备或发布签名退出条件。
+
+## 当前代码目录复核（2026-12-12，code-directory-20261212-r30）
+
+权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD `861419da` 与 `origin/main` 一致；当前工作树有 5 个宿主身份、权限和 Fiber enrollment 分配失败恢复候选源码文件，尚未在远端验证。JVM 对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 worktree 不参与 Scheme 交付；远端构建目录 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 存在且约 93 GiB 可用。证据：`code-directory-20261212-r30`。
+
 # parrot-scheme-rust 完整执行计划
 
 ## 提交后目录核对（2026-12-12，code-directory-20261212-r29）

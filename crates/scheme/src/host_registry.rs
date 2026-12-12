@@ -83,12 +83,20 @@ impl HostIdentity {
                 "Invalid execution epoch",
             ));
         }
-        Ok(Arc::new(Self {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_host_identity_arc_failure() {
+            return Err(Error::allocation_failed("Host identity allocation failed"));
+        }
+        let value = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self {
             task,
             attempt,
             epoch,
             engine,
-        }))
+        })
+        .map_err(|_| Error::allocation_failed("Host identity allocation failed"))?;
+        // `Arc::from(Box<T>)` takes ownership of the already allocated box; it
+        // does not perform a second fallible heap allocation on stable Rust.
+        Ok(Arc::from(value))
     }
 }
 
@@ -154,7 +162,11 @@ impl HostAuthority {
         let admission_guard =
             <Box<_> as fallible_collections::FallibleBox<_>>::try_new(admission_guard)
                 .map_err(|_| Error::allocation_failed("Host admission guard allocation failed"))?;
-        Ok(Arc::new(Self {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_host_authority_arc_failure() {
+            return Err(Error::allocation_failed("Host authority allocation failed"));
+        }
+        let value = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self {
             identity,
             trace: trace.into(),
             capabilities,
@@ -168,7 +180,11 @@ impl HostAuthority {
                 expired: false,
                 pending: Vec::new(),
             }),
-        }))
+        })
+        .map_err(|_| Error::allocation_failed("Host authority allocation failed"))?;
+        // Move the fallibly allocated box into the public std Arc without a
+        // second allocation.
+        Ok(Arc::from(value))
     }
     pub fn remaining_units(&self) -> u64 {
         locked(&self.budget).remaining
@@ -231,6 +247,26 @@ pub(crate) struct Registry {
     state: Mutex<Registrations>,
     deadlines: deadlines::Deadlines,
     main_thread: Box<dyn Fn() -> bool + Send + Sync>,
+}
+
+/// Retain the Fiber enrollment identity through a fallible box before it is
+/// converted into the public std `Arc`. The `OnceCell` is owned by the
+/// Fiber's owner thread, so an already initialized identity can be reused
+/// without allocating again.
+pub(super) fn fiber_enrollment_life(fiber: &Fiber) -> Result<Weak<()>> {
+    if let Some(enrollment) = fiber.enrollment.get() {
+        return Ok(Arc::downgrade(enrollment));
+    }
+    #[cfg(feature = "test-support")]
+    if crate::runtime_costs::consume_host_enrollment_arc_failure() {
+        return Err(Error::allocation_failed(
+            "Host enrollment allocation failed",
+        ));
+    }
+    let value = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(())
+        .map_err(|_| Error::allocation_failed("Host enrollment allocation failed"))?;
+    let enrollment = fiber.enrollment.get_or_init(|| Arc::from(value));
+    Ok(Arc::downgrade(enrollment))
 }
 impl Registry {
     pub(crate) fn select(&self, vm: &Vm) -> Result<Grant> {
@@ -416,7 +452,7 @@ impl HostRegistry {
         if state.closed {
             return Err(Error::try_message(ErrorKind::State, "Registry is closed"));
         }
-        let life = Arc::downgrade(fiber.enrollment.get_or_init(|| Arc::new(())));
+        let life = fiber_enrollment_life(fiber)?;
         state.enrolled.retain(|weak| weak.strong_count() != 0);
         if state.enrolled.iter().any(|weak| weak.ptr_eq(&life)) {
             return Err(Error::try_message(

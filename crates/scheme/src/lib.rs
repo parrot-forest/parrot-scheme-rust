@@ -140,6 +140,24 @@ pub mod test_support {
         crate::runtime_costs::fail_next_host_deadline_timer();
     }
 
+    /// 让下一次 HostIdentity 公开句柄发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_host_identity_arc() {
+        crate::runtime_costs::fail_next_host_identity_arc();
+    }
+
+    /// 让下一次 HostAuthority 公开句柄发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_host_authority_arc() {
+        crate::runtime_costs::fail_next_host_authority_arc();
+    }
+
+    /// 让下一次 Fiber 宿主 enrollment 句柄发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_host_enrollment_arc() {
+        crate::runtime_costs::fail_next_host_enrollment_arc();
+    }
+
     /// 让下一次 OwnedChannels 工厂句柄发布返回 Resource。
     #[cfg(feature = "std")]
     pub fn fail_next_owned_channel_factory() {
