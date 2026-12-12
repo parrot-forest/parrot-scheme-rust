@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T11:49:53+08:00",
+  "updated": "2026-12-12T11:51:06+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 ManagedScope 回调装箱与 BindingScope 托管发布的可失败入口及双配置回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
-  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；语言源码提交 94d4b429，进度文档将随本批推送",
+  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；语言源码提交 94d4b429，进度文档提交 84e7346a，均已推送",
   "current_task_id": "T04-04",
   "current_detail": "继续 T04-04 全域分配入口审查：NativeFunction、HostFunctionSpec、HostRegistry、PendingToken 以及 ManagedScope/BindingScope 托管发布已提供可失败路径；最新远端 std/no_std allocator_recovery 为 143/143、133/133，托管宿主 6/6、绑定计划 6/6，no_std check 与 fmt 通过。剩余错误对象内部存储、容器增长、兼容旧构造器、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
   "boundary": "本轮完成 ManagedScope 回调装箱和 BindingScope owner 发布的 try_* 入口，兼容旧构造器保留并单独标注限制；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
@@ -138474,7 +138474,7 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；语言源码提交 94d4b429 已推送；进度文档随后提交；目录职责以此目录为准。",
+        "git": "main；语言源码提交 94d4b429、进度文档提交 84e7346a 均已推送；目录职责以此目录为准。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138499,6 +138499,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；语言源码精确核对见 code-directory-20261212-r12，最新语言修复提交为 94d4b429。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
+    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；语言源码精确核对见 code-directory-20261212-r12，最新语言修复提交为 94d4b429；进度文档最新提交为 84e7346a。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
   }
 }

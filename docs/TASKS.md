@@ -6,7 +6,7 @@
 
 本轮新增 T04-04.1166-.1184：编译器、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard、标准文件句柄、共享宿主原因、原生回调/合同发布及 ManagedScope 托管发布均改用可失败入口；最新远端 std/no_std `allocator_recovery` 为 143/143、133/133，托管宿主 6/6、绑定计划 6/6，no_std check 和 fmt 均通过。兼容旧构造器仍保留并明确限制。本批次只覆盖本次实际入口，不关闭 T04-04 全域 OOM；MCU、RK3576 真机、物理长稳和生产签名仍按外部条件阻塞保留。
 
-目录状态已按提交后核对修正：Rust 主仓仍是唯一交付来源，语言源码提交 `94d4b429` 已推送，前一轮进度文档提交为 `a433f506`；精确目录状态绑定不可变证据 `code-directory-20261212-r12`，JVM 对标仓保持只读隔离，当前会话 worktree 不参与 Scheme 提交。
+目录状态已按提交后核对修正：Rust 主仓仍是唯一交付来源，语言源码提交 `94d4b429` 已推送，进度文档最新提交为 `84e7346a`；精确目录状态绑定不可变证据 `code-directory-20261212-r12`，JVM 对标仓保持只读隔离，当前会话 worktree 不参与 Scheme 提交。
 
 ## 历史：列表、位段及库导入已迁入 Rust，七个新增方法待远端验证
 
