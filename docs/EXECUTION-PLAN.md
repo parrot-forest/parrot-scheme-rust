@@ -1,5 +1,9 @@
 # parrot-scheme-rust 完整执行计划
 
+## 提交后目录核对（2026-12-12，code-directory-20261212-r29）
+
+进度页提交后再次确认：`${SCHEME_PROJECT}` 的 `main` 与 `origin/main` 均为 `d228f61e` 且工作树清洁；JVM 对标为 `be9e30cb` 且清洁；当前会话 worktree 仍不参与 Scheme 交付；远端构建目录仍为 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}`。证据：`code-directory-20261212-r29`。
+
 ## 当前代码目录复核（2026-12-12，code-directory-20261212-r28）
 
 权威最新 Rust 代码目录为 `${SCHEME_PROJECT}`，`main` 的已提交 HEAD `e38dcd0b` 与 `origin/main` 一致；工作树当前仅有 3 项进度文档/元数据未提交，语言源码最后修订为 `f4f38692`。JVM 行为对标目录为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且工作树清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 只是 Parrot 隔离 worktree；所有 Scheme 构建、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。证据：`code-directory-20261212-r28`。
