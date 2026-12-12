@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "id": "host-registry-initialization-failures-20261212-r01",
-  "verified_at": "2026-12-12T17:44:18+08:00",
+  "verified_at": "2026-12-12T17:57:52+08:00",
   "passed": true,
   "purpose": "验证 HostRegistry 初始化过程中的 owner predicate 与 deadline timer 两个可控分配故障点；拒绝时返回 Resource、不发布半成品，解除拒绝后同一进程可重试。",
-  "source_commit": "82b43f1d8495c61eb4cfb4b3e60eb7f70f6f8aa1",
+  "source_commit": "6186c71c6e05274149145818862046677a7329f3",
   "source_files": {
     "crates/scheme/src/runtime_costs.rs": "66bb86d9d21292fd8c114c1497ad4ba89189b20515833b528f6e0eb7bc7006a8",
     "crates/scheme/src/lib.rs": "58ae15cd9b65fc9c026a591348cc8656a638ab43f328b64fb2d61d2f58040fa5",

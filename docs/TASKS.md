@@ -1,11 +1,11 @@
 # parrot-scheme-rust 总任务清单
 
-## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main、82b43f1d，与 origin/main 同步；当前有 5 个未提交开发文件
+## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main、6186c71c，与 origin/main 同步；工作树清洁
 
-已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支，HEAD `82b43f1d`，与 `origin/main` 同步；当前有 5 个未提交 HostRegistry 初始化故障点源码/测试文件，不能宣称工作树清洁。语言源码稳定基线仍按既有证据维护，精确目录状态见不可变目录证据 `code-directory-20261212-r20`；页面和文档提交随主线同步。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
-本轮目录复核（`code-directory-20261212-r18`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，当前提交 `dfbb30f4`，与 GitHub `origin/main` 同步且工作树清洁；JVM 对标为 `../languages/parrot-scheme-jvm`，提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在并作为唯一构建测试目录。
+已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支，HEAD `6186c71c`，工作树清洁且与 `origin/main` 同步。HostRegistry 初始化故障点已提交并推送；语言源码稳定基线仍按既有证据维护，精确目录状态见不可变目录证据 `code-directory-20261212-r21`；页面和文档提交随主线同步。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
+本轮目录复核（`code-directory-20261212-r21`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，当前提交 `6186c71c`，与 GitHub `origin/main` 同步且工作树清洁；JVM 对标为 `../languages/parrot-scheme-jvm`，提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在并作为唯一构建测试目录。
 本轮提交后目录复核（`code-directory-20261212-r19`）：确认进度页提交后 Rust 主仓仍为 `${SCHEME_PROJECT}`，当前提交 `dfbb30f4`，与 GitHub `origin/main` 同步且工作树清洁；JVM 对标提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 仍为唯一构建测试目录。
-本轮实现 `host-registry-construction-20261212-r01` 并补充 `host-registry-initialization-failures-20261212-r01`：HostRegistry 的 owner predicate 与 deadline timer 故障点已用 test-support 精确注入并通过远端定点 4/4、宿主回归 23/23、双配置低内存回归 144/144 与 133/133、no_std check、fmt；仅关闭这些初始化入口，剩余 Arc/容器和全域 OOM 继续按清单追踪。
+本轮实现并提交 `host-registry-initialization-failures-20261212-r01`（提交 `6186c71c`）：HostRegistry 的 owner predicate 与 deadline timer 故障点已用 test-support 精确注入并通过远端定点 4/4、宿主回归 23/23、双配置低内存回归 144/144 与 133/133、no_std check、fmt；仅关闭这些初始化入口，剩余 Arc/容器和全域 OOM 继续按清单追踪。
 
 
 本轮新增 T04-04.1166-.1186：编译器、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard、标准文件句柄、共享宿主原因、原生回调/合同发布及 ManagedScope 托管发布均改用可失败入口；最新远端 std/no_std `allocator_recovery` 为 144/144、133/133，Managed Host 执行器 6/6，Gate 定点 1/1，编译器搬迁单元 2/2，专门编译器搬迁故障测试 std/no_std 各 1/1，no_std check 和 fmt 均通过；T04-04.1186 已通过受控分配后端的精确 Arc 发布拒绝、Resource 返回、VM 状态保留及同 VM 重试。兼容旧构造器仍保留并明确限制。本批次只覆盖本次实际入口，不关闭 T04-04 全域 OOM；MCU、RK3576 真机、物理长稳和生产签名仍按外部条件阻塞保留。
@@ -442,7 +442,7 @@ GC专项：真实分配器基线4/8通过；连续字段按32槽分批标记后8
 - 小步 T00-01.08 | 已验证 | 核对唯一 JVM 对标目录并更新 SDK 验收命令 | 从指定的 languages/parrot-scheme-jvm 只读取样，归档逐一核对 573 个文件及模式，工作区提交已前进到 903855f。SDK 手册的参考构建和共享示例均从当前来源配置选取 JVM。新提交的两项记录身份测试、五项规范义务在独立批次复验。 | jvm-record-05952c0-r01-current-source-sdk-guide
 - 小步 T00-01.09 | 已验证 | 复核唯一 JVM 目录与当前发行验收输入 | 从指定的 languages/parrot-scheme-jvm 重新采集 4944df6，602 个文件的路径、内容与可执行位逐项匹配构建机归档。核对原版和修正版 JVM 各 1,446 个方法、4,633 个迁移断言、1,374 个双 VM 程序的既有报告，四份报告均引用这一快照。 | jvm-model-all-4944df6-r01-canonical-release-input
 - 小步 T00-01.10 | 已验证 | 回收已验收 SDK 的历史构建目录 | 已清理 14 个历史 SDK 的 Cargo debug 中间目录，逐份验证源码归档和原报告 SHA-256。清理前后根分区可用空间净增 27.66 GiB，测量结束时可用 41.70 GiB。 | power-strict-e97107c-r01-sdk-debug-cleanup
-- 小步 T00-01.11 | 已验证 | 重新核对当前 Rust/JVM/会话/远端代码目录 | 按真实文件系统和 Git 状态确认 Rust 主仓为 `${SCHEME_PROJECT}`（HEAD `82b43f1d`，与 `origin/main` 同步，5 个未提交开发文件）、JVM 对标为 `be9e30cb` 且清洁、会话 worktree 排除、远端构建目录固定；本步只更新目录与页面证据，不代表未提交代码已交付。 | code-directory-20261212-r20
+- 小步 T00-01.12 | 已验证 | 重新核对当前 Rust/JVM/会话/远端代码目录 | 按真实文件系统和 Git 状态确认 Rust 主仓为 `${SCHEME_PROJECT}`（HEAD `6186c71c`，与 `origin/main` 同步且工作树清洁）、JVM 对标为 `be9e30cb` 且清洁、会话 worktree 排除、远端构建目录固定；本步只更新目录与页面证据，确认 HostRegistry 故障点提交已推送，目录复核不替代功能验收。 | code-directory-20261212-r21
 证据：tracker-structure-20261120-r01,tracker-structure-20261120-r02,bit-query-20261201-r01-upstream,container-slices-20261201-r01-upstream,gc-root-scan-20261201-r01-upstream,code-admission-20261201-r01-upstream,mcu-reader-slices-20261201-r01-upstream,reader-located-review-20261201-r01-upstream,custom-port-eof-20261201-r01-host,port-delivery-20261201-r01-junit,port-delivery-20261201-r01-methods,preview-delivery-20261201-r01-junit,preview-delivery-20261201-r01-source-audit,jvm-dotted-prefix-06d0422-r01-progress-size,jvm-record-05952c0-r01-current-source-sdk-guide,jvm-log-f9c4ca8-r01-canonical-path-worktree,jvm-model-all-4944df6-r01-canonical-release-input,power-strict-e97107c-r01-sdk-debug-cleanup
 
 ### T00-02 JVM 源码基线冻结与更新清单
