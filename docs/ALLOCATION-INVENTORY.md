@@ -62,3 +62,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `ErrorCause::from_shared` 原先用不可失败的 `triomphe::Arc::new` 保存宿主已经共享的错误。当前实现改为可失败路径，并返回 `Option<ErrorCause>`；`try_from_shared` 保留为同义显式名称。指定远端在 std 和 no_std 下分别执行单次、持续拒绝及解除拒绝后的同一 VM 重试，均返回 `None` 或成功句柄，不发生 panic，恢复求值为 42。std `allocator_recovery` 全量 141/141、no_std 132/132，格式检查通过。[共享原因证据](progress/evidence/shared-error-cause-20261212-r01/report.json)
 
 该批只关闭共享原因句柄这一入口；错误对象内部的其它容器、剩余 MIR 分配候选、设备分配器和持续全域 OOM 仍需独立证据。
+
+
+## 2026-12-12 SourceSpan 来源链可失败发布
+
+`SourceSpan::expanded` 原先通过不可失败的 `alloc::sync::Arc::new` 发布宏展开前的 `origin`。本次将 `origin` 改为 `triomphe::Arc`，来源树附加改为传播 `Result`，诊断路径在来源链分配失败时标记资源错误并保留主错误。
+
+指定远端的来源共享路径测试 1/1、宏展开分配恢复 1/1、no_std `cargo check` 与 `cargo fmt --check` 全部通过；源码提交为 `355b69c2`，证据见 `docs/progress/evidence/source-origin-20261212-r01/report.json`。该批只关闭来源链入口，剩余容器增长、间接构造、设备分配器和全域持续 OOM 继续追踪。

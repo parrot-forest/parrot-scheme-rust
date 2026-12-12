@@ -707,6 +707,11 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 
 验证补充（T04-04.1177）：在指定远端对 `HostType::wrap` 的载荷、载荷容器和外层引用逐点拒绝分配，确认 `Resource`、旧 VM 状态和同 VM 重试；std `allocator_recovery`、no_std `allocator_recovery`、宿主引用专项、fmt 与 no_std check 绑定同一候选。目录状态另由 `code-directory-20261212-r05` 记录；修复提交 `874ad985` 已推送且工作树清洁，页面目录区块采用稳定描述，精确 HEAD 以不可变报告为准。
 
+
+验证补充（T04-04.1182）：`SourceSpan::origin` 改用 `triomphe::Arc`，宏诊断和来源树附加在来源链分配失败时传播 `Resource`；
+指定远端来源共享路径测试 1/1、宏展开分配恢复 1/1、no_std `cargo check` 和 `cargo fmt --check` 均通过。
+本小步只覆盖来源链入口，不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
+
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
 实现：datum消费后回收前缀；增量行列和输入位置，不反复重建累计文本和摘要。
