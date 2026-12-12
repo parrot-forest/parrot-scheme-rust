@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T05:40:49+08:00",
-  "scope_change": "完成 Engine/Executor 启动共享句柄可失败化，登记 engine-startup-publication-20261213-r01；源码提交为 f754041c。",
-  "headline": "启动共享句柄已改为可失败发布；T04-04 继续进行中。",
+  "updated": "2026-12-13T05:43:40+08:00",
+  "scope_change": "功能提交与进度提交后完成当前代码目录核对，登记 code-directory-20261213-r42；权威 Rust 主仓 HEAD 为 43794f88。",
+  "headline": "进度页已同步当前权威 Rust/JVM/远端代码目录；Rust 主仓为 43794f88。",
   "current_task_id": "T04-04",
-  "current_detail": "本批在指定远端验证 Engine/Executor 启动拒绝、执行身份、宿主注册、allocator_recovery、operand_stack_allocation、no_std 和 fmt；全域 OOM、真实设备和生产签名仍未收口。",
+  "current_detail": "权威 Rust 主仓 ${SCHEME_PROJECT} 的 main、HEAD 与 origin/main 均为 43794f885baa56be6dee2aef444598a50a0ab454，工作树清洁；JVM 对标 ../languages/parrot-scheme-jvm 的 HEAD 为 be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；会话 worktree 排除；远端构建目录固定。",
   "boundary": "本批只确认当前实际代码目录、提交同步、工作树状态和远端构建隔离边界，不把目录核对扩大为语言回归、全域 OOM、真机或签名验收。",
   "queue": [
     "T04-04",
@@ -139046,6 +139046,17 @@
       ],
       "verified_task_ids": [],
       "sha256": "5a0e52f467133b67a911703954cb14a36f46803868793315ba3fa782a76843e1"
+    },
+    {
+      "id": "code-directory-20261213-r42",
+      "title": "功能与进度提交后的当前代码目录复核",
+      "detail": "Rust 主仓 43794f88 与 origin/main 同步且清洁；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端目录 SSH 可访问且不是 Git 工作树。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r42/report.json",
+      "document": "tasks",
+      "task_ids": [],
+      "verified_task_ids": [],
+      "sha256": "feb54e2ed5575d6f1ab398bf0d9ab4f32f216a237029022ef8b551e2e8164112"
     }
   ],
   "limits": [
@@ -139099,16 +139110,17 @@
     "本批 code-directory-20261213-r39：当前 Rust 主仓为 f5eed7bd，JVM 对标为 be9e30cb，远端构建目录固定；只更新目录展示，不裁定功能任务。",
     "本批 code-directory-20261213-r40：提交后 Rust 主仓为 e6436333，JVM 对标为 be9e30cb，远端构建目录固定；只更新目录展示，不裁定功能任务。",
     "本批 code-directory-20261213-r41：当前 Rust 主仓为 90232b35，JVM 对标为 be9e30cb，远端构建目录固定；只更新目录展示，不裁定功能任务。",
-    "本批 engine-startup-publication-20261213-r01：启动共享句柄定点和低内存回归已通过；不裁定 T04-04 全域 OOM、真实设备或生产签名。"
+    "本批 engine-startup-publication-20261213-r01：启动共享句柄定点和低内存回归已通过；不裁定 T04-04 全域 OOM、真实设备或生产签名。",
+    "本批 code-directory-20261213-r42：当前 Rust 主仓为 43794f88，JVM 对标为 be9e30cb，远端构建目录固定；只更新目录展示，不裁定功能任务。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T04:42:44+08:00",
+    "verified_at": "2026-12-13T05:43:40+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main; HEAD 90232b35ddd284de5fda28825d366ae4436649b3; origin/main 90232b35ddd284de5fda28825d366ae4436649b3; 工作树清洁；最近提交 zshuo336 <zshuo336@gmail.com> docs(progress): record post-commit directory state。",
+        "git": "main; HEAD 43794f885baa56be6dee2aef444598a50a0ab454; origin/main 43794f885baa56be6dee2aef444598a50a0ab454; 工作树有 1 项进度元数据改动；最近提交 zshuo336 <zshuo336@gmail.com> docs(progress): record engine startup recovery。",
         "relation": "独立GitHub项目来源；语言源码和进度页均以此目录为准。"
       },
       {
@@ -139133,7 +139145,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r41 的实际文件系统和 Git/SSH 只读核对；Rust 主仓 HEAD 90232b35 与 origin/main 一致，当前仅有进度元数据改动；JVM 对标 be9e30cb 清洁；会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r42 的实际文件系统和 Git/SSH 只读核对；Rust 主仓 HEAD 43794f88 与 origin/main 一致且清洁；JVM 对标 be9e30cb 清洁；会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

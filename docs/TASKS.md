@@ -1,5 +1,9 @@
 # parrot-scheme-rust 总任务清单
 
+## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；HEAD `43794f88` 与 origin/main 一致且工作树清洁；最近提交身份为 `zshuo336 <zshuo336@gmail.com>`
+
+本轮最新目录复核（`code-directory-20261213-r42`，2026-12-13T05:43:40+08:00）：权威 Rust 主仓 HEAD `43794f88` 与 `origin/main` 一致且清洁；JVM 对标仓 HEAD `be9e30cb` 且清洁；当前会话 `${SCHEME_SESSION_WORKTREE}` 有 205 项 Parrot 本地改动，不是 Scheme 交付目录；远端构建目录为 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}`，SSH 可访问且不是 Git 工作树。证据：`code-directory-20261213-r42`。
+
 ## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；HEAD `90232b35` 与 origin/main 一致；当前仅有进度元数据改动；最近提交身份为 `zshuo336 <zshuo336@gmail.com>`
 
 本轮最新目录复核（`code-directory-20261213-r41`，2026-12-13T04:42:44+08:00）：权威 Rust 主仓 HEAD `90232b35` 与 `origin/main` 一致；当前工作树仅有本轮进度元数据改动；JVM 对标仓 HEAD `be9e30cb` 且清洁；当前会话 `${SCHEME_SESSION_WORKTREE}` 有 205 项 Parrot 本地改动，不是 Scheme 交付目录；远端构建目录为 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}`，SSH 可访问且不是 Git 工作树。证据：`code-directory-20261213-r41`。
