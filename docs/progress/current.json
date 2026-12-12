@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T17:57:52+08:00",
-  "scope_change": "提交并推送 T04-04.1190 后重新核对目录：Rust 主仓已为 6186c71c、工作树清洁且与 origin/main 同步；JVM 对标与远端目录不变。",
-  "headline": "HostRegistry 初始化故障点已验证并提交；T04-04 继续逐入口审计",
+  "updated": "2026-12-12T18:01:18+08:00",
+  "scope_change": "完成 HostRegistry 语言代码提交后，补充区分语言代码提交与进度元数据提交的目录证据；页面继续保持 Rust/JVM/远端路径准确。",
+  "headline": "HostRegistry 初始化故障点已验证并提交；目录与进度证据已区分代码版本和元数据版本",
   "current_task_id": "T04-04",
-  "current_detail": "T04-04.1190 已提交为 6186c71c 并推送。owner predicate 与 deadline timer 故障点远端定点 4/4、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。当前权威 Rust 主仓已清洁并与 origin/main 同步；所有后续验证继续只在指定远端执行。",
-  "boundary": "本批完成 HostRegistry 初始化两个新增故障点的代码提交和目录复核，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
+  "current_detail": "语言代码提交为 6186c71c，已推送 GitHub；当前进度页面和证据元数据随后的文档提交独立记录。权威 Rust 主仓、JVM 对标仓、会话 worktree 与远端构建目录已重新核对；工作树清洁，后续验证继续只在指定远端执行。",
+  "boundary": "本批只更新代码目录和版本标识的准确展示，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-20261212-r22",
+      "title": "区分语言代码提交与进度元数据的当前目录核对",
+      "detail": "语言代码提交为 6186c71c6e05274149145818862046677a7329f3；当前进度元数据 HEAD 为 8ff9f436cea03b7a6d6d800c7180afe6ef9fbf23，工作树清洁且与 origin/main 同步；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端目录固定。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r22/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "27723b9f9035ee92640da075083933ddb57e6501d47fa17b29d9f44efa55be7f"
+    },
     {
       "id": "code-directory-20261212-r21",
       "title": "提交后确认当前权威 Rust/JVM/会话/远端代码目录",
@@ -138677,14 +138690,14 @@
     "本批 host-registry-construction-20261212-r01：HostRegistry 初始化共享状态定点 2/2、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过；仅关闭该入口。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T17:57:52+08:00",
+    "verified_at": "2026-12-12T18:01:18+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；HEAD 6186c71c6e05274149145818862046677a7329f3；origin/main 同一提交；工作树清洁。",
-        "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
+        "git": "main；语言代码提交 6186c71c6e05274149145818862046677a7329f3；当前进度元数据 HEAD 8ff9f436cea03b7a6d6d800c7180afe6ef9fbf23；origin/main 同步；工作树清洁。",
+        "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以此目录为准。"
       },
       {
         "name": "JVM 行为对标参考仓",
@@ -138708,6 +138721,6 @@
         "relation": "所有 Scheme 编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261212-r21 的实际文件系统和 Git 核对；权威 Rust 交付目录为 ${SCHEME_PROJECT}，提交 6186c71c 已推送且工作树清洁；JVM 行为参考为 ../languages/parrot-scheme-jvm；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。"
+    "note": "目录清单依据 code-directory-20261212-r22 的实际文件系统和 Git 核对；Rust 语言代码提交为 6186c71c，进度元数据提交单独记录；JVM 行为参考为 ../languages/parrot-scheme-jvm；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。"
   }
 }
