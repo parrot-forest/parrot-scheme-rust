@@ -199,7 +199,9 @@ pub struct SourceSpan {
     pub column: usize,
     /// 宏展开前的位置链。使用可失败共享引用，避免诊断路径绕过资源错误协议。
     pub origin: Option<triomphe::Arc<SourceSpan>>,
-    pub expansion: Option<Arc<SourceExpansion>>,
+    /// 宏展开事件的共享句柄。使用可失败 `triomphe::Arc`，以便来源链发布遵守
+    /// 资源错误合同；旧版的 `alloc::sync::Arc` 会在内存拒绝时直接中止。
+    pub expansion: Option<triomphe::Arc<SourceExpansion>>,
 }
 impl fmt::Debug for SourceSpan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -225,10 +227,10 @@ pub struct SourceExpansion {
 }
 #[derive(Clone, Debug)]
 pub struct ExpansionTrace {
-    events: Vec<Arc<SourceExpansion>>,
+    events: Vec<triomphe::Arc<SourceExpansion>>,
 }
 impl ExpansionTrace {
-    pub fn events(&self) -> &[Arc<SourceExpansion>] {
+    pub fn events(&self) -> &[triomphe::Arc<SourceExpansion>] {
         &self.events
     }
     pub fn len(&self) -> usize {
@@ -300,7 +302,7 @@ pub fn expansion_trace(span: &SourceSpan, limit: usize) -> crate::Result<Expansi
     Ok(ExpansionTrace { events })
 }
 impl SourceSpan {
-    pub(crate) fn expanded(&self, event: Arc<SourceExpansion>) -> crate::Result<Self> {
+    pub(crate) fn expanded(&self, event: triomphe::Arc<SourceExpansion>) -> crate::Result<Self> {
         let origin = triomphe::Arc::try_new(self.clone())
             .map_err(|_| crate::Error::allocation_failed("Cannot retain source origin"))?;
         Ok(Self {

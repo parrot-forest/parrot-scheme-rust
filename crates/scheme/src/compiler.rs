@@ -2778,7 +2778,10 @@ impl Compiler<'_> {
                 Error::try_message(ErrorKind::Syntax, "Transformer used before initialization")
             })?;
             let invocation = self.datum_location(input);
-            let event = Arc::new(crate::SourceExpansion {
+            if crate::runtime_costs::consume_source_expansion_arc_failure() {
+                return Err(Error::allocation_failed("Cannot retain source expansion"));
+            }
+            let event = triomphe::Arc::try_new(crate::SourceExpansion {
                 keyword: used_name(input).into(),
                 invocation: invocation
                     .clone()
@@ -2787,7 +2790,8 @@ impl Compiler<'_> {
                     .source
                     .clone()
                     .unwrap_or_else(|| crate::SourceSpan::synthetic("<generated>", 0, 0, 1, 1)),
-            });
+            })
+            .map_err(|_| Error::allocation_failed("Cannot retain source expansion"))?;
             let mut result = transformer.expand(self, input).map_err(|mut failure| {
                 if failure.diagnostic_allocation_failed {
                     return failure;
@@ -2833,7 +2837,7 @@ impl Compiler<'_> {
     fn attach_expansion(
         &mut self,
         datum: &mut Datum,
-        event: &Arc<crate::SourceExpansion>,
+        event: &triomphe::Arc<crate::SourceExpansion>,
         work: &mut usize,
         depth: usize,
     ) -> Result<()> {

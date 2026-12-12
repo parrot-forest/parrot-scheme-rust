@@ -195,8 +195,7 @@ fn long_expansion_histories_are_iterative_and_respect_limits() {
 #[test]
 fn expansion_trace_preserves_shared_paths_and_distinct_equal_events() {
     use parrot_scheme_rust::{SourceExpansion, SourceSpan};
-    use std::sync::Arc;
-    use triomphe::Arc as FallibleArc;
+    use triomphe::Arc;
 
     let leaf = SourceSpan::synthetic("trace.ss", 0, 0, 1, 1);
     let event = Arc::new(SourceExpansion {
@@ -209,7 +208,7 @@ fn expansion_trace_preserves_shared_paths_and_distinct_equal_events() {
         expansion: Some(expansion),
         ..leaf.clone()
     };
-    let origin = FallibleArc::try_new(position(event.clone())).unwrap();
+    let origin = Arc::try_new(position(event.clone())).unwrap();
     let root_event = Arc::new(SourceExpansion {
         keyword: "root".into(),
         invocation: SourceSpan {

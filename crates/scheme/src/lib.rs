@@ -107,6 +107,11 @@ pub mod test_support {
     pub fn fail_next_relocated_instructions_arc() {
         crate::runtime_costs::fail_next_relocated_instructions_arc();
     }
+
+    /// 让下一次宏展开来源事件发布返回 Resource。
+    pub fn fail_next_source_expansion_arc() {
+        crate::runtime_costs::fail_next_source_expansion_arc();
+    }
 }
 #[cfg(test)]
 mod shortest_decimal_tests;

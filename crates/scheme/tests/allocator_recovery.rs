@@ -5538,7 +5538,7 @@ fn procedure_breakpoint_lookup_leaves_unrelated_global_names_borrowed() {
 #[test]
 fn macro_trace_allocation_errors_preserve_the_error_and_allow_retry() {
     use parrot_scheme_rust::expansion_trace;
-    use std::sync::Arc;
+    use triomphe::Arc;
 
     const NAME: &str = "macro_trace_allocation_errors_preserve_the_error_and_allow_retry";
     const CHILD: &str = "PARROT_SCHEME_EXPANSION_TRACE";
