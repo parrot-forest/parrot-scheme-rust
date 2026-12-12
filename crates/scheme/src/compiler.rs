@@ -765,7 +765,7 @@ pub(crate) enum Op {
     CaseMatch(Vec<RuntimeDatum>),
     BindValues {
         function: usize,
-        groups: Arc<Vec<ValueBindingGroup>>,
+        groups: triomphe::Arc<Vec<ValueBindingGroup>>,
         tail: bool,
     },
     Jump(usize),
@@ -2495,13 +2495,14 @@ impl Compiler<'_> {
     fn share_value_groups(
         &self,
         groups: Vec<ValueBindingGroup>,
-    ) -> Result<Arc<Vec<ValueBindingGroup>>> {
+    ) -> Result<triomphe::Arc<Vec<ValueBindingGroup>>> {
         if let Some(budget) = &self.expansion.budget {
             let header =
                 core::mem::size_of::<Vec<ValueBindingGroup>>() + 2 * core::mem::size_of::<usize>();
             budget.allocate(header as u64)?;
         }
-        Ok(Arc::new(groups))
+        triomphe::Arc::try_new(groups)
+            .map_err(|_| Error::allocation_failed("Cannot share value binding groups"))
     }
 
     fn register_visible_locals(&mut self, f: usize) -> Result<()> {

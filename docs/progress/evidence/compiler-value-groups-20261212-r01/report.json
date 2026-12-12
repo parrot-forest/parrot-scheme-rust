@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "id": "compiler-value-groups-20261212-r01",
+  "verified_at": "2026-12-12T01:15:54+00:00",
+  "scope": "编译器 BindValues 共享值绑定分组的可失败 triomphe Arc 发布。仅覆盖该共享对象入口及编译器双配置单元回归。",
+  "source_unchanged_during_verification": true,
+  "source_files": {
+    "crates/scheme/src/compiler.rs": "ad25bebe0bbb55d01afeb259194c2f03f6b30eba3ee70e86612de9edaa476388",
+    "crates/scheme/src/code_gc.rs": "d6c5e3d55c247e25a497b92aa3d2713888fe8f9c44f47420285a58652f67a398"
+  },
+  "execution": {
+    "host": "${SCHEME_REMOTE_HOST}:1922",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo fmt --all -- --check",
+      "cargo test --locked --offline -p parrot-scheme-rust --lib compiler:: -- --nocapture --test-threads=1",
+      "cargo test --locked --offline -p parrot-scheme-rust --no-default-features --lib compiler:: -- --nocapture --test-threads=1"
+    ]
+  },
+  "checks": 3,
+  "behavior": {
+    "std_compiler": {
+      "passed": 175,
+      "tests": 175,
+      "failed": 0,
+      "filtered": 728,
+      "exit_code": 0
+    },
+    "no_std_compiler": {
+      "passed": 169,
+      "tests": 169,
+      "failed": 0,
+      "filtered": 663,
+      "exit_code": 0
+    },
+    "format": true,
+    "semantic_regression": "编译器共享分组、宏、快照、展开、取消及代码安装单元测试均通过。"
+  },
+  "success": true,
+  "passed": true,
+  "tests": 344,
+  "failed": 0,
+  "purpose": "验证 BindValues 共享分组不再通过不可失败 Arc 发布；仅覆盖编译器共享分组入口，不裁定 T04-04 全域 OOM。",
+  "kind": "validation",
+  "verified_task_ids": [],
+  "metrics": {
+    "success": true,
+    "fmt_check": true,
+    "std": {
+      "passed": 175,
+      "tests": 175,
+      "failed": 0,
+      "filtered": 728,
+      "exit_code": 0
+    },
+    "no_std": {
+      "passed": 169,
+      "tests": 169,
+      "failed": 0,
+      "filtered": 663,
+      "exit_code": 0
+    },
+    "tests_run": 344,
+    "passed": 344,
+    "failed": 0,
+    "exit_code": 0,
+    "notes": [
+      "远端 cargo fmt --all -- --check 通过",
+      "std 编译器单元测试 175/175、no_std 编译器单元测试 169/169",
+      "BindValues 共享分组改用可失败 triomphe Arc",
+      "本批不关闭 T04-04 全域 OOM"
+    ]
+  }
+}

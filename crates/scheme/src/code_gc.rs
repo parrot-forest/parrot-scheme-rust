@@ -333,7 +333,7 @@ mod tests {
 
     #[test]
     fn large_dead_function_releases_operands_in_cancellable_batches() {
-        use alloc::sync::Arc;
+        use triomphe::Arc;
         for interior in [false, true] {
             let mut vm = Vm::default();
             let survivor = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
@@ -431,7 +431,7 @@ mod tests {
 
     #[test]
     fn shared_instruction_owner_survives_interrupted_metadata_retirement() {
-        use alloc::sync::Arc;
+        use triomphe::Arc;
         let mut vm = Vm::default();
         let marker = Arc::new(Vec::new());
         let operations = crate::compiler::Instructions::from(vec![

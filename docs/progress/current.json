@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T08:50:00+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 Instructions 共享字节码发布入口的可失败修订及远端双配置定向验证，T04-04 全域 OOM、设备和发布签名阻塞保持。",
+  "updated": "2026-12-12T09:02:00+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 Instructions 与 BindValues 共享对象的可失败发布及远端双配置编译器回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
   "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main 工作树清洁，与 origin/main 同步",
   "current_task_id": "T04-04",
-  "current_detail": "继续 T04-04 全域分配入口审查：ErrorCause::from_shared 与 Instructions 共享字节码发布均已改为可失败路径；共享原因 std/no_std 全量 141/141、132/132，Instructions std/no_std 定向 1/1、fmt 通过。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
-  "boundary": "本轮完成编译器 Instructions 共享字节码的可失败 Arc 发布、共享复制和增长定向验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "继续 T04-04 全域分配入口审查：Instructions 共享字节码与 BindValues 共享分组均已改为可失败 triomphe Arc；远端 std/no_std 编译器单元分别 175/175、169/169，通过 fmt。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
+  "boundary": "本轮完成编译器共享字节码和共享分组两个入口的可失败发布及双配置单元验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "compiler-value-groups-20261212-r01",
+      "title": "BindValues 共享值绑定分组的可失败发布",
+      "detail": "BindValues 共享分组改用 triomphe::Arc::try_new；远端 fmt、std 编译器单元 175/175、no_std 编译器单元 169/169 通过，语义回归保持。本批只覆盖共享分组入口，不关闭 T04-04 全域 OOM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-value-groups-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2a047c343e02e0fcb6859ba1eb3e231e98eed423affce953ccbb312b06d3326d"
+    },
     {
       "id": "compiler-instructions-20261212-r01",
       "title": "编译器 Instructions 共享字节码的可失败发布与增长",
