@@ -101,3 +101,9 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `SourceSpan.expansion` 和 `ExpansionTrace.events` 原先使用不可失败的 `alloc::sync::Arc`；编译器在每次宏展开时通过 `Arc::new(SourceExpansion)` 发布来源事件。当前候选统一改用 `triomphe::Arc`，并在发布前传播 `Cannot retain source expansion` 的 `Resource`。来源链、诊断 cause 和宏展开结果在事件发布失败时不提交半成品，解除拒绝后原 VM 可以继续求值。
 
 证据批次 `source-expansion-event-20261212-r01`：远端 `compiler_relocation` 的 test-support 专门测试 2/2（含来源事件控制块拒绝和既有搬迁拒绝），JVM 宏来源回归 1/1，no_std `cargo check` 与格式检查通过。默认生产构建不启用故障注入；公开 `SourceSpan.expansion` 和 `ExpansionTrace::events` 的共享句柄类型变更属于 SDK 兼容迁移，调用方应使用 `triomphe::Arc`。该批只关闭宏来源事件这一入口，错误对象内部容器、剩余 MIR 候选、设备分配器和全域持续 OOM 仍需独立证据。
+
+## 2026-12-12 宿主绑定调用方迁移
+
+仓库内 `compat/host-registry-consumer` 的 `managed` 与 `mixed_execution` 两个包外示例，以及托管执行回归，已从兼容的 `BindingScope::into_managed()` 迁移到 `try_into_managed()`。旧入口保留并标注为 0.2.x 兼容 API，但在分配拒绝时不能返回 `Resource`；新入口将 owner 与托管回调的发布故障完整传播给宿主。
+
+证据批次 `managed-binding-consumer-20261212-r01`：远端 `host_bindings` 6/6、`managed_scope_publication_reports_resource` 1/1、no_std `cargo check` 与 `cargo fmt --all -- --check` 均通过。此项只证明已知仓库消费者完成迁移，不代表其它外部 SDK 消费者或 T04-04 全域 OOM 已关闭。

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "managed-binding-consumer-20261212-r01",
+  "verified_at": "2026-12-12T16:22:22+08:00",
+  "passed": true,
+  "purpose": "核对仓库内已知宿主绑定调用方迁移到 try_into_managed，并复验兼容入口、低内存返回与双配置编译边界。",
+  "source_commit": "e0a79416d13e4bfee6c99d6642c9867188f778cf",
+  "source_files": {
+    "crates/scheme/src/host_bindings.rs": "dd5b548eff228e4014395611b49f3eb7d1e835a30d50548e018a63cf431d93ce",
+    "crates/scheme/tests/host_bindings.rs": "863a4d72635e31c7352495d7e1cb900befc47b3504ee4e61385154512a334587",
+    "compat/host-registry-consumer/managed.rs": "e9168006202330a1fc8cece76f058a30b30c62e65239f4dd19b07fbcd6eb5fdd",
+    "compat/host-registry-consumer/mixed_execution.rs": "78527d3ac07cbec9ebd9f5067703c382aed004bf6ae90b36bb5e8289ff4d5af0",
+    "docs/TASKS.md": "070f5ae3b336f3054edb8227e8c13ec646fad2048010bc1662b3404f74f25932",
+    "docs/ALLOCATION-INVENTORY.md": "ca4c44f2020fdf0af9dc5f0ed42362b0d896b469a1d49fe2cb9fc0e3b3b7fddf"
+  },
+  "remote_workspace": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+  "execution": {
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo test -p parrot-scheme-rust --test host_bindings -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test allocator_recovery managed_scope_publication_reports_resource -- --exact --nocapture",
+      "cargo check -p parrot-scheme-rust --no-default-features",
+      "cargo fmt --all -- --check"
+    ]
+  },
+  "stages": [
+    {
+      "name": "host_bindings 集成回归",
+      "checks": 6,
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "6/6 通过；托管执行使用 try_into_managed。"
+    },
+    {
+      "name": "managed scope 低内存专项",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "1/1 通过；owner 发布拒绝返回 Resource，解除拒绝后可继续创建作用域。"
+    },
+    {
+      "name": "no_std cargo check",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    },
+    {
+      "name": "cargo fmt",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    }
+  ],
+  "checks": 4,
+  "metrics": {
+    "host_bindings": "6/6",
+    "managed_scope_oom": "1/1",
+    "no_std_check": true,
+    "fmt_check": true
+  },
+  "recovery": "已知仓库消费者走 try_into_managed；兼容 into_managed 仍保留但通过弃用注释公开其不可恢复限制。",
+  "verified_task_ids": [],
+  "limitations": [
+    "仅覆盖仓库内已知调用方；外部 SDK 消费者须按版本迁移。",
+    "不裁定 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名。",
+    "未在本机执行 Rust 编译、测试或格式化；所有验证在指定远端完成。"
+  ]
+}

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T15:54:30+08:00",
-  "scope_change": "新增 T04-04.1187 并完成 SourceExpansion 共享控制块可失败发布；父任务状态不变。目录证据刷新为 code-directory-20261212-r17。MCU/RK3576 真机、物理长期运行、生产签名及 T04-04 全域 OOM 边界继续保留。",
-  "headline": "宏展开来源事件共享句柄已改为可失败发布；权威目录与进度页已刷新",
+  "updated": "2026-12-12T16:22:22+08:00",
+  "scope_change": "新增 T04-04.1188 并完成已知宿主绑定消费者迁移；父任务状态不变。Rust 主仓最新源码提交 e0a79416，进度页和目录证据随本批刷新。",
+  "headline": "宿主绑定消费者已迁移到可失败托管发布；T04-04 继续逐入口审计",
   "current_task_id": "T04-04",
-  "current_detail": "本轮验证 T04-04.1187：SourceSpan.expansion、ExpansionTrace.events 和编译器 SourceExpansion 发布统一使用 triomphe::Arc::try_new；远端 test-support 2/2、JVM 宏来源 1/1、no_std check 与 fmt 通过。权威 Rust 主仓为 ${SCHEME_PROJECT}，当前 HEAD 579afa81；JVM 对标为 ../languages/parrot-scheme-jvm，HEAD be9e30c；所有 Rust 验证继续只在 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT} 执行。",
-  "boundary": "本批只覆盖宏展开来源事件的共享控制块发布与调用方迁移，不关闭 T04-04 全域 OOM，不改变 MCU/RK3576、物理长稳、生产签名外部阻塞边界。",
+  "current_detail": "本轮 T04-04.1188：compat/host-registry-consumer 的两个包外示例和 host_bindings 托管回归均使用 try_into_managed；远端 host_bindings 6/6、低内存专项 1/1、no_std check 和 fmt 通过。旧 into_managed 仅作为兼容 API 保留。权威 Rust 主仓 HEAD e0a79416；所有验证继续只在指定远端执行。",
+  "boundary": "本批只覆盖已知宿主绑定调用方迁移和旧 API 边界，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -138542,6 +138542,19 @@
       "task_ids": [],
       "verified_task_ids": [],
       "sha256": "5719b450a238d38f337ff03f35862ec48a69a0b6addfd25155fe0c363b3268ac"
+    },
+    {
+      "id": "managed-binding-consumer-20261212-r01",
+      "title": "宿主绑定消费者迁移到可失败托管发布",
+      "detail": "仓库内已知消费者使用 try_into_managed；host_bindings、低内存专项、no_std check 与 fmt。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-binding-consumer-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1192234e27e82d2be40d295414c156c997ed046a91f87a6b8f21ce3c86b1ca48"
     }
   ],
   "limits": [
@@ -138579,7 +138592,8 @@
     "本批 code-directory-20261212-r11：Rust 主仓 HEAD 355b69c2、JVM 对标 HEAD be9e30cb 和会话 worktree 状态已固化；只更新目录展示。",
     "本批 managed-host-gate-20261212-r01：HostExecution Gate 定点 1/1、std allocator_recovery 144/144、no_std 133/133、managed_host_execution 6/6、no_std check 与 fmt 通过；不裁定 T04-04 全域 OOM。",
     "本批 compiler-relocation-storage-20261212-r01：code_install 单元 2/2、std allocator_recovery 144/144、no_std 133/133、no_std check 与 fmt 通过；Arc 控制块的独立拒绝夹具未完成，T04-04.1186 保持进行中。",
-    "本批 source-expansion-event-20261212-r01：SourceExpansion Arc 受控拒绝与 JVM 来源回归通过；公开句柄类型迁移需 SDK 调用方更新，不裁定 T04-04 全域 OOM。"
+    "本批 source-expansion-event-20261212-r01：SourceExpansion Arc 受控拒绝与 JVM 来源回归通过；公开句柄类型迁移需 SDK 调用方更新，不裁定 T04-04 全域 OOM。",
+    "本批 managed-binding-consumer-20261212-r01：已知仓库消费者迁移完成并通过定向验证；外部 SDK 消费者、全域 OOM 与设备/签名退出条件仍未关闭。"
   ],
   "code_layout": {
     "verified_at": "2026-12-12T15:54:30+08:00",
