@@ -1,6 +1,6 @@
 # parrot-scheme-rust 总任务清单
 
-## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；语言代码提交 `61506bfc`，进度元数据独立提交，工作树清洁
+## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；语言代码提交 `61506bfc`，进度元数据已同步，工作树清洁
 
 已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支；语言代码提交 `6186c71c` 已推送，进度元数据独立提交，工作树清洁且与 `origin/main` 同步。HostRegistry 初始化故障点已提交并推送；语言源码稳定基线仍按既有证据维护，精确目录状态见不可变目录证据 `code-directory-20261212-r23`；页面和文档提交随主线同步。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
 本轮目录复核（`code-directory-20261212-r23`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，语言代码提交 `61506bfc`，进度元数据独立提交，工作树清洁且与 GitHub `origin/main` 同步；JVM 对标为 `../languages/parrot-scheme-jvm`，提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在并作为唯一构建测试目录。

@@ -138722,7 +138722,7 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；语言代码提交 61506bfcfeb11053e64c6d1e32507a922c28a1b3；当前进度元数据 HEAD 065ee731393a5928dedf5cbf5eadf8668e3731ea；origin/main 同步；工作树清洁。",
+    "git": "main；语言代码提交 61506bfcfeb11053e64c6d1e32507a922c28a1b3；进度元数据已同步；origin/main 同步；工作树清洁。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以此目录为准。"
       },
       {
