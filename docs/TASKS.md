@@ -2,7 +2,7 @@
 
 ## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main 工作树清洁，与 origin/main 同步
 
-已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支，工作树清洁，HEAD `1e390139`，工作树与 `origin/main` 同步；精确状态见不可变目录证据 `code-directory-20261212-r08`。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
+已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支，工作树清洁，工作树与 `origin/main` 同步；语言实现核对版本和精确状态见不可变目录证据 `code-directory-20261212-r08`。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
 
 本轮新增 T04-04.1166-.1178：编译器、syntax-rules、scoped enrollment、异步 completion、Managed Host 回调、HostAuthority admission guard、标准文件句柄及共享宿主原因均改用可失败装箱；共享原因在单次和持续拒绝后返回 `None`，同一 VM 恢复。最新 `allocator_recovery` 全量为 std 141/141、no_std 132/132，新增共享原因专项和双配置 fmt 均通过；前批异步/文件/宿主定点 91/91 结果保持。该批次只覆盖本次实际入口，不关闭 T04-04 全域 OOM；MCU、RK3576 真机、物理长稳和生产签名仍按外部条件阻塞保留。
 
