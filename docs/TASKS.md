@@ -2,7 +2,7 @@
 
 ## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；语言代码提交 `61506bfc`，进度元数据已同步，工作树清洁
 
-已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支；语言代码提交 `6186c71c` 已推送，进度元数据独立提交，工作树清洁且与 `origin/main` 同步。HostRegistry 初始化故障点已提交并推送；语言源码稳定基线仍按既有证据维护，精确目录状态见不可变目录证据 `code-directory-20261212-r23`；页面和文档提交随主线同步。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
+已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支；语言代码提交 `61506bfc` 已推送，进度元数据已同步，工作树清洁且与 `origin/main` 同步。HostRegistry 初始化与 OwnedChannels 工厂故障点已提交并推送；语言源码稳定基线仍按既有证据维护，精确目录状态见不可变目录证据 `code-directory-20261212-r23`；页面和文档提交随主线同步。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
 本轮目录复核（`code-directory-20261212-r23`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，语言代码提交 `61506bfc`，进度元数据独立提交，工作树清洁且与 GitHub `origin/main` 同步；JVM 对标为 `../languages/parrot-scheme-jvm`，提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在并作为唯一构建测试目录。
 本轮提交后目录复核（`code-directory-20261212-r19`）：确认进度页提交后 Rust 主仓仍为 `${SCHEME_PROJECT}`，当前提交 `dfbb30f4`，与 GitHub `origin/main` 同步且工作树清洁；JVM 对标提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 仍为唯一构建测试目录。
 本轮实现并提交 `host-registry-initialization-failures-20261212-r01`（提交 `6186c71c`），并完成 `owned-channel-factory-20261212-r01`（提交 `61506bfc`）：HostRegistry owner predicate/deadline timer 定点 4/4、OwnedChannels 工厂定点 1/1，宿主回归 23/23、双配置低内存回归 144/144 与 133/133、no_std check、fmt 全部通过；仅关闭这些初始化/工厂发布入口，剩余 Arc/容器和全域 OOM 继续按清单追踪。

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-12T18:30:12+08:00",
-  "scope_change": "提交 OwnedChannels 工厂修订后重新核对代码目录；语言代码提交 61506bfc，进度元数据当前提交 065ee731，Rust/JVM/远端路径和工作树状态已准确记录。",
+  "scope_change": "提交 OwnedChannels 工厂修订后重新核对代码目录；语言代码提交 61506bfc，进度元数据已同步，Rust/JVM/远端路径和工作树状态已准确记录。",
   "headline": "OwnedChannels 工厂发布已验证并提交；代码与进度元数据版本边界已更新",
   "current_task_id": "T04-04",
   "current_detail": "OwnedChannels 工厂故障点已通过远端定点 1/1、HostRegistry 4/4、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt；语言代码提交 61506bfc 已推送，当前进度元数据独立提交。工作树清洁，后续验证继续只在指定远端执行。",
