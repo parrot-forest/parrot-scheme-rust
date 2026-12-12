@@ -98,6 +98,16 @@ mod reduced_angle;
 mod references;
 mod resources;
 mod runtime_costs;
+
+/// 仅供受控资源故障测试使用；默认构建不启用此模块。
+#[cfg(feature = "test-support")]
+#[doc(hidden)]
+pub mod test_support {
+    /// 让下一次共享编译器指令搬迁发布返回 Resource。
+    pub fn fail_next_relocated_instructions_arc() {
+        crate::runtime_costs::fail_next_relocated_instructions_arc();
+    }
+}
 #[cfg(test)]
 mod shortest_decimal_tests;
 mod source;

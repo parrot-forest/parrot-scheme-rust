@@ -127,6 +127,9 @@ impl Instructions {
                 1,
                 (size_of::<Vec<Op>>() + 2 * size_of::<usize>()) as u64,
             )?;
+            if crate::runtime_costs::consume_relocated_instructions_arc_failure() {
+                return Err(no_space());
+            }
             *code = Arc::try_new(copy).map_err(|_| no_space())?;
         }
         Ok(Arc::get_mut(code)

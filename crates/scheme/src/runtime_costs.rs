@@ -1,5 +1,24 @@
 use crate::{Number, Result, Vm};
 
+#[cfg(feature = "test-support")]
+static FAIL_NEXT_RELOCATED_INSTRUCTIONS: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(feature = "test-support")]
+pub(crate) fn fail_next_relocated_instructions_arc() {
+    FAIL_NEXT_RELOCATED_INSTRUCTIONS.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(feature = "test-support")]
+pub(crate) fn consume_relocated_instructions_arc_failure() -> bool {
+    FAIL_NEXT_RELOCATED_INSTRUCTIONS.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(not(feature = "test-support"))]
+pub(crate) fn consume_relocated_instructions_arc_failure() -> bool {
+    false
+}
+
 pub(crate) fn reserve(vm: &Vm, work: u64, allocation: u64) -> Result<()> {
     vm.charge_work(work)?;
     if let Some(budget) = &vm.heap.budget {

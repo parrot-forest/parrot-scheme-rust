@@ -9,6 +9,7 @@ description = "可嵌入、可分片调度的 Scheme 字节码虚拟机"
 [features]
 default = ["std"]
 std = ["num-bigint/std", "num-rational/std", "num-traits/std", "dep:nix"]
+test-support = []
 
 [dependencies]
 fallible_collections = { version = "=0.5.1", default-features = false }
