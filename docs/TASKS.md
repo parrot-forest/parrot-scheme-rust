@@ -1,9 +1,9 @@
 # parrot-scheme-rust 总任务清单
 
-## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；语言代码提交 `61506bfc`，进度元数据已同步，工作树清洁
+## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；语言代码提交 `48e7fbe0`，进度元数据已同步，工作树清洁
 
-已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支；语言代码提交 `61506bfc` 已推送，进度元数据已同步，工作树清洁且与 `origin/main` 同步。HostRegistry 初始化与 OwnedChannels 工厂故障点已提交并推送；语言源码稳定基线仍按既有证据维护，精确目录状态见不可变目录证据 `code-directory-20261212-r23`；页面和文档提交随主线同步。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
-本轮目录复核（`code-directory-20261212-r23`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，语言代码提交 `61506bfc`，进度元数据独立提交，工作树清洁且与 GitHub `origin/main` 同步；JVM 对标为 `../languages/parrot-scheme-jvm`，提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在并作为唯一构建测试目录。
+已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支；语言代码提交 `61506bfc` 已推送，进度元数据已同步，工作树清洁且与 `origin/main` 同步。HostRegistry 初始化与 OwnedChannels 工厂故障点已提交并推送；语言源码稳定基线仍按既有证据维护，精确目录状态见不可变目录证据 `code-directory-20261212-r24`；页面和文档提交随主线同步。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步最新核对结果。
+本轮目录复核（`code-directory-20261212-r24`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，语言代码提交 `48e7fbe0`，进度元数据已同步，工作树清洁且与 GitHub `origin/main` 同步；JVM 对标为 `../languages/parrot-scheme-jvm`，提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在并作为唯一构建测试目录。
 本轮提交后目录复核（`code-directory-20261212-r19`）：确认进度页提交后 Rust 主仓仍为 `${SCHEME_PROJECT}`，当前提交 `dfbb30f4`，与 GitHub `origin/main` 同步且工作树清洁；JVM 对标提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 仍为唯一构建测试目录。
 本轮已完成并提交 `owned-channel-registry-20261212-r01`（提交 `48e7fbe0`）：OwnedChannels 身份表定点 1/1、async_io 8/8、工厂 1/1、HostRegistry 4/4，宿主回归 23/23、双配置低内存回归 144/144 与 133/133、no_std check、fmt 全部通过；身份登记在预留后提交，失败不污染下一次会话；剩余 Arc/容器和全域 OOM 继续按清单追踪。
 
@@ -442,7 +442,7 @@ GC专项：真实分配器基线4/8通过；连续字段按32槽分批标记后8
 - 小步 T00-01.08 | 已验证 | 核对唯一 JVM 对标目录并更新 SDK 验收命令 | 从指定的 languages/parrot-scheme-jvm 只读取样，归档逐一核对 573 个文件及模式，工作区提交已前进到 903855f。SDK 手册的参考构建和共享示例均从当前来源配置选取 JVM。新提交的两项记录身份测试、五项规范义务在独立批次复验。 | jvm-record-05952c0-r01-current-source-sdk-guide
 - 小步 T00-01.09 | 已验证 | 复核唯一 JVM 目录与当前发行验收输入 | 从指定的 languages/parrot-scheme-jvm 重新采集 4944df6，602 个文件的路径、内容与可执行位逐项匹配构建机归档。核对原版和修正版 JVM 各 1,446 个方法、4,633 个迁移断言、1,374 个双 VM 程序的既有报告，四份报告均引用这一快照。 | jvm-model-all-4944df6-r01-canonical-release-input
 - 小步 T00-01.10 | 已验证 | 回收已验收 SDK 的历史构建目录 | 已清理 14 个历史 SDK 的 Cargo debug 中间目录，逐份验证源码归档和原报告 SHA-256。清理前后根分区可用空间净增 27.66 GiB，测量结束时可用 41.70 GiB。 | power-strict-e97107c-r01-sdk-debug-cleanup
-- 小步 T00-01.14 | 已验证 | 核对 OwnedChannels 修订提交后的代码目录 | 按真实文件系统和 Git 状态确认 Rust 语言代码提交为 `61506bfc`、进度元数据独立提交、工作树清洁且与 `origin/main` 同步；JVM 对标为 `be9e30cb` 且清洁、会话 worktree 排除、远端构建目录固定；目录复核不替代功能验收。 | code-directory-20261212-r23
+- 小步 T00-01.15 | 已验证 | 核对 OwnedChannels 活动身份表提交后的代码目录 | 按真实文件系统和 Git 状态确认 Rust 语言代码提交为 `48e7fbe0`、进度元数据已同步、工作树清洁且与 `origin/main` 同步；JVM 对标为 `be9e30cb` 且清洁、会话 worktree 排除、远端构建目录固定；目录复核不替代功能验收。 | code-directory-20261212-r24
 证据：tracker-structure-20261120-r01,tracker-structure-20261120-r02,bit-query-20261201-r01-upstream,container-slices-20261201-r01-upstream,gc-root-scan-20261201-r01-upstream,code-admission-20261201-r01-upstream,mcu-reader-slices-20261201-r01-upstream,reader-located-review-20261201-r01-upstream,custom-port-eof-20261201-r01-host,port-delivery-20261201-r01-junit,port-delivery-20261201-r01-methods,preview-delivery-20261201-r01-junit,preview-delivery-20261201-r01-source-audit,jvm-dotted-prefix-06d0422-r01-progress-size,jvm-record-05952c0-r01-current-source-sdk-guide,jvm-log-f9c4ca8-r01-canonical-path-worktree,jvm-model-all-4944df6-r01-canonical-release-input,power-strict-e97107c-r01-sdk-debug-cleanup
 
 ### T00-02 JVM 源码基线冻结与更新清单
