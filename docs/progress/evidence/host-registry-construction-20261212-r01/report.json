@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "id": "host-registry-construction-20261212-r01",
+  "verified_at": "2026-12-12T17:05:00+08:00",
+  "passed": true,
+  "purpose": "验证 HostRegistry 初始化、截止时间计时器和内部共享注册表句柄改为可失败发布；分配拒绝返回 Resource，不发布半成品，解除拒绝后同一进程可重试。",
+  "source_commit": "06eac0e1fa00498c6c5ed58d62b4354002f5520e",
+  "source_files": {
+    "crates/scheme/src/host_registry.rs": "89abc5d1f60c3585d46523fae07fd6d2ed9dc23e32d3299b4226d6919c6ff33f",
+    "crates/scheme/src/host_registry/deadlines.rs": "9db8d160b86dda9dcfa2c4dda916000014e687b74745681bdc752b97a409a4ed",
+    "crates/scheme/src/host_registry/scoped.rs": "f9911eb93ac02ebdd81121ecb3e90dad82c11ded94dad2238b3f4ee0e32269d2",
+    "crates/scheme/src/native.rs": "1a098921f253330c7fd91707e03b0579171d150a6ffda4c907bbe73da13afde7",
+    "crates/scheme/src/runtime_costs.rs": "42be5ae7d5e9ed8d1e51e274b180b49cc30501dc9f037bd854717e3a3b3f8bde",
+    "crates/scheme/src/lib.rs": "c2f05af520072168ca9dc78f2bdf2640f61f54360cbee4f36ae2f020d6b440c6",
+    "crates/scheme/tests/host_registry_allocation.rs": "d4f0ff7982d418665ecc478e37d138d52ae23bf575d7e39739667a0677027c4f"
+  },
+  "remote_workspace": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+  "execution": {
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo test -p parrot-scheme-rust --features test-support --test host_registry_allocation -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test host_registry -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test host_bindings -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test registry_executor -- --nocapture",
+      "cargo test -p parrot-scheme-rust --features test-support --test allocator_recovery -- --nocapture",
+      "cargo test -p parrot-scheme-rust --no-default-features --features test-support --test allocator_recovery -- --nocapture",
+      "cargo check -p parrot-scheme-rust --no-default-features",
+      "cargo fmt --all -- --check"
+    ]
+  },
+  "stages": [
+    {
+      "name": "HostRegistry 可失败构造定点测试",
+      "checks": 2,
+      "passed": 2,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "2/2 通过；普通和手动截止时间注册表的共享存储拒绝均返回 Resource，重试后空注册表可正常关闭。"
+    },
+    {
+      "name": "宿主注册/绑定/执行器回归",
+      "checks": 23,
+      "passed": 23,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "host_registry 12/12、host_bindings 6/6、registry_executor 5/5。"
+    },
+    {
+      "name": "std 低内存全量回归",
+      "checks": 144,
+      "passed": 144,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "allocator_recovery std 144/144。"
+    },
+    {
+      "name": "no_std 低内存全量回归",
+      "checks": 133,
+      "passed": 133,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "allocator_recovery no_std 133/133。"
+    },
+    {
+      "name": "no_std 编译检查",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    },
+    {
+      "name": "cargo fmt",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    }
+  ],
+  "checks": 174,
+  "metrics": {
+    "host_registry_allocation": "2/2",
+    "host_registry": "12/12",
+    "host_bindings": "6/6",
+    "registry_executor": "5/5",
+    "allocator_recovery_std": "144/144",
+    "allocator_recovery_no_std": "133/133",
+    "no_std_check": true,
+    "fmt_check": true
+  },
+  "recovery": "新增 try_new 与 try_with_manual_deadlines，使用可失败 Box、截止时间 Timer 和 triomphe::Arc::try_new；测试故障点在共享注册表发布前精确拒绝，失败路径不保留注册表半成品，解除拒绝后同一进程可创建、查询和关闭注册表。旧 new/with_manual_deadlines 保留为兼容入口。",
+  "verified_task_ids": [],
+  "limitations": [
+    "本批覆盖 HostRegistry 初始化及其内部共享句柄；不裁定 HostIdentity、HostAuthority、Executor Control、Task 和其它剩余 Arc 构造。",
+    "不裁定 T04-04 全域 OOM、MCU/RK3576 真机、物理长期运行或生产签名。",
+    "未在本机执行 Rust 编译、测试或格式化；所有验证在指定远端完成。"
+  ]
+}

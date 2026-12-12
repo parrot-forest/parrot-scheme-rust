@@ -107,3 +107,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 仓库内 `compat/host-registry-consumer` 的 `managed` 与 `mixed_execution` 两个包外示例，以及托管执行回归，已从兼容的 `BindingScope::into_managed()` 迁移到 `try_into_managed()`。旧入口保留并标注为 0.2.x 兼容 API，但在分配拒绝时不能返回 `Resource`；新入口将 owner 与托管回调的发布故障完整传播给宿主。
 
 证据批次 `managed-binding-consumer-20261212-r01`：远端 `host_bindings` 6/6、`managed_scope_publication_reports_resource` 1/1、no_std `cargo check` 与 `cargo fmt --all -- --check` 均通过。此项只证明已知仓库消费者完成迁移，不代表其它外部 SDK 消费者或 T04-04 全域 OOM 已关闭。
+
+
+## 2026-12-12 HostRegistry 初始化共享状态
+
+`HostRegistry` 原先通过不可失败的标准 `Arc`、`Box` 和默认计时器发布注册表。当前正式入口新增 `try_new` 与 `try_with_manual_deadlines`：所有初始化对象先使用可失败分配，最后以 `triomphe::Arc::try_new` 发布；任何一步失败都返回 `ErrorKind::Resource`，不发布半成品。旧构造器保留为兼容入口。
+
+指定远端定点测试 2/2、`host_registry` 12/12、`host_bindings` 6/6、`registry_executor` 5/5、std `allocator_recovery` 144/144、no_std 133/133、no_std check 和 fmt 全部通过。证据：[host-registry-construction-20261212-r01](evidence/host-registry-construction-20261212-r01/report.json)。该项只关闭注册表初始化入口；HostIdentity、HostAuthority、SchemeExecutor Control/Task 及错误对象内部存储等剩余构造仍在逐点清单中。
