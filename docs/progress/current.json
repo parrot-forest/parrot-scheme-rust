@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T18:01:18+08:00",
-  "scope_change": "完成 HostRegistry 语言代码提交后，补充区分语言代码提交与进度元数据提交的目录证据；页面继续保持 Rust/JVM/远端路径准确。",
-  "headline": "HostRegistry 初始化故障点已验证并提交；目录与进度证据已区分代码版本和元数据版本",
+  "updated": "2026-12-12T18:28:14+08:00",
+  "scope_change": "新增并验证 T04-04.1191：OwnedChannels 工厂闭包发布改为可失败 Box；语言代码提交 61506bfc 已推送，父任务仍进行中。",
+  "headline": "OwnedChannels 工厂发布已覆盖；T04-04 继续逐入口审计",
   "current_task_id": "T04-04",
-  "current_detail": "语言代码提交为 6186c71c，已推送 GitHub；当前进度页面和证据元数据随后的文档提交独立记录。权威 Rust 主仓、JVM 对标仓、会话 worktree 与远端构建目录已重新核对；工作树清洁，后续验证继续只在指定远端执行。",
-  "boundary": "本批只更新代码目录和版本标识的准确展示，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
+  "current_detail": "本轮 T04-04.1191：OwnedChannels::new 工厂闭包以 FallibleBox::try_new 发布，拒绝返回 Resource、不保留半成品，解除拒绝后同一进程重试成功。远端工厂定点 1/1、HostRegistry 故障点 4/4、host_registry 12/12、host_bindings 6/6、registry_executor 5/5、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。语言代码提交 61506bfc 已推送；所有验证继续只在指定远端执行。",
+  "boundary": "本批覆盖 OwnedChannels 工厂闭包存储和故障注入测试串行化，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "owned-channel-factory-20261212-r01",
+      "title": "OwnedChannels 工厂句柄可失败发布与恢复",
+      "detail": "工厂闭包发布拒绝返回 Resource，重试成功；定点 1/1、HostRegistry 4/4、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。语言代码提交 61506bfc 已推送；不裁定全域 OOM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/owned-channel-factory-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f8599c7d282df1afafcee10cc271b3a3ee99be5981ce31fab2fc8637665b80a"
+    },
     {
       "id": "code-directory-20261212-r22",
       "title": "区分语言代码提交与进度元数据的当前目录核对",
