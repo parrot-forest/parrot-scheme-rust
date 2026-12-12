@@ -714,6 +714,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 
 验证补充（T04-04.1183）：在指定远端注入 `NativeFunction::new` 回调存储、`HostFunctionSpec::synchronous/asynchronous` 合同、`HostRegistry::synchronous/asynchronous` 发布和 `PendingToken` 合同持有的分配拒绝；确认返回 `Resource`、不发布半成品，解除注入后 NativeLibrary 注册、同一 VM 求值和宿主回归恢复。std/no_std `allocator_recovery` 分别 142/142、133/133；`host_execution_identity` 4/4、`host_registry` 12/12、`managed_host_execution` 6/6、`registry_executor` 5/5；no_std check、fmt 全部通过。该小步不关闭 T04-04 全域 OOM、设备或生产签名退出条件。
 
+验证补充（T04-04.1184）：新增 `ManagedScope::try_new` 对回调装箱分配传播 `Resource`，新增 `BindingScope::try_into_managed` 对 owner 发布传播 `Resource`；兼容 `new` 和 `into_managed` 保持 API。指定远端 std/no_std `allocator_recovery` 143/143、133/133，托管宿主 6/6、绑定计划 6/6，no_std check 与 fmt 全部通过。该小步不关闭 T04-04 全域 OOM、设备或生产签名退出条件。
+
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
 实现：datum消费后回收前缀；增量行列和输入位置，不反复重建累计文本和摘要。

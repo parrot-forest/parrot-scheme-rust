@@ -76,3 +76,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 本轮在指定远端覆盖 NativeFunction 回调存储、HostFunctionSpec 合同对象、HostRegistry 同步/异步发布以及 PendingToken 合同持有。生产路径统一使用可失败 `Box` 与 `triomphe::Arc::try_new`；注入拒绝时返回 `ErrorKind::Resource`，不发布半成品，解除拒绝后同一 VM 可注册 NativeLibrary 并继续求值。
 
 证据批次 `native-publication-20261212-r01`：std `allocator_recovery` 142/142、no_std 133/133；`host_execution_identity` 4/4、`host_registry` 12/12、`managed_host_execution` 6/6、`registry_executor` 5/5；no_std `cargo check` 和 `cargo fmt --all -- --check` 通过。该入口增量不等于 T04-04 全域 OOM 关闭，错误对象内部容器、剩余 MIR 候选、设备分配器仍按清单追踪。
+
+
+## 2026-12-12 ManagedScope 托管发布增量
+
+`ManagedScope::try_new` 对 revoke/retire 回调使用 `FallibleBox::try_new`；`BindingScope::try_into_managed` 对 owner 使用 `triomphe::Arc::try_new`，均在公开的可失败入口返回 `Resource`。兼容的 `new`/`into_managed` 为保留旧 API 的适配路径，暂不宣称在注入拒绝时无 panic。
+
+证据批次 `managed-scope-publication-20261212-r01`：std `allocator_recovery` 143/143、no_std 133/133；`managed_host_execution` 6/6、`host_bindings` 6/6；no_std `cargo check` 和 `cargo fmt --all -- --check` 通过。该入口增量仍不等于 T04-04 全域 OOM 关闭。
