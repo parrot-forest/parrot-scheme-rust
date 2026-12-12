@@ -124,4 +124,9 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `OwnedChannels::new` 原先以不可失败的 `Arc::new` 保存工厂闭包。当前实现改用 `FallibleBox::try_new`，在闭包发布前传播 `ErrorKind::Resource`；test-support 精确拒绝后不创建半成品，解除拒绝后同一进程可重新创建。
 
 证据批次 `owned-channel-factory-20261212-r01`：工厂定点 1/1、HostRegistry 故障点 4/4、std/no_std `allocator_recovery` 144/144 与 133/133、`host_registry` 12/12、`host_bindings` 6/6、`registry_executor` 5/5、no_std check、fmt 全部通过。故障注入测试使用共享锁串行化，避免并行用例消费彼此的一次性标志。该批只关闭工厂句柄入口，不宣称 acquire/completion 或 T04-04 全域 OOM 已关闭。
+## 2026-12-12 OwnedChannels 活动身份表
+
+`OwnedChannels::acquire` 原先把活动通道身份直接插入全局 `BTreeSet`，集合增长可能在宿主通道登记阶段触发不可恢复分配。当前改用有界三路身份向量，并在登记前通过 `Vec::try_reserve` 预留；预留或 test-support 精确拒绝时返回 `ErrorKind::Resource`，不写入占用记录。关闭路径按身份移除，解除拒绝后同一宿主可重新获取并关闭。
+
+证据批次 `owned-channel-registry-20261212-r01`：身份表定点 1/1、async_io 8/8、工厂 1/1、HostRegistry 4/4、`host_registry` 12/12、`host_bindings` 6/6、`registry_executor` 5/5、std/no_std `allocator_recovery` 144/144 与 133/133、no_std check、fmt 全部通过。该批只关闭活动身份表入口，不宣称异步 completion 或 T04-04 全域 OOM 已关闭。
 

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T18:30:12+08:00",
-  "scope_change": "提交 OwnedChannels 工厂修订后重新核对代码目录；语言代码提交 61506bfc，进度元数据已同步，Rust/JVM/远端路径和工作树状态已准确记录。",
-  "headline": "OwnedChannels 工厂发布已验证并提交；代码与进度元数据版本边界已更新",
+  "updated": "2026-12-12T19:08:27+08:00",
+  "scope_change": "新增并验证 T04-04.1192：OwnedChannels 活动身份表预留改为可失败 Vec；语言代码提交 48e7fbe0 已推送，父任务仍进行中。",
+  "headline": "OwnedChannels 工厂与活动身份表已覆盖；T04-04 继续逐入口审计",
   "current_task_id": "T04-04",
-  "current_detail": "OwnedChannels 工厂故障点已通过远端定点 1/1、HostRegistry 4/4、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt；语言代码提交 61506bfc 已推送，当前进度元数据独立提交。工作树清洁，后续验证继续只在指定远端执行。",
-  "boundary": "本批只更新 OwnedChannels 结果和提交后目录展示，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
+  "current_detail": "本轮 T04-04.1192：活动通道身份表在插入前使用 Vec::try_reserve，精确拒绝返回 Resource、没有留下占用记录，解除拒绝后同一宿主重试成功。远端身份表定点 1/1、async_io 8/8、工厂 1/1、HostRegistry 4/4、host_registry 12/12、host_bindings 6/6、registry_executor 5/5、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。语言代码提交 48e7fbe0 已推送；所有验证继续只在指定远端执行。",
+  "boundary": "本批覆盖 OwnedChannels 活动身份表分配与失败恢复，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "owned-channel-registry-20261212-r01",
+      "title": "OwnedChannels 活动身份表可失败预留与恢复",
+      "detail": "活动身份表预留拒绝返回 Resource、不留下占用，重试成功；定点 1/1、async_io 8/8、工厂 1/1、HostRegistry 4/4、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。语言代码提交 48e7fbe0 已推送；不裁定全域 OOM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/owned-channel-registry-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "037a0bb31a23255b015dbfe25f53d3df03dd1ce8afaa981097c5b290243afc52"
+    },
     {
       "id": "code-directory-20261212-r23",
       "title": "OwnedChannels 修订提交后的代码目录核对",
@@ -138722,7 +138735,7 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-    "git": "main；语言代码提交 61506bfcfeb11053e64c6d1e32507a922c28a1b3；进度元数据已同步；origin/main 同步；工作树清洁。",
+        "git": "main；语言代码提交 61506bfcfeb11053e64c6d1e32507a922c28a1b3；进度元数据已同步；origin/main 同步；工作树清洁。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以此目录为准。"
       },
       {
@@ -138747,6 +138760,6 @@
         "relation": "所有 Scheme 编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261212-r23 的实际文件系统和 Git 核对；Rust 语言代码提交为 61506bfc，进度元数据提交为 065ee731；JVM 行为参考为 ../languages/parrot-scheme-jvm；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。"
+    "note": "目录清单依据 code-directory-20261212-r23 的实际文件系统和 Git 核对；Rust 语言代码已继续提交 OwnedChannels 修订 48e7fbe0，JVM 行为参考与远端构建目录不变；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。"
   }
 }

@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "id": "owned-channel-registry-20261212-r01",
+  "verified_at": "2026-12-12T19:08:27+08:00",
+  "passed": true,
+  "purpose": "验证 OwnedChannels 活动通道身份表的可失败预留与失败恢复；身份注册从不可失败 BTreeSet 插入改为可预留 Vec，拒绝时返回 Resource、无半成品占用，解除拒绝后同一宿主重试成功。",
+  "source_commit": "48e7fbe03da63748f61de1ba5dfe9a9f50896472",
+  "source_files": {
+    "crates/scheme/src/async_io.rs": "0dcfebf7af674edd4aa920751b3c7f24b040e1de293fba867de17938145e493b",
+    "crates/scheme/src/runtime_costs.rs": "a12a8a42ff3cc781dd6db185795ccc89756391f934b5814ea8293464b201303e",
+    "crates/scheme/src/lib.rs": "29b618ade57bb4fb6d62f5bce0fddf2b70ac355e0206e479c7d6b75afcd6e7b1"
+  },
+  "remote_workspace": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+  "execution": {
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo test -p parrot-scheme-rust --features test-support --lib async_io -- --nocapture",
+      "cargo test -p parrot-scheme-rust --features test-support --test owned_channels_allocation -- --nocapture",
+      "cargo test -p parrot-scheme-rust --features test-support --test host_registry_allocation -- --nocapture",
+      "cargo test -p parrot-scheme-rust --features test-support --test allocator_recovery -- --nocapture",
+      "cargo test -p parrot-scheme-rust --no-default-features --features test-support --test allocator_recovery -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test host_registry -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test host_bindings -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test registry_executor -- --nocapture",
+      "cargo check -p parrot-scheme-rust --no-default-features",
+      "cargo fmt --all -- --check"
+    ]
+  },
+  "stages": [
+    {
+      "name": "活动通道身份表故障点定向测试",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "1/1：一次性拒绝身份表预留返回 Resource；未写入占用记录，解除拒绝后同一宿主获取并关闭成功。"
+    },
+    {
+      "name": "OwnedChannels 异步模块回归",
+      "checks": 8,
+      "passed": 8,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "async_io 单元 8/8；包含并行 admission、读完成和身份表测试。"
+    },
+    {
+      "name": "OwnedChannels 工厂与 HostRegistry 故障点",
+      "checks": 5,
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "工厂定点 1/1、HostRegistry 初始化定点 4/4。"
+    },
+    {
+      "name": "宿主注册/绑定/执行器回归",
+      "checks": 23,
+      "passed": 23,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "host_registry 12/12、host_bindings 6/6、registry_executor 5/5。"
+    },
+    {
+      "name": "std 低内存全量回归",
+      "checks": 144,
+      "passed": 144,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "allocator_recovery std 144/144。"
+    },
+    {
+      "name": "no_std 低内存全量回归",
+      "checks": 133,
+      "passed": 133,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "allocator_recovery no_std 133/133。"
+    },
+    {
+      "name": "no_std 编译检查",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    },
+    {
+      "name": "cargo fmt",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    }
+  ],
+  "checks": 315,
+  "metrics": {
+    "owned_channel_registry": "1/1",
+    "async_io": "8/8",
+    "owned_channel_factory": "1/1",
+    "host_registry_allocation": "4/4",
+    "host_registry": "12/12",
+    "host_bindings": "6/6",
+    "registry_executor": "5/5",
+    "allocator_recovery_std": "144/144",
+    "allocator_recovery_no_std": "133/133",
+    "no_std_check": true,
+    "fmt_check": true
+  },
+  "recovery": "活动身份表改为 Vec 并在插入前调用 try_reserve；test-support 通过线程局部一次性拒绝点验证 Resource 返回。关闭路径按身份移除并释放占用，失败后不污染下一次会话。",
+  "verified_task_ids": [],
+  "limitations": [
+    "本批只覆盖 OwnedChannels 活动身份表预留和同步登记，不裁定通道工厂、异步 completion 回调、全局其它 std Arc 或 T04-04 全域 OOM。",
+    "不裁定 MCU/RK3576 真机、物理长期运行或生产签名。",
+    "未在本机执行 Rust 编译、测试或格式化；所有验证在指定远端完成。"
+  ]
+}
