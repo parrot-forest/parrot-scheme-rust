@@ -93,7 +93,7 @@
       "summary": "通过。"
     }
   ],
-  "checks": 315,
+  "checks": 316,
   "metrics": {
     "owned_channel_registry": "1/1",
     "async_io": "8/8",
