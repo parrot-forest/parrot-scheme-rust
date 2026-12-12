@@ -49,19 +49,19 @@ struct Submission {
     enrollment: Option<Enrollment>,
 }
 struct State {
-    queue: VecDeque<Arc<Task>>,
+    queue: VecDeque<FallibleArc<Task>>,
     pauses: Vec<(FallibleArc<ExecutionPause>, bool)>,
     closed: bool,
     terminated: bool,
     failure: Option<Error>,
     owner: Option<std::thread::ThreadId>,
-    tasks: Vec<Arc<Task>>,
+    tasks: Vec<FallibleArc<Task>>,
 }
 impl State {
-    fn pause_index(&self, task: &Arc<Task>) -> Option<usize> {
+    fn pause_index(&self, task: &FallibleArc<Task>) -> Option<usize> {
         self.pauses
             .iter()
-            .position(|(p, _)| Arc::ptr_eq(&p.task, task))
+            .position(|(p, _)| FallibleArc::ptr_eq(&p.task, task))
     }
     fn next_runnable(&self) -> Option<usize> {
         self.queue
@@ -119,11 +119,11 @@ impl Control {
 }
 /// 可跨线程共享的提交与取消句柄；语言派发和清理始终发生在唯一 owner 上。
 #[derive(Clone)]
-pub struct Execution(Arc<Task>);
+pub struct Execution(FallibleArc<Task>);
 
 /// 同一次请求共享回执。恢复或执行终止后，该回执失效。
 pub struct ExecutionPause {
-    task: Arc<Task>,
+    task: FallibleArc<Task>,
 }
 impl ExecutionPause {
     fn index(&self, state: &State) -> Option<usize> {
@@ -184,14 +184,14 @@ impl Execution {
         let mut state = lock(&control.state);
         if state.closed
             || self.0.cancellation.is_cancelled()
-            || !state.tasks.iter().any(|t| Arc::ptr_eq(t, &self.0))
+            || !state.tasks.iter().any(|t| FallibleArc::ptr_eq(t, &self.0))
         {
             return Err(unavailable());
         }
         if let Some(i) = state.pause_index(&self.0) {
             return Ok(state.pauses[i].0.clone());
         }
-        let queued = state.queue.iter().any(|t| Arc::ptr_eq(t, &self.0));
+        let queued = state.queue.iter().any(|t| FallibleArc::ptr_eq(t, &self.0));
         state
             .pauses
             .try_reserve(1)
@@ -386,13 +386,17 @@ impl SchemeExecutor {
         owned_source.push_str(source);
         state.tasks.try_reserve(1).map_err(allocation_failure)?;
         state.queue.try_reserve(1).map_err(allocation_failure)?;
-        let task = Arc::new(Task {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_executor_task_arc_failure() {
+            return Err(Error::allocation_failed("Executor task allocation failed"));
+        }
+        let task = FallibleArc::try_new(Task {
             state: Mutex::new(TaskState {
                 cancelled: false,
                 outcome: None,
             }),
             done: Condvar::new(),
-            cancellation: Cancellation::default(),
+            cancellation: Cancellation::try_new()?,
             control: Arc::downgrade(&self.control),
             submission: Mutex::new(Some(Submission {
                 source: owned_source,
@@ -400,7 +404,8 @@ impl SchemeExecutor {
                 enrollment,
             })),
             budget,
-        });
+        })
+        .map_err(|_| Error::allocation_failed("Executor task allocation failed"))?;
         state.tasks.push(task.clone());
         state.queue.push_back(task.clone());
         self.control.notify();
@@ -446,7 +451,7 @@ impl Drop for SchemeExecutor {
 }
 
 struct Active {
-    task: Arc<Task>,
+    task: FallibleArc<Task>,
     fiber: Fiber,
     scope: Option<ExecutionScope>,
 }
@@ -462,7 +467,7 @@ fn publish(task: &Task, outcome: core::result::Result<Evaluation, AwaitError>) {
         let mut admission = lock(&control.state);
         admission
             .tasks
-            .retain(|other| !core::ptr::eq(Arc::as_ptr(other), task));
+            .retain(|other| !core::ptr::eq(FallibleArc::as_ptr(other), task));
         admission
             .pauses
             .retain(|(receipt, _)| !core::ptr::eq(receipt.task.as_ref(), task));

@@ -192,6 +192,12 @@ pub mod test_support {
     pub fn fail_next_pending_wake_signal() {
         crate::runtime_costs::fail_next_pending_wake_signal();
     }
+
+    /// 让下一次 SchemeExecutor 任务共享句柄发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_executor_task_arc() {
+        crate::runtime_costs::fail_next_executor_task_arc();
+    }
 }
 #[cfg(test)]
 mod shortest_decimal_tests;
