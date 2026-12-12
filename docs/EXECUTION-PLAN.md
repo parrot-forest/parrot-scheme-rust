@@ -1,3 +1,7 @@
+## 进度提交后目录核对（2026-12-12，code-directory-20261212-r32）
+
+进度文档提交后，权威 Rust 主仓 `${SCHEME_PROJECT}` 的仓库 HEAD 与 `origin/main` 均为 `f8de2e8b`，工作树清洁；语言源码最后提交为 `ed260746`，最近提交身份为 `zshuo336 <zshuo336@gmail.com>`。JVM 对标 `be9e30cb` 清洁，会话 worktree 不参与 Scheme 交付，远端目录存在且约 93 GiB 可用。证据：`code-directory-20261212-r32`。
+
 ## 提交后目录核对（2026-12-12，code-directory-20261212-r31）
 
 宿主公开句柄修复已提交并推送：Rust 主仓 `${SCHEME_PROJECT}` 的 `main` 与 `origin/main` 均为 `ed260746`，工作树清洁，提交身份为 `zshuo336 <zshuo336@gmail.com>`；JVM 对标 `be9e30cb` 清洁；当前会话 worktree 不参与 Scheme 交付；远端构建目录存在且约 93 GiB 可用。证据：`code-directory-20261212-r31`。

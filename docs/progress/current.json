@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T23:45:01+08:00",
-  "scope_change": "完成提交并推送后的权威代码目录复核，登记 r31；Rust 主仓与 origin/main 一致且清洁。",
-  "headline": "宿主公开句柄修复已提交推送；权威代码目录与进度页已同步",
+  "updated": "2026-12-12T23:50:15+08:00",
+  "scope_change": "完成进度文档提交后的目录复核，登记 r32；明确仓库 HEAD f8de2e8b 与语言源码最后提交 ed260746。",
+  "headline": "权威代码目录已完成提交后复核；仓库 HEAD、语言源码与页面状态一致",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓 ${SCHEME_PROJECT} 的 main 与 origin/main 均为 ed260746 且工作树清洁；提交身份为 zshuo336。JVM 对标 be9e30cb 清洁，会话 worktree 排除，远端构建目录固定。",
-  "boundary": "本批只确认提交后代码目录、Git同步、隔离边界和远端磁盘状态，不把目录核对扩大为全域 OOM、真实设备或发布签名验收。",
+  "current_detail": "权威 Rust 主仓仓库 HEAD f8de2e8b 与 origin/main 一致且清洁，语言源码最后提交 ed260746；提交身份为 zshuo336。JVM 对标 be9e30cb 清洁，会话 worktree 排除，远端构建目录固定。",
+  "boundary": "本批只确认进度提交后的代码目录、Git同步、隔离边界和远端磁盘状态，不把目录核对扩大为全域 OOM、真实设备或发布签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-20261212-r32",
+      "title": "进度提交后的权威 Rust/JVM/会话/远端代码目录核对",
+      "detail": "Rust主仓仓库HEAD f8de2e8b与origin/main一致且清洁，语言源码最后提交ed260746；JVM对标be9e30cb清洁；会话worktree排除；远端目录存在且约93 GiB可用。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r32/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58fcfe069f460ba94c5ea2e826a7625ad0219c0c28ba42d566996121658aebd2"
+    },
     {
       "id": "code-directory-20261212-r31",
       "title": "提交并推送后的权威 Rust/JVM/会话/远端代码目录核对",
@@ -138902,14 +138915,14 @@
     "本批 no-std-gate-20261212-r01：指定远端 no_std cargo check 与 cargo fmt check 均通过；不替代 MCU/RK3576 真机和生产签名验收。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T23:45:01+08:00",
+    "verified_at": "2026-12-12T23:50:15+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；HEAD ed2607460049b45368caf26abac53df853180498；origin/main同一提交；工作树清洁；最近提交身份zshuo336 <zshuo336@gmail.com>。",
-        "relation": "独立GitHub项目来源；代码与进度页均以此目录为准。"
+        "git": "main；仓库HEAD f8de2e8bfc2eb9c54732b7d3b3bef5ecff334bce；origin/main同一提交；工作树清洁；语言源码最后提交 ed2607460049b45368caf26abac53df853180498；最近提交身份zshuo336 <zshuo336@gmail.com>。",
+        "relation": "独立GitHub项目来源；语言源码和进度页均以此目录为准。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -138933,7 +138946,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261212-r31 的提交后实际文件系统和 Git/SSH 只读核对；Rust 主仓 HEAD ed260746 与 origin/main 一致且清洁；JVM 对标 be9e30cb 且清洁；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261212-r32 的进度提交后实际文件系统和 Git/SSH 只读核对；Rust 主仓仓库 HEAD f8de2e8b 与 origin/main 一致且清洁，语言源码最后提交 ed260746；JVM 对标 HEAD be9e30cb且清洁；当前会话 worktree不参与Scheme交付；所有构建测试仅在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }
