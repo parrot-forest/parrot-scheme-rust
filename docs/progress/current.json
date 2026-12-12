@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T09:02:00+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 Instructions 与 BindValues 共享对象的可失败发布及远端双配置编译器回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
+  "updated": "2026-12-12T09:18:41+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；重新确认最新 Rust/JVM/会话代码目录并刷新进度页；T04-04 全域 OOM、设备和发布签名阻塞保持。",
   "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main 工作树清洁，与 origin/main 同步",
   "current_task_id": "T04-04",
   "current_detail": "继续 T04-04 全域分配入口审查：Instructions 共享字节码与 BindValues 共享分组均已改为可失败 triomphe Arc；远端 std/no_std 编译器单元分别 175/175、169/169，通过 fmt。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
-  "boundary": "本轮完成编译器共享字节码和共享分组两个入口的可失败发布及双配置单元验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "boundary": "本轮重新核对最新代码目录：权威 Rust 主仓在目录页核对时为 main、工作树清洁且与 origin/main 同步，精确源码状态见 code-directory-20261212-r09；JVM 对标清洁；当前会话 worktree 不是 Scheme 交付目录。目录证据不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-20261212-r09",
+      "title": "最新源码提交后确认权威 Rust 代码目录",
+      "detail": "Rust 主仓 ${SCHEME_PROJECT} 为 main、工作树清洁、HEAD 764f7182，与 origin/main 同步；JVM 对标 HEAD be9e30cb 且清洁；当前会话 worktree 含 132 个已跟踪修改和 73 个未跟踪文件，不是 Scheme 交付目录；远端构建路径固定。本批只更新目录展示，不晋级任务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r09/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1985c5fc641a32f74284878c426e8e92c90bf0bad63bf4d6c7f4888e6df8b605"
+    },
     {
       "id": "compiler-value-groups-20261212-r01",
       "title": "BindValues 共享值绑定分组的可失败发布",
@@ -138361,13 +138374,13 @@
     "目录状态采用稳定描述：Rust 主仓工作树清洁、代码修复已推送；JVM 干净；当前会话 worktree 不是 Scheme 交付目录。精确 HEAD 以不可变目录证据为准。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T08:39:58+08:00",
+    "verified_at": "2026-12-12T09:18:41+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；工作树清洁；与 origin/main 同步；精确核对状态见 code-directory-20261212-r08（进度页提交不改变语言代码基线）。",
+        "git": "main；工作树清洁；与 origin/main 同步；精确源码核对 HEAD 764f7182（见 code-directory-20261212-r09；后续进度文档提交不改变语言代码基线）。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138392,6 +138405,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；页面采用稳定状态描述，精确核对状态见 code-directory-20261212-r08（核对时间 2026-12-12T08:39:58+08:00）。后续仅进度文档提交不会改写本批源码核对；目录确认不改变任务状态或完成数量。"
+    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；精确源码核对见 code-directory-20261212-r09（核对时间 2026-12-12T09:18:41+08:00）。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
   }
 }
