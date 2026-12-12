@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "compiler-instructions-20261212-r01",
+  "verified_at": "2026-12-12T01:05:58+00:00",
+  "scope": "编译器 Instructions 共享字节码存储的可失败 Arc 发布与增长。生产路径由 alloc::sync::Arc 改为 triomphe::Arc；先可失败预留，再可失败发布，push 在预留后提交。",
+  "source_unchanged_during_verification": true,
+  "source_files": {
+    "crates/scheme/src/compiler.rs": "9938db957470366e84d3b9c18715d00e6887e7e31a72a8bf201d5bba3a70d841",
+    "crates/scheme/src/compiler/code_install.rs": "03fe3701e5ca5d58cee7a0c117ce628b635e535ad25881c68bb2aeba63df61e6"
+  },
+  "execution": {
+    "host": "${SCHEME_REMOTE_HOST}:1922",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo fmt --all -- --check",
+      "cargo test --locked --offline -p parrot-scheme-rust --test allocator_recovery compiler_bytecode_growth_failure_keeps_the_session_usable -- --nocapture --test-threads=1",
+      "cargo test --locked --offline -p parrot-scheme-rust --no-default-features --test allocator_recovery compiler_bytecode_growth_failure_keeps_the_session_usable -- --nocapture --test-threads=1"
+    ]
+  },
+  "checks": 3,
+  "behavior": {
+    "std_targeted": {
+      "passed": true,
+      "tests": 1,
+      "failed": 0,
+      "filtered": 140,
+      "exit_code": 0
+    },
+    "no_std_targeted": {
+      "passed": true,
+      "tests": 1,
+      "failed": 0,
+      "filtered": 131,
+      "exit_code": 0
+    },
+    "format": true,
+    "recovery": "字节码增长拒绝返回 Resource，旧绑定保留；解除拒绝后同一 VM 可继续编译并求值。"
+  },
+  "success": true,
+  "tests": 2,
+  "passed": true,
+  "failed": 0,
+  "purpose": "验证 Instructions 生产增长入口不再通过不可失败 Arc 发布；只覆盖该编译器存储入口，不裁定 T04-04 全域 OOM。",
+  "kind": "validation",
+  "verified_task_ids": [],
+  "metrics": {
+    "success": true,
+    "fmt_check": true,
+    "std": {
+      "passed": 1,
+      "tests": 1,
+      "failed": 0
+    },
+    "no_std": {
+      "passed": 1,
+      "tests": 1,
+      "failed": 0
+    },
+    "tests_run": 2,
+    "passed": 2,
+    "failed": 0,
+    "exit_code": 0,
+    "notes": [
+      "远端 cargo fmt --all -- --check 通过",
+      "std/no_std allocator_recovery 编译器字节码增长定向测试各 1/1",
+      "拒绝后旧绑定保留，解除拒绝后同一 VM 可继续编译并求值",
+      "本批不关闭 T04-04 全域 OOM"
+    ]
+  }
+}

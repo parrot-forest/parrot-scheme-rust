@@ -669,7 +669,7 @@ struct ExpansionUses {
 type ValueBindingGroup = (Vec<String>, Option<String>);
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Instructions(Option<Arc<Vec<Op>>>);
+pub(crate) struct Instructions(Option<triomphe::Arc<Vec<Op>>>);
 
 impl core::ops::Deref for Instructions {
     type Target = [Op];
@@ -681,23 +681,32 @@ impl core::ops::Deref for Instructions {
 
 impl From<Vec<Op>> for Instructions {
     fn from(code: Vec<Op>) -> Self {
-        Self((!code.is_empty()).then(|| Arc::new(code)))
+        // This conversion is retained for internal fixtures and tests. Production
+        // compilation uses `try_reserve_push`, which publishes through the
+        // fallible triomphe constructor below.
+        Self((!code.is_empty()).then(|| triomphe::Arc::new(code)))
     }
 }
 
 impl Instructions {
     pub(crate) fn into_unique_ops(self) -> Vec<Op> {
-        self.0.and_then(Arc::into_inner).unwrap_or_default()
+        self.0
+            .and_then(|shared| triomphe::Arc::try_unwrap(shared).ok())
+            .unwrap_or_default()
     }
 
-    fn push(&mut self, op: Op) {
-        Arc::make_mut(self.0.get_or_insert_with(|| Arc::new(Vec::new()))).push(op);
+    fn push(&mut self, op: Op) -> Result<()> {
+        self.try_reserve_push(1)?;
+        triomphe::Arc::get_mut(self.0.as_mut().expect("reserved instruction storage"))
+            .expect("private instruction storage after reservation")
+            .push(op);
+        Ok(())
     }
 
     pub(crate) fn as_mut_slice(&mut self) -> &mut [Op] {
         self.0
             .as_mut()
-            .map_or(&mut [], |code| Arc::make_mut(code).as_mut_slice())
+            .map_or(&mut [], |code| triomphe::Arc::make_mut(code).as_mut_slice())
     }
     // 唯一一份指令存储按操作数增长时可能复制整段已共享的字节码；
     // 复制前先确认引用唯一，失败时原字节码保持共享且可分片回收。
@@ -707,10 +716,13 @@ impl Instructions {
                 let mut code = Vec::new();
                 code.try_reserve_exact(additional)
                     .map_err(|_| Error::allocation_failed("Cannot allocate compiled bytecode"))?;
-                self.0 = Some(Arc::new(code));
+                self.0 =
+                    Some(triomphe::Arc::try_new(code).map_err(|_| {
+                        Error::allocation_failed("Cannot allocate compiled bytecode")
+                    })?);
             }
             Some(code) => {
-                if let Some(unique) = Arc::get_mut(code) {
+                if let Some(unique) = triomphe::Arc::get_mut(code) {
                     unique
                         .try_reserve(additional)
                         .map_err(|_| Error::allocation_failed("Cannot grow compiled bytecode"))?;
@@ -719,7 +731,10 @@ impl Instructions {
                     copy.try_reserve_exact(code.len() + additional)
                         .map_err(|_| Error::allocation_failed("Cannot copy shared bytecode"))?;
                     copy.extend(code.iter().cloned());
-                    self.0 = Some(Arc::new(copy));
+                    self.0 =
+                        Some(triomphe::Arc::try_new(copy).map_err(|_| {
+                            Error::allocation_failed("Cannot copy shared bytecode")
+                        })?);
                 }
             }
         }
@@ -2556,7 +2571,7 @@ impl Compiler<'_> {
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Cannot grow compiled lexical depths"))?;
         self.count += 1;
-        function.code.push(op);
+        function.code.push(op)?;
         function.locations.push(self.location.clone());
         function.lexical_depths.push(lexical_depth);
         Ok(at)

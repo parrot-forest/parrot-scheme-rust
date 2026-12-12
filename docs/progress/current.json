@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T08:39:58+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；重新确认权威 Rust 主仓与最新 JVM 对标目录，更新当前代码目录区块；T04-04 全域 OOM、设备和发布签名阻塞保持。",
+  "updated": "2026-12-12T08:50:00+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 Instructions 共享字节码发布入口的可失败修订及远端双配置定向验证，T04-04 全域 OOM、设备和发布签名阻塞保持。",
   "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main 工作树清洁，与 origin/main 同步",
   "current_task_id": "T04-04",
-  "current_detail": "继续 T04-04 全域分配入口审查：ErrorCause::from_shared 已改为可失败返回，std/no_std 共享原因专项及 allocator_recovery 全量分别通过 141/141、132/132；剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。T04-03 的软件分片已验证，目标板时延仍等待设备。",
-  "boundary": "本轮重新核对代码目录：权威 Rust 主仓为 ${SCHEME_PROJECT}，main 工作树清洁且与 origin/main 同步；语言实现核对版本和精确 Git 状态保存在 code-directory-20261212-r08，不把后续进度文档提交误算为语言源码变化。JVM 对标 HEAD be9e30cb 且清洁；当前会话 worktree 不是 Scheme 交付目录。目录证据不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "继续 T04-04 全域分配入口审查：ErrorCause::from_shared 与 Instructions 共享字节码发布均已改为可失败路径；共享原因 std/no_std 全量 141/141、132/132，Instructions std/no_std 定向 1/1、fmt 通过。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
+  "boundary": "本轮完成编译器 Instructions 共享字节码的可失败 Arc 发布、共享复制和增长定向验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "compiler-instructions-20261212-r01",
+      "title": "编译器 Instructions 共享字节码的可失败发布与增长",
+      "detail": "生产 Instructions 共享存储改用 triomphe::Arc；远端 fmt、std 定向 1/1、no_std 定向 1/1 通过，字节码增长拒绝返回 Resource，解除拒绝后同一 VM 可重试。本批只覆盖编译器字节码入口，不关闭 T04-04 全域 OOM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-instructions-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0a964c8814a1220d2a68cb7e1b8737a66b02e546439fcd7a0072d03818fdfeaa"
+    },
     {
       "id": "code-directory-20261212-r08",
       "title": "确认最新权威 Rust 代码目录并刷新进度页",

@@ -1,7 +1,8 @@
 use super::{Function, Instructions, Op, RuntimeDatum, reserve_input_nodes};
 use crate::{Error, ErrorKind, Result, Vm};
-use alloc::{string::String, sync::Arc, vec::Vec};
+use alloc::{string::String, vec::Vec};
 use core::mem::size_of;
+use triomphe::Arc;
 
 fn no_space() -> Error {
     Error::try_message(ErrorKind::Resource, "Cannot allocate installed bytecode")
