@@ -1,5 +1,9 @@
 # parrot-scheme-rust 完整执行计划
 
+## 当前代码目录复核（2026-12-12，code-directory-20261212-r28）
+
+权威最新 Rust 代码目录为 `${SCHEME_PROJECT}`，`main` 的已提交 HEAD `e38dcd0b` 与 `origin/main` 一致；工作树当前仅有 3 项进度文档/元数据未提交，语言源码最后修订为 `f4f38692`。JVM 行为对标目录为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且工作树清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 只是 Parrot 隔离 worktree；所有 Scheme 构建、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。证据：`code-directory-20261212-r28`。
+
 ## 端口发行与分配审计收口（2026-12-10）
 
 0.3.0 字符读取、转码及端口输入输出版已完成 19/19 道软件发行检查。两小时长稳实际运行 7,200.0 秒，64,859 轮、1,182,257 次求值，完成时活跃堆 1,756 字节，延迟最大值 122.08 毫秒。四份归档、1,380 个共享程序、4,637 个迁移断言与 493 项 R6RS 义务均绑定同一源码。
@@ -722,6 +726,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 验证补充（T04-04.1193）：VM 默认 `SystemClock` 改用内部 `ClockHandle::System(Instant)`，移除启动时标准 `Arc::new` 控制块分配；外部注入时钟仍通过 `Arc<dyn Clock>` 适配。指定远端 PendingToken 单元 2/2、std/no_std `allocator_recovery` 144/144 与 133/133、no_std check 和 fmt 全部通过。本小步只减少默认启动分配入口，不关闭 T04-04 全域 OOM、设备或生产签名退出条件。
 
 验证补充（T04-04.1186）：编译器 `relocation_slice_scheduled` 将共享指令搬迁后的发布从不可失败 `Arc::new` 改为 `triomphe::Arc::try_new`。新增 `test-support` 特性下的受控分配后端，只在测试中拒绝该发布点；专门 std/no_std 测试各 1/1 证明错误映射为 `Resource`、VM 未进入运行态、旧绑定保留且同一 VM 可重试。指定远端 code_install 单元 2/2、std/no_std `allocator_recovery` 144/144、133/133、no_std check、test-support no_std check 和 fmt 全部通过。默认生产构建不启用测试后端；本小步已验证，但不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
+
+本轮合批验证（T04-04.1194/.1195）：指定远端以当前源码同步后执行 workspace 全量回归，45 个结果块共 3628 项通过，失败、忽略和过滤均为 0；随后执行 no_std `cargo check --offline --locked -p parrot-scheme-rust --no-default-features` 与 `cargo fmt --all -- --check`，均返回 0。该批确认当前提交的语言、分配恢复、迁移、CLI 和集成回归没有回归；它不把完整工作区通过扩大为全域 OOM、MCU/RK3576 真机或发布签名退出条件。证据：`workspace-regression-20261212-r01`、`no-std-gate-20261212-r01`。
 
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
