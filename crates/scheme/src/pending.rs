@@ -7,6 +7,7 @@ use std::sync::{Mutex, MutexGuard};
 pub trait Clock: Send + Sync {
     fn now(&self) -> u64;
 }
+#[derive(Clone)]
 pub(crate) struct SystemClock(std::time::Instant);
 impl Default for SystemClock {
     fn default() -> Self {
@@ -16,6 +17,44 @@ impl Default for SystemClock {
 impl Clock for SystemClock {
     fn now(&self) -> u64 {
         self.0.elapsed().as_nanos() as u64
+    }
+}
+
+/// VM 内部持有的时钟句柄。
+///
+/// 默认单调时钟是每个 VM 独有的 `Instant`，不需要为共享引用计数控制块
+/// 申请堆内存；宿主注入的时钟仍通过公开的 `Arc<dyn Clock>` 保持跨线程共享。
+/// 这使 VM 启动少一个无法返回 `Resource` 的标准 `Arc::new` 入口，同时不改变
+/// `Clock`、`EngineConfig` 或宿主 API 的类型。
+#[derive(Clone)]
+pub(crate) enum ClockHandle {
+    System(SystemClock),
+    Shared(Arc<dyn Clock>),
+}
+
+impl ClockHandle {
+    pub(crate) fn system() -> Self {
+        Self::System(SystemClock::default())
+    }
+
+    pub(crate) fn now(&self) -> u64 {
+        match self {
+            Self::System(clock) => clock.now(),
+            Self::Shared(clock) => clock.now(),
+        }
+    }
+}
+
+impl<T: Clock + 'static> From<Arc<T>> for ClockHandle {
+    fn from(clock: Arc<T>) -> Self {
+        let clock: Arc<dyn Clock> = clock;
+        Self::Shared(clock)
+    }
+}
+
+impl From<Arc<dyn Clock>> for ClockHandle {
+    fn from(clock: Arc<dyn Clock>) -> Self {
+        Self::Shared(clock)
     }
 }
 
@@ -75,7 +114,7 @@ struct State {
 struct Shared {
     declaration: Option<triomphe::Arc<crate::host_contract::HostFunctionSpec>>,
     state: Mutex<State>,
-    clock: Arc<dyn Clock>,
+    clock: ClockHandle,
     started: u64,
     duration: u64,
     operation: u64,
@@ -161,13 +200,14 @@ impl core::fmt::Debug for PendingToken {
 impl PendingToken {
     pub(crate) fn new(
         duration: Duration,
-        clock: Arc<dyn Clock>,
+        clock: impl Into<ClockHandle>,
         operation: u64,
         identity: Identity,
         declaration: Option<triomphe::Arc<crate::host_contract::HostFunctionSpec>>,
         cancel: impl FnOnce() -> Result<()> + Send + 'static,
         close: impl FnOnce() -> Result<()> + Send + 'static,
     ) -> Result<Self> {
+        let clock = clock.into();
         let duration = u64::try_from(duration.as_nanos())
             .ok()
             .filter(|n| *n <= i64::MAX as u64 / 4)
@@ -418,7 +458,7 @@ impl crate::Vm {
                 "Cannot change a running VM clock",
             ));
         }
-        self.clock = clock;
+        self.clock = clock.into();
         Ok(())
     }
     pub fn pending_operation(&self) -> Option<PendingToken> {

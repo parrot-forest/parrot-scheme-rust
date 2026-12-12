@@ -573,7 +573,7 @@ pub struct Vm {
     #[cfg(feature = "std")]
     pub(crate) owned_operation: Option<crate::async_io::Operation>,
     #[cfg(feature = "std")]
-    pub(crate) clock: alloc::sync::Arc<dyn crate::Clock>,
+    pub(crate) clock: crate::pending::ClockHandle,
     #[cfg(feature = "std")]
     pub(crate) operation_serial: u64,
     #[cfg(feature = "std")]
@@ -1294,7 +1294,7 @@ impl Vm {
             #[cfg(feature = "std")]
             owned_operation: None,
             #[cfg(feature = "std")]
-            clock: alloc::sync::Arc::new(crate::pending::SystemClock::default()),
+            clock: crate::pending::ClockHandle::system(),
             #[cfg(feature = "std")]
             operation_serial: 0,
             #[cfg(feature = "std")]
