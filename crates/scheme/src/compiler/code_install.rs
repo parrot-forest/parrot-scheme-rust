@@ -127,7 +127,7 @@ impl Instructions {
                 1,
                 (size_of::<Vec<Op>>() + 2 * size_of::<usize>()) as u64,
             )?;
-            *code = Arc::new(copy);
+            *code = Arc::try_new(copy).map_err(|_| no_space())?;
         }
         Ok(Arc::get_mut(code)
             .expect("private instructions after relocation copy")

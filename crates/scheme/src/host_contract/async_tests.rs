@@ -2,7 +2,7 @@ use super::*;
 use crate::{Datum, HostOutcome, NativeLibrary, PendingToken, RunState};
 use alloc::{collections::BTreeMap, vec};
 use core::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 const WAIT: Duration = Duration::from_secs(10);
 
