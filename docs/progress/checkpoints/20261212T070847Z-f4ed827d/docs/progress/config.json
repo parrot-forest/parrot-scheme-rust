@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "project_name": "parrot-scheme-rust",
+  "scope": "独立Rust Scheme语言：R6RS与最新JVM行为对齐、全量测试迁移、端侧运行及Parrot集成",
+  "port": 8784,
+  "repositories": {
+    "main": "."
+  },
+  "phases": {
+    "T00": "范围、基线与审查",
+    "T01": "标准语言与运行时对齐",
+    "T02": "资源、宿主与工具",
+    "T03": "全量测试与兼容门禁",
+    "T04": "标准追踪与嵌入式核心",
+    "T05": "Parrot与真实设备",
+    "T06": "发布、文档与进度"
+  },
+  "documents": {
+    "tasks": {
+      "name": "总任务清单",
+      "repository": "main",
+      "path": "docs/TASKS.md"
+    },
+    "plan": {
+      "name": "完整执行计划",
+      "repository": "main",
+      "path": "docs/EXECUTION-PLAN.md"
+    },
+    "index": {
+      "name": "需求对应与操作入口",
+      "repository": "main",
+      "path": "docs/TODO-MASTER.md"
+    },
+    "scope": {
+      "name": "范围修订",
+      "repository": "main",
+      "path": "docs/progress/scope.json"
+    },
+    "history": {
+      "name": "当前与历史进展",
+      "repository": "main",
+      "path": "docs/PROGRESS.md"
+    },
+    "architecture": {
+      "name": "语言架构",
+      "repository": "main",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    "native-work": {
+      "name": "数值原语可暂停执行",
+      "repository": "main",
+      "path": "docs/NATIVE-WORK.md"
+    },
+    "native-domain": {
+      "name": "原生回调与显式执行域",
+      "repository": "main",
+      "path": "docs/NATIVE-EXECUTION-DOMAIN.md"
+    },
+    "control-budget": {
+      "name": "控制状态与续延预算",
+      "repository": "main",
+      "path": "docs/CONTROL-STATE-BUDGET.md"
+    },
+    "source-sharing": {
+      "name": "来源名称共享与Rust接口",
+      "repository": "main",
+      "path": "docs/SOURCE-NAME-SHARING.md"
+    },
+    "host-api": {
+      "name": "宿主API与版本合同",
+      "repository": "main",
+      "path": "docs/HOST-API-CONTRACT.md"
+    },
+    "standard-semantics": {
+      "name": "R6RS完整声明与语义追踪",
+      "repository": "main",
+      "path": "docs/reference/R6RS-RUST-TRACEABILITY.md"
+    },
+    "reader-acceptance": {
+      "name": "Reader任务验收裁定",
+      "repository": "main",
+      "path": "docs/READER-ACCEPTANCE.md"
+    },
+    "language": {
+      "name": "语言说明",
+      "repository": "main",
+      "path": "docs/LANGUAGE.md"
+    },
+    "testing": {
+      "name": "测试与证据说明",
+      "repository": "main",
+      "path": "docs/TESTING.md"
+    },
+    "remote": {
+      "name": "远端构建与隔离",
+      "repository": "main",
+      "path": "docs/REMOTE_BUILD.md"
+    },
+    "arm": {
+      "name": "ARM64用户态仿真",
+      "repository": "main",
+      "path": "docs/ARM-EMULATION.md"
+    },
+    "mcu": {
+      "name": "Cortex-M无OS固件仿真",
+      "repository": "main",
+      "path": "docs/MCU-EMULATION.md"
+    },
+    "handoff": {
+      "name": "当前续接记录",
+      "repository": "main",
+      "path": "docs/progress/HANDOFF.md"
+    },
+    "jvm-files": {
+      "name": "JVM实现文件审查",
+      "repository": "main",
+      "path": "docs/JVM-FILE-REVIEW.md"
+    },
+    "ports-files": {
+      "name": "端口与文件清理合同",
+      "repository": "main",
+      "path": "docs/PORTS-AND-FILE-CLEANUP.md"
+    },
+    "library-limits": {
+      "name": "库解析与会话累计合同",
+      "repository": "main",
+      "path": "docs/LIBRARY-RESOLUTION.md"
+    },
+    "library-profiles": {
+      "name": "标准库配置与驻留裁剪",
+      "repository": "main",
+      "path": "docs/LIBRARY-PROFILES.md"
+    },
+    "long-run": {
+      "name": "持续运行与驻留趋势",
+      "repository": "main",
+      "path": "docs/LONG-RUN-VALIDATION.md"
+    },
+    "memory-failure": {
+      "name": "内存失败与恢复合同",
+      "repository": "main",
+      "path": "docs/MEMORY-FAILURE-RECOVERY.md"
+    },
+    "startup-memory": {
+      "name": "VM启动分配与端侧容量",
+      "repository": "main",
+      "path": "docs/STARTUP-MEMORY.md"
+    },
+    "parrot-license": {
+      "name": "Parrot独立许可与商业分发",
+      "repository": "main",
+      "path": "docs/PARROT-LICENSE.md"
+    },
+    "release": {
+      "name": "发布材料与验收",
+      "repository": "main",
+      "path": "docs/RELEASE.md"
+    },
+    "compilation-workspace-budget": {
+      "name": "编译工作区预算",
+      "repository": "main",
+      "path": "docs/COMPILATION-WORKSPACE-BUDGET.md"
+    },
+    "transformer-sharing": {
+      "name": "宏定义共享与检查器工作区",
+      "repository": "main",
+      "path": "docs/TRANSFORMER-SHARING.md"
+    },
+    "capture-workspace": {
+      "name": "宏捕获复制的累计预算",
+      "repository": "main",
+      "path": "docs/CAPTURE-WORKSPACE-BUDGET.md"
+    },
+    "allocation-inventory": {
+      "name": "分配入口与恢复验证",
+      "repository": "main",
+      "path": "docs/ALLOCATION-INVENTORY.md"
+    }
+  }
+}
