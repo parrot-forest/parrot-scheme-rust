@@ -1,6 +1,6 @@
 # 项目进度总入口
 
-parrot-scheme-rust 独立于 JVM 和 Parrot 上游仓库。任务覆盖 JVM 审查、标准语言、宿主嵌入、测试迁移、端侧验证和发行。当前数量、状态及移除记录见[实时进度页](http://127.0.0.1:8783/PROJECT_TODO.html)和[范围清单](progress/scope.json)。
+parrot-scheme-rust 独立于 JVM 和 Parrot 上游仓库。任务覆盖 JVM 审查、标准语言、宿主嵌入、测试迁移、端侧验证和发行。当前数量、状态及移除记录见[实时进度页](http://127.0.0.1:8784/PROJECT_TODO.html)和[范围清单](progress/scope.json)。
 
 ## 权威来源
 
@@ -53,7 +53,7 @@ bash tools/remote.sh run python3 tools/progress_tracker.py --root . checkpoint -
 bash tools/remote.sh run python3 tools/progress_tracker.py --root . export --output docs/progress/PROJECT_TODO_OFFLINE_新批次.html
 
 # 本机仅启动只读页面服务，不编译、不运行语言或自动测试。
-python3 tools/progress_tracker.py --root . serve --port 8783
+python3 tools/progress_tracker.py --root . serve --port 8784
 ```
 
 服务仅监听127.0.0.1；端口占用顺延，不关闭原服务。页面每30秒可见时刷新，也可手动刷新。只允许访问固定页面、状态API和配置白名单文档，不把整个项目目录发布为静态站点。

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T16:22:22+08:00",
-  "scope_change": "新增 T04-04.1188 并完成已知宿主绑定消费者迁移；父任务状态不变。Rust 主仓最新源码提交 e0a79416，进度页和目录证据随本批刷新。",
-  "headline": "宿主绑定消费者已迁移到可失败托管发布；T04-04 继续逐入口审计",
+  "updated": "2026-12-12T16:36:12+08:00",
+  "scope_change": "仅刷新当前代码目录核对；任务范围、父任务状态和外部阻塞不变。Rust 主仓最新提交 fa1a1e79，进度页与目录证据同步。",
+  "headline": "权威 Rust 交付目录已确认，T04-04 继续逐入口审计",
   "current_task_id": "T04-04",
-  "current_detail": "本轮 T04-04.1188：compat/host-registry-consumer 的两个包外示例和 host_bindings 托管回归均使用 try_into_managed；远端 host_bindings 6/6、低内存专项 1/1、no_std check 和 fmt 通过。旧 into_managed 仅作为兼容 API 保留。权威 Rust 主仓 HEAD e0a79416；所有验证继续只在指定远端执行。",
-  "boundary": "本批只覆盖已知宿主绑定调用方迁移和旧 API 边界，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
+  "current_detail": "本轮目录核对确认：交付主仓为 ${SCHEME_PROJECT}，main、fa1a1e79、工作树清洁且与 origin/main 同步；JVM 对标为 ../languages/parrot-scheme-jvm，be9e30cb；当前会话 worktree 不参与 Scheme 交付；远端构建目录已确认存在。",
+  "boundary": "本批只更新代码目录和页面展示，不晋级或关闭任何语言、全域 OOM、设备、物理长稳和生产签名任务。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-20261212-r18",
+      "title": "当前权威 Rust/JVM/会话/远端代码目录确认",
+      "detail": "Rust 主仓 ${SCHEME_PROJECT} 为 main、HEAD fa1a1e79、工作树清洁且与 origin/main 同步；JVM 对标 HEAD be9e30cb 且清洁；当前会话 worktree 不作为 Scheme 交付目录；远端构建目录已确认存在。本批只更新目录展示，不晋级任务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c9d115006b72afa7c40c3536b1df56d2cc3582f49f6d8db77dddea60071653e6"
+    },
     {
       "id": "compiler-relocation-storage-20261212-r01",
       "title": "编译器共享指令搬迁发布可失败化与双配置回归",
@@ -138593,23 +138606,24 @@
     "本批 managed-host-gate-20261212-r01：HostExecution Gate 定点 1/1、std allocator_recovery 144/144、no_std 133/133、managed_host_execution 6/6、no_std check 与 fmt 通过；不裁定 T04-04 全域 OOM。",
     "本批 compiler-relocation-storage-20261212-r01：code_install 单元 2/2、std allocator_recovery 144/144、no_std 133/133、no_std check 与 fmt 通过；Arc 控制块的独立拒绝夹具未完成，T04-04.1186 保持进行中。",
     "本批 source-expansion-event-20261212-r01：SourceExpansion Arc 受控拒绝与 JVM 来源回归通过；公开句柄类型迁移需 SDK 调用方更新，不裁定 T04-04 全域 OOM。",
-    "本批 managed-binding-consumer-20261212-r01：已知仓库消费者迁移完成并通过定向验证；外部 SDK 消费者、全域 OOM 与设备/签名退出条件仍未关闭。"
+    "本批 managed-binding-consumer-20261212-r01：已知仓库消费者迁移完成并通过定向验证；外部 SDK 消费者、全域 OOM 与设备/签名退出条件仍未关闭。",
+    "本批 code-directory-20261212-r18：权威 Rust 主仓 fa1a1e79 与 origin/main 同步且清洁；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端构建目录存在。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T15:54:30+08:00",
+    "verified_at": "2026-12-12T16:36:12+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；语言源码稳定基线 4c74c0a3；当前源码/文档 HEAD 579afa81；工作树清洁；origin/main 同步。",
-        "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。当前源码修复已提交至 579afa81。"
+        "git": "main；HEAD fa1a1e79559b405fb82f94d5dbf17116d47a5fd9；origin/main 同一提交；工作树清洁。",
+        "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 最新非 FlowBot、非 Android 语言行为与语义参考。",
-        "git": "main；HEAD be9e30c；工作树清洁；与 origin/main 同步。",
+        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；origin/main 同一提交；工作树清洁。",
         "relation": "Rust 只读对标此目录；两仓独立，不共享写入。"
       },
       {
@@ -138623,10 +138637,10 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "专用远端独立工作区；目录存在完整源码与 Cargo 工程，但不把远端工作区当作交付 Git 仓库。",
-        "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
+        "git": "专用远端独立工作区；目录和 Cargo 工程已确认存在。",
+        "relation": "所有 Scheme 编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261212-r17 的实际文件系统和 Git 核对；权威 Rust 交付目录为 ${SCHEME_PROJECT}，JVM 行为参考为 ../languages/parrot-scheme-jvm；当前源码/文档 HEAD 为 579afa81，语言源码稳定对标仍为 4c74c0a3。"
+    "note": "目录清单依据 code-directory-20261212-r18 的实际文件系统和 Git 核对；权威 Rust 交付目录为 ${SCHEME_PROJECT}，JVM 行为参考为 ../languages/parrot-scheme-jvm；当前源码/文档 HEAD 为 fa1a1e79，语言源码稳定对标仍为 4c74c0a3。"
   }
 }
