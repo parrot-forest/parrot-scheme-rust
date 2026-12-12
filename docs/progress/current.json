@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T13:15:00+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；新增编译器共享指令搬迁发布的可失败实现并完成双配置回归，专门 Arc 拒绝探针待补；T04-04 全域 OOM、设备和发布签名阻塞保持。",
-  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；语言源码提交 98b1845b，编译器搬迁修复已推送，专门 Arc 拒绝证据待补",
+  "updated": "2026-12-12T13:41:31+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；本次重新核对权威代码目录、JVM 对标目录、隔离 worktree 与远端构建目录；既有 T04-04 进展和外部阻塞保持。",
+  "headline": "权威 Rust 主仓：${SCHEME_PROJECT}；HEAD 4b8d4a66（语言源码修复 98b1845b），工作树清洁",
   "current_task_id": "T04-04",
-  "current_detail": "继续 T04-04 全域分配入口审查：NativeFunction、HostFunctionSpec、HostRegistry、PendingToken、ManagedScope/BindingScope、HostExecution Gate 及编译器共享指令搬迁均提供可失败路径；最新远端 std/no_std allocator_recovery 为 144/144、133/133，Gate 定点 1/1、managed_host_execution 6/6、编译器搬迁单元 2/2，no_std check 与 fmt 通过。T04-04.1186 的专门 Arc 控制块拒绝仍需独立夹具。",
-  "boundary": "本轮完成编译器共享指令搬迁发布的 try 分配并通过既有双配置回归，但未将其专门拒绝恢复标记为已验证；未扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "当前交付目录已重新核对：Rust 主仓为 ${SCHEME_PROJECT}，JVM 对标为 ../languages/parrot-scheme-jvm；本次仅刷新目录证据与页面，不改变任务状态。继续 T04-04 全域分配入口审查；Arc 控制块专门拒绝夹具仍待补。",
+  "boundary": "本次只更新代码目录清单、Git 状态和进度页时间戳；未把当前会话 worktree 作为交付来源，未在本机运行 Rust 编译或测试，也未改变任务状态、验收证据或外部阻塞。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -138522,13 +138522,13 @@
     "本批 compiler-relocation-storage-20261212-r01：code_install 单元 2/2、std allocator_recovery 144/144、no_std 133/133、no_std check 与 fmt 通过；Arc 控制块的独立拒绝夹具未完成，T04-04.1186 保持进行中。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T12:52:12+08:00",
+    "verified_at": "2026-12-12T13:41:31+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；语言源码提交 98b1845b 已推送；工作树清洁；与 origin/main 同步；目录职责以此目录为准。",
+        "git": "main；HEAD 4b8d4a66；语言源码修复提交 98b1845b；工作树清洁；本地 origin/main 指向同一提交；目录职责以此目录为准。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138542,7 +138542,7 @@
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的 Parrot 隔离上下文；不是 Scheme 交付目录。",
-        "git": "detached HEAD；HEAD cd964df8；存在 132 个已跟踪修改和 73 个未跟踪文件；不作为 Scheme 交付来源。",
+        "git": "detached HEAD；HEAD cd964df8；存在 205 个状态条目（132 个已跟踪修改、73 个未跟踪文件）；不作为 Scheme 交付来源。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
       },
       {
@@ -138553,6 +138553,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；语言源码精确状态见 code-directory-20261212-r13，最新语言源码提交为 98b1845b；进度页随文档提交同步更新。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
+    "note": "目录清单依据本次 pwd、Git 根目录、分支、提交、工作树和远端引用核对（2026-12-12 13:39 +08:00）；权威语言源码目录为 ${SCHEME_PROJECT}，JVM 行为参考为 ../languages/parrot-scheme-jvm；进度页刷新不改变任务状态或完成数量。"
   }
 }
