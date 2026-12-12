@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T11:23:17+08:00",
+  "updated": "2026-12-12T11:26:21+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；完成原生回调、宿主合同和挂起令牌合同的可失败发布及远端双配置回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
-  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main HEAD 24d418c4，工作树代码已推送，进度文档待本批提交",
+  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；语言源码提交 24d418c4，进度文档已推送",
   "current_task_id": "T04-04",
   "current_detail": "继续 T04-04 全域分配入口审查：原生回调、HostFunctionSpec 合同、HostRegistry 发布和 PendingToken 合同持有已改为可失败发布；最新远端 std/no_std allocator_recovery 为 142/142、133/133，宿主回归 27/27，no_std check 与 fmt 通过。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
   "boundary": "本轮完成 NativeFunction、HostFunctionSpec、HostRegistry 和 PendingToken 的发布入口，并以远端 std/no_std、宿主回归、no_std check 和 fmt 验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
@@ -138461,7 +138461,7 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；工作树代码清洁；与 origin/main 同步；源码提交 HEAD 24d418c4（进度文档本批随后提交）。",
+        "git": "main；语言源码提交 24d418c4 已推送；进度文档随后提交 07e322c5；目录证据见 code-directory-20261212-r12。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138486,6 +138486,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；精确源码核对见 code-directory-20261212-r12。进度文档待本批提交；页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
+    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；语言源码精确核对见 code-directory-20261212-r12（源码提交 24d418c4），进度文档随后提交为 07e322c5。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
   }
 }
