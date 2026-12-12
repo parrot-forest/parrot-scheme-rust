@@ -1318,7 +1318,7 @@ impl Vm {
             native_libraries: Vec::new(),
             native_functions: crate::native::Registrations::default(),
             roots: crate::values::Roots::try_new()?,
-            files: crate::files::Session::default(),
+            files: crate::files::Session::try_default()?,
             codecs: Vec::new(),
             native_transcoder: Value::Unspecified,
             eof: heap.alloc(Object::Eof)?,

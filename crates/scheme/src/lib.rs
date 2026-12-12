@@ -198,6 +198,12 @@ pub mod test_support {
     pub fn fail_next_executor_task_arc() {
         crate::runtime_costs::fail_next_executor_task_arc();
     }
+
+    /// 让 VM 文件系统会话的共享句柄发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_filesystem_arc() {
+        crate::runtime_costs::fail_next_filesystem_arc();
+    }
 }
 #[cfg(test)]
 mod shortest_decimal_tests;

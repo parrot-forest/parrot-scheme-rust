@@ -64,6 +64,16 @@ struct DirectoryFiles(Option<std::path::PathBuf>);
 
 #[cfg(feature = "std")]
 impl OsFileSystem {
+    fn try_arc<T>(value: T) -> core::result::Result<Arc<T>, ()> {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_filesystem_arc_failure() {
+            return Err(());
+        }
+        <Box<_> as fallible_collections::FallibleBox<_>>::try_new(value)
+            .map(Arc::from)
+            .map_err(|_| ())
+    }
+
     /// 相对文件名从指定目录解析。绝对文件名按原路径访问。
     pub fn in_directory(
         directory: impl AsRef<std::path::Path>,
@@ -74,7 +84,13 @@ impl OsFileSystem {
         } else {
             std::env::current_dir()?.join(path)
         };
-        Ok(Arc::new(DirectoryFiles(Some(directory))))
+        let filesystem = Self::try_arc(DirectoryFiles(Some(directory))).map_err(|_| {
+            std::io::Error::new(
+                std::io::ErrorKind::Other,
+                "File system handle allocation failed",
+            )
+        })?;
+        Ok(filesystem)
     }
 }
 #[cfg(feature = "std")]
@@ -262,14 +278,25 @@ pub(crate) struct Session {
 #[cfg(feature = "std")]
 impl Default for Session {
     fn default() -> Self {
-        Self {
-            filesystem: Some(Arc::new(OsFileSystem)),
-            handles: BTreeMap::new(),
-            serial: 0,
-        }
+        Self::try_default().expect("file session allocation failed; use Vm::new")
     }
 }
 impl Session {
+    #[cfg(feature = "std")]
+    pub(crate) fn try_default() -> Result<Self> {
+        let filesystem = OsFileSystem::try_arc(OsFileSystem)
+            .map_err(|_| Error::allocation_failed("File system session allocation failed"))?;
+        Ok(Self {
+            filesystem: Some(filesystem),
+            handles: BTreeMap::new(),
+            serial: 0,
+        })
+    }
+    #[cfg(not(feature = "std"))]
+    pub(crate) fn try_default() -> Result<Self> {
+        Ok(Self::default())
+    }
+
     fn take_next(&mut self) -> Option<Entry> {
         self.handles.pop_first().map(|(_, entry)| entry)
     }
