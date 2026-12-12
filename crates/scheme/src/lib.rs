@@ -112,6 +112,12 @@ pub mod test_support {
     pub fn fail_next_source_expansion_arc() {
         crate::runtime_costs::fail_next_source_expansion_arc();
     }
+
+    /// 让下一次宿主注册表共享状态发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_host_registry_arc() {
+        crate::runtime_costs::fail_next_host_registry_arc();
+    }
 }
 #[cfg(test)]
 mod shortest_decimal_tests;

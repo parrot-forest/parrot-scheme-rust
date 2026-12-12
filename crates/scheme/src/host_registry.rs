@@ -300,7 +300,7 @@ impl Registry {
 }
 
 pub struct Binding {
-    registry: Arc<Registry>,
+    registry: triomphe::Arc<Registry>,
     execution: ExecutionIdentity,
     child: Option<ClosedFlag>,
     command_route: Option<triomphe::Arc<()>>,
@@ -339,21 +339,53 @@ impl Drop for Binding {
     }
 }
 
-pub struct HostRegistry(Arc<Registry>);
+pub struct HostRegistry(triomphe::Arc<Registry>);
 impl HostRegistry {
+    /// 创建宿主注册表；内存不足时返回 `Resource`，不会发布半成品状态。
+    pub fn try_new(main_thread: impl Fn() -> bool + Send + Sync + 'static) -> Result<Self> {
+        Self::try_with_timer(main_thread, true)
+    }
+
     pub fn new(main_thread: impl Fn() -> bool + Send + Sync + 'static) -> Self {
-        Self::with_timer(main_thread, true)
+        Self::try_new(main_thread).expect("HostRegistry allocation failed")
     }
     /// 由宿主事件循环驱动时限检查。每次唤醒后应再次调用 poll_deadlines。
-    pub fn with_manual_deadlines(main_thread: impl Fn() -> bool + Send + Sync + 'static) -> Self {
-        Self::with_timer(main_thread, false)
+    pub fn try_with_manual_deadlines(
+        main_thread: impl Fn() -> bool + Send + Sync + 'static,
+    ) -> Result<Self> {
+        Self::try_with_timer(main_thread, false)
     }
-    fn with_timer(main_thread: impl Fn() -> bool + Send + Sync + 'static, threaded: bool) -> Self {
-        Self(Arc::new(Registry {
+
+    pub fn with_manual_deadlines(main_thread: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        Self::try_with_manual_deadlines(main_thread).expect("HostRegistry allocation failed")
+    }
+
+    fn try_with_timer(
+        main_thread: impl Fn() -> bool + Send + Sync + 'static,
+        threaded: bool,
+    ) -> Result<Self> {
+        let main_thread = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(main_thread)
+            .map_err(|_| {
+                Error::allocation_failed("Host registry owner predicate allocation failed")
+            })?;
+        let deadlines = deadlines::Deadlines::try_new(threaded)?;
+        if crate::runtime_costs::consume_host_registry_arc_failure() {
+            return Err(Error::allocation_failed(
+                "Host registry storage allocation failed",
+            ));
+        }
+        let registry = triomphe::Arc::try_new(Registry {
             state: Mutex::new(Registrations::default()),
-            deadlines: deadlines::Deadlines::new(threaded),
-            main_thread: Box::new(main_thread),
-        }))
+            deadlines,
+            main_thread,
+        })
+        .map_err(|_| Error::allocation_failed("Host registry storage allocation failed"))?;
+        Ok(Self(registry))
+    }
+
+    #[cfg(test)]
+    fn with_timer(main_thread: impl Fn() -> bool + Send + Sync + 'static, threaded: bool) -> Self {
+        Self::try_with_timer(main_thread, threaded).expect("HostRegistry allocation failed")
     }
     /// 检查当前绑定的宿主时钟，返回下一次所需的最短等待时间。
     pub fn poll_deadlines(&self) -> Option<Duration> {

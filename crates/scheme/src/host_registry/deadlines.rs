@@ -24,15 +24,14 @@ struct Timer {
     changed: Condvar,
 }
 pub(super) struct Deadlines {
-    timer: Arc<Timer>,
+    timer: triomphe::Arc<Timer>,
     threaded: bool,
 }
 impl Deadlines {
-    pub(super) fn new(threaded: bool) -> Self {
-        Self {
-            timer: Arc::default(),
-            threaded,
-        }
+    pub(super) fn try_new(threaded: bool) -> Result<Self> {
+        let timer = triomphe::Arc::try_new(Timer::default())
+            .map_err(|_| Error::allocation_failed("Host deadline timer allocation failed"))?;
+        Ok(Self { timer, threaded })
     }
     pub(super) fn add(&self, grant: &Grant, remaining: Duration) -> Result<()> {
         let timer = &self.timer;

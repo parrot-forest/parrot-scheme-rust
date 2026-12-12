@@ -8,6 +8,10 @@ static FAIL_NEXT_RELOCATED_INSTRUCTIONS: core::sync::atomic::AtomicBool =
 static FAIL_NEXT_SOURCE_EXPANSION: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
+#[cfg(all(feature = "std", feature = "test-support"))]
+static FAIL_NEXT_HOST_REGISTRY_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
 #[cfg(feature = "test-support")]
 pub(crate) fn fail_next_relocated_instructions_arc() {
     FAIL_NEXT_RELOCATED_INSTRUCTIONS.store(true, core::sync::atomic::Ordering::Release);
@@ -23,9 +27,19 @@ pub(crate) fn fail_next_source_expansion_arc() {
     FAIL_NEXT_SOURCE_EXPANSION.store(true, core::sync::atomic::Ordering::Release);
 }
 
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_host_registry_arc() {
+    FAIL_NEXT_HOST_REGISTRY_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
 #[cfg(feature = "test-support")]
 pub(crate) fn consume_source_expansion_arc_failure() -> bool {
     FAIL_NEXT_SOURCE_EXPANSION.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_host_registry_arc_failure() -> bool {
+    FAIL_NEXT_HOST_REGISTRY_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
 }
 
 #[cfg(not(feature = "test-support"))]
@@ -35,6 +49,11 @@ pub(crate) fn consume_relocated_instructions_arc_failure() -> bool {
 
 #[cfg(not(feature = "test-support"))]
 pub(crate) fn consume_source_expansion_arc_failure() -> bool {
+    false
+}
+
+#[cfg(all(feature = "std", not(feature = "test-support")))]
+pub(crate) fn consume_host_registry_arc_failure() -> bool {
     false
 }
 

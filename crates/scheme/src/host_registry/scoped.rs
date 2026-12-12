@@ -46,7 +46,7 @@ impl Route {
 
 /// 由宿主为单个 Fiber 注册选择器，每次调用独立选择一个仍有效的子绑定。
 pub struct ScopedEnrollment {
-    registry: Arc<Registry>,
+    registry: triomphe::Arc<Registry>,
     execution: ExecutionIdentity,
     route: triomphe::Arc<Route>,
 }

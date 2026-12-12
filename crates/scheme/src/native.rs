@@ -44,7 +44,7 @@ pub struct NativeFunction {
     #[cfg(feature = "std")]
     async_body: Option<AsyncBodyStorage>,
     #[cfg(feature = "std")]
-    pub(crate) registry: Option<Arc<crate::host_registry::Registry>>,
+    pub(crate) registry: Option<triomphe::Arc<crate::host_registry::Registry>>,
 }
 impl NativeFunction {
     pub fn new<F>(minimum: usize, maximum: usize, body: F) -> Result<Self>
