@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "id": "shared-error-cause-20261212-r01",
+  "verified_at": "2026-12-12T00:28:24+00:00",
+  "scope": "ErrorCause::from_shared 的共享宿主错误原因句柄分配。实现将 triomphe::Arc::new 改为可失败路径，单次和持续拒绝均返回 None；解除拒绝后同一 VM 仍可求值。该批只覆盖共享原因句柄，不裁定全域 OOM。",
+  "source_unchanged_during_verification": true,
+  "source_sha256": "b318dc18e47458bc4471b04221352106c175cd3b957d3737242acf7dc21d7e0e",
+  "source_files": {
+    "${SCHEME_PROJECT}/crates/scheme/src/error.rs": "1637991185c70a7f9bfe204cc7e0a7f3aa40224f412a973fdca4753fac39bef2",
+    "${SCHEME_PROJECT}/crates/scheme/tests/allocator_recovery.rs": "7081d7d67ed9d6876cb6bb80df59724f91c61c8a87dc550b6e71ed33c70981b0",
+    "${SCHEME_PROJECT}/crates/scheme/tests/support/java_async_io.rs": "2f96fff59165478be58a04f1127d5155ab4915cf3a1e190e2ccfcad173fbae78"
+  },
+  "execution": {
+    "host": "${SCHEME_REMOTE_HOST}:1922",
+    "project_root": "${SCHEME_REMOTE_ROOT}",
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "rustup_home": ".env/rustup",
+    "cargo_home": ".env/cargo",
+    "std_target": ".env/target-current-error-cause",
+    "no_std_target": ".env/target-current-error-cause-nostd",
+    "commands": [
+      "cargo fmt --all -- --check",
+      "cargo test --locked --offline -p parrot-scheme-rust --test allocator_recovery -- --test-threads=1",
+      "cargo test --locked --offline -p parrot-scheme-rust --no-default-features --test allocator_recovery -- --test-threads=1"
+    ]
+  },
+  "checks": 4,
+  "behavior": {
+    "single_rejection": "None/Resource-safe, no panic",
+    "persistent_rejection": "None/Resource-safe, no panic",
+    "recovery": "accepted shared cause after injection disabled; VM evaluated (+ 40 2) => 42"
+  },
+  "success": true,
+  "tests": 2,
+  "passed": true,
+  "purpose": "验证 ErrorCause::from_shared 共享宿主错误原因句柄在分配拒绝下可失败返回并恢复；不裁定全域 OOM。",
+  "kind": "validation",
+  "metrics": {
+    "success": true,
+    "scope": "ErrorCause::from_shared 的共享宿主错误原因句柄分配。实现将 triomphe::Arc::new 改为可失败路径，单次和持续拒绝均返回 None；解除拒绝后同一 VM 仍可求值。该批只覆盖共享原因句柄，不裁定全域 OOM。",
+    "source_unchanged": true,
+    "fmt_check": true,
+    "std": {
+      "focused_test": {
+        "passed": true,
+        "tests": 1,
+        "failed": 0,
+        "exit_code": 0
+      },
+      "allocator_recovery": {
+        "passed": 141,
+        "tests": 141,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      }
+    },
+    "no_std": {
+      "focused_test": {
+        "passed": true,
+        "tests": 1,
+        "failed": 0,
+        "exit_code": 0
+      },
+      "allocator_recovery": {
+        "passed": 132,
+        "tests": 132,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "exit_code": 0
+      }
+    },
+    "tests_run": 276,
+    "passed": 276,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0,
+    "exit_code": 0,
+    "notes": [
+      "远端 cargo fmt --all -- --check 通过",
+      "std allocator_recovery 141/141、no_std allocator_recovery 132/132",
+      "单次和持续拒绝均返回 None；解除拒绝后同一 VM 求值为 42",
+      "本批不关闭 T04-04 全域 OOM"
+    ]
+  },
+  "verified_task_ids": []
+}

@@ -18,12 +18,15 @@ enum CauseStorage {
 }
 
 impl ErrorCause {
-    /// 接收宿主已经共享的错误，保留该对象的身份。
-    pub fn from_shared(cause: Arc<HostError>) -> Self {
-        Self(triomphe::Arc::new(CauseStorage::Shared(cause)))
+    /// 尝试接收宿主已经共享的错误，保留该对象的身份。
+    ///
+    /// 保存共享原因仍需要为运行时自己的句柄分配一块存储。分配器拒绝时
+    /// 返回 `None`，调用方应保留主错误类别和消息并释放传入的共享载荷。
+    pub fn from_shared(cause: Arc<HostError>) -> Option<Self> {
+        Self::try_from_shared(cause)
     }
 
-    /// 内存紧张时返回 None，并释放传入的引用。
+    /// `from_shared` 的显式可失败别名。
     pub fn try_from_shared(cause: Arc<HostError>) -> Option<Self> {
         triomphe::Arc::try_new(CauseStorage::Shared(cause))
             .ok()

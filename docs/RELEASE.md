@@ -4,6 +4,10 @@
 
 创建源码修订的共享句柄时，字节 Reader 和 VM 提交都可以返回资源错误。保留的源码切片在 Reader 释放后仍然有效。工作区三个包同步升为 0.3.0，直接依赖 `Arc<SourceIdentity>` 的宿主需要迁移。 [宿主迁移示例](SOURCE-SDK.md) · [内存拒绝与双配置验收](progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json)
 
+### 0.3.0 共享宿主原因的可失败保存
+
+`ErrorCause::from_shared` 现在返回 `Option<ErrorCause>`，与 `try_from_shared` 等价；共享原因句柄自身的分配被拒绝时返回 `None`，不会由 `Arc::new` 终止进程。宿主应保留 `Error::kind` 和已生成的消息，并在需要时释放未能保存的具体原因。原先将 `from_shared` 当作直接返回 `ErrorCause` 的调用方需要处理 `Option`。[宿主迁移示例](SOURCE-SDK.md)
+
 ## 动态求值修订的合批发行
 
 记录类型名、条件访问器、动态求值的异常对象、共享导入表和导入名称的低内存恢复共用一轮四包制品检查。升级与回滚使用前一版语法异常 SDK 的安装收据。源码接入后执行 19 项验收，包括两小时长稳。[合批范围](progress/evidence/power-strict-e97107c-r01-import-name-merged-queue/report.json) · [发行队列](progress/evidence/power-strict-e97107c-r01-import-name-release-queue-amended/report.json)

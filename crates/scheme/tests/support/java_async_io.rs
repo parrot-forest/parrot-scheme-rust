@@ -997,8 +997,8 @@ fn pending_stream_failure_transfers_owned_diagnostics_and_retires_the_operation(
             let token = fiber.pending_operation().unwrap();
             let mut original = Error::new(ErrorKind::Io, "失".repeat(8192));
             let buffer = original.message.as_ptr();
-            let driver =
-                driver_cause.then(|| ErrorCause::from_shared(Arc::new(io::Error::other("driver"))));
+            let driver = driver_cause
+                .then(|| ErrorCause::from_shared(Arc::new(io::Error::other("driver"))).unwrap());
             original.cause = driver.clone();
             assert!(token.fail(original));
             let failure = finish(&fiber).unwrap_err();

@@ -56,3 +56,9 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 当前源码与远端构建工作区摘要一致。std 定点回归 6/6、no_std 定点回归 5/5，覆盖 `PendingToken::new` 的三个 `FallibleBox`/共享状态入口、`Vm::export_uncaught` 的条件根和快照、诊断消息、复数装箱及宽整数复制；取负路径在 std/no_std 各通过 1 项逐申请拒绝与同 VM 重试。
 
 这些报告证明指定入口的错误分类、旧状态保留和恢复行为，不能把 12 项测试相加为全域 OOM 证明。剩余工作是清单中尚未逐点注入的容器增长、间接构造、错误对象内部存储以及端侧真实设备和发布退出条件。
+
+## 2026-12-12 共享宿主错误原因句柄
+
+`ErrorCause::from_shared` 原先用不可失败的 `triomphe::Arc::new` 保存宿主已经共享的错误。当前实现改为可失败路径，并返回 `Option<ErrorCause>`；`try_from_shared` 保留为同义显式名称。指定远端在 std 和 no_std 下分别执行单次、持续拒绝及解除拒绝后的同一 VM 重试，均返回 `None` 或成功句柄，不发生 panic，恢复求值为 42。std `allocator_recovery` 全量 141/141、no_std 132/132，格式检查通过。[共享原因证据](progress/evidence/shared-error-cause-20261212-r01/report.json)
+
+该批只关闭共享原因句柄这一入口；错误对象内部的其它容器、剩余 MIR 分配候选、设备分配器和持续全域 OOM 仍需独立证据。

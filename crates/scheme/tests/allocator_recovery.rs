@@ -3982,6 +3982,40 @@ fn completed_host_result_reads_recover_at_each_allocation() {
 }
 
 #[test]
+fn shared_error_cause_storage_is_fallible_and_recovers() {
+    const CHILD: &str = "PARROT_SCHEME_SHARED_ERROR_CAUSE";
+    const NAME: &str = "shared_error_cause_storage_is_fallible_and_recovers";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["cause"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "cause");
+
+    let cause: std::sync::Arc<dyn std::error::Error + Send + Sync> =
+        std::sync::Arc::new(std::io::Error::other("shared cause"));
+    limit_injection_to_current_thread();
+    THRESHOLD.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    LATER_DENIALS.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let refused = parrot_scheme_rust::ErrorCause::from_shared(cause.clone());
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(
+        refused.is_none(),
+        "shared cause storage must report refusal"
+    );
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+
+    THRESHOLD.store(0, Ordering::Relaxed);
+    PERSISTENT.store(false, Ordering::Relaxed);
+    let accepted = parrot_scheme_rust::ErrorCause::from_shared(cause).unwrap();
+    assert_eq!(accepted.to_string(), "shared cause");
+    let mut vm = Vm::default();
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
 fn evaluation_snapshot_retries_after_each_real_allocation() {
     const CHILD: &str = "PARROT_SCHEME_EVALUATION_SNAPSHOT";
     const NAME: &str = "evaluation_snapshot_retries_after_each_real_allocation";

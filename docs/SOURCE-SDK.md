@@ -48,7 +48,7 @@ python3 rebuild.py ../scheme-build --published-cli ../release/bin/parrot-scheme-
 
 0.2.0 更改了 Rust 宿主诊断接口。`Error::cause` 的类型为 `Option<ErrorCause>`。Scheme 源程序可以直接复用。宿主读取原因时仍可使用 `as_ref()`、`downcast_ref::<T>()` 和标准错误的 `source()`。比较两个错误句柄的身份时，将 `Arc::ptr_eq(a, b)` 改为 `ErrorCause::ptr_eq(a, b)`。
 
-宿主已经持有共享错误时，用 `error.cause = Some(ErrorCause::from_shared(cause))`。需要处理分配失败的宿主可用 `error.cause = ErrorCause::try_from_shared(cause)`。持有装箱错误时，用 `error.set_boxed_cause(cause)`。内存紧张时，具体原因可能为 `None`，调用者应先读取 `error.kind`。正常关闭、重复关闭和错误后的会话复用沿用现有接口。
+宿主已经持有共享错误时，用 `error.cause = ErrorCause::from_shared(cause)`；该函数返回 `Option<ErrorCause>`，分配失败时为 `None`。`try_from_shared` 作为同义的显式可失败名称保留。持有装箱错误时，用 `error.set_boxed_cause(cause)`。内存紧张时，具体原因可能为 `None`，调用者应先读取 `error.kind`。正常关闭、重复关闭和错误后的会话复用沿用现有接口。
 
 归档包含语言核心、命令行、宿主元数据扩展、Scheme 示例、锁定的 Cargo 依赖源码和许可材料。解包后在 `parrot-scheme-sdk` 目录运行以下命令。构建机需要预装 Rust 工具链、相应目标和系统链接器。锁定的依赖从包内 `vendor` 目录读取。
 
