@@ -351,7 +351,7 @@ pub(crate) struct Identifier {
     pub name: String,
     pub key: String,
     pub binding: IdentifierBinding,
-    pub reference: Option<Arc<ReferenceBoundary>>,
+    pub reference: Option<triomphe::Arc<ReferenceBoundary>>,
     pub definition: Option<DefinitionReference>,
 }
 #[derive(Clone, Debug)]

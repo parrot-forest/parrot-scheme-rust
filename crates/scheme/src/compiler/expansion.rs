@@ -771,7 +771,7 @@ impl Compiler<'_> {
         }
         Ok(())
     }
-    fn reference_boundary(&self, context: Context) -> Result<Arc<ReferenceBoundary>> {
+    fn reference_boundary(&self, context: Context) -> Result<triomphe::Arc<ReferenceBoundary>> {
         use syntax_rules::copy_work::{charge, entry, text};
         // The boundary owns one shared context and the three visibility sets.
         let bytes = core::mem::size_of::<ReferenceBoundary>()
@@ -803,12 +803,13 @@ impl Compiler<'_> {
                 records.insert(binding.clone());
             }
         }
-        Ok(Arc::new(ReferenceBoundary {
+        triomphe::Arc::try_new(ReferenceBoundary {
             runtime,
             macros,
             records,
             context: crate::syntax::share(context)?,
-        }))
+        })
+        .map_err(|_| Error::allocation_failed("Cannot retain reference boundary"))
     }
     fn transformer_output_tick(&self, work: &mut usize, depth: usize) -> Result<()> {
         self.expansion.cancellation.check()?;

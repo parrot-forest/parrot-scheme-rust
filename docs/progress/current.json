@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T09:18:41+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；重新确认最新 Rust/JVM/会话代码目录并刷新进度页；T04-04 全域 OOM、设备和发布签名阻塞保持。",
+  "updated": "2026-12-12T12:00:00+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 ReferenceBoundary 共享对象可失败发布及编译器/资源恢复双配置回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
   "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main 工作树清洁，与 origin/main 同步",
   "current_task_id": "T04-04",
-  "current_detail": "继续 T04-04 全域分配入口审查：Instructions 共享字节码与 BindValues 共享分组均已改为可失败 triomphe Arc；远端 std/no_std 编译器单元分别 175/175、169/169，通过 fmt。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
-  "boundary": "本轮重新核对最新代码目录：权威 Rust 主仓在目录页核对时为 main、工作树清洁且与 origin/main 同步，精确源码状态见 code-directory-20261212-r09；JVM 对标清洁；当前会话 worktree 不是 Scheme 交付目录。目录证据不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "继续 T04-04 全域分配入口审查：Instructions、BindValues 共享分组和宏展开 ReferenceBoundary 均已改为可失败 triomphe Arc；最新 std/no_std 编译器回归 175/175、169/169，allocator_recovery 141/141、132/132，fmt 通过。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
+  "boundary": "本轮完成 ReferenceBoundary 可失败发布，并以双配置编译器及 allocator_recovery 全量回归验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "reference-boundary-20261212-r01",
+      "title": "ReferenceBoundary 共享对象的可失败发布",
+      "detail": "宏展开 ReferenceBoundary 改用 triomphe::Arc::try_new；远端 fmt、std/no_std 编译器单元 175/175、169/169，allocator_recovery 141/141、132/132 全部通过。本批只覆盖该共享边界入口，不关闭 T04-04 全域 OOM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/reference-boundary-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "00bb618cc28bf1e69c36ff09a5bbca092a472dcb10983d99384cc7046d961b94"
+    },
     {
       "id": "code-directory-20261212-r09",
       "title": "最新源码提交后确认权威 Rust 代码目录",
