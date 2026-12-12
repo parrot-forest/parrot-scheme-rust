@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T12:00:00+08:00",
+  "updated": "2026-12-12T09:35:39+08:00",
   "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 ReferenceBoundary 共享对象可失败发布及编译器/资源恢复双配置回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
-  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main 工作树清洁，与 origin/main 同步",
+  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main HEAD 8d5d0247，工作树清洁，与 origin/main 同步",
   "current_task_id": "T04-04",
-  "current_detail": "继续 T04-04 全域分配入口审查：Instructions、BindValues 共享分组和宏展开 ReferenceBoundary 均已改为可失败 triomphe Arc；最新 std/no_std 编译器回归 175/175、169/169，allocator_recovery 141/141、132/132，fmt 通过。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
-  "boundary": "本轮完成 ReferenceBoundary 可失败发布，并以双配置编译器及 allocator_recovery 全量回归验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "继续 T04-04 全域分配入口审查：Instructions、BindValues 共享分组和宏展开 ReferenceBoundary 均已改为可失败 triomphe Arc；最新 std/no_std 编译器回归 175/175、169/169，allocator_recovery 141/141、132/132，fmt 通过。目录核对已绑定 Rust HEAD 8d5d0247（code-directory-20261212-r10）。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
+  "boundary": "本轮完成 ReferenceBoundary 可失败发布，并以双配置编译器及 allocator_recovery 全量回归验证；目录区块同步到 Rust HEAD 8d5d0247，结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-20261212-r10",
+      "title": "最新提交后确认权威 Rust 代码目录并刷新进度页",
+      "detail": "Rust 主仓 ${SCHEME_PROJECT} 为 main、工作树清洁、HEAD 8d5d0247，与 origin/main 同步；JVM 对标 ../languages/parrot-scheme-jvm 为 main、HEAD be9e30cb 且清洁；当前会话 worktree 含 132 个已跟踪修改和 73 个未跟踪文件，不是 Scheme 交付目录；远端构建路径固定。本批只更新目录展示，不晋级任务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "64dda3ea566dd825930976c2f8c3c5eb206ed564b6d5d4efe6fc798dae682a44"
+    },
     {
       "id": "reference-boundary-20261212-r01",
       "title": "ReferenceBoundary 共享对象的可失败发布",
@@ -138384,16 +138397,17 @@
     "本批 current-source-20261211-r08：仅覆盖 HostBindings::open 作用域 owner 与 Entry 预留的两个拒绝模式；std 定点探针、host_bindings 6/6、fmt 与 no_std cargo check 通过，不裁定 T04-04 全域 OOM。",
     "本批 current-source-20261211-r09：普通与 scoped 绑定关闭标志的单次/持续拒绝共 4/4 通过，解除注入后同一注册表重试并关闭成功；host_bindings 6/6、command_authority 7/7、host_registry 单元 10/10、no_std check 与 fmt 通过，不裁定 T04-04 全域 OOM。",
     "本批 current-source-20261212-r10：scoped enrollment 路由发布链逐处与持续拒绝通过，失败后同一 Fiber/注册表重试并关闭；command_authority 7/7、host_bindings 6/6、host_registry 单元 10/10、no_std check 与 fmt 通过，不裁定 T04-04 全域 OOM。",
-    "目录状态采用稳定描述：Rust 主仓工作树清洁、代码修复已推送；JVM 干净；当前会话 worktree 不是 Scheme 交付目录。精确 HEAD 以不可变目录证据为准。"
+    "目录状态采用稳定描述：Rust 主仓工作树清洁、代码修复已推送；JVM 干净；当前会话 worktree 不是 Scheme 交付目录。精确 HEAD 以不可变目录证据为准。",
+    "本批 code-directory-20261212-r10：权威 Rust 主仓 HEAD 8d5d0247、JVM 对标 HEAD be9e30cb、当前会话 worktree 状态已固化；本批只更新目录展示，不晋级任务。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T09:18:41+08:00",
+    "verified_at": "2026-12-12T09:35:39+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；工作树清洁；与 origin/main 同步；精确源码核对 HEAD 764f7182（见 code-directory-20261212-r09；后续进度文档提交不改变语言代码基线）。",
+        "git": "main；工作树清洁；与 origin/main 同步；精确源码核对 HEAD 8d5d0247（见 code-directory-20261212-r10；后续进度文档提交不改变语言代码基线）。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138418,6 +138432,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；精确源码核对见 code-directory-20261212-r09（核对时间 2026-12-12T09:18:41+08:00）。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
+    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；精确源码核对见 code-directory-20261212-r10（核对时间 2026-12-12T09:35:39+08:00）。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
   }
 }
