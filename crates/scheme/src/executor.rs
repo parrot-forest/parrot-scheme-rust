@@ -10,6 +10,7 @@ use alloc::{
 };
 use core::{fmt, time::Duration};
 use std::sync::{Condvar, Mutex, MutexGuard};
+use triomphe::Arc as FallibleArc;
 
 pub type ExecutionScope = Box<dyn FnOnce(&Fiber) -> Result<()> + Send>;
 pub type Enrollment = Box<dyn FnOnce(&Fiber) -> Result<ExecutionScope> + Send>;
@@ -49,7 +50,7 @@ struct Submission {
 }
 struct State {
     queue: VecDeque<Arc<Task>>,
-    pauses: Vec<(Arc<ExecutionPause>, bool)>,
+    pauses: Vec<(FallibleArc<ExecutionPause>, bool)>,
     closed: bool,
     terminated: bool,
     failure: Option<Error>,
@@ -172,7 +173,7 @@ impl ExecutionPause {
     }
 }
 impl Execution {
-    pub fn request_pause(&self) -> Result<Arc<ExecutionPause>> {
+    pub fn request_pause(&self) -> Result<FallibleArc<ExecutionPause>> {
         let unavailable = || {
             Error::try_message(
                 ErrorKind::State,
@@ -195,9 +196,16 @@ impl Execution {
             .pauses
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Execution pause allocation failed"))?;
-        let receipt = Arc::new(ExecutionPause {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_execution_pause_arc_failure() {
+            return Err(Error::allocation_failed(
+                "Execution pause allocation failed",
+            ));
+        }
+        let receipt = FallibleArc::try_new(ExecutionPause {
             task: self.0.clone(),
-        });
+        })
+        .map_err(|_| Error::allocation_failed("Execution pause allocation failed"))?;
         state.pauses.push((receipt.clone(), queued));
         control.notify();
         Ok(receipt)

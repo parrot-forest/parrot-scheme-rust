@@ -878,3 +878,10 @@ bash tools/remote.sh pull-evidence
 本批将启动路径拆为可失败公开 API 和兼容旧 API 两层：`Engine::try_new`/`try_with_libraries` 负责返回 `Resource`，`SchemeExecutor` 的 Control、Signal 和 owner Engine 初始化失败时统一停止并清理排队任务。执行身份改用 `triomphe::Arc`，跨宿主身份比较继续按指针身份执行。
 
 证据 `engine-startup-publication-20261213-r01` 绑定源码提交 `f754041c`。远端结果为 engine 启动 2/2、身份 4/4、宿主注册 6/6、注册执行器 5/5、`allocator_recovery` 144/144、`operand_stack_allocation` 35/35，no_std 与 fmt 门禁通过。T04-04 仍保持进行中，剩余容器、间接构造、错误对象内部存储和全域持续拒绝必须继续核验。
+
+
+## 2026-12-13 ExecutionPause 公开回执可失败发布
+
+T04-04.1200 将 `Execution::request_pause` 的公开回执控制块从不可失败 `std::sync::Arc::new` 改为 `triomphe::Arc::try_new`。受控故障点在发布前返回 `Resource`，不会向暂停表写入半成品；解除拒绝后同一执行继续请求暂停、等待暂停确认、恢复并得到 `42`。
+
+指定远端执行 `cargo fmt --all -- --check`、暂停定点 1/1、`java_executor` 暂停相关 2/2、`allocator_recovery` 144/144 和 no_std `cargo check`，全部返回 0。证据：`execution-pause-publication-20261213-r01`，报告 SHA-256 `0700d0772790318ff554456b8fbde9a455d1aed478b4d55f80da1e522cd3d607`。本小步只覆盖公开暂停回执入口，不关闭 T04-04 全域 OOM、设备、长期运行或生产签名退出条件。

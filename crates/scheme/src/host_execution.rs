@@ -5,7 +5,7 @@ use crate::{
 use crate::{Error, ErrorKind};
 use fallible_collections::FallibleBox;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Condvar, Mutex, MutexGuard};
 use std::thread::{ThreadId, current};
 use std::time::Duration;
 use triomphe::Arc as FallibleArc;
@@ -162,7 +162,7 @@ impl HostExecution {
     pub fn is_finished(&self) -> bool {
         self.execution.is_finished()
     }
-    pub fn request_pause(&self) -> Result<Arc<crate::ExecutionPause>> {
+    pub fn request_pause(&self) -> Result<triomphe::Arc<crate::ExecutionPause>> {
         self.execution.request_pause()
     }
 

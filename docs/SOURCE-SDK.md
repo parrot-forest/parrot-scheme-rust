@@ -6,6 +6,8 @@
 
 0.3.0 将 `SourceSpan::source` 改为 `Option<SourceRevision>`，`SourceText::identity()` 返回 `&SourceRevision`。读取名称、摘要、行和切片的代码可继续使用原表达式。显式声明 `Arc<SourceIdentity>` 的宿主改用 `SourceRevision`，构造修订时用 `SourceRevision::try_new(identity)?` 处理内存不足。
 
+`Execution::request_pause` 和 `HostExecution::request_pause` 现在返回 `triomphe::Arc<ExecutionPause>`。暂停回执控制块的发布可以返回 `Resource`，不会在内存拒绝时由 `std::sync::Arc::new` 终止进程。宿主若通过通道或结构体保存回执，应把类型从 `std::sync::Arc<ExecutionPause>` 改为 `triomphe::Arc<ExecutionPause>`，`clone`、`ptr_eq`、`await_paused` 和 `resume` 的使用方式不变。
+
 ```rust
 use parrot_scheme_rust::{DatumReader, Limits, Result, SourceRevision};
 

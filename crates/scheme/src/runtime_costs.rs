@@ -45,6 +45,10 @@ static FAIL_NEXT_WAKE_SIGNAL: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
 #[cfg(all(feature = "std", feature = "test-support"))]
+static FAIL_NEXT_EXECUTION_PAUSE_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(feature = "std", feature = "test-support"))]
 std::thread_local! {
     static FAIL_NEXT_OWNED_CHANNEL_REGISTRY: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
 }
@@ -114,6 +118,11 @@ pub(crate) fn fail_next_wake_signal() {
     FAIL_NEXT_WAKE_SIGNAL.store(true, core::sync::atomic::Ordering::Release);
 }
 
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_execution_pause_arc() {
+    FAIL_NEXT_EXECUTION_PAUSE_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
 #[cfg(feature = "test-support")]
 pub(crate) fn consume_source_expansion_arc_failure() -> bool {
     FAIL_NEXT_SOURCE_EXPANSION.swap(false, core::sync::atomic::Ordering::AcqRel)
@@ -171,6 +180,11 @@ pub(crate) fn consume_owned_channel_registry_failure() -> bool {
 #[cfg(all(feature = "std", feature = "test-support"))]
 pub(crate) fn consume_wake_signal_failure() -> bool {
     FAIL_NEXT_WAKE_SIGNAL.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_execution_pause_arc_failure() -> bool {
+    FAIL_NEXT_EXECUTION_PAUSE_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
 }
 
 #[cfg(not(feature = "test-support"))]

@@ -12,6 +12,7 @@ use std::{
     },
     time::Duration,
 };
+use triomphe::Arc as PauseArc;
 const WAIT: Duration = Duration::from_secs(10);
 const SCOPE_WAIT: Duration = Duration::from_secs(5);
 const IMPORT: &str = "(import (rnrs) (parrot wait)) ";
@@ -96,7 +97,7 @@ fn owner_cannot_wait_for_its_own_pause_during_setup() {
     let f = Fixture::new(WAIT);
     let e = f.executor(1, 1);
     let (entered, opened) = mpsc::channel();
-    let (send, recv) = mpsc::channel::<Arc<parrot_scheme_rust::ExecutionPause>>();
+    let (send, recv) = mpsc::channel::<PauseArc<parrot_scheme_rust::ExecutionPause>>();
     let task = e
         .submit_with(
             "42",
@@ -172,7 +173,7 @@ fn queued_pause_skips_admission_and_stale_receipt_cannot_resume_next_pause() {
         )
         .unwrap();
     let first = queued.request_pause().unwrap();
-    assert!(Arc::ptr_eq(&first, &queued.request_pause().unwrap()));
+    assert!(PauseArc::ptr_eq(&first, &queued.request_pause().unwrap()));
     assert!(first.await_paused(Duration::ZERO).unwrap());
     assert!(first.resume());
     let second = queued.request_pause().unwrap();

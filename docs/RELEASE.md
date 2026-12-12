@@ -4,6 +4,8 @@
 
 创建源码修订的共享句柄时，字节 Reader 和 VM 提交都可以返回资源错误。保留的源码切片在 Reader 释放后仍然有效。工作区三个包同步升为 0.3.0，直接依赖 `Arc<SourceIdentity>` 的宿主需要迁移。 [宿主迁移示例](SOURCE-SDK.md) · [内存拒绝与双配置验收](progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json)
 
+`ExecutionPause` 的公开回执也改用 `triomphe::Arc`，以便控制块发布在资源不足时返回 `Resource`。依赖 `std::sync::Arc<ExecutionPause>` 的宿主需要迁移类型；暂停确认、恢复和身份比较语义保持不变。[可失败发布验收](progress/evidence/execution-pause-publication-20261213-r01/report.json)
+
 ### 0.3.0 共享宿主原因的可失败保存
 
 `ErrorCause::from_shared` 现在返回 `Option<ErrorCause>`，与 `try_from_shared` 等价；共享原因句柄自身的分配被拒绝时返回 `None`，不会由 `Arc::new` 终止进程。宿主应保留 `Error::kind` 和已生成的消息，并在需要时释放未能保存的具体原因。原先将 `from_shared` 当作直接返回 `ErrorCause` 的调用方需要处理 `Option`。[宿主迁移示例](SOURCE-SDK.md)
