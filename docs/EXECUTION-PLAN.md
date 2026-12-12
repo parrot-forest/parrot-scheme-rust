@@ -1,3 +1,7 @@
+## 最新代码目录核对（2026-12-13，code-directory-20261213-r35）
+
+权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `c74cc44a`，工作树清洁；语言源码最后提交为 `c74cc44a`。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录已通过 SSH 确认存在且不是 Git 工作树。证据：`code-directory-20261213-r35`。
+
 ## 2026-12-13 VM 根句柄注册表启动分配可失败化
 
 `Vm::build` 原先通过 `Roots::default()` 创建标准共享控制块；该初始化入口发生分配拒绝时不能向调用方返回 `Resource`。当前 `Roots` 使用 `triomphe::Arc<Mutex<Registry>>`，新增 `try_new()`，并由 VM 构造传播失败；默认兼容测试构造仍保留。`test-support` 增加一次性根注册表拒绝探针，验证拒绝不创建 VM 半成品，解除后下一次 VM 创建并求值 `42`。

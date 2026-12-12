@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T02:49:20+08:00",
-  "scope_change": "完成根句柄注册表启动共享控制块的可失败迁移，并登记 root-registry-publication-20261213-r01；全域 OOM、设备和签名边界保持原状态。",
-  "headline": "根句柄注册表启动分配已可失败并通过远端恢复回归；全域 OOM与外部设备/签名门禁继续追踪",
+  "updated": "2026-12-13T03:10:19+08:00",
+  "scope_change": "完成根注册表修复提交后的代码目录核对，登记 code-directory-20261213-r35；权威 Rust 主仓 HEAD 已更新为 c74cc44a。",
+  "headline": "根注册表修复已推送；进度页已同步权威 Rust/JVM/远端代码目录与隔离边界",
   "current_task_id": "T04-04",
-  "current_detail": "根注册表共享控制块已改用 triomphe::Arc::try_new，VM 启动拒绝返回 Resource，解除一次性拒绝后下一次 VM 求值 42；指定远端根入口 1/1、allocator_recovery 与 operand_stack_allocation 179/179、no_std check、fmt 全部通过。",
-  "boundary": "本批只关闭 VM 根句柄注册表启动共享控制块入口，不把定点故障恢复扩大为全域 OOM、真实设备或生产签名验收。",
+  "current_detail": "权威 Rust 主仓 ${SCHEME_PROJECT} 的 main、HEAD 与 origin/main 均为 c74cc44a043e67e3ed6bd3925cbc9b63c48b806c，工作树清洁；语言源码最后提交 c74cc44a043e67e3ed6bd3925cbc9b63c48b806c。JVM 对标 be9e30cb6215fd127c0574f809f44c35e2348ec9 清洁；会话 worktree 排除；远端构建目录固定为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
+  "boundary": "本批只确认修复提交后的代码目录、提交同步、工作树清洁状态和构建隔离边界，不把目录核对扩大为全域 OOM、真实设备或发布签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,25 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-20261213-r35",
+      "title": "根注册表修复提交后的权威 Rust/JVM/会话/远端目录核对",
+      "detail": "Rust主仓 HEAD c74cc44a 与 origin/main 一致且清洁，语言源码最后提交 c74cc44a；JVM 对标 be9e30cb 清洁；会话 worktree 排除（205项Parrot改动）；远端构建目录通过 SSH 确认存在且为非Git工作区。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r35/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b4035bae7f4420e42b61a0c4331b1a8792bad57150fb881ef444004baa58bd94",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 4,
+      "report_sha256": "b4035bae7f4420e42b61a0c4331b1a8792bad57150fb881ef444004baa58bd94",
+      "report_updated_at": "2026-12-12T19:10:20.547730+00:00"
+    },
     {
       "id": "root-registry-publication-20261213-r01",
       "title": "VM 根句柄注册表共享控制块可失败发布与恢复",
@@ -138965,16 +138984,17 @@
     "本批 workspace-regression-20261212-r01：指定远端当前源码 workspace 45 个结果块共 3628 项通过，失败、忽略和过滤均为 0；仅证明当前代码合批无回归，不裁定全域 OOM。",
     "本批 no-std-gate-20261212-r01：指定远端 no_std cargo check 与 cargo fmt check 均通过；不替代 MCU/RK3576 真机和生产签名验收。",
     "本批 code-directory-20261213-r34：权威 Rust 主仓 HEAD 67219431 与 origin/main 一致且清洁，语言源码最后提交 ed260746；JVM 对标 be9e30cb 清洁；会话 worktree 有 205 项 Parrot 改动但排除；远端构建目录存在且约 94 GiB 可用。本批只更新目录展示，不裁定功能任务。",
-    "本批 root-registry-publication-20261213-r01：VM 根句柄注册表共享控制块改用 triomphe::Arc::try_new；远端拒绝恢复 1/1、allocator_recovery 与 operand_stack_allocation 179/179、no_std check、fmt 全部通过；不裁定 T04-04 全域 OOM。"
+    "本批 root-registry-publication-20261213-r01：VM 根句柄注册表共享控制块改用 triomphe::Arc::try_new；远端拒绝恢复 1/1、allocator_recovery 与 operand_stack_allocation 179/179、no_std check、fmt 全部通过；不裁定 T04-04 全域 OOM。",
+    "本批 code-directory-20261213-r35：根注册表修复提交后的权威 Rust 主仓 HEAD c74cc44a 与 origin/main 一致且清洁，语言源码最后提交 c74cc44a；JVM 对标 be9e30cb 清洁；会话 worktree 有 205 项 Parrot 改动但排除；远端构建目录存在且约 93 GiB 可用。本批只更新目录展示，不裁定功能任务。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T01:22:39+08:00",
+    "verified_at": "2026-12-13T03:10:19+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；仓库HEAD 67219431af9e20311fc6a5f03e0d9e402398e52f；origin/main 67219431af9e20311fc6a5f03e0d9e402398e52f；工作树清洁；语言源码最后提交 ed2607460049b45368caf26abac53df853180498；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；仓库HEAD c74cc44a043e67e3ed6bd3925cbc9b63c48b806c；origin/main c74cc44a043e67e3ed6bd3925cbc9b63c48b806c；工作树清洁；语言源码最后提交 c74cc44a043e67e3ed6bd3925cbc9b63c48b806c；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立GitHub项目来源；语言源码和进度页均以此目录为准。"
       },
       {
@@ -138995,11 +139015,11 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "目录存在；SSH可访问；不是Git工作树；根分区检查时约94G可用。",
+        "git": "目录存在；SSH可访问；不是Git工作树；根分区约93G可用。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r34 的实际文件系统和 Git/SSH 只读核对；Rust 主仓 HEAD 67219431 与 origin/main 一致且清洁，JVM 对标 be9e30cb 清洁；会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r35 的实际文件系统和 Git/SSH 只读核对；Rust 主仓 HEAD c74cc44a 与 origin/main 一致且清洁，JVM 对标 be9e30cb 清洁；会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }
