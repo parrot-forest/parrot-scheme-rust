@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T19:45:00+08:00",
-  "scope_change": "重新核对权威 Rust/JVM/会话/远端目录，修正 OwnedChannels 证据检查总数为 316，并同步最新进度页。",
-  "headline": "权威 Rust 目录与远端构建边界已确认；OwnedChannels 证据计数已修正",
+  "updated": "2026-12-12T20:54:51+08:00",
+  "scope_change": "完成 VM 默认时钟句柄小步；本轮重新核对权威代码目录，并将当前未提交进度元数据状态准确同步到 PROJECT_TODO。",
+  "headline": "权威 Rust 交付目录已确认；进度页面已同步真实目录状态",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓工作树清洁并与 origin/main 同步；语言源码最后修订为 48e7fbe0，页面与证据元数据由后续提交承载。JVM 对标 HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；当前会话 worktree 仅为 Parrot 隔离上下文；远端构建目录固定为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
-  "boundary": "本批只更新真实代码目录、远端边界、证据计数与进度页；不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，main，HEAD f4f38692cc9b7a8df6d6a79e4d1ca71f18f3bde1；语言源码与 origin/main 一致，当前工作树有 6 项未提交进度元数据/证据。JVM 对标为 ../languages/parrot-scheme-jvm，HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁。当前会话 worktree 仅为 Parrot 隔离上下文；远端构建目录已确认存在。T04-04 全域 OOM、设备真机、物理长稳和生产签名仍按原退出条件追踪。",
+  "boundary": "本批只更新权威代码目录清单和页面展示，不把进度元数据未提交误报为语言源码漂移，也不晋级语言、设备或发布任务。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-20261212-r26",
+      "title": "权威 Rust/JVM/会话/远端代码目录重新核对",
+      "detail": "Rust 主仓 ${SCHEME_PROJECT} 的语言源码 HEAD f4f38692 与 origin/main 一致；当前 6 项未提交内容均为进度元数据或本批证据。JVM 对标 be9e30c 清洁；会话 worktree 排除；远端目录已通过 SSH 确认存在。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r26/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee0f1685e4c3d23eb0f0ba44176f9d3155326243be6086ce968aefb1200b0a80"
+    },
+    {
+      "id": "vm-clock-handle-20261212-r01",
+      "title": "VM 默认时钟句柄无堆分配与双配置回归",
+      "detail": "默认 SystemClock 改为内部 Instant 句柄，宿主注入时钟保留 Arc<dyn Clock>；PendingToken 2/2、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。源码提交 f4f38692；本批只减少启动分配入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/vm-clock-handle-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "31860927ca7d1218ef6aa66fa2715bfe6a793a9fd20251a784941ce890aeb9f9"
+    },
     {
       "id": "code-directory-20261212-r25",
       "title": "当前权威 Rust/JVM/会话/远端代码目录核对",
@@ -138752,40 +138778,42 @@
     "本批 managed-binding-consumer-20261212-r01：已知仓库消费者迁移完成并通过定向验证；外部 SDK 消费者、全域 OOM 与设备/签名退出条件仍未关闭。",
     "本批 code-directory-20261212-r18：权威 Rust 主仓 fa1a1e79 与 origin/main 同步且清洁；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端构建目录存在。",
     "本批 code-directory-20261212-r19：进度页提交后核对 Rust 主仓 dfbb30f4 与 origin/main 同步且清洁；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端构建目录存在。",
-    "本批 host-registry-construction-20261212-r01：HostRegistry 初始化共享状态定点 2/2、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过；仅关闭该入口。"
+    "本批 host-registry-construction-20261212-r01：HostRegistry 初始化共享状态定点 2/2、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过；仅关闭该入口。",
+    "本批 code-directory-20261212-r26：权威 Rust 主仓为 ${SCHEME_PROJECT}，语言源码 HEAD f4f38692 与 origin/main 一致；当前工作树有 6 项未提交进度元数据/证据，不误报为语言源码改动；JVM 对标 be9e30c 清洁；会话 worktree 排除；远端目录存在。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T19:38:40+08:00",
+    "verified_at": "2026-12-12T20:54:51+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；语言源码最后修订 48e7fbe03da63748f61de1ba5dfe9a9f50896472；进度元数据已同步；origin/main 同步；工作树清洁。",
+        "git": "main；HEAD f4f38692cc9b7a8df6d6a79e4d1ca71f18f3bde1；origin/main f4f38692cc9b7a8df6d6a79e4d1ca71f18f3bde1；工作树有未提交进度元数据（6 项）；语言源码提交仍为 f4f38692。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以此目录为准。"
       },
       {
         "name": "JVM 行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm 最新非 FlowBot、非 Android 语言行为与语义参考。",
-        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；origin/main 同一提交；工作树清洁。",
+        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；origin/main be9e30cb6215fd127c0574f809f44c35e2348ec9；工作树清洁。",
         "relation": "Rust 只读对标此目录；两仓独立，不共享写入。"
       },
       {
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的 Parrot 隔离上下文；不是 Scheme 交付目录。",
-        "git": "detached HEAD；HEAD cd964df8；存在本地 Parrot 改动；不作为 Scheme 交付目录。",
+        "git": "(detached)；HEAD cd964df8；工作树存在 Parrot 本地改动。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "专用远端独立工作区；目录存在；当前目录不是 Git 工作树。",
+        "git": "专用远端独立工作区；已通过 SSH 只读确认目录存在；当前目录不是 Git 工作树。",
         "relation": "所有 Scheme 编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261212-r25 的实际文件系统和 Git 核对；该不可变报告记录核对时 Rust 主仓 HEAD 78e820492c1ed6c9cfe3ae97cfff7b618eb88181；页面后续提交仅更新进度元数据，不改变语言源码版本。JVM 对标 HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。"
+    "note": "目录清单依据 code-directory-20261212-r26 的实际文件系统和 Git/SSH 只读核对；Rust 语言源码 HEAD f4f38692 与 origin/main 一致，当前未提交项为进度元数据和证据；JVM 对标 HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。",
+    "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

@@ -718,6 +718,9 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 
 验证补充（T04-04.1185）：`HostExecution::submit_managed` 的 Gate 由不可失败 `Arc::new` 改为 `triomphe::Arc::try_new`。Gate 分配遭拒时直接返回 `Resource`，不发布 enrollment 或执行状态；解除拒绝后同一执行器仍能提交 ManagedScope、求值 42 并正常关闭。指定远端 std/no_std `allocator_recovery` 144/144、133/133，Gate 定点 1/1，`managed_host_execution` 6/6，no_std check 和 fmt 均通过。本小步只覆盖 Gate 发布入口，不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
 
+
+验证补充（T04-04.1193）：VM 默认 `SystemClock` 改用内部 `ClockHandle::System(Instant)`，移除启动时标准 `Arc::new` 控制块分配；外部注入时钟仍通过 `Arc<dyn Clock>` 适配。指定远端 PendingToken 单元 2/2、std/no_std `allocator_recovery` 144/144 与 133/133、no_std check 和 fmt 全部通过。本小步只减少默认启动分配入口，不关闭 T04-04 全域 OOM、设备或生产签名退出条件。
+
 验证补充（T04-04.1186）：编译器 `relocation_slice_scheduled` 将共享指令搬迁后的发布从不可失败 `Arc::new` 改为 `triomphe::Arc::try_new`。新增 `test-support` 特性下的受控分配后端，只在测试中拒绝该发布点；专门 std/no_std 测试各 1/1 证明错误映射为 `Resource`、VM 未进入运行态、旧绑定保留且同一 VM 可重试。指定远端 code_install 单元 2/2、std/no_std `allocator_recovery` 144/144、133/133、no_std check、test-support no_std check 和 fmt 全部通过。默认生产构建不启用测试后端；本小步已验证，但不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
 
 ### T04-05 流式 Reader 的有界缓冲与工作量

@@ -130,3 +130,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 
 证据批次 `owned-channel-registry-20261212-r01`：身份表定点 1/1、async_io 8/8、工厂 1/1、HostRegistry 4/4、`host_registry` 12/12、`host_bindings` 6/6、`registry_executor` 5/5、std/no_std `allocator_recovery` 144/144 与 133/133、no_std check、fmt 全部通过。该批只关闭活动身份表入口，不宣称异步 completion 或 T04-04 全域 OOM 已关闭。
 
+
+
+## 2026-12-12 VM 默认时钟句柄
+
+`Vm` 原先在每次启动时用标准 `Arc::new(SystemClock)` 创建一个控制块；该入口没有可失败构造，低内存时可能在运行时错误路径之外终止。当前改为内部 `ClockHandle`：默认时钟直接保存 `Instant`，宿主通过 `set_clock` 注入的公开 `Arc<dyn Clock>` 仍保持跨线程共享；`PendingToken` 统一读取句柄的单调时间。
+
+远端 PendingToken 单元 2/2、std `allocator_recovery` 144/144、no_std `allocator_recovery` 133/133、no_std `cargo check` 与 fmt 全部通过，源码提交为 `f4f38692`，证据见 `progress/evidence/vm-clock-handle-20261212-r01/report.json`。该项只移除一个默认启动堆分配入口，不能替代宿主标准 Arc、错误对象内部容器、剩余 MIR 候选、设备分配器或全域持续 OOM 验收。
