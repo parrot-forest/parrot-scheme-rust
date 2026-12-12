@@ -146,9 +146,8 @@ impl Identity {
             fiber: triomphe::Arc::try_new(()).map_err(|_| {
                 Error::allocation_failed("Execution fiber identity allocation failed")
             })?,
-            // VM 的身份初始化保持原有分配顺序；Engine/Executor 的共享
-            // 唤醒信号通过 `try_engine_new` 发布并可单独返回 Resource。
-            wake: Arc::new(crate::wake::Signal::default()),
+            // VM 内部唤醒信号也以可失败控制块发布。
+            wake: crate::wake::Signal::try_pending_new()?,
         })
     }
 

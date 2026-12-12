@@ -186,6 +186,12 @@ pub mod test_support {
     pub fn fail_next_execution_pause_arc() {
         crate::runtime_costs::fail_next_execution_pause_arc();
     }
+
+    /// 让下一次 VM 待完成操作唤醒信号发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_pending_wake_signal() {
+        crate::runtime_costs::fail_next_pending_wake_signal();
+    }
 }
 #[cfg(test)]
 mod shortest_decimal_tests;

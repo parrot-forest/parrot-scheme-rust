@@ -15,6 +15,12 @@ pub(crate) struct Signal {
     waits: core::sync::atomic::AtomicUsize,
 }
 impl Signal {
+    fn try_new() -> crate::Result<Arc<Self>> {
+        let boxed = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self::default())
+            .map_err(|_| crate::Error::allocation_failed("Wake signal allocation failed"))?;
+        Ok(Arc::from(boxed))
+    }
+
     /// Engine/Executor 启动专用入口，测试支持可精确拒绝这一共享句柄，
     /// 不影响 VM 内部的待完成操作身份初始化。
     pub(crate) fn try_engine_new() -> crate::Result<Arc<Self>> {
@@ -24,9 +30,19 @@ impl Signal {
                 "Wake signal allocation failed",
             ));
         }
-        let boxed = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self::default())
-            .map_err(|_| crate::Error::allocation_failed("Wake signal allocation failed"))?;
-        Ok(Arc::from(boxed))
+        Self::try_new()
+    }
+
+    /// VM 内部待完成操作使用的唤醒句柄。
+    pub(crate) fn try_pending_new() -> crate::Result<Arc<Self>> {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_pending_wake_signal_failure() {
+            return Err(crate::Error::allocation_failed(
+                "Pending wake signal allocation failed",
+            ));
+        }
+        Self::try_new()
+            .map_err(|_| crate::Error::allocation_failed("Pending wake signal allocation failed"))
     }
 
     pub(crate) fn generation(&self) -> u64 {

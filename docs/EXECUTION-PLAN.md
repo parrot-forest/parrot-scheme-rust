@@ -885,3 +885,10 @@ bash tools/remote.sh pull-evidence
 T04-04.1200 将 `Execution::request_pause` 的公开回执控制块从不可失败 `std::sync::Arc::new` 改为 `triomphe::Arc::try_new`。受控故障点在发布前返回 `Resource`，不会向暂停表写入半成品；解除拒绝后同一执行继续请求暂停、等待暂停确认、恢复并得到 `42`。
 
 指定远端执行 `cargo fmt --all -- --check`、暂停定点 1/1、`java_executor` 暂停相关 2/2、`allocator_recovery` 144/144 和 no_std `cargo check`，全部返回 0。证据：`execution-pause-publication-20261213-r01`，报告 SHA-256 `0700d0772790318ff554456b8fbde9a455d1aed478b4d55f80da1e522cd3d607`。本小步只覆盖公开暂停回执入口，不关闭 T04-04 全域 OOM、设备、长期运行或生产签名退出条件。
+
+
+## 2026-12-13 VM 内部待完成操作唤醒信号可失败发布
+
+T04-04.1201 将 VM `Identity::new` 中待完成操作使用的唤醒 `Signal` 控制块改为可失败发布，并与 Engine/Executor 的启动故障注入隔离。拒绝时返回 `Resource`，不发布半成品；解除拒绝后下一次 VM 创建并求值 `42`。为保持既有分配探针的语义，arguments 低内存用例显式跳过新增启动句柄的同尺寸申请，再命中原程序参数存储入口。
+
+指定远端 `pending_wake_allocation` 1/1、`allocator_recovery` 144/144、ExecutionPause 定点 1/1、no_std check 和 fmt 均通过。证据：`pending-wake-signal-20261213-r01`，报告 SHA-256 `668b9fad53efef95cd7d414d6983e7607973081a726738cf7e3badca734c5258`。本小步不关闭 T04-04 全域 OOM、设备、长期运行或生产签名退出条件。

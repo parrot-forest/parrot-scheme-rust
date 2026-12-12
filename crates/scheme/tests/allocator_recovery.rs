@@ -6663,6 +6663,12 @@ fn cancellation_storage_returns_resource_on_denial() {
     } else {
         assert_eq!(site, "arguments");
         EXACT_BYTES.store(std::mem::size_of::<String>(), Ordering::Relaxed);
+        // std VM construction now publishes its pending-operation wake signal
+        // through a fallible control block before the program argument vector.
+        // Its allocation can have the same size as String, so skip that
+        // unrelated startup match and keep this case focused on arguments.
+        #[cfg(feature = "std")]
+        SKIP_EXACT_MATCHES.store(1, Ordering::Relaxed);
     }
     if site != "token" {
         PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
