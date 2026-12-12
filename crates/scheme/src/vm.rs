@@ -1317,7 +1317,7 @@ impl Vm {
             external_cancellation: false,
             native_libraries: Vec::new(),
             native_functions: crate::native::Registrations::default(),
-            roots: crate::values::Roots::default(),
+            roots: crate::values::Roots::try_new()?,
             files: crate::files::Session::default(),
             codecs: Vec::new(),
             native_transcoder: Value::Unspecified,

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "id": "root-registry-publication-20261213-r01",
+  "verified_at": "2026-12-12T18:43:02.108516+00:00",
+  "passed": true,
+  "purpose": "验证 VM 根句柄注册表共享控制块迁移到可失败 triomphe::Arc 后，启动拒绝返回 Resource，下一次 VM 可恢复；并核对 no_std、格式和现有分配恢复回归。",
+  "source": {
+    "remote_root": "${SCHEME_REMOTE_ROOT}",
+    "files": {
+      "crates/scheme/src/values.rs": "cee987a98d4b0106426b488f71f69aa32351d0fcc1a41afb394c55debe50c3c3",
+      "crates/scheme/src/vm.rs": "7c26ebaecc023a1f0af82b0aac814a943ad8c0bc2f922167cac75bfd344fce99",
+      "crates/scheme/src/runtime_costs.rs": "22ce789213f52be3a861135f803916e43ea67f6ebabf443e11b1be01944fdca0",
+      "crates/scheme/src/lib.rs": "cafc326d87532920c9f730382bca26ca04adf925d25e7272b7e8e200d0e39817",
+      "crates/scheme/tests/root_registry_allocation.rs": "cc395b74b2e6cfadb6ee828bd1b1cbdcf6a1a87abd51a17e4579e03fa4cd27b6"
+    }
+  },
+  "commands": [
+    {
+      "name": "root_registry_publication",
+      "command": "cargo test --offline --locked -p parrot-scheme-rust --features test-support --test root_registry_allocation -- --nocapture",
+      "result": "通过",
+      "tests": "1/1"
+    },
+    {
+      "name": "no_std_check",
+      "command": "cargo check --offline --locked -p parrot-scheme-rust --no-default-features",
+      "result": "通过"
+    },
+    {
+      "name": "fmt_check",
+      "command": "cargo fmt --all -- --check",
+      "result": "通过"
+    },
+    {
+      "name": "allocation_recovery_regression",
+      "command": "cargo test --offline --locked -p parrot-scheme-rust --test allocator_recovery --test operand_stack_allocation --no-fail-fast",
+      "result": "通过",
+      "tests": "179/179"
+    }
+  ],
+  "logs": {
+    "allocation-tests.log": "1af1ead9d9fc4de663fc0cb6f5475ba3e2c2468b4a9e8149d312da8af4b0cfb5",
+    "fmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "nostd-check.log": "6d77f64dfc8c5325b90fdbe05d8be367bdd578bcccec24f275c5ffee7d03dd6e",
+    "root-test.log": "6b68441a60efce173d4b7e3a9547010c14b323f4ab4799f538299c6a3cf42be5"
+  },
+  "acceptance": [
+    "根注册表共享控制块拒绝返回 ErrorKind::Resource，消息为 Host root registry allocation failed。",
+    "拒绝标志消费后，同一进程下一次 Vm::new 成功并求值 42。",
+    "指定入口回归 179/179 通过；no_std cargo check 和 fmt check 通过。"
+  ],
+  "limitations": [
+    "本批只覆盖根注册表启动共享控制块入口，不裁定 T04-04 全域 OOM。",
+    "真实 MCU/RK3576 设备与生产签名仍按既有外部阻塞。"
+  ]
+}

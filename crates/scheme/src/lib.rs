@@ -122,6 +122,11 @@ pub mod test_support {
         crate::runtime_costs::fail_next_source_expansion_arc();
     }
 
+    /// 让下一次 VM 根句柄注册表共享控制块发布返回 Resource。
+    pub fn fail_next_root_registry_arc() {
+        crate::runtime_costs::fail_next_root_registry_arc();
+    }
+
     /// 让下一次宿主注册表共享状态发布返回 Resource。
     #[cfg(feature = "std")]
     pub fn fail_next_host_registry_arc() {

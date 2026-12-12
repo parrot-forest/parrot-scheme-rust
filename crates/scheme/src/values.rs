@@ -2,13 +2,14 @@ use crate::{
     Datum, Error, ErrorKind, Evaluation, Result, RunState, Vm,
     heap::{Object, Value},
 };
-use alloc::{sync::Arc, vec::Vec};
+use alloc::vec::Vec;
 use core::fmt;
 use spin::Mutex;
+use triomphe::Arc as SharedArc;
 
 /// 持有此句柄期间对象会被 GC 保留。句柄只可交回创建它的 VM。
 pub struct Root {
-    owner: Arc<Mutex<Registry>>,
+    owner: SharedArc<Mutex<Registry>>,
     slot: usize,
 }
 impl Clone for Root {
@@ -46,7 +47,7 @@ impl Drop for Root {
 }
 impl PartialEq for Root {
     fn eq(&self, other: &Self) -> bool {
-        if !Arc::ptr_eq(&self.owner, &other.owner) {
+        if !SharedArc::ptr_eq(&self.owner, &other.owner) {
             return false;
         }
         let registry = self.owner.lock();
@@ -86,7 +87,7 @@ pub enum ValueKind {
 
 #[derive(Default)]
 pub(crate) struct Roots {
-    owner: Arc<Mutex<Registry>>,
+    owner: SharedArc<Mutex<Registry>>,
 }
 
 enum Slot {
@@ -109,8 +110,20 @@ impl Registry {
     }
 }
 impl Roots {
+    /// 创建根注册表并把共享控制块的分配错误返回给 VM 启动方。
+    pub(crate) fn try_new() -> Result<Self> {
+        if crate::runtime_costs::consume_root_registry_arc_failure() {
+            return Err(Error::allocation_failed(
+                "Host root registry allocation failed",
+            ));
+        }
+        SharedArc::try_new(Mutex::new(Registry::default()))
+            .map(|owner| Self { owner })
+            .map_err(|_| Error::allocation_failed("Host root registry allocation failed"))
+    }
+
     pub(crate) fn identity(&self) -> usize {
-        Arc::as_ptr(&self.owner) as usize
+        SharedArc::as_ptr(&self.owner) as usize
     }
     pub(crate) fn reserve(&mut self, additional: usize) -> Result<()> {
         let mut registry = self.owner.lock();
@@ -152,7 +165,7 @@ impl Roots {
             .map_err(|_| Error::allocation_failed("Condition root storage allocation failed"))
     }
     pub(crate) fn get(&self, root: &Root) -> Result<Value> {
-        if !Arc::ptr_eq(&self.owner, &root.owner) {
+        if !SharedArc::ptr_eq(&self.owner, &root.owner) {
             return Err(Error::try_message(
                 ErrorKind::State,
                 "Value belongs to another VM",
@@ -355,6 +368,8 @@ impl Vm {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "std")]
+    use alloc::sync::Arc;
 
     #[test]
     fn uncaught_conditions_hold_one_registry_slot_until_the_last_handle_drops() {

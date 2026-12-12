@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T01:22:39+08:00",
-  "scope_change": "完成用户要求的最新代码目录核对，登记 code-directory-20261213-r34；权威 Rust 主仓 HEAD 已更新为 67219431。",
-  "headline": "权威 Rust 主仓与进度页已同步到 67219431；代码目录、JVM 对标和远端构建边界已核对",
+  "updated": "2026-12-13T02:49:20+08:00",
+  "scope_change": "完成根句柄注册表启动共享控制块的可失败迁移，并登记 root-registry-publication-20261213-r01；全域 OOM、设备和签名边界保持原状态。",
+  "headline": "根句柄注册表启动分配已可失败并通过远端恢复回归；全域 OOM与外部设备/签名门禁继续追踪",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓 ${SCHEME_PROJECT} 的 main、HEAD 与 origin/main 均为 67219431af9e20311fc6a5f03e0d9e402398e52f，工作树清洁；语言源码最后提交 ed2607460049b45368caf26abac53df853180498。JVM 对标 be9e30cb6215fd127c0574f809f44c35e2348ec9 清洁；会话 worktree 排除；远端构建目录固定为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
-  "boundary": "本批只确认最新代码目录、提交同步、工作树清洁状态和构建隔离边界，不把目录核对扩大为全域 OOM、真实设备或发布签名验收。",
+  "current_detail": "根注册表共享控制块已改用 triomphe::Arc::try_new，VM 启动拒绝返回 Resource，解除一次性拒绝后下一次 VM 求值 42；指定远端根入口 1/1、allocator_recovery 与 operand_stack_allocation 179/179、no_std check、fmt 全部通过。",
+  "boundary": "本批只关闭 VM 根句柄注册表启动共享控制块入口，不把定点故障恢复扩大为全域 OOM、真实设备或生产签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,25 @@
     }
   ],
   "batches": [
+    {
+      "id": "root-registry-publication-20261213-r01",
+      "title": "VM 根句柄注册表共享控制块可失败发布与恢复",
+      "detail": "指定远端 test-support 根注册表拒绝 1/1，拒绝返回 Resource；解除拒绝后下一次 VM 创建并求值 42。allocator_recovery 与 operand_stack_allocation 共 179/179、no_std cargo check 和 fmt check 通过；只关闭根注册表启动入口。",
+      "repository": "main",
+      "report": "docs/evidence/root-registry-publication-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "68aed5c18fa77dcc9fba5a6eb74039f3cd53c2bb3492f7841ac151bccd62ee1a",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 4,
+      "report_sha256": "68aed5c18fa77dcc9fba5a6eb74039f3cd53c2bb3492f7841ac151bccd62ee1a",
+      "report_updated_at": "2026-12-12T18:43:02+00:00"
+    },
     {
       "id": "code-directory-20261213-r34",
       "title": "最新权威 Rust/JVM/会话/远端代码目录核对",
@@ -138945,7 +138964,8 @@
     "本批 code-directory-20261212-r27：Rust 主仓 HEAD c8a0733644ae542479835db3f605798b02a6714a 与 origin/main 一致且工作树清洁，语言源码最后修订 f4f38692；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端目录存在。",
     "本批 workspace-regression-20261212-r01：指定远端当前源码 workspace 45 个结果块共 3628 项通过，失败、忽略和过滤均为 0；仅证明当前代码合批无回归，不裁定全域 OOM。",
     "本批 no-std-gate-20261212-r01：指定远端 no_std cargo check 与 cargo fmt check 均通过；不替代 MCU/RK3576 真机和生产签名验收。",
-    "本批 code-directory-20261213-r34：权威 Rust 主仓 HEAD 67219431 与 origin/main 一致且清洁，语言源码最后提交 ed260746；JVM 对标 be9e30cb 清洁；会话 worktree 有 205 项 Parrot 改动但排除；远端构建目录存在且约 94 GiB 可用。本批只更新目录展示，不裁定功能任务。"
+    "本批 code-directory-20261213-r34：权威 Rust 主仓 HEAD 67219431 与 origin/main 一致且清洁，语言源码最后提交 ed260746；JVM 对标 be9e30cb 清洁；会话 worktree 有 205 项 Parrot 改动但排除；远端构建目录存在且约 94 GiB 可用。本批只更新目录展示，不裁定功能任务。",
+    "本批 root-registry-publication-20261213-r01：VM 根句柄注册表共享控制块改用 triomphe::Arc::try_new；远端拒绝恢复 1/1、allocator_recovery 与 operand_stack_allocation 179/179、no_std check、fmt 全部通过；不裁定 T04-04 全域 OOM。"
   ],
   "code_layout": {
     "verified_at": "2026-12-13T01:22:39+08:00",

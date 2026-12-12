@@ -137,3 +137,9 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `Vm` 原先在每次启动时用标准 `Arc::new(SystemClock)` 创建一个控制块；该入口没有可失败构造，低内存时可能在运行时错误路径之外终止。当前改为内部 `ClockHandle`：默认时钟直接保存 `Instant`，宿主通过 `set_clock` 注入的公开 `Arc<dyn Clock>` 仍保持跨线程共享；`PendingToken` 统一读取句柄的单调时间。
 
 远端 PendingToken 单元 2/2、std `allocator_recovery` 144/144、no_std `allocator_recovery` 133/133、no_std `cargo check` 与 fmt 全部通过，源码提交为 `f4f38692`，证据见 `progress/evidence/vm-clock-handle-20261212-r01/report.json`。该项只移除一个默认启动堆分配入口，不能替代宿主标准 Arc、错误对象内部容器、剩余 MIR 候选、设备分配器或全域持续 OOM 验收。
+
+## 2026-12-13 VM 根句柄注册表启动共享控制块
+
+`Vm::build` 原先以 `Roots::default()` 创建标准 `Arc<Mutex<Registry>>`。当前根注册表改为 `triomphe::Arc`，正式构造使用 `Roots::try_new()` 并传播 `Host root registry allocation failed` 的 `Resource`。`test-support` 定点拒绝验证 VM 不发布半成品；解除拒绝后同一进程下一次 VM 创建并求值 42。
+
+证据批次 `root-registry-publication-20261213-r01`：根入口 1/1、`allocator_recovery` 与 `operand_stack_allocation` 共 179/179、no_std check 和 fmt 通过。该项只关闭启动根注册表控制块入口，剩余 MIR 分配候选、设备分配器和全域持续 OOM 仍需独立证据。
