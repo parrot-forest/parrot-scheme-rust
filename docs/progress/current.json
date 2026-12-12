@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T12:03:15+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 ManagedScope 回调装箱与 BindingScope 托管发布的可失败入口及双配置回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
-  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；语言源码提交 c86b4dc0，进度文档已同步推送",
+  "updated": "2026-12-12T12:44:19+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 Managed Host Gate 可失败发布与同执行器恢复，T04-04 全域 OOM、设备和发布签名阻塞保持。",
+  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；语言源码提交 8081ea71，Gate 修复已推送，进度页已同步",
   "current_task_id": "T04-04",
-  "current_detail": "继续 T04-04 全域分配入口审查：NativeFunction、HostFunctionSpec、HostRegistry、PendingToken 以及 ManagedScope/BindingScope 托管发布已提供可失败路径；最新远端 std/no_std allocator_recovery 为 143/143、133/133，callbacks 与 binding-owner 定点均通过，no_std check 与 fmt 通过。剩余错误对象内部存储、容器增长、兼容旧构造器、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
-  "boundary": "本轮完成 ManagedScope 回调装箱和 BindingScope owner 发布的 try_* 入口，兼容旧构造器保留并单独标注限制；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "继续 T04-04 全域分配入口审查：NativeFunction、HostFunctionSpec、HostRegistry、PendingToken、ManagedScope/BindingScope 及 HostExecution Gate 均提供可失败路径；最新远端 std/no_std allocator_recovery 为 144/144、133/133，Gate 定点 1/1，managed_host_execution 6/6，no_std check 与 fmt 通过。剩余错误对象内部存储、容器增长、兼容旧构造器、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
+  "boundary": "本轮完成 HostExecution Gate 发布的 try 分配与同执行器恢复，未扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "managed-host-gate-20261212-r01",
+      "title": "Managed Host Gate 发布可失败与同执行器恢复",
+      "detail": "Gate 分配拒绝返回 Resource 且不发布半成品；解除拒绝后同一执行器求值 42 并正常关闭。远端 std/no_std allocator_recovery 144/144、133/133，Gate 定点 1/1、managed_host_execution 6/6，no_std check 与 fmt 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-host-gate-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "43c2849121ddd6357924854ede26a60b559ab9d2b880754e335ab63d8b2354ba"
+    },
     {
       "id": "managed-scope-publication-20261212-r02",
       "title": "ManagedScope 托管回调与绑定作用域发布双模式复验",
@@ -138478,16 +138491,17 @@
     "目录状态采用稳定描述：Rust 主仓工作树清洁、代码修复已推送；JVM 干净；当前会话 worktree 不是 Scheme 交付目录。精确 HEAD 以不可变目录证据为准。",
     "本批 code-directory-20261212-r10：权威 Rust 主仓 HEAD 8d5d0247、JVM 对标 HEAD be9e30cb、当前会话 worktree 状态已固化；本批只更新目录展示，不晋级任务。",
     "本批 source-origin-20261212-r01：SourceSpan 来源链可失败发布的远端定点回归通过；不裁定 T04-04 全域 OOM。",
-    "本批 code-directory-20261212-r11：Rust 主仓 HEAD 355b69c2、JVM 对标 HEAD be9e30cb 和会话 worktree 状态已固化；只更新目录展示。"
+    "本批 code-directory-20261212-r11：Rust 主仓 HEAD 355b69c2、JVM 对标 HEAD be9e30cb 和会话 worktree 状态已固化；只更新目录展示。",
+    "本批 managed-host-gate-20261212-r01：HostExecution Gate 定点 1/1、std allocator_recovery 144/144、no_std 133/133、managed_host_execution 6/6、no_std check 与 fmt 通过；不裁定 T04-04 全域 OOM。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T12:00:22+08:00",
+    "verified_at": "2026-12-12T12:44:19+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；语言源码提交 c86b4dc0 已推送；进度文档已同步推送；目录职责以此目录为准。",
+        "git": "main；语言源码提交 8081ea71 已推送；进度文档将在本批同步推送；目录职责以此目录为准。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138512,6 +138526,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；语言源码精确核对见 code-directory-20261212-r12，最新语言修复提交为 c86b4dc0；进度文档已同步推送。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
+    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；语言源码精确核对见 code-directory-20261212-r12，最新语言修复提交为 8081ea71；页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
   }
 }

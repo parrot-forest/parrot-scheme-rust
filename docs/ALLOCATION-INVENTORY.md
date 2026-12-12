@@ -83,3 +83,9 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `ManagedScope::try_new` 对 revoke/retire 回调使用 `FallibleBox::try_new`；`BindingScope::try_into_managed` 对 owner 使用 `triomphe::Arc::try_new`，均在公开的可失败入口返回 `Resource`。兼容的 `new`/`into_managed` 为保留旧 API 的适配路径，暂不宣称在注入拒绝时无 panic。
 
 证据批次 `managed-scope-publication-20261212-r02`：std `allocator_recovery` 143/143、no_std 133/133；`managed_host_execution` 6/6、`host_bindings` 6/6；no_std `cargo check` 和 `cargo fmt --all -- --check` 通过。该入口增量仍不等于 T04-04 全域 OOM 关闭。
+
+## 2026-12-12 Managed Host Gate 发布
+
+`HostExecution::submit_managed` 原先用不可失败的 `Arc::new(Gate::default())` 发布执行门。当前实现先用 `triomphe::Arc::try_new` 建立 Gate；失败立即返回 `ErrorKind::Resource`，不注册 enrollment、不创建半成品执行状态。解除拒绝后，同一 `SchemeExecutor` 可以再次提交 ManagedScope，求值结果为 `42`，并正常关闭和等待终止。
+
+证据批次 `managed-host-gate-20261212-r01`：指定远端 std `allocator_recovery` 144/144、no_std 133/133，Gate 定点 1/1，`managed_host_execution` 6/6，no_std `cargo check` 与 `cargo fmt --all -- --check` 通过。该批只覆盖 Gate 发布入口，T04-04 全域 OOM、错误对象其它容器、设备分配器和发布签名仍按清单追踪。
