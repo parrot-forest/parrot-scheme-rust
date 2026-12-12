@@ -116,7 +116,7 @@ impl Fixture {
             source,
             1_000_000,
             vec!["test.ss".into()],
-            move |fiber, cancelled| Ok(plan.open(fiber, cancelled)?.into_managed()),
+            move |fiber, cancelled| Ok(plan.open(fiber, cancelled)?.try_into_managed()?),
         )
         .unwrap()
     }

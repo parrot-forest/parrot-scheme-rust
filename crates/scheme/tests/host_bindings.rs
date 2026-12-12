@@ -160,7 +160,7 @@ fn executor_enrollment_and_explicit_revocation_control_real_host_calls() {
         vec!["managed.ss".into()],
         move |fiber, cancelled| {
             plan.open(fiber, cancelled)
-                .map(|scope| scope.into_managed())
+                .and_then(|scope| scope.try_into_managed())
         },
     )
     .unwrap();

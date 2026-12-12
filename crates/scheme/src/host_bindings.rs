@@ -185,6 +185,11 @@ impl BindingScope {
         }
     }
 
+    /// 将已打开的绑定作用域转换为托管作用域。
+    ///
+    /// 该兼容入口在内存拒绝时无法返回 `Resource`，新代码应使用
+    /// [`Self::try_into_managed`]。保留它是为了兼容 0.2.x 宿主调用方。
+    #[deprecated(note = "use try_into_managed to preserve Resource errors")]
     pub fn into_managed(self) -> ManagedScope {
         let owner = Arc::new(self);
         let control = owner.clone();

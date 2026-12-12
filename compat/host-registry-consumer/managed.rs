@@ -98,7 +98,7 @@ fn submit(
         source,
         1_000_000,
         vec!["scope.ss".into()],
-        move |f, c| Ok(plan.open(f, c)?.into_managed()),
+        move |f, c| Ok(plan.open(f, c)?.try_into_managed()?),
     )
 }
 fn failure(e: &HostExecution) -> Error {
