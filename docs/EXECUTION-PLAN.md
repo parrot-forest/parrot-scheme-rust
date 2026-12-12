@@ -871,3 +871,10 @@ bash tools/remote.sh pull-evidence
 ```
 
 本机页面从同步后的来源读取；状态改变后同步任务、计划、current及证据副本，页面30秒自动刷新。详细操作和恢复见[总入口](TODO-MASTER.md)。
+
+
+## 2026-12-13 Engine/Executor 启动分配可失败化
+
+本批将启动路径拆为可失败公开 API 和兼容旧 API 两层：`Engine::try_new`/`try_with_libraries` 负责返回 `Resource`，`SchemeExecutor` 的 Control、Signal 和 owner Engine 初始化失败时统一停止并清理排队任务。执行身份改用 `triomphe::Arc`，跨宿主身份比较继续按指针身份执行。
+
+证据 `engine-startup-publication-20261213-r01` 绑定源码提交 `f754041c`。远端结果为 engine 启动 2/2、身份 4/4、宿主注册 6/6、注册执行器 5/5、`allocator_recovery` 144/144、`operand_stack_allocation` 35/35，no_std 与 fmt 门禁通过。T04-04 仍保持进行中，剩余容器、间接构造、错误对象内部存储和全域持续拒绝必须继续核验。

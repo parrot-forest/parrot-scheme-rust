@@ -143,3 +143,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `Vm::build` 原先以 `Roots::default()` 创建标准 `Arc<Mutex<Registry>>`。当前根注册表改为 `triomphe::Arc`，正式构造使用 `Roots::try_new()` 并传播 `Host root registry allocation failed` 的 `Resource`。`test-support` 定点拒绝验证 VM 不发布半成品；解除拒绝后同一进程下一次 VM 创建并求值 42。
 
 证据批次 `root-registry-publication-20261213-r01`：根入口 1/1、`allocator_recovery` 与 `operand_stack_allocation` 共 179/179、no_std check 和 fmt 通过。该项只关闭启动根注册表控制块入口，剩余 MIR 分配候选、设备分配器和全域持续 OOM 仍需独立证据。
+
+
+## 2026-12-13 Engine 与执行器启动共享句柄
+
+`Engine`、`SchemeExecutor` 和执行身份原先在启动路径中使用不可失败的标准 `Arc`。当前新增 `Engine::try_new`、`Engine::try_with_libraries`，并将 Engine identity、ExecutionIdentity engine/fiber、Executor Control、共享唤醒 Signal 改为可失败发布；旧构造器保留为兼容入口。执行器 owner 线程的 Engine 创建失败会停止执行器、唤醒等待者并发布原始 `Resource`。
+
+指定远端证据批次 `engine-startup-publication-20261213-r01`：启动拒绝 2/2、执行身份 4/4、宿主注册 6/6、注册执行器 5/5、std `allocator_recovery` 144/144、`operand_stack_allocation` 35/35、no_std `cargo check` 和 `cargo fmt --check` 均通过。该批只关闭启动共享句柄入口，不裁定全域 OOM；VM 内部身份唤醒对象保持既有分配顺序，后续仍需按清单覆盖。
