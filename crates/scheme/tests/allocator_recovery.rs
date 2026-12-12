@@ -144,6 +144,41 @@ fn native_callback_and_contract_publication_report_resource() {
 }
 
 #[test]
+#[cfg(feature = "std")]
+fn managed_scope_publication_reports_resource() {
+    use parrot_scheme_rust::host_execution::ManagedScope;
+
+    const NAME: &str = "managed_scope_publication_reports_resource";
+    const CHILD: &str = "PARROT_SCHEME_MANAGED_SCOPE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["callbacks"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "callbacks");
+    limit_injection_to_current_thread();
+    let retained = String::from("retained managed callback");
+    ACTIVE.store(true, Ordering::Relaxed);
+    THRESHOLD.store(1, Ordering::Relaxed);
+    let failure = match ManagedScope::try_new(
+        move || {
+            let _ = &retained;
+            Ok(())
+        },
+        |_| Ok(()),
+    ) {
+        Ok(_) => panic!("managed callback publication must be refused"),
+        Err(error) => error,
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    THRESHOLD.store(0, Ordering::Relaxed);
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    check_diagnostic(&failure, None);
+
+    let scope = ManagedScope::try_new(|| Ok(()), |_| Ok(())).unwrap();
+    drop(scope);
+}
+
+#[test]
 fn compiler_runtime_dotted_tail_failure_keeps_the_session_usable() {
     const NAME: &str = "compiler_runtime_dotted_tail_failure_keeps_the_session_usable";
     const CHILD: &str = "PARROT_SCHEME_COMPILER_RUNTIME_TAIL";

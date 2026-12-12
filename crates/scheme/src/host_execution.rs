@@ -3,6 +3,7 @@ use crate::{
     AwaitError, Enrollment, Evaluation, Execution, ExecutionScope, Fiber, Result, SchemeExecutor,
 };
 use crate::{Error, ErrorKind};
+use fallible_collections::FallibleBox;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::{ThreadId, current};
@@ -33,14 +34,24 @@ pub struct ManagedScope {
 }
 
 impl ManagedScope {
+    /// 创建托管作用域，并把两个宿主回调的装箱分配错误返回给调用方。
+    pub fn try_new(
+        revoke: impl FnOnce() -> Result<()> + Send + 'static,
+        retire: impl FnOnce(&Fiber) -> Result<()> + Send + 'static,
+    ) -> Result<Self> {
+        let revoke: Revoke = <Box<_> as FallibleBox<_>>::try_new(revoke)
+            .map_err(|_| Error::allocation_failed("Managed scope revoke allocation failed"))?;
+        let retire: ExecutionScope = <Box<_> as FallibleBox<_>>::try_new(retire)
+            .map_err(|_| Error::allocation_failed("Managed scope retire allocation failed"))?;
+        Ok(Self { revoke, retire })
+    }
+
+    /// 兼容旧版的不可失败构造器；新宿主代码应优先使用 [`Self::try_new`]。
     pub fn new(
         revoke: impl FnOnce() -> Result<()> + Send + 'static,
         retire: impl FnOnce(&Fiber) -> Result<()> + Send + 'static,
     ) -> Self {
-        Self {
-            revoke: Box::new(revoke),
-            retire: Box::new(retire),
-        }
+        Self::try_new(revoke, retire).expect("managed scope callback allocation failed")
     }
 }
 

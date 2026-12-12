@@ -190,4 +190,13 @@ impl BindingScope {
         let control = owner.clone();
         ManagedScope::new(move || control.revoke(), move |_| owner.close())
     }
+
+    /// 将已打开的绑定作用域转换为托管作用域，并返回发布阶段的资源错误。
+    pub fn try_into_managed(self) -> Result<ManagedScope> {
+        let owner = FallibleArc::try_new(self).map_err(|_| {
+            Error::allocation_failed("Managed host binding owner allocation failed")
+        })?;
+        let control = owner.clone();
+        ManagedScope::try_new(move || control.revoke(), move |_| owner.close())
+    }
 }
