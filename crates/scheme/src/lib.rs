@@ -103,6 +103,15 @@ mod runtime_costs;
 #[cfg(feature = "test-support")]
 #[doc(hidden)]
 pub mod test_support {
+    #[cfg(feature = "std")]
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// 串行化使用一次性故障注入的测试，避免并行用例互相消费故障标志。
+    #[cfg(feature = "std")]
+    pub fn lock() -> std::sync::MutexGuard<'static, ()> {
+        LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     /// 让下一次共享编译器指令搬迁发布返回 Resource。
     pub fn fail_next_relocated_instructions_arc() {
         crate::runtime_costs::fail_next_relocated_instructions_arc();
@@ -129,6 +138,12 @@ pub mod test_support {
     #[cfg(feature = "std")]
     pub fn fail_next_host_deadline_timer() {
         crate::runtime_costs::fail_next_host_deadline_timer();
+    }
+
+    /// 让下一次 OwnedChannels 工厂句柄发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_owned_channel_factory() {
+        crate::runtime_costs::fail_next_owned_channel_factory();
     }
 }
 #[cfg(test)]

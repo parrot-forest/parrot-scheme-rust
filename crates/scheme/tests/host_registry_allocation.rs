@@ -4,6 +4,7 @@ use parrot_scheme_rust::{ErrorKind, host_registry::HostRegistry};
 
 #[test]
 fn registry_storage_failure_returns_resource_and_retry_is_clean() {
+    let _lock = parrot_scheme_rust::test_support::lock();
     parrot_scheme_rust::test_support::fail_next_host_registry_arc();
     let error = match HostRegistry::try_new(|| false) {
         Ok(_) => panic!("host registry storage allocation must be refused"),
@@ -19,6 +20,7 @@ fn registry_storage_failure_returns_resource_and_retry_is_clean() {
 
 #[test]
 fn manual_deadline_registry_storage_failure_does_not_poison_retry() {
+    let _lock = parrot_scheme_rust::test_support::lock();
     parrot_scheme_rust::test_support::fail_next_host_registry_arc();
     let error = match HostRegistry::try_with_manual_deadlines(|| false) {
         Ok(_) => panic!("manual host registry storage allocation must be refused"),
@@ -35,6 +37,7 @@ fn manual_deadline_registry_storage_failure_does_not_poison_retry() {
 
 #[test]
 fn owner_predicate_failure_returns_resource_and_retry_is_clean() {
+    let _lock = parrot_scheme_rust::test_support::lock();
     parrot_scheme_rust::test_support::fail_next_host_registry_owner();
     let error = match HostRegistry::try_new(|| false) {
         Ok(_) => panic!("owner predicate must be refused"),
@@ -52,6 +55,7 @@ fn owner_predicate_failure_returns_resource_and_retry_is_clean() {
 
 #[test]
 fn deadline_timer_failure_returns_resource_and_retry_is_clean() {
+    let _lock = parrot_scheme_rust::test_support::lock();
     parrot_scheme_rust::test_support::fail_next_host_deadline_timer();
     let error = match HostRegistry::try_new(|| false) {
         Ok(_) => panic!("deadline timer must be refused"),

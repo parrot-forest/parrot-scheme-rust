@@ -8,6 +8,7 @@ use crate::{
 };
 use alloc::{boxed::Box, collections::BTreeSet, sync::Arc, vec, vec::Vec};
 use core::time::Duration;
+use fallible_collections::FallibleBox;
 use std::sync::{Mutex, OnceLock};
 
 pub enum IoReply {
@@ -46,7 +47,7 @@ impl Channels {
 type Factory = dyn Fn() -> HostIoResult<Channels> + Send + Sync;
 /// 工厂及活动身份登记共享；每个运行时和展开器分别获取自己的会话。
 pub struct OwnedChannels {
-    factory: Arc<Factory>,
+    factory: Box<Factory>,
     timeout: Duration,
 }
 fn active_channels() -> &'static Mutex<BTreeSet<usize>> {
@@ -121,10 +122,16 @@ impl OwnedChannels {
                 "Invalid owned channel timeout",
             ));
         }
-        Ok(Self {
-            factory: Arc::new(factory),
-            timeout,
-        })
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_owned_channel_factory_failure() {
+            return Err(Error::allocation_failed(
+                "Owned channel factory allocation failed",
+            ));
+        }
+        let factory = <Box<_> as FallibleBox<_>>::try_new(factory)
+            .map_err(|_| Error::allocation_failed("Owned channel factory allocation failed"))?;
+        let factory: Box<Factory> = factory;
+        Ok(Self { factory, timeout })
     }
     fn acquire(&self) -> Result<Session> {
         let channels = channel_call(|| (self.factory)())?;
