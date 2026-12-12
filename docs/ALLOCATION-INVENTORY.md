@@ -82,4 +82,4 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 
 `ManagedScope::try_new` 对 revoke/retire 回调使用 `FallibleBox::try_new`；`BindingScope::try_into_managed` 对 owner 使用 `triomphe::Arc::try_new`，均在公开的可失败入口返回 `Resource`。兼容的 `new`/`into_managed` 为保留旧 API 的适配路径，暂不宣称在注入拒绝时无 panic。
 
-证据批次 `managed-scope-publication-20261212-r01`：std `allocator_recovery` 143/143、no_std 133/133；`managed_host_execution` 6/6、`host_bindings` 6/6；no_std `cargo check` 和 `cargo fmt --all -- --check` 通过。该入口增量仍不等于 T04-04 全域 OOM 关闭。
+证据批次 `managed-scope-publication-20261212-r02`：std `allocator_recovery` 143/143、no_std 133/133；`managed_host_execution` 6/6、`host_bindings` 6/6；no_std `cargo check` 和 `cargo fmt --all -- --check` 通过。该入口增量仍不等于 T04-04 全域 OOM 关闭。
