@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261212-r07",
+  "verified_at": "2026-12-12T08:01:28+08:00",
+  "purpose": "目录页提交后复核；固定当前 Rust 主仓与参考仓实际 Git 状态，并将页面改为不随文档提交失真的稳定目录描述。",
+  "authoritative_rust": {
+    "path": "${SCHEME_PROJECT}",
+    "git_root": "${SCHEME_PROJECT}",
+    "branch": "main",
+    "head": "dcf71dd56fa978a7c5ba6e25378507328da8df13",
+    "head_short": "dcf71dd5",
+    "status_head": "## main",
+    "modified_count": 0,
+    "untracked_count": 0,
+    "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "clean": true,
+    "origin_main": "dcf71dd56fa978a7c5ba6e25378507328da8df13",
+    "remote": "https://github.com/zshuo336/parrot-scheme-rust.git",
+    "role": "R6RS Scheme 语言、编译器、VM、运行时、CLI、测试与文档的唯一 Rust 交付主仓。"
+  },
+  "jvm_reference": {
+    "path": "../languages/parrot-scheme-jvm",
+    "git_root": "../languages/parrot-scheme-jvm",
+    "branch": "main",
+    "head": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+    "head_short": "be9e30c",
+    "status_head": "## main...origin/main",
+    "modified_count": 0,
+    "untracked_count": 0,
+    "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "clean": true,
+    "origin_main": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+    "remote": "https://github.com/zshuo336/parrot-scheme-jvm.git",
+    "role": "parrot-scheme-jvm 最新非 FlowBot、非 Android 语言行为与语义参考，只读对标。"
+  },
+  "current_session_worktree": {
+    "path": "${SCHEME_SESSION_WORKTREE}",
+    "git_root": "${SCHEME_SESSION_WORKTREE}",
+    "branch": "(detached)",
+    "head": "cd964df86707ce10d36d68bcbe21fa21da1a96e9",
+    "head_short": "cd964df8",
+    "status_head": "## HEAD (no branch)",
+    "modified_count": 132,
+    "untracked_count": 73,
+    "status_sha256": "4d1318d4f733352e21847ae6ca1d8ccdd9b4c9fd5690704f40d5269a68784d79",
+    "clean": false,
+    "remote": "https://github.com/zshuo336/parrot.git",
+    "role": "当前对话的 Parrot 隔离 worktree，不是 Scheme 交付目录。"
+  },
+  "remote_build": {
+    "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+    "role": "所有 Scheme 编译、测试与证据采集的独立远端工作区。",
+    "build_policy": "本机不编译、不测试。"
+  },
+  "conclusion": {
+    "rust_is_authoritative": true,
+    "rust_worktree_clean": true,
+    "rust_head_matches_origin_main": true,
+    "jvm_worktree_clean": true,
+    "session_is_delivery_repo": false
+  },
+  "notes": [
+    "Rust 主仓复核时 HEAD 为 dcf71dd5，工作树清洁且与 origin/main 同步；本批提交的文档提交之后页面采用稳定目录描述。",
+    "JVM 对标仓 HEAD 为 be9e30c 且干净；会话 worktree 为 detached，含 132 个已跟踪修改和 73 个未跟踪文件。",
+    "本批只更新目录展示与证据，不改变任务状态、完成数量或外部设备阻塞。"
+  ]
+}
