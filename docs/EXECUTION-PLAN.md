@@ -718,6 +718,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 
 验证补充（T04-04.1185）：`HostExecution::submit_managed` 的 Gate 由不可失败 `Arc::new` 改为 `triomphe::Arc::try_new`。Gate 分配遭拒时直接返回 `Resource`，不发布 enrollment 或执行状态；解除拒绝后同一执行器仍能提交 ManagedScope、求值 42 并正常关闭。指定远端 std/no_std `allocator_recovery` 144/144、133/133，Gate 定点 1/1，`managed_host_execution` 6/6，no_std check 和 fmt 均通过。本小步只覆盖 Gate 发布入口，不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
 
+验证补充（T04-04.1186）：编译器 `relocation_slice_scheduled` 将共享指令搬迁后的发布从不可失败 `Arc::new` 改为 `triomphe::Arc::try_new`，错误映射为 `Resource`。指定远端 code_install 单元 2/2、std/no_std `allocator_recovery` 144/144、133/133、no_std check 和 fmt 通过。现有全局分配器夹具无法安全隔离该控制块而不命中其它不可失败分配，因此本小步状态为已实现待验证，专门故障恢复探针待补，不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
+
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
 实现：datum消费后回收前缀；增量行列和输入位置，不反复重建累计文本和摘要。

@@ -89,3 +89,9 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `HostExecution::submit_managed` 原先用不可失败的 `Arc::new(Gate::default())` 发布执行门。当前实现先用 `triomphe::Arc::try_new` 建立 Gate；失败立即返回 `ErrorKind::Resource`，不注册 enrollment、不创建半成品执行状态。解除拒绝后，同一 `SchemeExecutor` 可以再次提交 ManagedScope，求值结果为 `42`，并正常关闭和等待终止。
 
 证据批次 `managed-host-gate-20261212-r01`：指定远端 std `allocator_recovery` 144/144、no_std 133/133，Gate 定点 1/1，`managed_host_execution` 6/6，no_std `cargo check` 与 `cargo fmt --all -- --check` 通过。该批只覆盖 Gate 发布入口，T04-04 全域 OOM、错误对象其它容器、设备分配器和发布签名仍按清单追踪。
+
+## 2026-12-12 编译器共享指令搬迁发布
+
+`Instructions::relocation_slice_scheduled` 在共享指令数组需要搬迁时，复制完成后原先用不可失败 `Arc::new(copy)` 发布新的存储。当前改用 `triomphe::Arc::try_new(copy)`，失败传播 `Cannot allocate installed bytecode` 的 `Resource`，原共享数组仍保持可读。远端 code_install 单元 2/2、std/no_std allocator_recovery 144/144、133/133、no_std `cargo check` 和 fmt 通过。
+
+该项登记为 `T04-04.1186 已实现待验证`。现有全局分配器夹具在精确拒绝时会先命中其它不可失败分配，无法作为共享指令 Arc 控制块的独立故障证据；需要后续隔离夹具或受控分配后端，不能把双配置合批回归提升为该入口的专门恢复验收。
