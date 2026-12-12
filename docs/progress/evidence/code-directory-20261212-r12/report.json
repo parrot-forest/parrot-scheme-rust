@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261212-r12",
+  "verified_at": "2026-12-12T11:21:41+08:00",
+  "passed": true,
+  "purpose": "确认权威 Rust 交付目录、JVM 对标目录、当前会话 worktree 与远端构建目录，并更新进度页目录清单。",
+  "entries": [
+    {
+      "name": "权威交付代码目录：parrot-scheme-rust",
+      "path": "${SCHEME_PROJECT}",
+      "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；唯一Rust交付主仓。",
+      "git": {
+        "branch": "main",
+        "head": "24d418c47412e936d3b20233bd08f84f234eb4c2",
+        "origin_head": "24d418c47412e936d3b20233bd08f84f234eb4c2",
+        "tracked_changes": 0,
+        "untracked": 1,
+        "clean": false
+      },
+      "relation": "独立GitHub项目来源；提交、推送和交付均以此目录为准。"
+    },
+    {
+      "name": "JVM行为对标参考仓",
+      "path": "../languages/parrot-scheme-jvm",
+      "role": "最新非FlowBot、非Android语言行为和语义参考。",
+      "git": {
+        "branch": "main",
+        "head": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+        "origin_head": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+        "tracked_changes": 0,
+        "untracked": 0,
+        "clean": true
+      },
+      "relation": "Rust只读对标；两仓独立。"
+    },
+    {
+      "name": "当前会话隔离worktree",
+      "path": "${SCHEME_SESSION_WORKTREE}",
+      "role": "本次会话Parrot隔离上下文，不是Scheme交付目录。",
+      "git": {
+        "branch": "",
+        "head": "cd964df86707ce10d36d68bcbe21fa21da1a96e9",
+        "origin_head": null,
+        "tracked_changes": 132,
+        "untracked": 73,
+        "clean": false
+      },
+      "relation": "不在此编译、测试、提交或推送Scheme。"
+    },
+    {
+      "name": "远端构建与测试目录",
+      "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+      "role": "指定远端独立构建、测试和证据采集工作区。",
+      "git": "通过固定SSH端口访问；不纳入本地Git身份。",
+      "relation": "所有Scheme编译、测试、格式化和证据采集在此执行。"
+    }
+  ],
+  "limitations": [
+    "本次目录核对本身不改变语言任务验收状态。",
+    "物理MCU、RK3576、长稳和生产签名仍缺外部条件。"
+  ]
+}

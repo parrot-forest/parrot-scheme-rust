@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T10:23:10+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成 ReferenceBoundary 共享对象可失败发布及编译器/资源恢复双配置回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
-  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main HEAD 355b69c2，工作树清洁，与 origin/main 同步",
+  "updated": "2026-12-12T11:23:17+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；完成原生回调、宿主合同和挂起令牌合同的可失败发布及远端双配置回归，T04-04 全域 OOM、设备和发布签名阻塞保持。",
+  "headline": "权威 Rust 主仓已确认：${SCHEME_PROJECT}；main HEAD 24d418c4，工作树代码已推送，进度文档待本批提交",
   "current_task_id": "T04-04",
-  "current_detail": "继续 T04-04 全域分配入口审查：Instructions、BindValues、ReferenceBoundary 和 SourceSpan 宏展开来源链均已改为可失败发布；最新来源链远端回归为 std 1/1、宏分配恢复 1/1、no_std check 与 fmt 通过。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
-  "boundary": "本轮完成 SourceSpan 来源链可失败发布，并以远端来源共享路径、宏分配恢复、no_std check 和 fmt 验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
+  "current_detail": "继续 T04-04 全域分配入口审查：原生回调、HostFunctionSpec 合同、HostRegistry 发布和 PendingToken 合同持有已改为可失败发布；最新远端 std/no_std allocator_recovery 为 142/142、133/133，宿主回归 27/27，no_std check 与 fmt 通过。剩余错误对象内部存储、容器增长、间接构造、设备分配器及全域持续 OOM 仍需逐项证据。",
+  "boundary": "本轮完成 NativeFunction、HostFunctionSpec、HostRegistry 和 PendingToken 的发布入口，并以远端 std/no_std、宿主回归、no_std check 和 fmt 验证；结果不扩大为 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "native-publication-20261212-r01",
+      "title": "原生回调与宿主合同发布的分配拒绝与恢复",
+      "detail": "NativeFunction 回调、HostFunctionSpec 合同、HostRegistry 注册和 PendingToken 合同持有改为可失败发布；远端 std/no_std allocator_recovery 142/142、133/133，宿主回归 27/27，no_std check 与 fmt 通过。本批只覆盖发布入口，不关闭 T04-04 全域 OOM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-publication-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "639c95ddd3137ad567c8344f3ab9326fde528f132b21ffb888d380ac418710e1"
+    },
+    {
+      "id": "code-directory-20261212-r12",
+      "title": "当前权威 Rust 代码目录与 JVM 对标目录确认",
+      "detail": "权威 Rust 主仓 HEAD 24d418c4、JVM 对标 HEAD be9e30cb、当前会话脏 worktree 和远端工作区已重新核对；页面目录区块同步最新职责与 Git 状态。本批只更新目录展示，不晋级语言任务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "96fa40eef6f563f4697e3d36ecc68cab0809f455c9da36ca8c93390a451814ec"
+    },
     {
       "id": "source-origin-20261212-r01",
       "title": "SourceSpan 宏展开来源链的可失败发布",
@@ -138429,13 +138455,13 @@
     "本批 code-directory-20261212-r11：Rust 主仓 HEAD 355b69c2、JVM 对标 HEAD be9e30cb 和会话 worktree 状态已固化；只更新目录展示。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T10:23:10+08:00",
+    "verified_at": "2026-12-12T11:23:17+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；工作树清洁；与 origin/main 同步；精确源码核对 HEAD 355b69c2（见 code-directory-20261212-r11；后续进度文档提交不改变语言代码基线）。",
+        "git": "main；工作树代码清洁；与 origin/main 同步；源码提交 HEAD 24d418c4（进度文档本批随后提交）。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138460,6 +138486,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；精确源码核对见 code-directory-20261212-r11（核对时间 2026-12-12T10:23:10+08:00）。页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
+    "note": "目录清单依据 pwd、Git 根目录、分支、工作树和远端关系核对；精确源码核对见 code-directory-20261212-r12。进度文档待本批提交；页面采用稳定职责描述，目录确认不改变任务状态或完成数量。"
   }
 }

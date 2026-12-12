@@ -69,3 +69,10 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `SourceSpan::expanded` 原先通过不可失败的 `alloc::sync::Arc::new` 发布宏展开前的 `origin`。本次将 `origin` 改为 `triomphe::Arc`，来源树附加改为传播 `Result`，诊断路径在来源链分配失败时标记资源错误并保留主错误。
 
 指定远端的来源共享路径测试 1/1、宏展开分配恢复 1/1、no_std `cargo check` 与 `cargo fmt --check` 全部通过；源码提交为 `355b69c2`，证据见 `docs/progress/evidence/source-origin-20261212-r01/report.json`。该批只关闭来源链入口，剩余容器增长、间接构造、设备分配器和全域持续 OOM 继续追踪。
+
+
+## 2026-12-12 原生回调与宿主合同发布增量
+
+本轮在指定远端覆盖 NativeFunction 回调存储、HostFunctionSpec 合同对象、HostRegistry 同步/异步发布以及 PendingToken 合同持有。生产路径统一使用可失败 `Box` 与 `triomphe::Arc::try_new`；注入拒绝时返回 `ErrorKind::Resource`，不发布半成品，解除拒绝后同一 VM 可注册 NativeLibrary 并继续求值。
+
+证据批次 `native-publication-20261212-r01`：std `allocator_recovery` 142/142、no_std 133/133；`host_execution_identity` 4/4、`host_registry` 12/12、`managed_host_execution` 6/6、`registry_executor` 5/5；no_std `cargo check` 和 `cargo fmt --all -- --check` 通过。该入口增量不等于 T04-04 全域 OOM 关闭，错误对象内部容器、剩余 MIR 候选、设备分配器仍按清单追踪。

@@ -712,6 +712,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 指定远端来源共享路径测试 1/1、宏展开分配恢复 1/1、no_std `cargo check` 和 `cargo fmt --check` 均通过。
 本小步只覆盖来源链入口，不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
 
+验证补充（T04-04.1183）：在指定远端注入 `NativeFunction::new` 回调存储、`HostFunctionSpec::synchronous/asynchronous` 合同、`HostRegistry::synchronous/asynchronous` 发布和 `PendingToken` 合同持有的分配拒绝；确认返回 `Resource`、不发布半成品，解除注入后 NativeLibrary 注册、同一 VM 求值和宿主回归恢复。std/no_std `allocator_recovery` 分别 142/142、133/133；`host_execution_identity` 4/4、`host_registry` 12/12、`managed_host_execution` 6/6、`registry_executor` 5/5；no_std check、fmt 全部通过。该小步不关闭 T04-04 全域 OOM、设备或生产签名退出条件。
+
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
 实现：datum消费后回收前缀；增量行列和输入位置，不反复重建累计文本和摘要。
