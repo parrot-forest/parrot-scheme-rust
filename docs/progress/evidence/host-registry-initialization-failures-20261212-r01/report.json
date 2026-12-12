@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "id": "host-registry-initialization-failures-20261212-r01",
+  "verified_at": "2026-12-12T17:44:18+08:00",
+  "passed": true,
+  "purpose": "验证 HostRegistry 初始化过程中的 owner predicate 与 deadline timer 两个可控分配故障点；拒绝时返回 Resource、不发布半成品，解除拒绝后同一进程可重试。",
+  "source_commit": "82b43f1d8495c61eb4cfb4b3e60eb7f70f6f8aa1",
+  "source_files": {
+    "crates/scheme/src/runtime_costs.rs": "66bb86d9d21292fd8c114c1497ad4ba89189b20515833b528f6e0eb7bc7006a8",
+    "crates/scheme/src/lib.rs": "58ae15cd9b65fc9c026a591348cc8656a638ab43f328b64fb2d61d2f58040fa5",
+    "crates/scheme/src/host_registry.rs": "3ad0c0030d18f92c06fdbaaa2d02069b7d0fe6e0e7cc95845bfcf637f92f29a7",
+    "crates/scheme/src/host_registry/deadlines.rs": "04ba27cee2d7c7ceda5f00e8514b1257dac7c95528ea5889ae0c88ccf9af22b2",
+    "crates/scheme/tests/host_registry_allocation.rs": "f4510b0eeeeebf790f65f44ad866924c7852a05c6719a0cfff0c83f0ce13f50b"
+  },
+  "remote_workspace": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+  "execution": {
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo test -p parrot-scheme-rust --features test-support --test host_registry_allocation -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test host_registry -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test host_bindings -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test registry_executor -- --nocapture",
+      "cargo test -p parrot-scheme-rust --features test-support --test allocator_recovery -- --nocapture",
+      "cargo test -p parrot-scheme-rust --no-default-features --features test-support --test allocator_recovery -- --nocapture",
+      "cargo check -p parrot-scheme-rust --no-default-features",
+      "cargo fmt --all -- --check"
+    ]
+  },
+  "stages": [
+    {
+      "name": "HostRegistry 初始化故障点定点测试",
+      "checks": 4,
+      "passed": 4,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "4/4 通过：registry storage、manual deadline registry storage、owner predicate、deadline timer 拒绝均返回 Resource；解除拒绝后同一进程重试成功。"
+    },
+    {
+      "name": "宿主注册/绑定/执行器回归",
+      "checks": 23,
+      "passed": 23,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "host_registry 12/12、host_bindings 6/6、registry_executor 5/5。"
+    },
+    {
+      "name": "std 低内存全量回归",
+      "checks": 144,
+      "passed": 144,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "allocator_recovery std 144/144。"
+    },
+    {
+      "name": "no_std 低内存全量回归",
+      "checks": 133,
+      "passed": 133,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "allocator_recovery no_std 133/133。"
+    },
+    {
+      "name": "no_std 编译检查",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    },
+    {
+      "name": "cargo fmt",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    }
+  ],
+  "checks": 306,
+  "metrics": {
+    "host_registry_allocation": "4/4",
+    "host_registry": "12/12",
+    "host_bindings": "6/6",
+    "registry_executor": "5/5",
+    "allocator_recovery_std": "144/144",
+    "allocator_recovery_no_std": "133/133",
+    "no_std_check": true,
+    "fmt_check": true
+  },
+  "recovery": "新增 test-support 故障点 fail_next_host_registry_owner 与 fail_next_host_deadline_timer，并在 owner predicate/Timer 的可失败 Arc 发布前消费。拒绝路径返回 Resource，不发布注册表半成品；解除拒绝后同一进程可创建、查询和关闭注册表。",
+  "verified_task_ids": [],
+  "limitations": [
+    "本批只覆盖 HostRegistry 初始化 owner predicate 与 deadline timer 的精确故障点；不裁定 T04-04 全域 OOM、其它 HostIdentity/HostAuthority/Executor 构造。",
+    "不裁定 MCU/RK3576 真机、物理长期运行或生产签名。",
+    "未在本机执行 Rust 编译、测试或格式化；所有验证在指定远端完成。"
+  ]
+}

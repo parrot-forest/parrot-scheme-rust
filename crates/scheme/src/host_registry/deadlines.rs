@@ -29,6 +29,11 @@ pub(super) struct Deadlines {
 }
 impl Deadlines {
     pub(super) fn try_new(threaded: bool) -> Result<Self> {
+        if crate::runtime_costs::consume_host_deadline_timer_failure() {
+            return Err(Error::allocation_failed(
+                "Host deadline timer allocation failed",
+            ));
+        }
         let timer = triomphe::Arc::try_new(Timer::default())
             .map_err(|_| Error::allocation_failed("Host deadline timer allocation failed"))?;
         Ok(Self { timer, threaded })

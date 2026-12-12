@@ -12,6 +12,14 @@ static FAIL_NEXT_SOURCE_EXPANSION: core::sync::atomic::AtomicBool =
 static FAIL_NEXT_HOST_REGISTRY_ARC: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
+#[cfg(all(feature = "std", feature = "test-support"))]
+static FAIL_NEXT_HOST_REGISTRY_OWNER: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+static FAIL_NEXT_HOST_DEADLINE_TIMER: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
 #[cfg(feature = "test-support")]
 pub(crate) fn fail_next_relocated_instructions_arc() {
     FAIL_NEXT_RELOCATED_INSTRUCTIONS.store(true, core::sync::atomic::Ordering::Release);
@@ -32,6 +40,16 @@ pub(crate) fn fail_next_host_registry_arc() {
     FAIL_NEXT_HOST_REGISTRY_ARC.store(true, core::sync::atomic::Ordering::Release);
 }
 
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_host_registry_owner() {
+    FAIL_NEXT_HOST_REGISTRY_OWNER.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_host_deadline_timer() {
+    FAIL_NEXT_HOST_DEADLINE_TIMER.store(true, core::sync::atomic::Ordering::Release);
+}
+
 #[cfg(feature = "test-support")]
 pub(crate) fn consume_source_expansion_arc_failure() -> bool {
     FAIL_NEXT_SOURCE_EXPANSION.swap(false, core::sync::atomic::Ordering::AcqRel)
@@ -40,6 +58,16 @@ pub(crate) fn consume_source_expansion_arc_failure() -> bool {
 #[cfg(all(feature = "std", feature = "test-support"))]
 pub(crate) fn consume_host_registry_arc_failure() -> bool {
     FAIL_NEXT_HOST_REGISTRY_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_host_registry_owner_failure() -> bool {
+    FAIL_NEXT_HOST_REGISTRY_OWNER.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_host_deadline_timer_failure() -> bool {
+    FAIL_NEXT_HOST_DEADLINE_TIMER.swap(false, core::sync::atomic::Ordering::AcqRel)
 }
 
 #[cfg(not(feature = "test-support"))]
@@ -54,6 +82,16 @@ pub(crate) fn consume_source_expansion_arc_failure() -> bool {
 
 #[cfg(all(feature = "std", not(feature = "test-support")))]
 pub(crate) fn consume_host_registry_arc_failure() -> bool {
+    false
+}
+
+#[cfg(all(feature = "std", not(feature = "test-support")))]
+pub(crate) fn consume_host_registry_owner_failure() -> bool {
+    false
+}
+
+#[cfg(all(feature = "std", not(feature = "test-support")))]
+pub(crate) fn consume_host_deadline_timer_failure() -> bool {
     false
 }
 

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T17:05:00+08:00",
-  "scope_change": "新增并验证 T04-04.1189：HostRegistry 初始化共享状态可失败发布；父任务仍进行中。源码提交 06eac0e1，进度页随本批刷新。",
-  "headline": "HostRegistry 初始化已可失败发布；T04-04 继续逐入口审计",
+  "updated": "2026-12-12T17:44:18+08:00",
+  "scope_change": "新增并验证 T04-04.1190：HostRegistry owner predicate 与 deadline timer 的精确初始化故障点；父任务仍进行中。源码仍有 5 个未提交文件，进度页和证据随本批刷新。",
+  "headline": "HostRegistry 初始化故障点已覆盖；T04-04 继续逐入口审计",
   "current_task_id": "T04-04",
-  "current_detail": "本轮 T04-04.1189：HostRegistry 新增 try_new/try_with_manual_deadlines，注册表、截止时间 Timer 和内部共享句柄均先可失败分配再发布。远端定点 2/2、host_registry 12/12、host_bindings 6/6、registry_executor 5/5、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。源码 HEAD 06eac0e1；所有验证继续只在指定远端执行。",
-  "boundary": "本批只覆盖 HostRegistry 初始化共享状态及兼容构造器边界，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
+  "current_detail": "本轮 T04-04.1190：在 owner predicate 装箱与 deadline timer 共享发布前精确注入分配拒绝，均返回 Resource、不发布半成品，解除拒绝后同一进程重试成功。远端定点 4/4、host_registry 12/12、host_bindings 6/6、registry_executor 5/5、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过。源码 HEAD 82b43f1d，工作树仍有 5 个开发文件；所有验证继续只在指定远端执行。",
+  "boundary": "本批覆盖 HostRegistry 初始化 owner predicate 与 deadline timer 两个新增故障点，不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "host-registry-initialization-failures-20261212-r01",
+      "title": "HostRegistry owner predicate 与 deadline timer 初始化故障恢复",
+      "detail": "test-support 精确拒绝 owner predicate 装箱与 deadline timer 共享发布，4/4 定点通过；宿主回归 23/23，std/no_std allocator_recovery 144/144 与 133/133，no_std check、fmt 全部通过。拒绝返回 Resource、不发布半成品，解除拒绝后同一进程重试成功；不裁定全域 OOM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/host-registry-initialization-failures-20261212-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5fdef7246037c368dffaad8ecb4fd01c11dc0739369bc6528b4ed870fa75a3f"
+    },
+    {
+      "id": "code-directory-20261212-r20",
+      "title": "重新核对权威 Rust/JVM/会话/远端代码目录",
+      "detail": "Rust 主仓为 ${SCHEME_PROJECT}，main、HEAD 82b43f1d，与 origin/main 同步，但有 5 个未提交 HostRegistry 初始化故障点文件；JVM 对标为 be9e30cb 且清洁；当前会话 worktree 排除；远端目录保持唯一构建测试目录。本批仅更新目录展示，不晋级代码交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261212-r20/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6e2de62804cba84ff708bf977169be6045265c46029aa3489c9eb307a28bc746"
+    },
     {
       "id": "host-registry-construction-20261212-r01",
       "title": "HostRegistry 初始化共享状态的可失败发布与恢复",
@@ -138638,13 +138664,13 @@
     "本批 host-registry-construction-20261212-r01：HostRegistry 初始化共享状态定点 2/2、宿主回归 23/23、std/no_std allocator_recovery 144/144 与 133/133、no_std check、fmt 全部通过；仅关闭该入口。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T16:46:36+08:00",
+    "verified_at": "2026-12-12T17:35:38+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；HEAD dfbb30f46c4210fd33e9f6d89335bc11173d7129；origin/main 同一提交；工作树清洁。",
+        "git": "main；HEAD 82b43f1d8495c61eb4cfb4b3e60eb7f70f6f8aa1；origin/main 同一提交；工作树有 5 个未提交文件（HostRegistry 初始化故障点测试开发中）。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138658,7 +138684,7 @@
         "name": "当前会话隔离 worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的 Parrot 隔离上下文；不是 Scheme 交付目录。",
-        "git": "detached HEAD；HEAD cd964df8；存在 205 个状态条目；不作为 Scheme 交付目录。",
+        "git": "detached HEAD；HEAD cd964df8；存在本地 Parrot 改动；不作为 Scheme 交付目录。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
       },
       {
@@ -138669,6 +138695,6 @@
         "relation": "所有 Scheme 编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261212-r19 的实际文件系统和 Git 核对；权威 Rust 交付目录为 ${SCHEME_PROJECT}，JVM 行为参考为 ../languages/parrot-scheme-jvm；当前源码/文档 HEAD 为 dfbb30f4，语言源码稳定对标仍为 4c74c0a3。"
+    "note": "目录清单依据 code-directory-20261212-r20 的实际文件系统和 Git 核对；权威 Rust 交付目录为 ${SCHEME_PROJECT}，JVM 行为参考为 ../languages/parrot-scheme-jvm；当前源码开发改动尚未提交，所有构建测试仍仅在指定远端执行。"
   }
 }

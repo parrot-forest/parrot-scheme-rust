@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261212-r20",
+  "verified_at": "2026-12-12T17:35:38+08:00",
+  "passed": true,
+  "purpose": "确认用户指定的当前权威 Rust 交付目录、JVM 对标目录、会话隔离 worktree 与远端构建目录；记录工作树真实未提交状态。",
+  "directories": [
+    {
+      "name": "权威交付代码目录：parrot-scheme-rust",
+      "path": "${SCHEME_PROJECT}",
+      "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
+      "git": "main；HEAD 82b43f1d8495c61eb4cfb4b3e60eb7f70f6f8aa1；origin/main 同一提交；工作树有 5 个未提交文件（HostRegistry 初始化故障点测试开发中）。",
+      "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
+    },
+    {
+      "name": "JVM 行为对标参考仓",
+      "path": "../languages/parrot-scheme-jvm",
+      "role": "parrot-scheme-jvm 最新非 FlowBot、非 Android 语言行为与语义参考。",
+      "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；origin/main 同一提交；工作树清洁。",
+      "relation": "Rust 只读对标此目录；两仓独立，不共享写入。"
+    },
+    {
+      "name": "当前会话隔离 worktree",
+      "path": "${SCHEME_SESSION_WORKTREE}",
+      "role": "本次对话的 Parrot 隔离上下文；不是 Scheme 交付目录。",
+      "git": "detached HEAD；HEAD cd964df8；存在本地 Parrot 改动；不作为 Scheme 交付目录。",
+      "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送 parrot-scheme-rust。"
+    },
+    {
+      "name": "远端构建与测试目录",
+      "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+      "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
+      "git": "专用远端独立工作区；目录和 Cargo 工程已确认存在。",
+      "relation": "所有 Scheme 编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
+    }
+  ],
+  "commands": [
+    "pwd",
+    "git rev-parse --show-toplevel",
+    "git branch --show-current",
+    "git rev-parse HEAD",
+    "git status --short --branch",
+    "git remote -v"
+  ],
+  "constraints": [
+    "本机不执行 Rust 编译、测试或格式化；仅远端构建机执行。",
+    "当前会话 worktree 的 Parrot 改动不属于 Scheme 交付。",
+    "权威 Rust 主仓当前有 5 个开发中未提交文件，提交前不得宣称工作树清洁。"
+  ]
+}

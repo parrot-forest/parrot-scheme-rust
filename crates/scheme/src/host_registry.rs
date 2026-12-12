@@ -364,6 +364,11 @@ impl HostRegistry {
         main_thread: impl Fn() -> bool + Send + Sync + 'static,
         threaded: bool,
     ) -> Result<Self> {
+        if crate::runtime_costs::consume_host_registry_owner_failure() {
+            return Err(Error::allocation_failed(
+                "Host registry owner predicate allocation failed",
+            ));
+        }
         let main_thread = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(main_thread)
             .map_err(|_| {
                 Error::allocation_failed("Host registry owner predicate allocation failed")

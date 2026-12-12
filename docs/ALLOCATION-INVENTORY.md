@@ -114,3 +114,8 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `HostRegistry` 原先通过不可失败的标准 `Arc`、`Box` 和默认计时器发布注册表。当前正式入口新增 `try_new` 与 `try_with_manual_deadlines`：所有初始化对象先使用可失败分配，最后以 `triomphe::Arc::try_new` 发布；任何一步失败都返回 `ErrorKind::Resource`，不发布半成品。旧构造器保留为兼容入口。
 
 指定远端定点测试 2/2、`host_registry` 12/12、`host_bindings` 6/6、`registry_executor` 5/5、std `allocator_recovery` 144/144、no_std 133/133、no_std check 和 fmt 全部通过。证据：[host-registry-construction-20261212-r01](evidence/host-registry-construction-20261212-r01/report.json)。该项只关闭注册表初始化入口；HostIdentity、HostAuthority、SchemeExecutor Control/Task 及错误对象内部存储等剩余构造仍在逐点清单中。
+## 2026-12-12 HostRegistry 初始化故障点
+
+`HostRegistry::try_new` 与 `try_with_manual_deadlines` 的初始化路径现已覆盖两个容易被普通全局分配拒绝掩盖的共享状态入口：owner predicate 的闭包装箱和 deadline timer 的共享计时器发布。`test-support` 在对应可失败发布前精确注入一次拒绝，验证返回 `ErrorKind::Resource`、不发布半成品；解除拒绝后同一进程重新创建并关闭注册表成功。
+
+证据批次 `host-registry-initialization-failures-20261212-r01`：定点 4/4、`host_registry` 12/12、`host_bindings` 6/6、`registry_executor` 5/5、std/no_std `allocator_recovery` 144/144 与 133/133、no_std `cargo check`、`cargo fmt --check` 全部通过。该批只关闭两个初始化故障点，不宣称 T04-04 全域 OOM 已关闭；其余宿主句柄、执行器控制块、错误对象内部容器、设备分配器和真实设备验收继续追踪。
