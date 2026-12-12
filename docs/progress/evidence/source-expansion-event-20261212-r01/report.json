@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "source-expansion-event-20261212-r01",
+  "verified_at": "2026-12-12T15:54:30+08:00",
+  "passed": true,
+  "purpose": "验证宏展开来源事件共享控制块改用可失败 triomphe::Arc 后的错误传播、诊断保留、同一 VM 重试及公开 API 调用方迁移。",
+  "source_commit": "579afa816a5fd1c544f3c560dc8f89a1c0728693",
+  "source_files": {
+    "crates/scheme/src/source.rs": "9fc69c58471812630366e2308b497a40cee47d965acdbc9702de6f62f57975a8",
+    "crates/scheme/src/compiler.rs": "98fcbb917e930dd0ba561758bbbfa2f6537c151bab799b2f9affd8057ccdb14c",
+    "crates/scheme/src/runtime_costs.rs": "00ef8f66f2044810f80f528edd897fe1eb0196110ee28eb31f1ac73d09b3f9f7",
+    "crates/scheme/src/lib.rs": "9b647f3bcca5df2b6c2ca5150475cccbfa27f70e4ad73d15a0ecece1e4ee352b",
+    "crates/scheme/tests/compiler_relocation.rs": "76ba788e86d6b4f9bdd3582a975419ef9527aa1aa3672a26eee717514b869254",
+    "crates/scheme/tests/support/java_expansion_source.rs": "a31e5789a0b80635c273f7d26481088e4bd5db594133164886016365d31c769e",
+    "crates/scheme/tests/allocator_recovery.rs": "a48bad94d7d1e810a7c5318c0539f9ae3d3e5020f7ec4294f1455f38e6dbeebd"
+  },
+  "remote_workspace": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+  "execution": {
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo test -p parrot-scheme-rust --features test-support --test compiler_relocation -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test java_language java_0584_expansionsourcetest_importedmacrosidentifytheusesiteandtheoriginallibraryrevision_1 -- --exact",
+      "cargo check -p parrot-scheme-rust --no-default-features",
+      "cargo fmt --all -- --check"
+    ]
+  },
+  "stages": [
+    {
+      "name": "SourceExpansion Arc 受控拒绝与重试",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "1/1 通过；返回 Resource，VM 未运行，旧绑定保留，同一 VM 重试成功。"
+    },
+    {
+      "name": "既有编译器搬迁回归",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "1/1 通过；共享指令搬迁拒绝与同 VM 重试保持。"
+    },
+    {
+      "name": "JVM 宏来源行为回归",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "1/1 通过；来源事件、调用位置和原始库修订一致。"
+    },
+    {
+      "name": "no_std cargo check",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    },
+    {
+      "name": "cargo fmt",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过。"
+    }
+  ],
+  "checks": 5,
+  "metrics": {
+    "source_expansion_arc_recovery": "1/1",
+    "compiler_relocation_regression": "1/1",
+    "jvm_macro_source_regression": "1/1",
+    "no_std_check": true,
+    "fmt_check": true
+  },
+  "recovery": "生产编译路径在宏展开事件发布前使用 triomphe::Arc::try_new，失败返回 Cannot retain source expansion 的 Resource，不发布事件或后续来源树；旧诊断与 VM 绑定保持，解除拒绝后原 VM 可继续求值。test-support 故障注入仅用于定点测试，默认生产构建不启用。",
+  "verified_task_ids": [
+    "T04-04.1187"
+  ],
+  "limitations": [
+    "本批只覆盖 SourceExpansion 共享控制块和公开事件句柄类型；不裁定错误对象内部其它容器或 T04-04 全域 OOM。",
+    "公开 SourceSpan.expansion 和 ExpansionTrace::events 的句柄类型从 alloc::sync::Arc 迁移至 triomphe::Arc，宿主调用方需按 SDK 版本迁移。",
+    "MCU/RK3576 真机、物理长期运行和生产签名仍按各自外部条件任务追踪。",
+    "未在本机执行 Rust 编译、测试或格式化；所有验证在指定远端完成。"
+  ]
+}

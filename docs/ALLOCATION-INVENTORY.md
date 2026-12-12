@@ -95,3 +95,9 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `Instructions::relocation_slice_scheduled` 在共享指令数组需要搬迁时，复制完成后原先用不可失败 `Arc::new(copy)` 发布新的存储。当前改用 `triomphe::Arc::try_new(copy)`，失败传播 `Cannot allocate installed bytecode` 的 `Resource`，原共享数组仍保持可读。远端 code_install 单元 2/2、std/no_std allocator_recovery 144/144、133/133、no_std `cargo check` 和 fmt 通过。
 
 该项现已登记为 `T04-04.1186 已验证`。现有全局分配器按字节或序号拒绝会先命中其它编译器对象，不能隔离控制块；因此新增仅在 `test-support` 特性下编译的受控分配后端，在 `Arc::try_new` 前精确拒绝一次。std/no_std 专门测试各 1/1 均返回 `Resource`，没有进入运行态，旧绑定仍可读，解除拒绝后同一 VM 重试求值为 42。默认生产构建不包含该后端。完整 std/no_std `allocator_recovery` 144/144、133/133，code_install 单元 2/2、no_std check、test-support no_std check 和 fmt 均通过；该证据只关闭共享指令搬迁入口，不能替代 T04-04 全域 OOM、设备或生产签名验收。
+
+## 2026-12-12 宏展开来源事件共享控制块
+
+`SourceSpan.expansion` 和 `ExpansionTrace.events` 原先使用不可失败的 `alloc::sync::Arc`；编译器在每次宏展开时通过 `Arc::new(SourceExpansion)` 发布来源事件。当前候选统一改用 `triomphe::Arc`，并在发布前传播 `Cannot retain source expansion` 的 `Resource`。来源链、诊断 cause 和宏展开结果在事件发布失败时不提交半成品，解除拒绝后原 VM 可以继续求值。
+
+证据批次 `source-expansion-event-20261212-r01`：远端 `compiler_relocation` 的 test-support 专门测试 2/2（含来源事件控制块拒绝和既有搬迁拒绝），JVM 宏来源回归 1/1，no_std `cargo check` 与格式检查通过。默认生产构建不启用故障注入；公开 `SourceSpan.expansion` 和 `ExpansionTrace::events` 的共享句柄类型变更属于 SDK 兼容迁移，调用方应使用 `triomphe::Arc`。该批只关闭宏来源事件这一入口，错误对象内部容器、剩余 MIR 候选、设备分配器和全域持续 OOM 仍需独立证据。
