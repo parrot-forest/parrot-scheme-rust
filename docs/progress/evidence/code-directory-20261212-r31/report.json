@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261212-r31",
+  "verified_at": "2026-12-12T23:45:01+08:00",
+  "passed": true,
+  "purpose": "宿主公开句柄修复提交并推送后的权威代码目录最终核对。",
+  "directories": [
+    {
+      "name": "权威交付代码目录：parrot-scheme-rust",
+      "path": "${SCHEME_PROJECT}",
+      "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
+      "git": "main；HEAD ed2607460049b45368caf26abac53df853180498；origin/main同一提交；工作树清洁；最近提交身份zshuo336 <zshuo336@gmail.com>。",
+      "relation": "独立GitHub项目来源；代码与进度页均以此目录为准。"
+    },
+    {
+      "name": "JVM行为对标参考仓",
+      "path": "../languages/parrot-scheme-jvm",
+      "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
+      "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；origin/main同一提交；工作树清洁。",
+      "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
+    },
+    {
+      "name": "当前会话隔离worktree",
+      "path": "${SCHEME_SESSION_WORKTREE}",
+      "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
+      "git": "detached；HEAD cd964df8；工作树存在Parrot本地改动。",
+      "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
+    },
+    {
+      "name": "远端构建与测试目录",
+      "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+      "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
+      "git": "目录存在；当前不是Git工作树；根分区约93 GiB可用。",
+      "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
+    }
+  ],
+  "constraints": [
+    "本机不执行Rust编译、测试或格式化；仅远端构建机执行。",
+    "当前会话worktree的Parrot改动不属于Scheme交付。",
+    "本批为提交并推送后的目录核对；不改变语言、设备或发布任务状态。",
+    "Rust主仓HEAD ed260746与origin/main一致且清洁；JVM对标be9e30cb一致且清洁。"
+  ]
+}

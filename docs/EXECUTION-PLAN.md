@@ -1,3 +1,7 @@
+## 提交后目录核对（2026-12-12，code-directory-20261212-r31）
+
+宿主公开句柄修复已提交并推送：Rust 主仓 `${SCHEME_PROJECT}` 的 `main` 与 `origin/main` 均为 `ed260746`，工作树清洁，提交身份为 `zshuo336 <zshuo336@gmail.com>`；JVM 对标 `be9e30cb` 清洁；当前会话 worktree 不参与 Scheme 交付；远端构建目录存在且约 93 GiB 可用。证据：`code-directory-20261212-r31`。
+
 ## 2026-12-12 宿主候选后的 workspace 合批回归
 
 在宿主身份、权限和 Fiber enrollment 公开句柄改动同步到指定远端后，执行 `cargo test --offline --locked --workspace --no-fail-fast`。45 个结果块共 3628 项通过，失败、忽略、过滤和超时均为 0；这确认当前候选没有引入 workspace 回归，但不关闭 T04-04 全域 OOM、MCU/RK3576 真机、物理长稳或生产签名退出条件。证据：`workspace-regression-20261212-r02`。
