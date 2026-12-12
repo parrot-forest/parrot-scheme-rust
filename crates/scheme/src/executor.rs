@@ -299,7 +299,8 @@ impl SchemeExecutor {
                 "Invalid executor capacity, parallelism or slice",
             ));
         }
-        let control = Arc::new(Control {
+        let signal = crate::wake::Signal::try_engine_new()?;
+        let control = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Control {
             state: Mutex::new(State {
                 queue: VecDeque::new(),
                 pauses: Vec::new(),
@@ -310,9 +311,11 @@ impl SchemeExecutor {
                 tasks: Vec::new(),
             }),
             work: Condvar::new(),
-            signal: Arc::default(),
+            signal,
             capacity,
-        });
+        })
+        .map_err(|_| Error::allocation_failed("Executor control allocation failed"))?;
+        let control: Arc<Control> = Arc::from(control);
         let owner = control.clone();
         let budget = config.limits.instructions;
         let worker = std::thread::Builder::new()
@@ -485,7 +488,14 @@ fn dispatch(
     slice: u64,
 ) {
     lock(&control.state).owner = Some(std::thread::current().id());
-    let mut engine = Engine::with_work_signal(config, control.signal.clone(), libraries);
+    let mut engine = match Engine::try_with_work_signal(config, control.signal.clone(), libraries) {
+        Ok(engine) => engine,
+        Err(failure) => {
+            control.stop(Some(failure));
+            finish_dispatch(&control);
+            return;
+        }
+    };
     let mut active: Vec<Active> = Vec::new();
     let outcome =
         protected(|| dispatch_loop(&control, &mut engine, &mut active, parallelism, slice));
@@ -500,6 +510,10 @@ fn dispatch(
         }
         let _ = protected(|| engine.close());
     }
+    finish_dispatch(&control);
+}
+
+fn finish_dispatch(control: &Arc<Control>) {
     // 即使 owner 内部意外 panic，也必须唤醒所有已接收任务的等待者。
     let (tasks, failure) = {
         let mut state = lock(&control.state);

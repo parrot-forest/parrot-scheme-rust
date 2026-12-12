@@ -42,11 +42,11 @@ pub struct HostIdentity {
     task: String,
     attempt: String,
     epoch: u64,
-    engine: Arc<()>,
+    engine: triomphe::Arc<()>,
 }
 impl HostIdentity {
     pub fn matches_engine(&self, execution: &ExecutionIdentity) -> bool {
-        Arc::ptr_eq(&self.engine, &execution.engine)
+        triomphe::Arc::ptr_eq(&self.engine, &execution.engine)
     }
     pub fn task(&self) -> &str {
         &self.task
@@ -70,7 +70,7 @@ impl HostIdentity {
         Self::with_engine_identity(execution.engine.clone(), task, attempt, epoch)
     }
     fn with_engine_identity(
-        engine: Arc<()>,
+        engine: triomphe::Arc<()>,
         task: String,
         attempt: String,
         epoch: u64,
@@ -469,7 +469,7 @@ impl HostRegistry {
                 "Binding capacity exhausted",
             ));
         }
-        if !Arc::ptr_eq(&execution.engine, &grant.authority.identity.engine) {
+        if !triomphe::Arc::ptr_eq(&execution.engine, &grant.authority.identity.engine) {
             return Err(Error::try_message(
                 ErrorKind::Range,
                 "Authority belongs to another Engine",

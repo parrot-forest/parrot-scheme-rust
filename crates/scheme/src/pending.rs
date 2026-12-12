@@ -122,8 +122,8 @@ struct Shared {
 }
 #[derive(Clone)]
 pub(crate) struct Identity {
-    pub engine: Arc<()>,
-    pub fiber: Arc<()>,
+    pub engine: triomphe::Arc<()>,
+    pub fiber: triomphe::Arc<()>,
     generation: triomphe::Arc<()>,
     pub wake: Arc<crate::wake::Signal>,
 }
@@ -131,8 +131,8 @@ pub(crate) struct Identity {
 /// 可跨线程保存的不透明执行身份。比较使用 VM 已分配的标识，并不持有 VM 或调度器。
 #[derive(Clone, Debug)]
 pub struct ExecutionIdentity {
-    pub(crate) engine: Arc<()>,
-    fiber: Arc<()>,
+    pub(crate) engine: triomphe::Arc<()>,
+    fiber: triomphe::Arc<()>,
     generation: triomphe::Arc<()>,
 }
 
@@ -140,9 +140,15 @@ impl Identity {
     pub(crate) fn new() -> Result<Self> {
         Ok(Self {
             generation: Self::new_generation()?,
-            engine: Arc::default(),
-            fiber: Arc::default(),
-            wake: Arc::default(),
+            engine: triomphe::Arc::try_new(()).map_err(|_| {
+                Error::allocation_failed("Execution engine identity allocation failed")
+            })?,
+            fiber: triomphe::Arc::try_new(()).map_err(|_| {
+                Error::allocation_failed("Execution fiber identity allocation failed")
+            })?,
+            // VM 的身份初始化保持原有分配顺序；Engine/Executor 的共享
+            // 唤醒信号通过 `try_engine_new` 发布并可单独返回 Resource。
+            wake: Arc::new(crate::wake::Signal::default()),
         })
     }
 
@@ -170,10 +176,10 @@ impl Identity {
 
 impl ExecutionIdentity {
     pub fn same_engine(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.engine, &other.engine)
+        triomphe::Arc::ptr_eq(&self.engine, &other.engine)
     }
     pub fn same_fiber(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.fiber, &other.fiber)
+        triomphe::Arc::ptr_eq(&self.fiber, &other.fiber)
     }
     pub fn same_generation(&self, other: &Self) -> bool {
         triomphe::Arc::ptr_eq(&self.generation, &other.generation)
@@ -254,10 +260,10 @@ impl PendingToken {
         self.0.identity.snapshot()
     }
     pub fn same_engine(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0.identity.engine, &other.0.identity.engine)
+        triomphe::Arc::ptr_eq(&self.0.identity.engine, &other.0.identity.engine)
     }
     pub fn same_fiber(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0.identity.fiber, &other.0.identity.fiber)
+        triomphe::Arc::ptr_eq(&self.0.identity.fiber, &other.0.identity.fiber)
     }
     pub fn same_generation(&self, other: &Self) -> bool {
         triomphe::Arc::ptr_eq(&self.0.identity.generation, &other.0.identity.generation)

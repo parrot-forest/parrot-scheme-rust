@@ -1,4 +1,7 @@
-use alloc::sync::{Arc, Weak};
+use alloc::{
+    boxed::Box,
+    sync::{Arc, Weak},
+};
 use core::time::Duration;
 use std::sync::{Condvar, Mutex};
 
@@ -12,6 +15,20 @@ pub(crate) struct Signal {
     waits: core::sync::atomic::AtomicUsize,
 }
 impl Signal {
+    /// Engine/Executor 启动专用入口，测试支持可精确拒绝这一共享句柄，
+    /// 不影响 VM 内部的待完成操作身份初始化。
+    pub(crate) fn try_engine_new() -> crate::Result<Arc<Self>> {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_wake_signal_failure() {
+            return Err(crate::Error::allocation_failed(
+                "Wake signal allocation failed",
+            ));
+        }
+        let boxed = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self::default())
+            .map_err(|_| crate::Error::allocation_failed("Wake signal allocation failed"))?;
+        Ok(Arc::from(boxed))
+    }
+
     pub(crate) fn generation(&self) -> u64 {
         *self.generation.lock().unwrap_or_else(|p| p.into_inner())
     }

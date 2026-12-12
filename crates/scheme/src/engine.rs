@@ -268,7 +268,7 @@ impl Drop for Fiber {
 #[derive(Default)]
 pub struct Engine {
     libraries: crate::LibrarySet,
-    pub(crate) identity: Arc<()>,
+    pub(crate) identity: triomphe::Arc<()>,
     wake: Arc<crate::wake::Signal>,
     config: EngineConfig,
     fibers: Vec<Weak<RefCell<Execution>>>,
@@ -277,28 +277,39 @@ pub struct Engine {
 }
 impl Engine {
     pub fn owns_execution(&self, identity: &crate::ExecutionIdentity) -> bool {
-        Arc::ptr_eq(&self.identity, &identity.engine)
+        triomphe::Arc::ptr_eq(&self.identity, &identity.engine)
     }
     pub fn new(config: EngineConfig) -> Self {
         Self::with_libraries(config, crate::LibrarySet::default())
     }
-    pub fn with_libraries(config: EngineConfig, libraries: crate::LibrarySet) -> Self {
-        Self::with_work_signal(config, Arc::default(), libraries)
+    /// 可失败的 Engine 启动入口。旧的 `new` 保留作为兼容 API；新宿主应
+    /// 使用这个入口，让执行身份和唤醒信号的资源拒绝返回 `Resource`。
+    pub fn try_new(config: EngineConfig) -> Result<Self> {
+        Self::try_with_libraries(config, crate::LibrarySet::default())
     }
-    pub(crate) fn with_work_signal(
+    pub fn with_libraries(config: EngineConfig, libraries: crate::LibrarySet) -> Self {
+        Self::try_with_libraries(config, libraries)
+            .expect("Engine allocation failed; use Engine::try_with_libraries")
+    }
+    /// 可失败的 Engine 启动入口，允许共享已创建的唤醒信号。
+    pub fn try_with_libraries(config: EngineConfig, libraries: crate::LibrarySet) -> Result<Self> {
+        Self::try_with_work_signal(config, crate::wake::Signal::try_engine_new()?, libraries)
+    }
+    pub(crate) fn try_with_work_signal(
         config: EngineConfig,
         wake: Arc<crate::wake::Signal>,
         libraries: crate::LibrarySet,
-    ) -> Self {
-        Self {
+    ) -> Result<Self> {
+        Ok(Self {
             libraries,
             config,
             wake,
-            identity: Arc::new(()),
+            identity: triomphe::Arc::try_new(())
+                .map_err(|_| Error::allocation_failed("Engine identity allocation failed"))?,
             fibers: Vec::new(),
             interactions: Vec::new(),
             closed: false,
-        }
+        })
     }
     pub fn is_closed(&self) -> bool {
         self.closed

@@ -174,6 +174,12 @@ pub mod test_support {
     pub fn fail_next_owned_channel_registry() {
         crate::runtime_costs::fail_next_owned_channel_registry();
     }
+
+    /// 让下一次 Engine/Executor 唤醒信号发布返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_wake_signal() {
+        crate::runtime_costs::fail_next_wake_signal();
+    }
 }
 #[cfg(test)]
 mod shortest_decimal_tests;

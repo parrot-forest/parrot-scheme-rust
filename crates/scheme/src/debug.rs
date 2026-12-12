@@ -690,11 +690,11 @@ impl Vm {
         let (engine, fiber, operations, cleanup_failures) = (
             format!(
                 "engine@{:p}",
-                alloc::sync::Arc::as_ptr(&self.operation_identity.engine)
+                triomphe::Arc::as_ptr(&self.operation_identity.engine)
             ),
             format!(
                 "fiber@{:p}",
-                alloc::sync::Arc::as_ptr(&self.operation_identity.fiber)
+                triomphe::Arc::as_ptr(&self.operation_identity.fiber)
             ),
             self.operation_serial,
             self.cleanup_failure_count,
