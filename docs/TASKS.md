@@ -1,10 +1,14 @@
 # parrot-scheme-rust 总任务清单
 
-## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；HEAD `ed260746` 与 origin/main 一致且工作树清洁；最近提交身份为 zshuo336
+## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；HEAD `b0d360b9` 与 origin/main 一致且工作树清洁；最近提交身份为 `zshuo336 <zshuo336@gmail.com>`
+
+本轮最新目录复核（`code-directory-20261213-r33`）：权威 Rust 主仓 HEAD `b0d360b9` 与 `origin/main` 一致且清洁；JVM 对标仓为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁；当前会话 `${SCHEME_SESSION_WORKTREE}` 是有本地改动的 detached Parrot worktree，不是 Scheme 交付目录；远端构建目录为 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}`，存在且不是 Git 工作树。证据：`code-directory-20261213-r33`。
 
 本轮目录复核（`code-directory-20261212-r30`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，`main` 的 HEAD `861419da08df7c7c7b372717dfe8b3975957b8b6` 与 `origin/main` 一致；工作树有 5 个宿主身份、权限和 Fiber enrollment 分配失败恢复候选源码文件，尚未远端验证。JVM 对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb6215fd127c0574f809f44c35e2348ec9` 且清洁；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在且约 93 GiB 可用。证据：`code-directory-20261212-r30`。
 本轮提交后目录复核（`code-directory-20261212-r31`）：确认 Rust 主仓 `${SCHEME_PROJECT}` 的 `main` 与 `origin/main` 均为 `ed2607460049b45368caf26abac53df853180498` 且工作树清洁，最近提交身份为 `zshuo336 <zshuo336@gmail.com>`；JVM 对标 `be9e30cb` 清洁；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在且约 93 GiB 可用。证据：`code-directory-20261212-r31`。
 本轮进度提交后目录复核（`code-directory-20261212-r32`）：确认 Rust 主仓 `${SCHEME_PROJECT}` 的仓库 HEAD `f8de2e8bfc2eb9c54732b7d3b3bef5ecff334bce` 与 `origin/main` 一致且工作树清洁，语言源码最后提交为 `ed2607460049b45368caf26abac53df853180498`，最近提交身份为 `zshuo336 <zshuo336@gmail.com>`；JVM 对标 `be9e30cb` 清洁；当前会话 worktree 排除；远端目录存在且约 93 GiB 可用。证据：`code-directory-20261212-r32`。
+本轮目录清单只更新代码位置与隔离边界，不改变语言实现、真实设备或发布签名任务的状态。
+
 已核对权威交付主仓为 `${SCHEME_PROJECT}`，`main` 分支，最新已提交 HEAD `d228f61e948eb5acdd91550f3e838507a893a3f4` 与 `origin/main` 一致且工作树清洁；语言源码最后修订为 `f4f38692`。JVM 对标为 `../languages/parrot-scheme-jvm`，`main` 分支，HEAD `be9e30cb6215fd127c0574f809f44c35e2348ec9`，工作树干净；本次会话 `${SCHEME_SESSION_WORKTREE}` 是另一个有改动的 detached Parrot 隔离 worktree，不是 Scheme 交付目录。所有 Rust 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；页面目录区块已同步提交后核对结果。
 本轮目录复核（`code-directory-20261212-r28`）：确认当前实际交付代码目录为 `${SCHEME_PROJECT}`，最新已提交 HEAD `e38dcd0b` 与 GitHub `origin/main` 一致；工作树当前仅有 3 项进度文档/元数据修改，语言源码最后修订 `f4f38692`。JVM 对标为 `../languages/parrot-scheme-jvm`，提交 `be9e30cb` 且清洁；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 存在并作为唯一构建测试目录。
 本轮提交后目录复核（`code-directory-20261212-r19`）：确认进度页提交后 Rust 主仓仍为 `${SCHEME_PROJECT}`，当前提交 `dfbb30f4`，与 GitHub `origin/main` 同步且工作树清洁；JVM 对标提交 `be9e30cb`；当前会话 worktree 排除；远端 `${SCHEME_REMOTE_ROOT}` 仍为唯一构建测试目录。
@@ -453,6 +457,7 @@ GC专项：真实分配器基线4/8通过；连续字段按32槽分批标记后8
 - 小步 T00-01.20 | 已验证 | 核对宿主注册分配候选期间的权威代码目录 | 确认Rust主仓为 `${SCHEME_PROJECT}`、HEAD `861419da` 与 `origin/main` 一致；5个未提交Rust源码文件明确标为待远端验证；JVM对标 `be9e30cb` 清洁，会话worktree排除，远端构建目录存在且约93 GiB可用。 | code-directory-20261212-r30
 - 小步 T00-01.21 | 已验证 | 提交并推送后的权威代码目录核对 | 确认 Rust 主仓 `${SCHEME_PROJECT}` 的 `main` 与 `origin/main` 均为 `ed260746` 且工作树清洁；提交身份为 `zshuo336 <zshuo336@gmail.com>`；JVM 对标 `be9e30cb` 清洁，会话 worktree 排除，远端目录存在且约 93 GiB 可用。 | code-directory-20261212-r31
 - 小步 T00-01.22 | 已验证 | 核对进度提交后的当前仓库 HEAD 与语言源码提交 | 确认 Rust 主仓仓库 HEAD `f8de2e8b` 与 `origin/main` 一致且清洁，语言源码最后提交 `ed260746`；提交身份为 `zshuo336 <zshuo336@gmail.com>`；JVM 对标 `be9e30cb` 清洁，会话 worktree 排除，远端目录存在且约 93 GiB 可用。 | code-directory-20261212-r32
+- 小步 T00-01.23 | 已验证 | 核对用户指定的最新 Rust 主仓与构建边界 | 确认权威 Rust 主仓 `${SCHEME_PROJECT}` 的 `main`、HEAD 与 `origin/main` 均为 `b0d360b9` 且工作树清洁；语言源码最后提交 `ed260746`；JVM 对标 `be9e30cb` 清洁；当前会话 worktree 有 Parrot 改动但不参与 Scheme 交付；远端 `${SCHEME_REMOTE_ROOT}` 存在且不是 Git 工作树。 | code-directory-20261213-r33
 证据：tracker-structure-20261120-r01,tracker-structure-20261120-r02,bit-query-20261201-r01-upstream,container-slices-20261201-r01-upstream,gc-root-scan-20261201-r01-upstream,code-admission-20261201-r01-upstream,mcu-reader-slices-20261201-r01-upstream,reader-located-review-20261201-r01-upstream,custom-port-eof-20261201-r01-host,port-delivery-20261201-r01-junit,port-delivery-20261201-r01-methods,preview-delivery-20261201-r01-junit,preview-delivery-20261201-r01-source-audit,jvm-dotted-prefix-06d0422-r01-progress-size,jvm-record-05952c0-r01-current-source-sdk-guide,jvm-log-f9c4ca8-r01-canonical-path-worktree,jvm-model-all-4944df6-r01-canonical-release-input,power-strict-e97107c-r01-sdk-debug-cleanup
 
 ### T00-02 JVM 源码基线冻结与更新清单
