@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261213-r38",
+  "verified_at": "2026-12-13T03:46:13+08:00",
+  "passed": true,
+  "purpose": "确认进度提交后的用户指定 Rust 主仓、JVM 对标仓、会话 worktree 和远端构建目录。",
+  "directories": [
+    {
+      "name": "权威交付代码目录：parrot-scheme-rust",
+      "path": "${SCHEME_PROJECT}",
+      "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
+      "git": "main；仓库HEAD a649e68b3ccc65871dd0ba1bf89cf88bc20799b1；origin/main a649e68b3ccc65871dd0ba1bf89cf88bc20799b1；工作树清洁；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
+      "relation": "独立GitHub项目来源；语言源码和进度页均以此目录为准。"
+    },
+    {
+      "name": "JVM行为对标参考仓",
+      "path": "../languages/parrot-scheme-jvm",
+      "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
+      "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；origin/main be9e30cb6215fd127c0574f809f44c35e2348ec9；工作树清洁。",
+      "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
+    },
+    {
+      "name": "当前会话隔离worktree",
+      "path": "${SCHEME_SESSION_WORKTREE}",
+      "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
+      "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；工作树存在Parrot本地改动（205项）。",
+      "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
+    },
+    {
+      "name": "远端构建与测试目录",
+      "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+      "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
+      "git": "目录存在；SSH可访问；不是Git工作树；根分区约93G可用。",
+      "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
+    }
+  ],
+  "checks": [
+    {
+      "check": "Rust主仓Git根目录、分支、HEAD、origin/main和工作树",
+      "result": "通过",
+      "detail": "a649e68b3ccc65871dd0ba1bf89cf88bc20799b1；main；origin/main同一提交；工作树清洁。"
+    },
+    {
+      "check": "JVM对标仓Git根目录、分支、HEAD、origin/main和工作树",
+      "result": "通过",
+      "detail": "be9e30cb6215fd127c0574f809f44c35e2348ec9；main；origin/main同一提交；工作树清洁。"
+    },
+    {
+      "check": "远端构建目录",
+      "result": "通过",
+      "detail": "SSH可访问；${SCHEME_REMOTE_ROOT}存在；不是Git工作树。"
+    },
+    {
+      "check": "当前会话worktree边界",
+      "result": "通过",
+      "detail": "${SCHEME_SESSION_WORKTREE}为detached Parrot worktree，存在205项本地改动，不计入Scheme主仓。"
+    }
+  ],
+  "constraints": [
+    "本机不执行Rust编译、测试或格式化；仅远端构建机执行。",
+    "当前会话worktree的Parrot改动不属于Scheme交付。",
+    "本批只更新代码目录和隔离边界展示，不改变语言、设备或发布任务状态。",
+    "真实MCU/RK3576设备和生产发布签名仍按既有外部阻塞记录。"
+  ]
+}
