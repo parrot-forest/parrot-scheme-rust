@@ -24,6 +24,11 @@ static FAIL_NEXT_HOST_DEADLINE_TIMER: core::sync::atomic::AtomicBool =
 static FAIL_NEXT_OWNED_CHANNEL_FACTORY: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
+#[cfg(all(feature = "std", feature = "test-support"))]
+std::thread_local! {
+    static FAIL_NEXT_OWNED_CHANNEL_REGISTRY: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
 #[cfg(feature = "test-support")]
 pub(crate) fn fail_next_relocated_instructions_arc() {
     FAIL_NEXT_RELOCATED_INSTRUCTIONS.store(true, core::sync::atomic::Ordering::Release);
@@ -59,6 +64,11 @@ pub(crate) fn fail_next_owned_channel_factory() {
     FAIL_NEXT_OWNED_CHANNEL_FACTORY.store(true, core::sync::atomic::Ordering::Release);
 }
 
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn fail_next_owned_channel_registry() {
+    FAIL_NEXT_OWNED_CHANNEL_REGISTRY.with(|flag| flag.set(true));
+}
+
 #[cfg(feature = "test-support")]
 pub(crate) fn consume_source_expansion_arc_failure() -> bool {
     FAIL_NEXT_SOURCE_EXPANSION.swap(false, core::sync::atomic::Ordering::AcqRel)
@@ -82,6 +92,15 @@ pub(crate) fn consume_host_deadline_timer_failure() -> bool {
 #[cfg(all(feature = "std", feature = "test-support"))]
 pub(crate) fn consume_owned_channel_factory_failure() -> bool {
     FAIL_NEXT_OWNED_CHANNEL_FACTORY.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(all(feature = "std", feature = "test-support"))]
+pub(crate) fn consume_owned_channel_registry_failure() -> bool {
+    FAIL_NEXT_OWNED_CHANNEL_REGISTRY.with(|flag| {
+        let previous = flag.get();
+        flag.set(false);
+        previous
+    })
 }
 
 #[cfg(not(feature = "test-support"))]

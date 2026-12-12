@@ -145,6 +145,12 @@ pub mod test_support {
     pub fn fail_next_owned_channel_factory() {
         crate::runtime_costs::fail_next_owned_channel_factory();
     }
+
+    /// 让下一次 OwnedChannels 身份表预留返回 Resource。
+    #[cfg(feature = "std")]
+    pub fn fail_next_owned_channel_registry() {
+        crate::runtime_costs::fail_next_owned_channel_registry();
+    }
 }
 #[cfg(test)]
 mod shortest_decimal_tests;

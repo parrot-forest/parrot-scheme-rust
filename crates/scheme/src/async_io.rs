@@ -6,7 +6,7 @@ use crate::{
     primitives::Action,
     vm::Bundle,
 };
-use alloc::{boxed::Box, collections::BTreeSet, sync::Arc, vec, vec::Vec};
+use alloc::{boxed::Box, sync::Arc, vec, vec::Vec};
 use core::time::Duration;
 use fallible_collections::FallibleBox;
 use std::sync::{Mutex, OnceLock};
@@ -50,8 +50,8 @@ pub struct OwnedChannels {
     factory: Box<Factory>,
     timeout: Duration,
 }
-fn active_channels() -> &'static Mutex<BTreeSet<usize>> {
-    static ACTIVE: OnceLock<Mutex<BTreeSet<usize>>> = OnceLock::new();
+fn active_channels() -> &'static Mutex<Vec<usize>> {
+    static ACTIVE: OnceLock<Mutex<Vec<usize>>> = OnceLock::new();
     ACTIVE.get_or_init(Mutex::default)
 }
 fn identity(channel: &Arc<dyn AsyncByteChannel>) -> usize {
@@ -139,6 +139,15 @@ impl OwnedChannels {
         let mut owned = [false; 3];
         let mut duplicate = false;
         let mut active = active_channels().lock().unwrap_or_else(|p| p.into_inner());
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_owned_channel_registry_failure() {
+            return Err(Error::allocation_failed(
+                "Owned channel identity registry allocation failed",
+            ));
+        }
+        active.try_reserve(drivers.len()).map_err(|_| {
+            Error::allocation_failed("Owned channel identity registry allocation failed")
+        })?;
         for (index, &driver) in drivers.iter().enumerate() {
             if drivers[..index]
                 .iter()
@@ -146,7 +155,11 @@ impl OwnedChannels {
             {
                 continue;
             }
-            owned[index] = active.insert(identity(driver));
+            let key = identity(driver);
+            owned[index] = !active.contains(&key);
+            if owned[index] {
+                active.push(key);
+            }
             duplicate |= !owned[index];
         }
         drop(active);
@@ -179,6 +192,53 @@ impl OwnedChannels {
             return Err(failure);
         }
         Ok(session)
+    }
+}
+
+#[cfg(all(test, feature = "test-support"))]
+mod allocation_tests {
+    use super::*;
+    use std::sync::Arc;
+
+    #[derive(Default)]
+    struct Probe;
+
+    impl AsyncByteChannel for Probe {
+        fn is_open(&self) -> bool {
+            true
+        }
+        fn read(&self, _: usize, _: IoCompletion) {
+            unreachable!()
+        }
+        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+            unreachable!()
+        }
+        fn close(&self) -> HostIoResult<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn identity_registry_failure_does_not_poison_retry() {
+        let _lock = crate::test_support::lock();
+        let driver = Arc::new(Probe);
+        let channels = Channels::shared(driver);
+        let host = OwnedChannels::new(move || Ok(channels.clone()), Duration::from_secs(1))
+            .expect("factory must be allocated");
+
+        crate::test_support::fail_next_owned_channel_registry();
+        let error = match host.acquire() {
+            Ok(_) => panic!("identity registry must be refused"),
+            Err(error) => error,
+        };
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(
+            error.message,
+            "Owned channel identity registry allocation failed"
+        );
+
+        let mut session = host.acquire().expect("retry must acquire cleanly");
+        session.close().expect("retry session must close cleanly");
     }
 }
 impl HostIo for OwnedChannels {
@@ -215,10 +275,10 @@ impl Session {
                 continue;
             }
             failures[index] = invoke_channel(|| channel.close()).err();
-            active_channels()
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .remove(&identity(channel));
+            let mut active = active_channels().lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(index) = active.iter().position(|key| *key == identity(channel)) {
+                active.swap_remove(index);
+            }
         }
         failures
     }
