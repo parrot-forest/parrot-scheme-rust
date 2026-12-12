@@ -146,28 +146,81 @@ fn native_callback_and_contract_publication_report_resource() {
 #[test]
 #[cfg(feature = "std")]
 fn managed_scope_publication_reports_resource() {
+    use parrot_scheme_rust::host_bindings::{BindingFactory, HostBindings};
     use parrot_scheme_rust::host_execution::ManagedScope;
+    use parrot_scheme_rust::host_registry::{Binding, HostAuthority, HostIdentity, HostRegistry};
+    use parrot_scheme_rust::{Clock, Engine, Fiber, Result as SchemeResult};
+    use std::collections::BTreeSet;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    struct ClockZero;
+    impl Clock for ClockZero {
+        fn now(&self) -> u64 {
+            0
+        }
+    }
+    struct KnownBinding(Arc<Binding>);
+    impl BindingFactory for KnownBinding {
+        fn open(&self, _fiber: &Fiber) -> SchemeResult<Arc<Binding>> {
+            Ok(self.0.clone())
+        }
+    }
 
     const NAME: &str = "managed_scope_publication_reports_resource";
     const CHILD: &str = "PARROT_SCHEME_MANAGED_SCOPE_OOM";
     let Ok(mode) = std::env::var(CHILD) else {
-        run_allocation_children(NAME, CHILD, &["callbacks"]);
+        run_allocation_children(NAME, CHILD, &["callbacks", "binding-owner"]);
         return;
     };
-    assert_eq!(allocation_mode(&mode), "callbacks");
+    assert!(matches!(
+        allocation_mode(&mode),
+        "callbacks" | "binding-owner"
+    ));
     limit_injection_to_current_thread();
-    let retained = String::from("retained managed callback");
-    ACTIVE.store(true, Ordering::Relaxed);
-    THRESHOLD.store(1, Ordering::Relaxed);
-    let failure = match ManagedScope::try_new(
-        move || {
-            let _ = &retained;
-            Ok(())
-        },
-        |_| Ok(()),
-    ) {
-        Ok(_) => panic!("managed callback publication must be refused"),
-        Err(error) => error,
+    let failure = if mode == "callbacks" {
+        let retained = String::from("retained managed callback");
+        ACTIVE.store(true, Ordering::Relaxed);
+        THRESHOLD.store(1, Ordering::Relaxed);
+        match ManagedScope::try_new(
+            move || {
+                let _ = &retained;
+                Ok(())
+            },
+            |_| Ok(()),
+        ) {
+            Ok(_) => panic!("managed callback publication must be refused"),
+            Err(error) => error,
+        }
+    } else {
+        let mut engine = Engine::default();
+        let fiber = engine.start("42").unwrap();
+        let registry = HostRegistry::new(|| false);
+        let identity = HostIdentity::for_execution(
+            &fiber.execution_identity().unwrap(),
+            "task".into(),
+            "attempt".into(),
+            1,
+        )
+        .unwrap();
+        let authority = HostAuthority::new(
+            identity,
+            "trace".into(),
+            BTreeSet::new(),
+            10,
+            Duration::from_secs(5),
+            Arc::new(ClockZero),
+        )
+        .unwrap();
+        let binding = Arc::new(registry.bind(&fiber, authority).unwrap());
+        let plan = HostBindings::new(vec![Arc::new(KnownBinding(binding))]).unwrap();
+        let scope = plan.open(&fiber, || false).unwrap();
+        ACTIVE.store(true, Ordering::Relaxed);
+        THRESHOLD.store(1, Ordering::Relaxed);
+        match scope.try_into_managed() {
+            Ok(_) => panic!("managed binding owner publication must be refused"),
+            Err(error) => error,
+        }
     };
     ACTIVE.store(false, Ordering::Relaxed);
     THRESHOLD.store(0, Ordering::Relaxed);
