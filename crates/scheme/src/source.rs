@@ -197,7 +197,8 @@ pub struct SourceSpan {
     pub end_byte: usize,
     pub line: usize,
     pub column: usize,
-    pub origin: Option<Arc<SourceSpan>>,
+    /// 宏展开前的位置链。使用可失败共享引用，避免诊断路径绕过资源错误协议。
+    pub origin: Option<triomphe::Arc<SourceSpan>>,
     pub expansion: Option<Arc<SourceExpansion>>,
 }
 impl fmt::Debug for SourceSpan {
@@ -299,12 +300,14 @@ pub fn expansion_trace(span: &SourceSpan, limit: usize) -> crate::Result<Expansi
     Ok(ExpansionTrace { events })
 }
 impl SourceSpan {
-    pub(crate) fn expanded(&self, event: Arc<SourceExpansion>) -> Self {
-        Self {
-            origin: Some(Arc::new(self.clone())),
+    pub(crate) fn expanded(&self, event: Arc<SourceExpansion>) -> crate::Result<Self> {
+        let origin = triomphe::Arc::try_new(self.clone())
+            .map_err(|_| crate::Error::allocation_failed("Cannot retain source origin"))?;
+        Ok(Self {
+            origin: Some(origin),
             expansion: Some(event),
             ..self.clone()
-        }
+        })
     }
     pub fn text(&self) -> crate::Result<Option<&str>> {
         self.source

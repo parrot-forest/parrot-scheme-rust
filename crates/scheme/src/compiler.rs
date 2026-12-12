@@ -2806,7 +2806,10 @@ impl Compiler<'_> {
                 } else {
                     failure.diagnostic_allocation_failed = true;
                 }
-                failure.set_diagnostic_span(span.expanded(event.clone()));
+                match span.expanded(event.clone()) {
+                    Ok(span) => failure.set_diagnostic_span(span),
+                    Err(_) => failure.diagnostic_allocation_failed = true,
+                }
                 failure
             })?;
             if let Some(collector) = self.expansion.inspector.clone() {
@@ -2850,7 +2853,7 @@ impl Compiler<'_> {
             .source()
             .cloned()
             .unwrap_or_else(|| event.invocation.clone())
-            .expanded(event.clone());
+            .expanded(event.clone())?;
         match datum {
             Datum::List(items, tail, source) => {
                 *source = Some(span);
