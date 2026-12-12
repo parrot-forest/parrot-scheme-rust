@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T19:38:40+08:00",
+  "updated": "2026-12-12T19:45:00+08:00",
   "scope_change": "重新核对权威 Rust/JVM/会话/远端目录，修正 OwnedChannels 证据检查总数为 316，并同步最新进度页。",
   "headline": "权威 Rust 目录与远端构建边界已确认；OwnedChannels 证据计数已修正",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓 HEAD 78e820492c1ed6c9cfe3ae97cfff7b618eb88181，工作树清洁并与 origin/main 同步；最新语言修订为 48e7fbe0。JVM 对标 HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；当前会话 worktree 仅为 Parrot 隔离上下文；远端构建目录固定为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
+  "current_detail": "权威 Rust 主仓工作树清洁并与 origin/main 同步；语言源码最后修订为 48e7fbe0，页面与证据元数据由后续提交承载。JVM 对标 HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；当前会话 worktree 仅为 Parrot 隔离上下文；远端构建目录固定为 ${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}。",
   "boundary": "本批只更新真实代码目录、远端边界、证据计数与进度页；不关闭 T04-04 全域 OOM，不改变设备、物理长稳和签名阻塞。",
   "queue": [
     "T04-04",
@@ -138761,7 +138761,7 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；HEAD 78e820492c1ed6c9cfe3ae97cfff7b618eb88181；origin/main 同步；工作树清洁；最近语言修订 48e7fbe03da63748f61de1ba5dfe9a9f50896472。",
+        "git": "main；语言源码最后修订 48e7fbe03da63748f61de1ba5dfe9a9f50896472；进度元数据已同步；origin/main 同步；工作树清洁。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以此目录为准。"
       },
       {
@@ -138786,6 +138786,6 @@
         "relation": "所有 Scheme 编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261212-r25 的实际文件系统和 Git 核对；Rust 主仓 HEAD 78e820492c1ed6c9cfe3ae97cfff7b618eb88181，工作树清洁并与 origin/main 同步；JVM 对标 HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。"
+    "note": "目录清单依据 code-directory-20261212-r25 的实际文件系统和 Git 核对；该不可变报告记录核对时 Rust 主仓 HEAD 78e820492c1ed6c9cfe3ae97cfff7b618eb88181；页面后续提交仅更新进度元数据，不改变语言源码版本。JVM 对标 HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9 且清洁；当前会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。"
   }
 }
