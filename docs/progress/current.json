@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12T13:41:31+08:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0；本次重新核对权威代码目录、JVM 对标目录、隔离 worktree 与远端构建目录；既有 T04-04 进展和外部阻塞保持。",
-  "headline": "权威 Rust 主仓：${SCHEME_PROJECT}；HEAD 4b8d4a66（语言源码修复 98b1845b），工作树清洁",
+  "updated": "2026-12-12T14:42:00+08:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0；小步 T04-04.1186 从进行中更新为已验证：新增 test-support 受控分配后端并完成 std/no_std 专门拒绝、双配置 allocator_recovery、编译器单元、no_std check 与 fmt；设备和发布签名阻塞保持。",
+  "headline": "T04-04.1186 已验证：编译器共享指令搬迁 Arc 拒绝与同 VM 恢复通过；权威 Rust 主仓 HEAD 4c74c0a3",
   "current_task_id": "T04-04",
-  "current_detail": "当前交付目录已重新核对：Rust 主仓为 ${SCHEME_PROJECT}，JVM 对标为 ../languages/parrot-scheme-jvm；本次仅刷新目录证据与页面，不改变任务状态。继续 T04-04 全域分配入口审查；Arc 控制块专门拒绝夹具仍待补。",
-  "boundary": "本次只更新代码目录清单、Git 状态和进度页时间戳；未把当前会话 worktree 作为交付来源，未在本机运行 Rust 编译或测试，也未改变任务状态、验收证据或外部阻塞。",
+  "current_detail": "当前交付主仓为 ${SCHEME_PROJECT}，最新代码提交 4c74c0a3。T04-04.1186 已使用仅 test-support 启用的受控分配后端精确拒绝共享指令搬迁 Arc：std/no_std 专门测试 1/1、allocator_recovery 144/144 与 133/133、code_install 2/2、test-support no_std check、fmt 均通过。继续 T04-04 全域分配入口审查，T04-03 长操作、T06-04 收口以及无真机/签名外部阻塞仍在队列。",
+  "boundary": "本轮完成 T04-04.1186 的专门受控拒绝恢复验收并晋级已验证；受控后端只在 test-support 特性下存在，默认生产构建不启用。未将该小步扩大解释为 T04-04 全域 OOM，也未改变 MCU/RK3576 真机、物理长稳或生产签名的外部阻塞。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -138483,6 +138483,19 @@
       ],
       "verified_task_ids": [],
       "sha256": "9fcdc17189fc61b8fef4b708ebf6497dff9813294cd14fc68587247fae403d17"
+    },
+    {
+      "id": "compiler-relocation-storage-20261212-r02",
+      "title": "编译器共享指令搬迁 Arc 专门拒绝与恢复",
+      "detail": "test-support 受控分配后端精确拒绝共享指令搬迁发布；std/no_std 专门测试、allocator_recovery、code_install、no_std check 与 fmt 均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-relocation-storage-20261212-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51e898a911e4f98b88525c48ca1624dde5ef787bc194a354a71e5bd08d85ea6d"
     }
   ],
   "limits": [
@@ -138522,13 +138535,13 @@
     "本批 compiler-relocation-storage-20261212-r01：code_install 单元 2/2、std allocator_recovery 144/144、no_std 133/133、no_std check 与 fmt 通过；Arc 控制块的独立拒绝夹具未完成，T04-04.1186 保持进行中。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-12T13:41:31+08:00",
+    "verified_at": "2026-12-12T14:42:00+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS 语言、编译器、VM、运行时、CLI、测试与文档；当前唯一 Rust 交付主仓。",
-        "git": "main；HEAD 4b8d4a66；语言源码修复提交 98b1845b；工作树清洁；本地 origin/main 指向同一提交；目录职责以此目录为准。",
+        "git": "main；HEAD 4c74c0a3；工作树清洁；本地 origin/main 指向同一提交；目录职责以此目录为准。",
         "relation": "独立 GitHub 项目来源；提交、推送和交付均以此目录为准。"
       },
       {
@@ -138553,6 +138566,6 @@
         "relation": "所有 Scheme 编译、测试、差分、资源故障和发行门禁在此隔离环境执行；本机不编译或测试。"
       }
     ],
-    "note": "目录清单依据本次 pwd、Git 根目录、分支、提交、工作树和远端引用核对（2026-12-12 13:39 +08:00）；权威语言源码目录为 ${SCHEME_PROJECT}，JVM 行为参考为 ../languages/parrot-scheme-jvm；进度页刷新不改变任务状态或完成数量。"
+    "note": "目录清单依据本次提交后 Git 状态核对；权威语言源码目录为 ${SCHEME_PROJECT}，JVM 行为参考为 ../languages/parrot-scheme-jvm；本批已验证 T04-04.1186，进度页刷新不改变父任务边界。"
   }
 }

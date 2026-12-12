@@ -94,4 +94,4 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 
 `Instructions::relocation_slice_scheduled` 在共享指令数组需要搬迁时，复制完成后原先用不可失败 `Arc::new(copy)` 发布新的存储。当前改用 `triomphe::Arc::try_new(copy)`，失败传播 `Cannot allocate installed bytecode` 的 `Resource`，原共享数组仍保持可读。远端 code_install 单元 2/2、std/no_std allocator_recovery 144/144、133/133、no_std `cargo check` 和 fmt 通过。
 
-该项登记为 `T04-04.1186 已实现待验证`。现有全局分配器夹具在精确拒绝时会先命中其它不可失败分配，无法作为共享指令 Arc 控制块的独立故障证据；需要后续隔离夹具或受控分配后端，不能把双配置合批回归提升为该入口的专门恢复验收。
+该项现已登记为 `T04-04.1186 已验证`。现有全局分配器按字节或序号拒绝会先命中其它编译器对象，不能隔离控制块；因此新增仅在 `test-support` 特性下编译的受控分配后端，在 `Arc::try_new` 前精确拒绝一次。std/no_std 专门测试各 1/1 均返回 `Resource`，没有进入运行态，旧绑定仍可读，解除拒绝后同一 VM 重试求值为 42。默认生产构建不包含该后端。完整 std/no_std `allocator_recovery` 144/144、133/133，code_install 单元 2/2、no_std check、test-support no_std check 和 fmt 均通过；该证据只关闭共享指令搬迁入口，不能替代 T04-04 全域 OOM、设备或生产签名验收。

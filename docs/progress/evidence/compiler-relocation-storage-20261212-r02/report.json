@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "compiler-relocation-storage-20261212-r02",
+  "verified_at": "2026-12-12T14:42:00+08:00",
+  "passed": true,
+  "purpose": "用仅在 test-support 特性下启用的受控分配后端，精确拒绝编译器共享指令搬迁的 triomphe::Arc<Vec<Op>> 发布，验证 Resource 返回、VM 状态保留和同 VM 重试。",
+  "source_commit": "4c74c0a3bcd9717026026987b778de31e8a6b01c",
+  "source_files": {
+    "crates/scheme/Cargo.toml": "8996b404e2af0062be73ac71b2c60814d8a680975e1f6196fed2c9ad6b119390",
+    "crates/scheme/src/runtime_costs.rs": "2ff5d4e596d4c3973748b1d542016a27650d957462aaecbf091f1c37f7f0dae5",
+    "crates/scheme/src/compiler/code_install.rs": "abdf9ef72fae761fc7b2cf28b32310a7b2438be631eec667dc766e5f7b3565d4",
+    "crates/scheme/src/lib.rs": "d13e051349a83b5ffc51461e1569b9afdfc20ca04bde29045878ac325d84c17a",
+    "crates/scheme/tests/compiler_relocation.rs": "b599885727b28b4c1eb8800546616a79e029fe7eb5679827e1f9266e78e80d03"
+  },
+  "remote_workspace": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+  "execution": {
+    "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+    "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+    "commands": [
+      "cargo fmt --all -- --check",
+      "cargo test -p parrot-scheme-rust --features test-support --test compiler_relocation -- --nocapture",
+      "cargo test -p parrot-scheme-rust --no-default-features --features test-support --test compiler_relocation -- --nocapture",
+      "cargo check -p parrot-scheme-rust --no-default-features --features test-support",
+      "cargo test -p parrot-scheme-rust --lib compiler::code_install::tests -- --nocapture",
+      "cargo test -p parrot-scheme-rust --test allocator_recovery -- --test-threads=1",
+      "cargo test -p parrot-scheme-rust --no-default-features --test allocator_recovery -- --test-threads=1"
+    ]
+  },
+  "stages": [
+    {
+      "name": "受控搬迁 Arc 拒绝（std）",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "1/1 通过；返回 Resource，VM 未运行，旧绑定保留，同一 VM 重试为 42"
+    },
+    {
+      "name": "受控搬迁 Arc 拒绝（no_std）",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "1/1 通过；与 std 行为一致"
+    },
+    {
+      "name": "compiler code_install 单元",
+      "checks": 2,
+      "passed": 2,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "2/2 通过"
+    },
+    {
+      "name": "std allocator_recovery",
+      "checks": 144,
+      "passed": 144,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "144/144 通过"
+    },
+    {
+      "name": "no_std allocator_recovery",
+      "checks": 133,
+      "passed": 133,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "133/133 通过"
+    },
+    {
+      "name": "test-support no_std cargo check",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过"
+    },
+    {
+      "name": "cargo fmt",
+      "checks": 1,
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0,
+      "summary": "通过"
+    }
+  ],
+  "checks": 7,
+  "metrics": {
+    "controlled_relocation_std": "1/1",
+    "controlled_relocation_no_std": "1/1",
+    "code_install_unit": "2/2",
+    "allocator_recovery_std": "144/144",
+    "allocator_recovery_no_std": "133/133",
+    "test_support_no_std_check": true,
+    "fmt_check": true
+  },
+  "recovery": "生产路径使用 triomphe::Arc::try_new；受控后端只在 test-support 特性下让下一次搬迁发布返回 Cannot allocate installed bytecode。测试确认失败不发布新共享数组，VM 可继续读取旧绑定并在解除拒绝后重试。默认生产构建不启用 test-support。",
+  "verified_task_ids": ["T04-04.1186"],
+  "limitations": [
+    "受控后端验证了错误传播与状态事务边界；它不声称在任意系统全局物理 OOM 下所有其它分配入口均可恢复。",
+    "T04-04 全域分配入口、MCU/RK3576 真机、物理长期运行和生产签名仍按各自任务追踪。",
+    "未在本机执行 Rust 编译、测试或格式化；所有验证在指定远端完成。"
+  ]
+}
