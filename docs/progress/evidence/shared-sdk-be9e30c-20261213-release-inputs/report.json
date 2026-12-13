@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 12,
+  "scope": "当前源码、JVM归档、双配置、迁移、义务、差分、SDK及CLI交叉校验12项通过；complete_conformance保留false。",
+  "source_sha256": "38365ea062ee2bebf570b41de3bcad0b051ab15c75cdf7795e1e33eace252618",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "六份标准与制品来源12项绑定通过",
+      "exit_code": 0
+    }
+  ],
+  "metrics": {
+    "checks": {
+      "六份输入绑定当前完整语言源码": true,
+      "六份输入均通过且来源稳定": true,
+      "双配置未缺失旧测试且计数一致": true,
+      "JVM全部断言逐项执行": true,
+      "迁移复用的std日志未变": true,
+      "R6RS义务及迁移报告绑定": true,
+      "共享程序每项Java与Rust一致": true,
+      "JVM快照一致": true,
+      "SDK逐名计数及工作区收据绑定": true,
+      "SDK复建CLI及归档摘要": true,
+      "CLI归档重放全部当前共享程序": true,
+      "读取期间输入保持不变": true
+    },
+    "complete_conformance": false
+  }
+}

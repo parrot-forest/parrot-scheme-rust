@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 32,
+  "scope": "32项类型合同中27项通过，5项内部字节码夹具因共享存储接口与私有实现依赖变化失败；不接受非预期诊断码，修正后新批次复验。",
+  "source_sha256": "7083112c1e7d7eb9f01770100542705b66b83413d6009faa0a0b8183f90d01bd",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "字节码合同旧夹具失败原件",
+      "exit_code": 1
+    }
+  ],
+  "cases": [
+    {
+      "id": "valid_contracts",
+      "passed": true,
+      "diagnostic_codes": []
+    },
+    {
+      "id": "valid_bytecode_binding",
+      "passed": false,
+      "diagnostic_codes": [
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0624",
+        "E0599",
+        "E0624",
+        "E0277"
+      ]
+    },
+    {
+      "id": "consumed_io_completion",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0382"
+      ]
+    },
+    {
+      "id": "null_bytecode_opcode",
+      "passed": false,
+      "diagnostic_codes": [
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0624",
+        "E0599",
+        "E0624",
+        "E0308"
+      ]
+    },
+    {
+      "id": "null_bytecode_instruction",
+      "passed": false,
+      "diagnostic_codes": [
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0624",
+        "E0599",
+        "E0624",
+        "E0599"
+      ]
+    },
+    {
+      "id": "null_channel_factory",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0277"
+      ]
+    },
+    {
+      "id": "null_channel_timeout",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "engine_thread",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0277",
+        "E0277"
+      ]
+    },
+    {
+      "id": "fiber_thread",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0277",
+        "E0277"
+      ]
+    },
+    {
+      "id": "native_context_escape",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0521",
+        "E0521"
+      ]
+    },
+    {
+      "id": "native_context_thread",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0521",
+        "E0521"
+      ]
+    },
+    {
+      "id": "null_payload",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "null_host_result",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "null_async_outcome",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "null_pending_value",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "null_scope",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "negative_duration",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "id": "negative_source_limit",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "id": "negative_work_limit",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "id": "negative_work_charge",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "id": "immutable_native_arguments",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "id": "immutable_call_trace",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "id": "immutable_inspection_steps",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "id": "immutable_inspection_identifiers",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "id": "immutable_inspection_bytecode",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "id": "immutable_expansion_trace",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "id": "null_native_bundle",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "null_datum",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "foreign_object",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "null_host_type",
+      "passed": true,
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "id": "raw_bytecode_constant",
+      "passed": false,
+      "diagnostic_codes": [
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0624",
+        "E0599",
+        "E0624",
+        "E0308"
+      ]
+    },
+    {
+      "id": "invalid_lexical_address",
+      "passed": false,
+      "diagnostic_codes": [
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0425",
+        "E0624",
+        "E0599",
+        "E0624",
+        "E0308"
+      ]
+    }
+  ]
+}

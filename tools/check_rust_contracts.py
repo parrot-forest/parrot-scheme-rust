@@ -10,6 +10,21 @@ from evidence_context import context
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def internal_declarations(compiler, include_function):
+    """提取真实字段及指令声明，不把依赖 crate 私有实现的方法搬到外部 crate。"""
+    def between(start, end):
+        first = compiler.index(start)
+        return compiler[first:compiler.index(end, first)]
+
+    declarations = [between('type ValueBindingGroup = ', '\n#[cfg(test)]\nimpl From<Vec<Op>>'),
+                    between('#[derive(Debug)]\n#[cfg_attr(test, derive(Clone))]\npub(crate) enum Op',
+                            '\nimpl Op {')]
+    if include_function:
+        declarations.append(between('#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]\npub(crate) enum TraceScope',
+                                    '\npub(crate) struct Program'))
+    return '\n'.join(declarations)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, help="将本批结果保存至新的证据文件")
@@ -47,26 +62,13 @@ def main():
         internal_sha256 = None
         if case.get('internal_op') or case.get('internal_function'):
             compiler = (ROOT / 'crates/scheme/src/compiler.rs').read_text()
-            start = compiler.index('type ValueBindingGroup = ')
-            end = compiler.index('\npub(crate) struct Program', start) if case.get('internal_function') else compiler.index('\n#[derive(Clone, Debug, Default)]\npub(crate) struct Function', start)
-            declaration = compiler[start:end]
+            declaration = internal_declarations(compiler, case.get('internal_function'))
             internal_sha256 = hashlib.sha256(declaration.encode()).hexdigest()
-            # 使用实现里的确切指令声明；不构造或执行宏计划，仅检查操作数字段类型。
-            prelude = ('use parrot_scheme_rust::{Datum as RuntimeDatum, Error, SourceSpan};\n'
-                       'use std::collections::BTreeMap;\n'
-                       '// compiler.rs uses the crate-local one-parameter Result alias.\n'
-                       '// Recreate that alias in the standalone contract crate.\n'
-                       'type Result<T> = core::result::Result<T, Error>;\n'
+            # 指令、共享存储和函数字段逐字来自实现。替身只满足不在本合同
+            # 范围内的 Plan / NameTable 依赖，不提供可执行宏计划或分配逻辑。
+            prelude = ('use parrot_scheme_rust::{Datum as RuntimeDatum, SourceSpan};\n'
                        'mod syntax { #[derive(Clone, Debug)] pub enum Plan {} }\n'
                        'mod name_table { #[derive(Clone, Debug, Default)] pub struct NameTable<T>(core::marker::PhantomData<T>); }\n')
-            # The extracted compiler declarations are compiled outside the defining
-            # crate, so their crate-private allocation diagnostic constructor is not
-            # visible.  Preserve the same public error kind/message semantics through
-            # the public constructor while keeping the declaration under test intact.
-            declaration = declaration.replace(
-                'Error::allocation_failed(',
-                'Error::try_message(parrot_scheme_rust::ErrorKind::Resource, ',
-            )
             compiled_source = output / (case['id'] + '.rs')
             compiled_source.write_text(prelude + declaration + '\n' + source.read_text())
         command = ['rustc', '--edition=2024', '--crate-name', 'contract_' + case['id'], '--emit=metadata',
@@ -92,6 +94,7 @@ def main():
         cases.append({**case, 'passed': passed, 'command': command, 'exit_code': run.returncode,
                       'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                       'internal_op_sha256': internal_sha256,
+                      'compiler_source_sha256': hashlib.sha256(compiler.encode()).hexdigest() if internal_sha256 else None,
                       'diagnostic_codes': diagnostics, 'stderr': run.stderr})
         print(case['id'] + ': ' + ('通过' if passed else '失败'), flush=True)
     report = {'schema_version': 1, 'execution': context(), 'cases': cases,

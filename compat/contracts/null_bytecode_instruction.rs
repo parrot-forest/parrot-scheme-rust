@@ -1,4 +1,6 @@
 fn main() {
-    let mut function = Function::default();
-    function.code.push(None);
+    let _ = Function {
+        code: Instructions(Some(triomphe::Arc::new(vec![None]))),
+        ..Function::default()
+    };
 }

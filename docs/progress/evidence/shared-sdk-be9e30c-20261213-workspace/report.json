@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 3727,
+  "scope": "当前来源与完整报告一致；std3727项派生收据逐名和摘要核对通过。完整双配置6793项不重复执行。",
+  "source_sha256": "b5efc1e6f6a4991adfdf819ff7ee487b8ce52494da32c2f575f3147ac7408da0",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "412项同源与6793项收据复用",
+      "exit_code": 0
+    }
+  ]
+}

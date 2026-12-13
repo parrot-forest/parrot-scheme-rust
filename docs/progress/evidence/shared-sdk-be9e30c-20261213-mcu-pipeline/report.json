@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 5,
+  "scope": "基础与完整固件通过，OOM固件使用了未启用片内扩展的配置，与归档合同不符。首轮原件保留，已按正确配置另行重放。",
+  "source_sha256": "9b3f152e283816f1a3484add8f85dde2c78cfcd20ff053ac52d31f2c8e7e8e63",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "MCU归档首次配置检查未通过",
+      "exit_code": 1
+    }
+  ],
+  "metrics": {}
+}

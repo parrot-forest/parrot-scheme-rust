@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 112,
+  "scope": "16轮7阶段112项，27520个64指令时间片样本；只覆盖本轮输入与主机，非全部长操作或设备硬实时证明。",
+  "source_sha256": "82dabeda85d3930c8c8b0c8fcb2e719703c77a564aabfe07688b53e11de0c1fa",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "112项主机时延检查通过",
+      "exit_code": 0
+    }
+  ],
+  "rounds": 16,
+  "summary": {
+    "10000-live-pairs": {
+      "samples": 16,
+      "min_ns": 235201,
+      "median_ns": 245391,
+      "p95_ns": 254721,
+      "max_ns": 254721
+    },
+    "64-instructions": {
+      "samples": 27520,
+      "min_ns": 9530,
+      "median_ns": 10850,
+      "p95_ns": 33092,
+      "max_ns": 363206
+    },
+    "reader_source_identity": {
+      "samples": 16,
+      "min_ns": 2130,
+      "median_ns": 3100,
+      "p95_ns": 4760,
+      "max_ns": 4760
+    },
+    "retired-pairs": {
+      "samples": 16,
+      "min_ns": 48632,
+      "median_ns": 51062,
+      "p95_ns": 56703,
+      "max_ns": 56703
+    },
+    "runtime_decimal": {
+      "samples": 16,
+      "min_ns": 125826,
+      "median_ns": 137436,
+      "p95_ns": 152997,
+      "max_ns": 152997
+    },
+    "runtime_tail": {
+      "samples": 16,
+      "min_ns": 137997,
+      "median_ns": 145217,
+      "p95_ns": 170008,
+      "max_ns": 170008
+    },
+    "start_parse_expand_compile": {
+      "samples": 16,
+      "min_ns": 64383,
+      "median_ns": 197219,
+      "p95_ns": 269332,
+      "max_ns": 269332
+    }
+  }
+}

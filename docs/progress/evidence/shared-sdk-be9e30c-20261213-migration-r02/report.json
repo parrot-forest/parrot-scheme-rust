@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 4638,
+  "scope": "当前JVM全部4638项语言断言绑定同源std收据，宿主合同和嵌入探针复验通过。",
+  "source_sha256": "337e8723e327211a5b7b067713bfec278fd0a2e4fa7a99b7584060d4dabd5920",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 0
+    }
+  ]
+}

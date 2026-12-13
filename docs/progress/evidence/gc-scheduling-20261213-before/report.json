@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "隔离候选仅追加1个测试；8192项活跃向量在一次run_slice(1)中完成GC，收集次数8变9，唯一测试失败。初次零命中筛选不计通过。",
+  "source_sha256": "2eabf98b9630ac936150e5bc57417a9c5e6b6cc9dfcb98ffb1bea03316a74fdc",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "固定一步预算下GC同步完成的失败基线",
+      "exit_code": 101
+    }
+  ],
+  "metrics": {
+    "tests": 1,
+    "passed": 0,
+    "failed": 1,
+    "exit_code": 101,
+    "changed_files": [
+      "crates/scheme/src/code_gc.rs"
+    ],
+    "test_only_append": true
+  }
+}

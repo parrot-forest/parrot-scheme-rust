@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 1407,
+  "scope": "1380项共享程序及27项固件检查通过；峰值请求14017385字节，完整栈和堆报告保留。尚需归档重放。",
+  "source_sha256": "9f788ee66fd62b41a7f66ec22f878b327fb5299f0479a105b5ae959ccf245215",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "Cortex-M7完整固件1407项通过",
+      "exit_code": 0
+    }
+  ],
+  "metrics": {
+    "memory": {
+      "dropped_live_bytes": 0,
+      "peak_requested_bytes": 14017385
+    },
+    "stack": {
+      "reserved_bytes": 1048576,
+      "observed_used_bytes": 177844,
+      "untouched_bytes": 870732,
+      "guard_bytes": 256,
+      "guard_intact": true,
+      "corruption_self_check": true
+    },
+    "executed_shared": 1380
+  }
+}

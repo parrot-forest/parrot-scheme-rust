@@ -1,0 +1,79 @@
+{
+  "tests": 19,
+  "representative_passed_tests": {
+    "reader": [
+      "reader::stream_tests::sliced_atom_limits_each_scan_and_preserves_spans_and_budget",
+      "reader::stream_tests::sliced_string_can_cancel_inside_each_long_lexical_phase",
+      "reader::stream_tests::post_scan_location_copy_can_cancel_and_retry_a_wide_dotted_list"
+    ],
+    "compiler": [
+      "compiler::code_install::tests::wide_install_name_cancels_during_copy_and_retries_with_exact_budget",
+      "compiler::input_syntax::tests::input_copy_can_cancel_within_a_single_utf8_leaf_and_retry",
+      "compiler::expansion::tests::dropped_or_cancelled_body_compilation_retires_expansion_ports"
+    ],
+    "numeric": [
+      "native_work::arithmetic_fold_tests::wide_integer_division_yields_inside_reduction_and_normalizes_signs",
+      "native_work::arithmetic_fold_tests::wide_integer_division_gc_cancellation_and_budget_recover_on_same_vm",
+      "power_work::tests::cancellation_retires_suspended_work_and_recovers_the_same_vm"
+    ],
+    "gc": [
+      "vm::code_gc::tests::automatic_marking_observes_cancellation_before_the_next_instruction",
+      "heap::syntax_gc_tests::code_plan_scan_observes_cancellation_before_sweeping",
+      "gc_work::tests::cancelled_operand_roots_stop_copying_within_one_block"
+    ],
+    "allocator": [
+      "authority_publication_recovers_each_allocation_and_drops_guard",
+      "cancellation_storage_returns_resource_on_denial",
+      "borrowed_submission_and_inspection_names_recover_after_denial"
+    ]
+  },
+  "findings": [
+    {
+      "file": "crates/scheme/src/vm.rs",
+      "line": 2391,
+      "sha256": "46165ee07ec91d033a1eb637571154579ef42cf3be7e7ed41bd90d4efbd1d37b",
+      "kind": "sync-entry",
+      "assessment": "显式GC调用collect_with_cancellation(None)，没有可恢复的GC调度句柄。"
+    },
+    {
+      "file": "crates/scheme/src/vm.rs",
+      "line": 2394,
+      "sha256": "46165ee07ec91d033a1eb637571154579ef42cf3be7e7ed41bd90d4efbd1d37b",
+      "kind": "sync-execution",
+      "assessment": "自动GC带取消令牌调用同一同步收集入口，检查取消后返回。"
+    },
+    {
+      "file": "crates/scheme/src/heap.rs",
+      "line": 1033,
+      "sha256": "ce2dcf186bfe2ae63974a16a72465bfc0ce280b0714dbd1ba83c017405d5609d",
+      "kind": "cancel-not-yield",
+      "assessment": "图标记、代码追踪与清扫在函数内部循环；BLOCK=64检查取消，不以Pending返回调度器。"
+    },
+    {
+      "file": "crates/scheme/src/arithmetic_slice.rs",
+      "line": 19,
+      "sha256": "98bd59090d494a11b4bbbdd9b53697a90f9a413e8f85ef82d85193c12d27c180",
+      "kind": "cooperative-arithmetic",
+      "assessment": "内部字运算计数耗尽后返回Pending，WORD_OPERATIONS=16384；同步finish入口主动驱动到结束。"
+    }
+  ],
+  "software_exit_complete": false,
+  "open_conditions": [
+    "GC可取消不等于在run_slice预算下让出；原全部长操作调度要求尚未关闭。",
+    "原生长循环的完整入口与最大合法输入尚需逐项成本/调度覆盖清单，代表测试不可替代全清单。",
+    "全域持续OOM无法由现有有限分配拒绝及静态MIR索引推导；需逐入口裁定可恢复或明确退出及宿主边界。",
+    "最终SDK内存/栈/长稳、仿真报告尚待本批完成；设备与签名继续外部阻塞。"
+  ],
+  "scope": "当前来源的有限软件边界审查；19个定位/具名记录核对通过，不表示T04-03/T04-04软件退出条件已全部满足。",
+  "schema_version": 1,
+  "passed": true,
+  "checks": 19,
+  "source_sha256": "c39d79565dd7bca24cf74cf6d0e6dcc832465e7986a7777ae37cb778e389b968",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "有限边界定位与具名证据核对",
+      "exit_code": 0
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 1400,
+  "scope": "从同一安装归档运行1380项当前共享程序及20个SDK示例，1400项通过；与安装包逐字节相同。",
+  "source_sha256": "4cf166fdef4a2ab0fb360d0d05698622c5bceeaa64b16be9491f6a5e168c6c32",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "归档CLI全部共享程序通过",
+      "exit_code": 0
+    }
+  ],
+  "metrics": {
+    "archive_sha256": "1c96c407dcfae77ff00ab6b7e59692214ae5b7f205394b8d3fe453ee23af6188",
+    "binary_sha256": "30c64bcd1eda95e972aa87e5224aaa17498e53451f75ca198b7ffe710ca4ab54"
+  }
+}
