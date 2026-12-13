@@ -11,7 +11,10 @@ fn pending(op: &str) -> Vm {
             return vm;
         }
         assert!(
-            matches!(vm.run_slice(1).unwrap(), RunState::Yielded),
+            matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ),
             "{op} completed before its scan could yield"
         );
     }
@@ -24,7 +27,7 @@ fn sparse_integer_queries_keep_the_operand_alive_and_yield_five_timeslices() {
         let mut vm = pending(op);
         for slice in 1..=5 {
             vm.try_collect_garbage().unwrap();
-            match vm.run_slice(1).unwrap() {
+            match vm.run_language_slice_for_test(1).unwrap() {
                 RunState::Complete(result) => {
                     assert_eq!(slice, 5);
                     assert_eq!(result.values, ["5000"]);
@@ -43,7 +46,10 @@ fn cancelled_or_exhausted_integer_scan_releases_its_root() {
     for op in ["bitwise-length", "bitwise-first-bit-set"] {
         for cancel in [false, true] {
             let mut vm = pending(op);
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
             let error = if cancel {
                 vm.cancel();
                 ErrorKind::Cancelled
@@ -57,7 +63,7 @@ fn cancelled_or_exhausted_integer_scan_releases_its_root() {
                 ));
                 ErrorKind::Resource
             };
-            assert_eq!(vm.run_slice(1).unwrap_err().kind, error);
+            assert_eq!(vm.run_language_slice_for_test(1).unwrap_err().kind, error);
             assert!(vm.native_work.is_none());
             vm.try_collect_garbage().unwrap();
             assert_eq!(vm.eval("42").unwrap().values, ["42"]);

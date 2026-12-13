@@ -397,6 +397,7 @@ pub(crate) fn result_data(vm: &mut Vm, data: &[u32], textual: bool) -> Result<Va
     }
 }
 pub(crate) fn reset(vm: &mut Vm) -> Result<()> {
+    vm.invalidate_vm_collection();
     #[cfg(feature = "std")]
     vm.acquire_owned_channels()?;
     let mut ports = Vec::new();

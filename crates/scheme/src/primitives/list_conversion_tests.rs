@@ -27,10 +27,16 @@ fn host_rewire(name: &str, item: &str, length: &str, cyclic: bool) {
         let nil = vm.eval("'()").unwrap().objects.remove(0);
         vm.start(&alloc::format!("({length} ({name} xs))")).unwrap();
         while !active(&vm, name) {
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
         }
         for _ in 1..slice {
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
             assert!(active(&vm, name));
         }
         vm.set_pair_cdr(&head, if cyclic { &head } else { &nil })
@@ -38,7 +44,7 @@ fn host_rewire(name: &str, item: &str, length: &str, cyclic: bool) {
         vm.try_collect_garbage().unwrap();
         let mut ended = false;
         for _ in 0..64 {
-            match vm.run_slice(1) {
+            match vm.run_language_slice_for_test(1) {
                 Ok(RunState::Yielded) => continue,
                 Ok(RunState::Complete(done)) => {
                     assert!(!cyclic, "{name} accepted a cycle after slice {slice}");
@@ -102,7 +108,7 @@ fn long_conversions_yield_during_both_passes_and_survive_gc() {
                 slices += 1;
                 vm.try_collect_garbage().unwrap();
             }
-            if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+            if let RunState::Complete(result) = vm.run_language_slice_for_test(1).unwrap() {
                 assert_eq!(result.values, ["385"]);
                 break;
             }
@@ -124,14 +130,23 @@ fn cancel_either_conversion_pass_preserves_previous_result() {
         for step in [1, 8] {
             vm.start(&task).unwrap();
             while !active(&vm, name) {
-                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+                assert!(matches!(
+                    vm.run_language_slice_for_test(1).unwrap(),
+                    RunState::Yielded
+                ));
             }
             for _ in 0..step {
-                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+                assert!(matches!(
+                    vm.run_language_slice_for_test(1).unwrap(),
+                    RunState::Yielded
+                ));
                 assert!(active(&vm, name));
             }
             vm.cancel();
-            assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+            assert_eq!(
+                vm.run_language_slice_for_test(1).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
             vm.try_collect_garbage().unwrap();
             assert_eq!(vm.eval("result").unwrap().values, ["old"]);
         }
@@ -166,7 +181,7 @@ fn validates_the_spine_before_invalid_elements_and_keeps_small_input_inline() {
                 .unwrap();
             loop {
                 assert!(!active(&vm, name));
-                if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+                if let RunState::Complete(result) = vm.run_language_slice_for_test(1).unwrap() {
                     assert_eq!(result.values, [alloc::format!("{n}")]);
                     break;
                 }

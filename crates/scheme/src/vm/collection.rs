@@ -1,0 +1,520 @@
+//! One VM-owned collection plan; all root observations remain valid through sweep.
+use super::Vm;
+use super::code_gc::CodeSweepProgress;
+use crate::gc_work::{RootPage, TraceSink, Worklist};
+use crate::heap::{CollectionProgress, Value};
+use crate::values::{RootCursor, RootTraceStep};
+use crate::{Cancellation, Error, ErrorKind, Result};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Phase {
+    FreeSlots,
+    Fixed,
+    Native,
+    Host,
+    Files,
+    Control,
+    Heap,
+    Code,
+    Done,
+}
+pub(super) struct Plan {
+    phase: Phase,
+    roots: Worklist<Value>,
+    code: Worklist<usize>,
+    fixed: usize,
+    native: usize,
+    host: RootCursor,
+}
+impl Plan {
+    fn unchanged(&self, vm: &Vm) -> bool {
+        !vm.collection_dirty
+            && !vm.code_sweep_dirty
+            && vm.heap.collection_unchanged()
+            && vm.control.trace_valid()
+            && vm.files.root_trace_valid()
+            && vm.roots.trace_valid(&self.host)
+    }
+    fn advance(&mut self, vm: &mut Vm, token: Option<&Cancellation>) -> Result<CollectionProgress> {
+        if let Some(token) = token {
+            token.check()?;
+        }
+        if !self.unchanged(vm) {
+            return Ok(CollectionProgress::Invalidated);
+        }
+        self.roots.check()?;
+        self.code.check()?;
+        match self.phase {
+            Phase::FreeSlots => {
+                if vm.free_functions.prepare_step(vm.functions.len()) {
+                    self.phase = Phase::Fixed;
+                }
+            }
+            Phase::Fixed => {
+                let mut page = RootPage::new(&mut self.roots, self.fixed, 64);
+                page.push(vm.global.clone());
+                page.push(vm.standard.clone());
+                page.push(vm.eof.clone());
+                page.push(vm.native_transcoder.clone());
+                page.slice(&vm.codecs);
+                page.slice(&vm.current_ports);
+                page.slice(&vm.standard_ports);
+                let mut next = self.fixed;
+                let complete = page.finish(&mut next);
+                self.roots.check()?;
+                self.fixed = next;
+                if complete {
+                    self.phase = Phase::Native;
+                }
+            }
+            Phase::Native => {
+                if let Some(work) = &vm.native_work {
+                    if work.roots_step(&mut self.native, &mut self.roots, 64, token)? {
+                        self.phase = Phase::Host;
+                    }
+                } else {
+                    self.phase = Phase::Host;
+                }
+            }
+            Phase::Host => match vm
+                .roots
+                .trace_step(&mut self.host, &mut self.roots, 64, token)?
+            {
+                RootTraceStep::Complete => self.phase = Phase::Files,
+                RootTraceStep::Pending => {}
+                RootTraceStep::Invalidated => return Ok(CollectionProgress::Invalidated),
+            },
+            Phase::Files => {
+                if vm.files.advance_roots(&mut self.roots, token)? {
+                    self.phase = Phase::Control;
+                }
+            }
+            Phase::Control => {
+                if vm.control.advance(&mut self.roots, &mut self.code, token)? {
+                    vm.heap.supply_collection_roots(
+                        core::mem::replace(&mut self.roots, Worklist::new()),
+                        core::mem::replace(&mut self.code, Worklist::new()),
+                    )?;
+                    self.phase = Phase::Heap;
+                }
+            }
+            Phase::Heap => match vm.heap.advance_collection(&vm.functions, 1, token)? {
+                CollectionProgress::Pending => {}
+                CollectionProgress::Invalidated => return Ok(CollectionProgress::Invalidated),
+                CollectionProgress::Complete => {
+                    let live = vm.heap.finish_collection()?;
+                    vm.begin_code_sweep(live)?;
+                    self.phase = Phase::Code;
+                }
+            },
+            Phase::Code => match vm.advance_code_sweep(token)? {
+                CodeSweepProgress::Pending => {}
+                CodeSweepProgress::Invalidated => return Ok(CollectionProgress::Invalidated),
+                CodeSweepProgress::Complete => {
+                    self.phase = Phase::Done;
+                    return Ok(CollectionProgress::Complete);
+                }
+            },
+            Phase::Done => return Ok(CollectionProgress::Complete),
+        }
+        self.roots.check()?;
+        self.code.check()?;
+        Ok(CollectionProgress::Pending)
+    }
+}
+impl Vm {
+    /// Fixed root changes and mutator execution must invalidate the shared plan.
+    /// Heap writes, root publication, control/table writes and files additionally
+    /// maintain independent barriers, observed from root enumeration onward.
+    pub(crate) fn invalidate_vm_collection(&mut self) {
+        self.collection_dirty = true;
+    }
+    pub(super) fn discard_vm_collection(&mut self) {
+        self.collection = None;
+        self.heap.discard_collection();
+        self.code_sweep = None;
+        self.control.discard();
+        self.files.discard_root_trace();
+    }
+    pub(super) fn begin_vm_collection(&mut self, token: Option<&Cancellation>) -> Result<()> {
+        self.discard_vm_collection();
+        let result = (|| {
+            if let Some(token) = token {
+                token.check()?;
+            }
+            let host = self.roots.trace_cursor();
+            self.control.begin()?;
+            self.files.begin_root_trace();
+            // Start observing heap writes before any root page is read. The
+            // root queues are supplied only once; marking must not reset dirty.
+            self.heap.begin_collection(
+                Worklist::new(),
+                Worklist::new(),
+                self.functions.len(),
+                token,
+            )?;
+            self.free_functions.reserve(self.functions.len())?;
+            self.collection_dirty = false;
+            self.code_sweep_dirty = false;
+            self.collection = Some(Plan {
+                phase: Phase::FreeSlots,
+                roots: Worklist::new(),
+                code: Worklist::new(),
+                fixed: 0,
+                native: 0,
+                host,
+            });
+            Ok(())
+        })();
+        if result.is_err() {
+            self.discard_vm_collection();
+        }
+        result
+    }
+    pub(super) fn advance_vm_collection(
+        &mut self,
+        token: Option<&Cancellation>,
+    ) -> Result<CollectionProgress> {
+        let mut plan = self
+            .collection
+            .take()
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "No VM collection is active"))?;
+        let result = plan.advance(self, token);
+        if matches!(result, Ok(CollectionProgress::Pending))
+            || self.finishing && matches!(result, Ok(CollectionProgress::Complete))
+        {
+            self.collection = Some(plan);
+        } else {
+            self.discard_vm_collection();
+        }
+        if matches!(result, Ok(CollectionProgress::Complete)) {
+            self.since_gc = 0;
+            self.gc_objects = self
+                .heap
+                .live
+                .saturating_add((self.heap.live / 2).max(64))
+                .min(self.limits.heap_objects);
+            self.gc_bytes = self
+                .heap
+                .bytes
+                .saturating_add((self.heap.bytes / 2).max(4096))
+                .min(self.limits.heap_bytes);
+        }
+        result
+    }
+    pub(super) fn poll_vm_collection(&mut self, token: Option<&Cancellation>) -> Result<bool> {
+        if self.collection.is_none() {
+            self.begin_vm_collection(token)?;
+        }
+        match self.advance_vm_collection(token)? {
+            CollectionProgress::Complete => Ok(true),
+            CollectionProgress::Pending => Ok(false),
+            CollectionProgress::Invalidated => {
+                self.begin_vm_collection(token)?;
+                Ok(false)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::compiler::Function;
+    use crate::{DebugTrace, HostIo, HostIoResult, HostStream, Number, RunState};
+    use alloc::{string::String, sync::Arc, vec, vec::Vec};
+    use core::sync::atomic::{AtomicUsize, Ordering};
+
+    struct EmptyIo(AtomicUsize);
+    impl HostIo for EmptyIo {
+        fn read(&self, _: &mut [u8]) -> HostIoResult<usize> {
+            Ok(0)
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, _: HostStream) -> HostIoResult<()> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Ok(())
+        }
+    }
+    fn setup() -> Vm {
+        let mut vm = Vm::new(Default::default()).unwrap();
+        vm.set_host_io(Some(Arc::new(EmptyIo(AtomicUsize::new(0)))))
+            .unwrap();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define kept (vector 7))").unwrap();
+        vm.start("(vector-ref kept 0)").unwrap();
+        vm
+    }
+    fn drain(vm: &mut Vm) -> crate::Evaluation {
+        for _ in 0..100_000 {
+            match vm.run_slice(1).unwrap() {
+                RunState::Yielded => {}
+                RunState::Complete(result) => return result,
+                #[cfg(feature = "std")]
+                RunState::Waiting { .. } => panic!("unexpected host wait"),
+            }
+        }
+        panic!("collection did not finish");
+    }
+    fn until(vm: &mut Vm, phase: Phase) {
+        for _ in 0..100_000 {
+            if vm.collection.as_ref().unwrap().phase == phase {
+                return;
+            }
+            assert_eq!(
+                vm.advance_vm_collection(None).unwrap(),
+                CollectionProgress::Pending
+            );
+        }
+        panic!("phase did not become visible");
+    }
+
+    #[test]
+    fn all_root_and_mutator_domains_invalidate_every_collection_phase() {
+        for phase in [
+            Phase::FreeSlots,
+            Phase::Fixed,
+            Phase::Native,
+            Phase::Host,
+            Phase::Files,
+            Phase::Control,
+            Phase::Heap,
+            Phase::Code,
+        ] {
+            for mutation in 0..8 {
+                let mut vm = setup();
+                vm.heap
+                    .set_binding(&vm.global, "sentinel", Some(Value::Boolean(true)))
+                    .unwrap();
+                let zero = vm.num(Number::integer(0)).unwrap();
+                let _zero_root = vm.roots.keep(zero.clone()).unwrap();
+                vm.begin_vm_collection(None).unwrap();
+                until(&mut vm, phase);
+                let instructions = vm.stats.instructions;
+                let mut held = None;
+                match mutation {
+                    0 => {
+                        held = Some(vm.roots.keep(vm.global.clone()).unwrap());
+                    }
+                    1 => {
+                        let _ = &mut vm.control.last_code;
+                    }
+                    2 => {
+                        vm.control
+                            .condition_types
+                            .insert(String::from("root-probe"), vm.global.clone());
+                    }
+                    3 => vm.close_files().unwrap(),
+                    4 => vm
+                        .heap
+                        .set_binding(&vm.global, "sentinel", Some(Value::Boolean(false)))
+                        .unwrap(),
+                    5 => vm.insert_code(vm.functions.len(), vec![Function::default()]),
+                    6 => {
+                        let port = vm.current_ports[0].clone();
+                        crate::files::call(&mut vm, "%current-port-set!", vec![zero, port])
+                            .unwrap();
+                        assert!(vm.heap.collection_unchanged());
+                    }
+                    7 => {
+                        assert_eq!(vm.interaction_read_line().unwrap(), None);
+                    }
+                    _ => unreachable!(),
+                }
+                assert_eq!(vm.stats.instructions, instructions);
+                assert_eq!(
+                    vm.advance_vm_collection(None).unwrap(),
+                    CollectionProgress::Invalidated,
+                    "{phase:?} mutation={mutation}"
+                );
+                assert!(vm.collection.is_none());
+                vm.try_collect_garbage().unwrap();
+                assert_eq!(drain(&mut vm).values, ["7"]);
+                drop(held);
+            }
+        }
+    }
+
+    #[test]
+    fn root_clone_drop_and_debug_reads_do_not_restart_a_valid_plan() {
+        let mut vm = setup();
+        let held = vm.roots.keep(vm.global.clone()).unwrap();
+        vm.begin_vm_collection(None).unwrap();
+        until(&mut vm, Phase::Heap);
+        let frames = vm.control.frames.as_ptr();
+        let debug_instructions = vm.debug_snapshot(None).instructions;
+        let instructions = vm.stats.instructions;
+        let duplicate = held.clone();
+        drop(held);
+        let snapshot = vm.debug_snapshot(None);
+        assert_eq!(snapshot.instructions, debug_instructions);
+        assert_eq!(vm.stats.instructions, instructions);
+        assert_eq!(vm.control.frames.as_ptr(), frames);
+        assert!(vm.collection.as_ref().unwrap().unchanged(&vm));
+        assert_eq!(
+            vm.advance_vm_collection(None).unwrap(),
+            CollectionProgress::Pending
+        );
+        vm.discard_vm_collection();
+        assert_eq!(drain(&mut vm).values, ["7"]);
+        drop(duplicate);
+    }
+
+    #[test]
+    fn cancelled_plans_never_resume_but_the_same_vm_and_explicit_gc_recover() {
+        for phase in [
+            Phase::Fixed,
+            Phase::Host,
+            Phase::Control,
+            Phase::Heap,
+            Phase::Code,
+        ] {
+            let mut vm = setup();
+            vm.begin_vm_collection(None).unwrap();
+            until(&mut vm, phase);
+            let cancellation = Cancellation::default();
+            cancellation.cancel();
+            assert_eq!(
+                vm.advance_vm_collection(Some(&cancellation))
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Cancelled
+            );
+            assert!(vm.collection.is_none());
+            assert_eq!(
+                vm.advance_vm_collection(None).unwrap_err().kind,
+                ErrorKind::State
+            );
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(drain(&mut vm).values, ["7"]);
+        }
+        let mut vm = setup();
+        vm.since_gc = vm.limits.gc_interval;
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        vm.cancel();
+        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert!(vm.collection.is_none());
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn gc_maintenance_does_not_charge_scheme_instructions_or_repeat_debug_events() {
+        fn run(interval: usize) -> (crate::Evaluation, Vec<(u64, usize, String)>) {
+            let mut vm = Vm::new(Default::default()).unwrap();
+            vm.enable_interaction().unwrap();
+            vm.start("(let loop ((n 3)) (if (= n 0) 42 (loop (- n 1))))")
+                .unwrap();
+            vm.debugger.trace(DebugTrace::Instructions);
+            vm.limits.gc_interval = interval;
+            let result = drain(&mut vm);
+            let history = vm
+                .debugger
+                .history()
+                .iter()
+                .map(|e| (e.instructions, e.pc, e.operation.clone()))
+                .collect();
+            (result, history)
+        }
+        let (baseline, events) = run(usize::MAX);
+        let (frequent, repeated) = run(1);
+        assert_eq!(baseline.values, frequent.values);
+        assert_eq!(
+            baseline.statistics.instructions,
+            frequent.statistics.instructions
+        );
+        assert_eq!(events, repeated);
+        assert!(frequent.statistics.collections > baseline.statistics.collections);
+    }
+
+    #[test]
+    fn completion_collection_yields_and_flushes_each_host_stream_once() {
+        let mut vm = Vm::new(Default::default()).unwrap();
+        let io = Arc::new(EmptyIo(AtomicUsize::new(0)));
+        vm.set_host_io(Some(io.clone())).unwrap();
+        vm.start("(make-vector 8192 42)").unwrap();
+        while !vm.finishing {
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        let instructions = vm.stats.instructions;
+        let collections = vm.heap.collections;
+        let mut pauses = 0;
+        let result = loop {
+            match vm.run_slice(1).unwrap() {
+                RunState::Yielded => pauses += 1,
+                RunState::Complete(result) => break result,
+                #[cfg(feature = "std")]
+                RunState::Waiting { .. } => panic!("unexpected host wait"),
+            }
+            assert_eq!(vm.stats.instructions, instructions);
+            assert_eq!(io.0.load(Ordering::Relaxed), 2);
+        };
+        assert!(pauses > 128);
+        assert_eq!(io.0.load(Ordering::Relaxed), 2);
+        assert_eq!(result.statistics.instructions, instructions);
+        assert_eq!(vm.heap.collections, collections + 1);
+        let last = vm.vector_ref(&result.objects[0], 8191).unwrap();
+        assert_eq!(vm.write_value(&last).unwrap(), "42");
+    }
+
+    #[test]
+    fn explicit_collection_between_every_slice_allows_completion() {
+        let mut vm = Vm::default();
+        let io = Arc::new(EmptyIo(AtomicUsize::new(0)));
+        vm.set_host_io(Some(io.clone())).unwrap();
+        vm.start("(vector-length (make-vector 512 42))").unwrap();
+        for _ in 0..4096 {
+            vm.try_collect_garbage().unwrap();
+            if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+                assert_eq!(result.values, ["512"]);
+                assert_eq!(io.0.load(Ordering::Relaxed), 2);
+                assert!(vm.collection.is_none());
+                return;
+            }
+        }
+        panic!("explicit GC continually restarted completion collection");
+    }
+
+    #[test]
+    fn completed_finish_collection_observes_changes_before_returning() {
+        for publish in [false, true] {
+            let mut vm = setup();
+            while !vm.finishing {
+                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            }
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.collection.as_ref().unwrap().phase, Phase::Done);
+            let instructions = vm.stats.instructions;
+            let mut held = None;
+            if publish {
+                held = Some(vm.roots.keep(vm.global.clone()).unwrap());
+            } else {
+                let _ = &mut vm.control.last_code;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert_eq!(vm.stats.instructions, instructions);
+            assert_ne!(vm.collection.as_ref().unwrap().phase, Phase::Done);
+            assert_eq!(drain(&mut vm).values, ["7"]);
+            assert!(vm.collection.is_none());
+            drop(held);
+        }
+    }
+
+    #[test]
+    fn exhausted_instruction_budget_does_not_start_automatic_gc() {
+        let mut vm = setup();
+        vm.limits.instructions = vm.stats.instructions;
+        vm.since_gc = vm.limits.gc_interval;
+        let collections = vm.heap.collections;
+        assert_eq!(
+            vm.run_inner(1, false, &mut None).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert!(vm.collection.is_none());
+        assert_eq!(vm.heap.collections, collections);
+        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Resource);
+        assert!(!vm.is_running());
+        assert!(vm.collection.is_none());
+    }
+}

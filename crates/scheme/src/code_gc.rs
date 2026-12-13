@@ -7,6 +7,20 @@ pub(super) struct FreeCodeSlots {
 }
 
 impl FreeCodeSlots {
+    pub(super) fn reserve(&mut self, slots: usize) -> Result<()> {
+        let words = slots.div_ceil(64);
+        self.words
+            .try_reserve(words.saturating_sub(self.words.len()))
+            .map_err(|_| Error::allocation_failed("GC code free slots allocation failed"))
+    }
+    pub(super) fn prepare_step(&mut self, slots: usize) -> bool {
+        let end = slots.div_ceil(64);
+        let next = end.min(self.words.len().saturating_add(64));
+        if next > self.words.len() {
+            self.words.resize(next, 0);
+        }
+        self.words.len() >= end
+    }
     pub(super) fn prepare(&mut self, slots: usize) -> Result<()> {
         let words = slots.div_ceil(64);
         self.words
@@ -228,6 +242,7 @@ impl Vm {
         Ok(())
     }
 
+    #[cfg(test)]
     pub(super) fn sweep_code(
         &mut self,
         live: Vec<bool>,
@@ -1050,11 +1065,19 @@ mod tests {
         let mut vm = Vm::default();
         let root = vm.eval("(make-vector 8192 42)").unwrap().objects.remove(0);
         vm.start("(+ 20 22)").unwrap();
-        vm.limits.gc_interval = 0;
+        vm.since_gc = vm.limits.gc_interval;
         vm.cancellation = crate::Cancellation::after_polls(12).0;
-        let error = vm
-            .run_slice(1)
-            .expect_err("automatic GC ignored cancellation");
+        let instructions = vm.stats.instructions;
+        let error = loop {
+            match vm.run_slice(1) {
+                Ok(crate::RunState::Yielded) => {
+                    assert_eq!(vm.stats.instructions, instructions);
+                }
+                Ok(_) => panic!("automatic GC ran the next instruction before cancellation"),
+                Err(error) => break error,
+            }
+        };
+        assert_eq!(vm.stats.instructions, instructions);
         assert_eq!(error.kind, ErrorKind::Cancelled);
         assert!(!vm.is_running());
         vm.set_cancellation(crate::Cancellation::default()).unwrap();
@@ -1661,5 +1684,35 @@ mod tests {
             assert_eq!(failure.kind, ErrorKind::Type);
             assert!(snapshot.failure.contains("Expected pair"));
         }
+    }
+}
+
+#[cfg(test)]
+mod cooperative_collection_contract {
+    use crate::{RunState, Vm};
+
+    #[test]
+    fn automatic_gc_yields_before_finishing_a_wide_live_graph() {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define held (make-vector 8192 42))").unwrap();
+        vm.start("(+ 20 22)").unwrap();
+        let collections = vm.heap.collections;
+        vm.since_gc = vm.limits.gc_interval;
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert_eq!(
+            vm.heap.collections, collections,
+            "a single scheduling unit must not finish tracing 8192 live vector entries"
+        );
+        let result = loop {
+            match vm.run_slice(1).unwrap() {
+                RunState::Yielded => (),
+                RunState::Complete(result) => break result,
+                #[cfg(feature = "std")]
+                RunState::Waiting { .. } => panic!("unexpected host wait"),
+            }
+        };
+        assert_eq!(result.values, ["42"]);
+        assert_eq!(vm.eval("(vector-ref held 8191)").unwrap().values, ["42"]);
     }
 }

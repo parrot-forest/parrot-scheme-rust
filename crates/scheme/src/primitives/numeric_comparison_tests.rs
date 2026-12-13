@@ -17,7 +17,10 @@ fn enter(vm: &mut Vm, name: &str, source: &str) {
         if vm.native_work.as_ref().is_some_and(|w| w.name() == name) {
             return;
         }
-        if !matches!(vm.run_slice(1).unwrap(), RunState::Yielded) {
+        if !matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ) {
             break;
         }
     }
@@ -39,11 +42,14 @@ fn both_phases_yield_and_keep_computed_operands_alive() {
         enter(&mut vm, name, &source);
         for step in 1..=5 {
             vm.try_collect_garbage().unwrap();
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
             assert!(vm.native_work.is_some(), "{name}/{step}");
         }
         vm.try_collect_garbage().unwrap();
-        let RunState::Complete(result) = vm.run_slice(10).unwrap() else {
+        let RunState::Complete(result) = vm.run_language_slice_for_test(10).unwrap() else {
             panic!("still running")
         };
         assert_eq!(result.values, ["#t"]);
@@ -58,10 +64,16 @@ fn cancel_either_phase_and_reuse_vm() {
         let source = expression("<", 130, |i| format!("{i}"));
         enter(&mut vm, "<", &format!("(set! result {source})"));
         for _ in 0..steps {
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
         }
         vm.cancel();
-        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert_eq!(
+            vm.run_language_slice_for_test(1).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
         assert!(vm.native_work.is_none());
         vm.try_collect_garbage().unwrap();
         assert_eq!(vm.eval("result").unwrap().values, ["original"]);
@@ -131,7 +143,7 @@ fn scheduled_false_pair_skips_cost_of_later_wide_numbers() {
         })
         .unwrap(),
     ));
-    let RunState::Complete(result) = vm.run_slice(64).unwrap() else {
+    let RunState::Complete(result) = vm.run_language_slice_for_test(64).unwrap() else {
         panic!("comparison did not finish")
     };
     assert_eq!(result.values, ["#f"]);

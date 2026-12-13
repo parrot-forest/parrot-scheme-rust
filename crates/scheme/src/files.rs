@@ -391,6 +391,14 @@ impl Session {
         self.root_cursor = None;
         self.handles.pop_first().map(|(_, entry)| entry)
     }
+    pub(crate) fn root_trace_valid(&self) -> bool {
+        self.root_cursor
+            .as_ref()
+            .is_some_and(|cursor| !cursor.failed)
+    }
+    pub(crate) fn discard_root_trace(&mut self) {
+        self.root_cursor = None;
+    }
     pub(crate) fn begin_root_trace(&mut self) {
         self.root_cursor = Some(FileRoots {
             after: None,
@@ -446,6 +454,7 @@ impl Session {
         self.root_cursor = Some(cursor);
         result
     }
+    #[cfg(test)]
     pub(crate) fn trace_roots(
         &mut self,
         out: &mut impl crate::gc_work::TraceSink<Value>,
@@ -587,6 +596,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         {
             return Err(assertion("Invalid current port"));
         }
+        vm.invalidate_vm_collection();
         vm.current_ports[index] = args[1].clone();
         return Action::return_values([Value::Unspecified]);
     }

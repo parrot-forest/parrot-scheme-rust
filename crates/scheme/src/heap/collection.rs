@@ -73,6 +73,39 @@ impl Retired {
 }
 
 impl Heap {
+    pub(crate) fn collection_unchanged(&self) -> bool {
+        !self.collection_dirty
+    }
+    pub(crate) fn discard_collection(&mut self) {
+        self.collection = None;
+    }
+    pub(crate) fn supply_collection_roots(
+        &mut self,
+        roots: Worklist<Value>,
+        code_roots: Worklist<usize>,
+    ) -> Result<()> {
+        roots.check()?;
+        code_roots.check()?;
+        let Some(collection) = self.collection.as_mut() else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "No heap collection is active",
+            ));
+        };
+        if !matches!(collection.phase, Phase::CodeMarks)
+            || !collection.live_code.is_empty()
+            || collection.failed
+            || self.collection_dirty
+        {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Heap roots cannot replace an active mark",
+            ));
+        }
+        collection.roots = roots;
+        collection.code_roots = code_roots;
+        Ok(())
+    }
     pub(crate) fn begin_collection(
         &mut self,
         roots: Worklist<Value>,

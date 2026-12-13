@@ -13,6 +13,7 @@ mod debug;
 #[path = "export_datum.rs"]
 mod export_datum;
 pub(crate) use export_datum::UncaughtMessage;
+mod collection;
 mod control_state;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
@@ -476,6 +477,9 @@ type Host = Box<dyn FnMut(&[Datum]) -> Result<Datum> + Send>;
 /// 一个 VM 由一个线程/Actor 独占；通过 run_slice 主动让出调度。
 pub struct Vm {
     pub(crate) control: control_state::Storage,
+    collection: Option<collection::Plan>,
+    collection_dirty: bool,
+    finishing: bool,
     pub(crate) native_domain: Option<crate::NativeExecutionDomain>,
     pub(crate) expansion_binding_uses: Option<Vec<triomphe::Arc<crate::syntax::Wrapped>>>,
     bootstrapping: bool,
@@ -664,6 +668,8 @@ impl Vm {
         Some(frame)
     }
     fn clear_frames(&mut self) {
+        self.discard_vm_collection();
+        self.finishing = false;
         self.native_work = None;
         self.control.frames.clear();
         self.operand_values = 0;
@@ -1195,6 +1201,9 @@ impl Vm {
         let cancellation = crate::Cancellation::try_new()?;
         let mut vm = Self {
             control,
+            collection: None,
+            collection_dirty: false,
+            finishing: false,
             native_domain: native_domain.clone(),
             expansion_binding_uses: None,
             bootstrapping: true,
@@ -1444,6 +1453,7 @@ impl Vm {
         self.realm.syntax_bindings()
     }
     pub fn interaction_read_line(&mut self) -> Result<Option<String>> {
+        self.invalidate_vm_collection();
         if !self.interactive {
             return Err(Error::try_message(ErrorKind::State, "Not an interaction"));
         }
@@ -1996,6 +2006,29 @@ impl Vm {
     pub fn run_slice(&mut self, budget: u64) -> Result<RunState> {
         self.dispatch_slice(budget, false)
     }
+    /// Primitive unit tests count mutator dispatches, separately from GC pages.
+    /// Keep the public scheduler in the loop; drain maintenance (including final
+    /// GC) without treating a maintenance-only Yielded as a primitive step.
+    #[cfg(test)]
+    pub(crate) fn run_language_slice_for_test(&mut self, budget: u64) -> Result<RunState> {
+        assert!(budget > 0);
+        for _ in 0..budget {
+            let instructions = self.stats.instructions;
+            let mut advanced = false;
+            for _ in 0..100_000 {
+                let state = self.run_slice(1)?;
+                if !matches!(state, RunState::Yielded) || self.debugger.paused() {
+                    return Ok(state);
+                }
+                if self.stats.instructions != instructions && self.control.result.is_none() {
+                    advanced = true;
+                    break;
+                }
+            }
+            assert!(advanced, "GC maintenance prevented primitive progress");
+        }
+        Ok(RunState::Yielded)
+    }
     pub(crate) fn dispatch_slice(
         &mut self,
         budget: u64,
@@ -2091,6 +2124,7 @@ impl Vm {
         } else {
             budget
         };
+        let cancellation = self.cancellation.clone();
         for _ in 0..budget {
             self.cancellation.check()?;
             if self.cancelled {
@@ -2100,20 +2134,24 @@ impl Vm {
                 ));
             }
             if self.control.result.is_some() {
-                return self.finish();
-            }
-            if self.interactive && self.native_work.is_none() && self.debugger.active() {
-                if self.debugger.paused() {
-                    return Ok(RunState::Yielded);
+                if !self.finishing {
+                    self.prepare_finish()?;
+                    self.finishing = true;
+                    self.begin_vm_collection(Some(&cancellation))?;
                 }
-                let event = self.debug_event();
-                let breakpoint = self.debug_alias_breakpoint();
-                if self.debugger.before(event, breakpoint)? {
-                    return Ok(RunState::Yielded);
+                if self.poll_vm_collection(Some(&cancellation))? {
+                    return self.finish();
                 }
+                continue;
             }
-            #[cfg(feature = "std")]
-            if self.host_wait.is_some() && self.stats.instructions >= self.limits.instructions {
+            if self.interactive
+                && self.native_work.is_none()
+                && self.debugger.active()
+                && self.debugger.paused()
+            {
+                return Ok(RunState::Yielded);
+            }
+            if self.stats.instructions >= self.limits.instructions {
                 self.charge(1)?;
             }
             #[cfg(feature = "std")]
@@ -2124,13 +2162,22 @@ impl Vm {
                     });
                 }
             }
-            self.charge(1)?;
-            if self.since_gc >= self.limits.gc_interval
+            if (self.collection.is_some()
+                || self.since_gc >= self.limits.gc_interval
                 || self.heap.live >= self.gc_objects
-                || self.heap.bytes >= self.gc_bytes
+                || self.heap.bytes >= self.gc_bytes)
+                && !self.poll_vm_collection(Some(&cancellation))?
             {
-                self.collect_for_execution()?;
+                continue;
             }
+            if self.interactive && self.native_work.is_none() && self.debugger.active() {
+                let event = self.debug_event();
+                let breakpoint = self.debug_alias_breakpoint();
+                if self.debugger.before(event, breakpoint)? {
+                    return Ok(RunState::Yielded);
+                }
+            }
+            self.charge(1)?;
             self.since_gc += 1;
             if let Err(error) = self.step(prepared_failure) {
                 if let Some((target, _, _)) = &self.control.expansion_escape {
@@ -2200,7 +2247,7 @@ impl Vm {
             }
         }
         if self.control.result.is_some() {
-            self.finish()
+            Ok(RunState::Yielded)
         } else {
             #[cfg(feature = "std")]
             if self.host_wait.is_some() && self.stats.instructions >= self.limits.instructions {
@@ -2225,12 +2272,17 @@ impl Vm {
             self.limits.output_bytes,
         )
     }
-    fn finish(&mut self) -> Result<RunState> {
+    fn prepare_finish(&mut self) -> Result<()> {
         self.finish_host_io()?;
         if self.activation == 0 && !self.interactive {
             let files = self.close_files();
             crate::error::merge_cleanup(files, self.close_expansions())?;
         }
+        Ok(())
+    }
+    fn finish(&mut self) -> Result<RunState> {
+        self.discard_vm_collection();
+        self.finishing = false;
         let mut values = Vec::new();
         let mut print_failures: Option<Box<Vec<(usize, Error)>>> = None;
         for value in self.control.result.as_ref().unwrap() {
@@ -2265,7 +2317,6 @@ impl Vm {
                 }
             }
         }
-        self.collect_for_execution()?;
         self.stats.collections = self.heap.collections;
         self.stats.heap_objects = self.heap.live;
         self.stats.heap_bytes = self.heap.bytes;
@@ -2309,52 +2360,20 @@ impl Vm {
     pub fn try_collect_garbage(&mut self) -> Result<()> {
         self.collect_with_cancellation(None)
     }
-    fn collect_for_execution(&mut self) -> Result<()> {
-        let cancellation = self.cancellation.clone();
-        self.collect_with_cancellation(Some(&cancellation))?;
-        cancellation.check()
-    }
     fn collect_with_cancellation(
         &mut self,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
-        use crate::gc_work::{TraceSink, Worklist};
-        let mut scan = crate::gc_work::RootScan::new(cancellation);
-        self.free_functions.prepare(self.functions.len())?;
-        let mut roots = Worklist::new();
-        roots.push(self.global.clone());
-        if let Some(work) = &self.native_work {
-            work.roots(&mut roots, &mut scan)?;
+        self.begin_vm_collection(cancellation)?;
+        loop {
+            match self.advance_vm_collection(cancellation)? {
+                crate::heap::CollectionProgress::Pending => {}
+                crate::heap::CollectionProgress::Complete => return Ok(()),
+                crate::heap::CollectionProgress::Invalidated => {
+                    self.begin_vm_collection(cancellation)?
+                }
+            }
         }
-        roots.push(self.standard.clone());
-        roots.check()?;
-        self.roots.trace(&mut roots, cancellation)?;
-        self.files.trace_roots(&mut roots, cancellation)?;
-        roots.push(self.eof.clone());
-        roots.push(self.native_transcoder.clone());
-        roots.extend_from_slice(&self.codecs);
-        roots.extend_from_slice(&self.current_ports);
-        roots.extend_from_slice(&self.standard_ports);
-        let mut code_roots = Worklist::new();
-        self.control
-            .trace(&mut roots, &mut code_roots, cancellation)?;
-        let live_code =
-            self.heap
-                .collect_with_code(roots, code_roots, &self.functions, cancellation)?;
-        self.sweep_code(live_code, cancellation)?;
-        self.since_gc = 0;
-        // 阈值基于存活量增长，防止常驻对象超过半堆后每条指令都触发 GC。
-        self.gc_objects = self
-            .heap
-            .live
-            .saturating_add((self.heap.live / 2).max(64))
-            .min(self.limits.heap_objects);
-        self.gc_bytes = self
-            .heap
-            .bytes
-            .saturating_add((self.heap.bytes / 2).max(4096))
-            .min(self.limits.heap_bytes);
-        Ok(())
     }
     fn stack(&mut self) -> Result<&mut Vec<Bundle>> {
         match self.control.frames.last_mut() {
@@ -2756,6 +2775,7 @@ impl Vm {
     }
 
     fn step(&mut self, prepared_failure: &mut Option<String>) -> Result<()> {
+        self.invalidate_vm_collection();
         if let Some(mut work) = self.native_work.take() {
             if let Some(result) = work.advance(self, prepared_failure)? {
                 use crate::native_work::WorkResult;

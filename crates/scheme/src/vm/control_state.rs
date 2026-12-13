@@ -61,10 +61,14 @@ impl Storage {
             .expect("valid control trace")
             .advance(values, code, cancellation)
     }
+    pub(super) fn trace_valid(&self) -> bool {
+        self.valid
+    }
     pub(super) fn discard(&mut self) {
         self.trace = None;
         self.valid = false;
     }
+    #[cfg(test)]
     pub(super) fn trace(
         &mut self,
         values: &mut impl TraceSink<Value>,

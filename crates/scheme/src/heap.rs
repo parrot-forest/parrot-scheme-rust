@@ -1037,6 +1037,7 @@ impl Heap {
         self.collect_with_code(roots.into(), Worklist::new(), &[], None)
             .unwrap();
     }
+    #[cfg(test)]
     pub(crate) fn collect_with_code(
         &mut self,
         roots: Worklist<Value>,

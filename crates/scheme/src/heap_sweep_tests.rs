@@ -92,7 +92,18 @@ fn cancellation_during_automatic_sweep_preserves_owner_cleanup_and_closure() {
             ))
             .unwrap();
     }
-    let error = vm.run_slice(1).unwrap_err();
+    let instructions = vm.statistics().instructions;
+    let error = (0..10_000)
+        .find_map(|_| {
+            let result = vm.run_slice(1);
+            assert_eq!(vm.statistics().instructions, instructions);
+            match result {
+                Err(error) => Some(error),
+                Ok(crate::RunState::Yielded) => None,
+                Ok(_) => panic!("sweep did not observe cancellation before execution"),
+            }
+        })
+        .expect("automatic sweep did not reach the cancelling destructor");
     assert_eq!(error.kind, crate::ErrorKind::Cancelled);
     assert!(!vm.is_running());
     assert_eq!(count.load(Ordering::SeqCst), 512);

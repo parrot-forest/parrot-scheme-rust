@@ -40,7 +40,10 @@ fn reach(vm: &mut Vm, name: &str, program: &str) {
             return;
         }
         assert!(
-            matches!(vm.run_slice(1).unwrap(), RunState::Yielded),
+            matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ),
             "{name} completed without yielding"
         );
     }
@@ -57,10 +60,13 @@ fn both_predicates_allow_cancellation_during_validation_and_retry() {
         .unwrap();
         let program = alloc::format!("(set! saved (apply {name} xs))");
         reach(&mut vm, name, &program);
-        vm.run_slice(1).unwrap();
+        vm.run_language_slice_for_test(1).unwrap();
         vm.try_collect_garbage().unwrap();
         vm.cancel();
-        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert_eq!(
+            vm.run_language_slice_for_test(1).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
         assert_eq!(vm.eval("saved").unwrap().values, ["old"]);
         vm.eval(&program).unwrap();
         assert_eq!(vm.eval("saved").unwrap().values, ["#t"]);
@@ -75,7 +81,10 @@ fn distinct_long_symbol_spellings_yield_and_keep_utf8_byte_equality() {
     reach(&mut vm, "symbol=?", program);
     for _ in 0..4 {
         vm.try_collect_garbage().unwrap();
-        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert!(matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ));
         assert!(
             vm.native_work
                 .as_ref()
@@ -83,7 +92,10 @@ fn distinct_long_symbol_spellings_yield_and_keep_utf8_byte_equality() {
         );
     }
     vm.cancel();
-    assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+    assert_eq!(
+        vm.run_language_slice_for_test(1).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
     assert_eq!(vm.eval("saved").unwrap().values, ["old"]);
     assert_eq!(vm.eval(r"(string-set! s 8191 #\x1f643) (list (symbol=? a b) (symbol=? a (string->symbol s)) (symbol=? a a))").unwrap().values, ["(#t #f #t)"]);
 }
@@ -99,7 +111,7 @@ fn late_invalid_argument_after_mismatch_survives_gc() {
         reach(&mut vm, name, &program);
         let err = loop {
             vm.try_collect_garbage().unwrap();
-            match vm.run_slice(1) {
+            match vm.run_language_slice_for_test(1) {
                 Ok(RunState::Yielded) => (),
                 Err(err) => break err,
                 _ => panic!("invalid final argument accepted"),

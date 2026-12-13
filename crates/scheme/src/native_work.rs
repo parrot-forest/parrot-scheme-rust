@@ -148,6 +148,7 @@ impl PendingWork {
         Ok(value.map(WorkResult::Value))
     }
 
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         roots: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,

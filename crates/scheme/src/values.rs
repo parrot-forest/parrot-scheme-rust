@@ -218,6 +218,7 @@ impl Roots {
         }
         Ok(roots)
     }
+    #[cfg(test)]
     pub(crate) fn trace(
         &self,
         out: &mut impl crate::gc_work::TraceSink<Value>,
@@ -238,6 +239,10 @@ impl Roots {
         }
     }
 
+    pub(crate) fn trace_valid(&self, cursor: &RootCursor) -> bool {
+        let registry = self.owner.lock();
+        SharedArc::ptr_eq(&cursor.owner, &self.owner) && cursor.publication == registry.publication
+    }
     pub(crate) fn trace_cursor(&self) -> RootCursor {
         let registry = self.owner.lock();
         RootCursor {

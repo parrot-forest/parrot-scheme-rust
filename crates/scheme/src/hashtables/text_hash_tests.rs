@@ -11,7 +11,10 @@ fn enter(vm: &mut Vm, source: &str, name: &str) {
         {
             return;
         }
-        if !matches!(vm.run_slice(1).unwrap(), RunState::Yielded) {
+        if !matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ) {
             break;
         }
     }
@@ -38,10 +41,13 @@ fn text_hash_retains_input_across_slices_and_matches_utf16_reference() {
         enter(&mut vm, &source, name);
         for _ in 0..3 {
             vm.try_collect_garbage().unwrap();
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
             assert!(vm.native_work.as_ref().is_some_and(|w| w.name() == name));
         }
-        let RunState::Complete(result) = vm.run_slice(128).unwrap() else {
+        let RunState::Complete(result) = vm.run_language_slice_for_test(128).unwrap() else {
             panic!("hash did not finish")
         };
         assert_eq!(
@@ -67,7 +73,10 @@ fn text_hash_cancel_leaves_binding_available_for_retry() {
         "string-ci-hash",
     );
     vm.cancel();
-    assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+    assert_eq!(
+        vm.run_language_slice_for_test(1).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("result").unwrap().values, ["old"]);
     assert_eq!(

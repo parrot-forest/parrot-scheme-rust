@@ -22,9 +22,15 @@ fn work_quota_spans_chunks_and_recovers_after_exhaustion() {
             })
             .unwrap(),
         ));
-        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert!(matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ));
         assert!(vm.resources().work_units >= 64);
-        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Resource);
+        assert_eq!(
+            vm.run_language_slice_for_test(1).unwrap_err().kind,
+            ErrorKind::Resource
+        );
         vm.attach_budget(None);
         assert_eq!(
             vm.eval("(list result (+ 40 2))").unwrap().values,
@@ -43,7 +49,10 @@ fn until_conversion(vm: &mut Vm, source: &str, name: &str) {
         {
             return;
         }
-        if !matches!(vm.run_slice(1).unwrap(), RunState::Yielded) {
+        if !matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ) {
             break;
         }
     }
@@ -77,11 +86,14 @@ fn chunks_keep_the_source_and_partial_list_alive() {
         until_conversion(&mut vm, &source, name);
         for slice in 1..=3 {
             vm.try_collect_garbage().unwrap();
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
             assert_eq!(vm.native_work.is_some(), slice < 3);
         }
         loop {
-            if let RunState::Complete(result) = vm.run_slice(100).unwrap() {
+            if let RunState::Complete(result) = vm.run_language_slice_for_test(100).unwrap() {
                 assert_eq!(result.values, [expected]);
                 break;
             }
@@ -100,9 +112,12 @@ fn cancellation_discards_partial_conversions_without_publishing_them() {
         vm.eval("(define result 'unchanged)").unwrap();
         let source = alloc::format!("(set! result ({name} {input}))");
         until_conversion(&mut vm, &source, name);
-        vm.run_slice(1).unwrap();
+        vm.run_language_slice_for_test(1).unwrap();
         vm.cancel();
-        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert_eq!(
+            vm.run_language_slice_for_test(1).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
         vm.try_collect_garbage().unwrap();
         assert_eq!(vm.eval("result").unwrap().values, ["unchanged"]);
         vm.eval(&source).unwrap();
@@ -123,7 +138,7 @@ fn small_conversions_keep_the_inline_path() {
                 .unwrap();
             loop {
                 assert!(vm.native_work.is_none());
-                if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+                if let RunState::Complete(result) = vm.run_language_slice_for_test(1).unwrap() {
                     assert_eq!(result.values, [alloc::format!("{len}")]);
                     break;
                 }
@@ -149,11 +164,14 @@ fn integer_field_lists_yield_keep_roots_and_preserve_endianness() {
                (list (car r) (cadr r) (list-ref r 64) (length r)))"
         );
         until_conversion(&mut vm, &program, name);
-        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert!(matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ));
         assert!(vm.native_work.is_some());
         vm.try_collect_garbage().unwrap();
         loop {
-            if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+            if let RunState::Complete(result) = vm.run_language_slice_for_test(1).unwrap() {
                 assert_eq!(result.values, [expected]);
                 break;
             }
@@ -168,10 +186,16 @@ fn integer_field_lists_cancel_wide_fields_and_reuse_vm() {
         vm.eval("(define result 'original)").unwrap();
         let program = alloc::format!("(set! result ({name} (make-bytevector 8192 0) 'big 1024))");
         until_conversion(&mut vm, &program, name);
-        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert!(matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ));
         assert!(vm.native_work.is_some());
         vm.cancel();
-        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert_eq!(
+            vm.run_language_slice_for_test(1).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
         vm.try_collect_garbage().unwrap();
         assert_eq!(vm.eval("result").unwrap().values, ["original"]);
         vm.eval(&program).unwrap();
@@ -193,7 +217,10 @@ fn simple_conditions_keeps_immutable_pairs_and_component_identity_at_each_width(
         let mut pending_steps = 0;
         loop {
             pending_steps += usize::from(vm.native_work.is_some());
-            if matches!(vm.run_slice(1).unwrap(), RunState::Complete(_)) {
+            if matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Complete(_)
+            ) {
                 break;
             }
         }
@@ -238,13 +265,16 @@ fn simple_conditions_slices_trace_roots_and_release_partial_lists_on_error() {
                 .unwrap(),
             ));
         }
-        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert!(matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ));
         vm.try_collect_garbage().unwrap();
         if cancel {
             vm.cancel();
         }
         assert_eq!(
-            vm.run_slice(1).unwrap_err().kind,
+            vm.run_language_slice_for_test(1).unwrap_err().kind,
             if cancel {
                 ErrorKind::Cancelled
             } else {
@@ -259,11 +289,17 @@ fn simple_conditions_slices_trace_roots_and_release_partial_lists_on_error() {
     let mut steps = 0;
     while vm.native_work.is_some() {
         vm.try_collect_garbage().unwrap();
-        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert!(matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ));
         steps += 1;
     }
     assert_eq!(steps, 3);
-    while matches!(vm.run_slice(8).unwrap(), RunState::Yielded) {}
+    while matches!(
+        vm.run_language_slice_for_test(8).unwrap(),
+        RunState::Yielded
+    ) {}
     assert_eq!(vm.eval("(and (= (length saved) 513) (string=? (condition-message (car saved)) \"first\")
                     (warning? (list-ref saved 256)) (string=? (condition-message (list-ref saved 512)) \"last\"))").unwrap().values,["#t"]);
 }

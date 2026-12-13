@@ -13,7 +13,10 @@ fn pending() -> Vm {
             return vm;
         }
         assert!(
-            matches!(vm.run_slice(1).unwrap(), RunState::Yielded),
+            matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ),
             "bit count never yielded"
         );
     }
@@ -29,7 +32,7 @@ fn long_negative_bit_count_preserves_borrow_across_slices_and_gc() {
         vm.try_collect_garbage().unwrap();
         slices += 1;
         assert!(slices <= 5);
-        if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+        if let RunState::Complete(result) = vm.run_language_slice_for_test(1).unwrap() {
             assert_eq!(slices, 5);
             assert_eq!(result.values, ["-5001"]);
             break;
@@ -40,9 +43,12 @@ fn long_negative_bit_count_preserves_borrow_across_slices_and_gc() {
 #[test]
 fn bit_count_cancellation_retires_the_partial_sum() {
     let mut vm = pending();
-    vm.run_slice(1).unwrap();
+    vm.run_language_slice_for_test(1).unwrap();
     vm.cancellation.cancel();
-    assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+    assert_eq!(
+        vm.run_language_slice_for_test(1).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
     assert!(vm.native_work.is_none());
     assert_eq!(vm.eval("(bitwise-bit-count 7)").unwrap().values, ["3"]);
 }

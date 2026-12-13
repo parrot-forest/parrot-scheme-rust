@@ -78,7 +78,7 @@ fn shared_continuation_and_root_scan_allocations_recover_without_changing_saved_
     ACTIVE.store(false, Ordering::Relaxed);
     calibration.unwrap();
     let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
-    let mut sites = [false; 3];
+    let mut sites = [false; 5];
     for ordinal in 1..=total {
         let mut vm = setup();
         PRINT_ALLOCATION.store(0, Ordering::Relaxed);
@@ -94,6 +94,8 @@ fn shared_continuation_and_root_scan_allocations_recover_without_changing_saved_
             "Continuation root page allocation failed" => sites[0] = true,
             "Continuation root cursor allocation failed" => sites[1] = true,
             "Continuation root stack allocation failed" => sites[2] = true,
+            "GC code marks allocation failed" => sites[3] = true,
+            "GC trace workspace allocation failed" => sites[4] = true,
             _ => {}
         }
         vm.try_collect_garbage().unwrap();
@@ -105,7 +107,7 @@ fn shared_continuation_and_root_scan_allocations_recover_without_changing_saved_
         assert_eq!(vm.eval("result").unwrap().values, ["98"]);
     }
     if !persistent {
-        assert_eq!(sites, [true; 3]);
+        assert_eq!(sites, [true; 5]);
     }
 }
 
@@ -1384,7 +1386,8 @@ fn multiple_result_storage_exhaustion_releases_partial_results() {
         run_allocation_children(NAME, CHILD, &["texts", "roots", "errors"]);
         return;
     };
-    struct FinalFlush(usize);
+    static FLUSHED: AtomicBool = AtomicBool::new(false);
+    struct FinalFlush;
     impl HostIo for FinalFlush {
         fn read(&self, _: &mut [u8]) -> HostIoResult<usize> {
             Ok(0)
@@ -1394,9 +1397,7 @@ fn multiple_result_storage_exhaustion_releases_partial_results() {
         }
         fn flush(&self, stream: HostStream) -> HostIoResult<()> {
             if stream == HostStream::Error {
-                EXACT_BYTES.store(self.0, Ordering::Relaxed);
-                PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
-                ACTIVE.store(true, Ordering::Relaxed);
+                FLUSHED.store(true, Ordering::Relaxed);
             }
             Ok(())
         }
@@ -1423,12 +1424,30 @@ fn multiple_result_storage_exhaustion_releases_partial_results() {
     let cyclic = "(values 1 ring (if #f #t) 2 ring 3)";
     // Reuse registered root slots so the injection selects the result handle buffer.
     drop(vm.eval("(apply values items)").unwrap());
-    vm.set_host_io(Some(Arc::new(FinalFlush(bytes)))).unwrap();
-    let outcome = vm.eval(if kind == "errors" {
+    vm.set_host_io(Some(Arc::new(FinalFlush))).unwrap();
+    vm.start(if kind == "errors" {
         cyclic
     } else {
         "(apply values items)"
-    });
+    })
+    .unwrap();
+    for _ in 0..10_000 {
+        assert!(matches!(
+            vm.run_slice(1).unwrap(),
+            parrot_scheme_rust::RunState::Yielded
+        ));
+        if FLUSHED.load(Ordering::Relaxed) {
+            break;
+        }
+    }
+    assert!(FLUSHED.load(Ordering::Relaxed));
+    // Final GC now yields after the flush. Complete that maintenance before
+    // refusing result buffers, so same-sized GC queues do not steal the probe.
+    vm.try_collect_garbage().unwrap();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let outcome = vm.run_slice(1);
     ACTIVE.store(false, Ordering::Relaxed);
     vm.set_host_io(None).unwrap();
     assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);

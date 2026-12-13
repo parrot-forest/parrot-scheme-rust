@@ -102,6 +102,7 @@ fn fail(s: &str) -> Error {
     Error::try_message(ErrorKind::Assertion, s)
 }
 pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
+    vm.invalidate_vm_collection();
     for c in [Codec::Latin1, Codec::Utf8, Codec::Utf16] {
         vm.codecs.push(vm.heap.alloc(Object::Codec(c))?);
     }

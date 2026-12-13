@@ -127,6 +127,11 @@ loop {
 # Ok::<(), parrot_scheme_rust::Error>(())
 ```
 
+`run_slice(n)` 的额度包含语言派发和 GC 维护块，`Yielded` 可能只推进 GC。
+语言指令统计读取 `Statistics.instructions`；需要结果时继续驱动至 `Complete`。
+自动及正常完成 GC 已按片调度，显式 GC 和错误清理仍可同步执行，详见
+[GC 调度边界](docs/GC-SCHEDULING.md)。
+
 简单同步扩展可用 `Vm::register` 交换拥有所有权的 `Datum`。正式扩展使用具名 `NativeLibrary`、`NativeFunction` 和受限 `NativeContext`；异步函数用 `PendingToken` 发布结果，取消和清理始终在所有者线程执行。`Root` 保存对象身份，`HostType<T>` 封装外部对象。默认std配置提供OsFileSystem，可替换或移除；no_std不默认注入文件系统，设备驱动由宿主注入。同步回调不应阻塞；完整示例在 `crates/scheme/examples/embedded_actor.rs`。
 
 `no_std`需要`alloc`，默认仍初始化完整语言环境。当前64位主机测得启动allocator请求峰值约4.39 MB，不能据此宣称适合小RAM MCU；库裁剪与目标容量验收尚未完成，详见[启动分配基线](docs/STARTUP-MEMORY.md)。

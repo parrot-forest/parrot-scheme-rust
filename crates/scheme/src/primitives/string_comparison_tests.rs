@@ -11,7 +11,10 @@ fn enter(vm: &mut Vm, name: &str, program: &str) {
         {
             return;
         }
-        if !matches!(vm.run_slice(1).unwrap(), RunState::Yielded) {
+        if !matches!(
+            vm.run_language_slice_for_test(1).unwrap(),
+            RunState::Yielded
+        ) {
             break;
         }
     }
@@ -34,11 +37,14 @@ fn long_unicode_prefix_yields_and_retains_both_operands() {
         enter(&mut vm, name, &program);
         for _ in 0..3 {
             vm.try_collect_garbage().unwrap();
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
             assert!(vm.native_work.as_ref().is_some_and(|w| w.name() == name));
         }
         vm.try_collect_garbage().unwrap();
-        let RunState::Complete(result) = vm.run_slice(128).unwrap() else {
+        let RunState::Complete(result) = vm.run_language_slice_for_test(128).unwrap() else {
             panic!("comparison did not finish")
         };
         assert_eq!(result.values, [expected]);
@@ -52,9 +58,12 @@ fn cancelled_prefix_leaves_binding_unchanged_and_vm_reusable() {
         .unwrap();
     let program = "(set! result (string=? s s))";
     enter(&mut vm, "string=?", program);
-    vm.run_slice(1).unwrap();
+    vm.run_language_slice_for_test(1).unwrap();
     vm.cancel();
-    assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+    assert_eq!(
+        vm.run_language_slice_for_test(1).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("result").unwrap().values, ["old"]);
     assert_eq!(vm.eval("(string=? s s)").unwrap().values, ["#t"]);
@@ -65,7 +74,7 @@ fn wide_empty_strings_yield_and_validate_late_type_errors() {
     let mut vm = Vm::default();
     let args = " \"\"".repeat(385);
     enter(&mut vm, "string<?", &format!("(string<?{args})"));
-    let RunState::Complete(result) = vm.run_slice(128).unwrap() else {
+    let RunState::Complete(result) = vm.run_language_slice_for_test(128).unwrap() else {
         panic!("empty strings did not finish")
     };
     assert_eq!(result.values, ["#f"]);
@@ -146,10 +155,13 @@ fn folded_streams_yield_across_expansions_and_keep_operands_alive() {
         enter(&mut vm, name, &program);
         for _ in 0..3 {
             vm.try_collect_garbage().unwrap();
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
             assert!(vm.native_work.as_ref().is_some_and(|w| w.name() == name));
         }
-        let RunState::Complete(result) = vm.run_slice(128).unwrap() else {
+        let RunState::Complete(result) = vm.run_language_slice_for_test(128).unwrap() else {
             panic!("folded comparison did not finish")
         };
         assert_eq!(result.values, [expected]);
@@ -163,7 +175,10 @@ fn folded_streams_cancel_and_resume_new_evaluation() {
         .unwrap();
     enter(&mut vm, "string-ci=?", "(set! saved (string-ci=? s s))");
     vm.cancel();
-    assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+    assert_eq!(
+        vm.run_language_slice_for_test(1).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("saved").unwrap().values, ["old"]);
     assert_eq!(vm.eval("(string-ci=? s s)").unwrap().values, ["#t"]);
@@ -176,7 +191,10 @@ fn folded_streams_validate_late_operands_even_after_a_false_pair() {
     let program = format!("(string-ci<? \"z\" \"a\"{args} '#())");
     enter(&mut vm, "string-ci<?", &program);
     vm.try_collect_garbage().unwrap();
-    assert_eq!(vm.run_slice(128).unwrap_err().kind, ErrorKind::Assertion);
+    assert_eq!(
+        vm.run_language_slice_for_test(128).unwrap_err().kind,
+        ErrorKind::Assertion
+    );
     assert_eq!(vm.eval("(list (string-ci=? \"ﬃßİ\" \"FFISSİ\" \"ffissİ\") (string-ci<? \"\" \"ß\" \"ßa\") (string-ci>? \"ßa\" \"SS\" \"\"))").unwrap().values, ["(#t #t #t)"]);
 }
 
