@@ -12,7 +12,7 @@ pub(super) struct RetiredExecution {
     continuation: Option<Continuation>,
     pending: Option<(Value, Bundle)>,
     result: Option<Bundle>,
-    update_handlers: Option<alloc::vec::Vec<super::Dynamic>>,
+    update: Option<super::dynamic_successor::RetiredUpdate>,
     active: Option<RetiredContinuation>,
 }
 impl RetiredExecution {
@@ -23,7 +23,7 @@ impl RetiredExecution {
             continuation: None,
             pending: None,
             result: None,
-            update_handlers: None,
+            update: None,
             active: None,
         }
     }
@@ -35,21 +35,35 @@ impl RetiredExecution {
         });
         self.pending = control.pending.take();
         self.result = control.result.take();
-        self.update_handlers = control
+        self.update = control
             .dynamic_update
             .take()
-            .and_then(super::dynamic_update::DynamicUpdate::into_handlers);
+            .map(super::dynamic_update::DynamicUpdate::into_retired);
         control.delivery_pending = false;
     }
     fn workspace_bytes(&self) -> usize {
         self.active
             .as_ref()
             .map_or(0, RetiredContinuation::workspace_bytes)
+            + self
+                .update
+                .as_ref()
+                .map_or(0, super::dynamic_successor::RetiredUpdate::workspace_bytes)
     }
     fn advance(&mut self, limit: usize) -> Result<bool> {
         if let Some(work) = &mut self.native {
             if work.retire_slice(64) {
                 self.native = None;
+            }
+            return Ok(false);
+        }
+        if let Some(update) = &mut self.update {
+            let other = self
+                .active
+                .as_ref()
+                .map_or(0, RetiredContinuation::workspace_bytes);
+            if update.advance(limit.saturating_sub(other))? {
+                self.update = None;
             }
             return Ok(false);
         }
@@ -64,12 +78,6 @@ impl RetiredExecution {
             Some(RetiredContinuation::frame(frame))
         } else if let Some(value) = self.continuation.take() {
             Some(RetiredContinuation::new(value))
-        } else if let Some(dynamic) = self.update_handlers.take() {
-            Some(RetiredContinuation::new(Continuation {
-                frames: alloc::vec::Vec::new(),
-                dynamic,
-                activation: 0,
-            }))
         } else if let Some((_procedure, values)) = self.pending.take() {
             Some(RetiredContinuation::values(values))
         } else {
@@ -80,13 +88,6 @@ impl RetiredExecution {
 }
 impl Drop for RetiredExecution {
     fn drop(&mut self) {
-        if let Some(dynamic) = self.update_handlers.take() {
-            drop(RetiredContinuation::new(Continuation {
-                frames: alloc::vec::Vec::new(),
-                dynamic,
-                activation: 0,
-            }));
-        }
         if let Some(frame) = self.diagnostic.take() {
             drop(RetiredContinuation::frame(frame));
         }

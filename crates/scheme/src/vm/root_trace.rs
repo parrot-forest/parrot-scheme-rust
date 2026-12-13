@@ -136,7 +136,7 @@ impl<'a> Walk<'a> {
                 }
             }
             Node::Control(vm, stage) => {
-                if stage < 12 {
+                if stage < 13 {
                     self.add(Node::Control(vm, stage + 1))?;
                 }
                 match stage {
@@ -177,6 +177,20 @@ impl<'a> Walk<'a> {
                     12 => {
                         if let Some(update) = vm.dynamic_update {
                             self.add(Node::Dynamics(update.handlers().iter()))?;
+                        }
+                    }
+                    13 => {
+                        if let Some(next) = vm.dynamic_update.as_ref().and_then(|u| u.successor()) {
+                            self.add(Node::Value(&next.hook))?;
+                            if let Some(entering) = &next.entering {
+                                self.add(Node::Dynamic(entering))?;
+                            }
+                            if let Some(values) = &next.values {
+                                self.add(Node::Values(values.iter()))?;
+                            }
+                            if let Some(target) = &next.target {
+                                self.add(Node::Continuation(target))?;
+                            }
                         }
                     }
                     _ => unreachable!("control root stage is bounded"),

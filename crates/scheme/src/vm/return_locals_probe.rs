@@ -87,10 +87,16 @@ impl ReturnLocalsProbe {
     pub fn perform(&mut self) -> Result<()> {
         let values = self.input.take().expect("one return probe operation");
         if let Some(target) = self.target.take() {
-            self.vm.transfer(target, values)
+            self.vm.transfer(target, values)?;
         } else {
-            self.vm.deliver(values)
+            self.vm.deliver(values)?;
         }
+        // Keep the original probe's allocation scope through the now-deferred
+        // dynamic update, target boxing and successor frame admission.
+        while self.vm.control.dynamic_update.is_some() {
+            self.vm.advance_dynamic_update()?;
+        }
+        Ok(())
     }
     pub fn references(&self) -> usize {
         Arc::strong_count(&self.marker)

@@ -17,9 +17,10 @@ pub(super) struct RetiredReset {
     native: Option<crate::native_work::PendingWork>,
     pending: Option<(Value, Bundle)>,
     result: Option<Bundle>,
-    update_handlers: Option<Vec<Dynamic>>,
+    update: Option<super::dynamic_successor::RetiredUpdate>,
     removed: Option<Dynamic>,
     return_frame: Option<Frame>,
+    diagnostic: Option<Frame>,
     transfer_target: Option<Continuation>,
     transfer_values: Option<Bundle>,
     transfer_entering: Option<Dynamic>,
@@ -30,11 +31,25 @@ impl RetiredReset {
         self.active
             .as_ref()
             .map_or(0, RetiredContinuation::workspace_bytes)
+            + self
+                .update
+                .as_ref()
+                .map_or(0, super::dynamic_successor::RetiredUpdate::workspace_bytes)
     }
     fn advance(&mut self, limit: usize) -> Result<bool> {
         if let Some(native) = &mut self.native {
             if native.retire_slice(64) {
                 self.native = None;
+            }
+            return Ok(false);
+        }
+        if let Some(update) = &mut self.update {
+            let other = self
+                .active
+                .as_ref()
+                .map_or(0, RetiredContinuation::workspace_bytes);
+            if update.advance(limit.saturating_sub(other))? {
+                self.update = None;
             }
             return Ok(false);
         }
@@ -56,14 +71,10 @@ impl RetiredReset {
                 dynamic,
                 activation: 0,
             }))
-        } else if let Some(dynamic) = self.update_handlers.take() {
-            Some(RetiredContinuation::new(Continuation {
-                frames: Vec::new(),
-                dynamic,
-                activation: 0,
-            }))
         } else if let Some(context) = self.removed.take() {
             Some(RetiredContinuation::dynamic(context))
+        } else if let Some(frame) = self.diagnostic.take() {
+            Some(RetiredContinuation::frame(frame))
         } else if let Some(frame) = self.return_frame.take() {
             Some(RetiredContinuation::frame(frame))
         } else if let Some(target) = self.transfer_target.take() {
@@ -82,6 +93,9 @@ impl RetiredReset {
 }
 impl Drop for RetiredReset {
     fn drop(&mut self) {
+        if let Some(frame) = self.diagnostic.take() {
+            drop(RetiredContinuation::frame(frame));
+        }
         if let Some(frame) = self.return_frame.take() {
             drop(RetiredContinuation::frame(frame));
         }
@@ -90,13 +104,6 @@ impl Drop for RetiredReset {
         }
         if let Some(context) = self.removed.take() {
             drop(RetiredContinuation::dynamic(context));
-        }
-        if let Some(dynamic) = self.update_handlers.take() {
-            drop(RetiredContinuation::new(Continuation {
-                frames: Vec::new(),
-                dynamic,
-                activation: 0,
-            }));
         }
         if let Some(frames) = self.frames.take() {
             drop(RetiredContinuation::new(Continuation {
@@ -123,6 +130,24 @@ impl Vm {
             "reset admission must drain older retirement"
         );
         slot
+    }
+    // One successful mutator/update dispatch can finish one diagnostic owner.
+    // Maintenance drains this slot before another dispatch can replace it.
+    pub(super) fn retire_completed_diagnostic(&mut self) {
+        if self.native_work.is_some()
+            || self.control.delivery_pending
+            || self.control.dynamic_update.is_some()
+        {
+            return;
+        }
+        if let Some(frame) = self.control.diagnostic_frame.take() {
+            let slot = self.reset_slot();
+            assert!(
+                slot.diagnostic.is_none(),
+                "one completed diagnostic per dispatch"
+            );
+            slot.diagnostic = Some(frame);
+        }
     }
     pub(super) fn retire_reset_frames(&mut self) {
         let frames = core::mem::take(&mut self.control.frames);
@@ -162,27 +187,24 @@ impl Vm {
         slot.removed = Some(context);
     }
     pub(super) fn retire_reset_control_values(&mut self) {
-        let update_handlers = self
+        let update = self
             .control
             .dynamic_update
             .take()
-            .and_then(super::dynamic_update::DynamicUpdate::into_handlers);
+            .map(super::dynamic_update::DynamicUpdate::into_retired);
         self.replace_reset_dynamic(Vec::new());
         let pending = self.control.pending.take();
         // Values do not own execution trees. Discarding at most one leaf is a
         // fixed-size fast path, avoiding a cleanup turn after ordinary results.
         let result = self.control.result.take().filter(|values| values.len() > 1);
         self.control.delivery_pending = false;
-        if pending.is_none() && result.is_none() && update_handlers.is_none() {
+        if pending.is_none() && result.is_none() && update.is_none() {
             return;
         }
         let slot = self.reset_slot();
-        if update_handlers.is_some() {
-            assert!(
-                slot.update_handlers.is_none(),
-                "one update reset per admission"
-            );
-            slot.update_handlers = update_handlers;
+        if update.is_some() {
+            assert!(slot.update.is_none(), "one update reset per admission");
+            slot.update = update;
         }
         if pending.is_some() {
             assert!(slot.pending.is_none(), "one pending reset per admission");

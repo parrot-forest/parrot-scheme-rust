@@ -461,7 +461,23 @@ mod tests {
             p.vm.control.delivery_pending = true;
             p.vm.limits.frames = 0;
             let before = p.references();
-            let error = p.vm.run_slice(1).err().unwrap();
+            let mut failure = None;
+            for _ in 0..10000 {
+                match p.vm.run_slice(1) {
+                    Err(error) => {
+                        failure = Some(error);
+                        break;
+                    }
+                    Ok(RunState::Yielded) => {
+                        // Dynamic maintenance precedes frame admission. The
+                        // hook and payload must remain untouched while waiting.
+                        assert!(p.vm.control.pending.is_none());
+                        assert_eq!(p.references(), before);
+                    }
+                    _ => panic!("missing frame admission failure"),
+                }
+            }
+            let error = failure.expect("frame admission did not finish");
             assert_eq!(error.kind, ErrorKind::Resource);
             assert_eq!(error.message, "Frame limit exceeded");
             assert!(!p.vm.running);

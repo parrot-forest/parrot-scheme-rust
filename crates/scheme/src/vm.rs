@@ -1,5 +1,82 @@
 pub(crate) mod admission_retirement;
+pub(crate) mod dynamic_successor;
+#[cfg(feature = "test-support")]
+pub(crate) mod dynamic_successor_probe;
 pub(crate) mod dynamic_update;
+#[cfg(test)]
+mod dynamic_priority_baseline {
+    use super::*;
+    #[test]
+    fn dynamic_priority_preserves_handler_update_error_before_frame_rejection() {
+        for kind in 0..3 {
+            let mut vm = Vm::new(Limits {
+                heap_bytes: 16 << 20,
+                ..Default::default()
+            })
+            .unwrap();
+            vm.start("42").unwrap();
+            vm.drain_execution_retirement(None).unwrap();
+            vm.control.frames = vec![Frame::WindExit(Dynamic {
+                id: 10,
+                kind: DynamicKind::Wind {
+                    before: Value::Primitive("values"),
+                    after: Value::Primitive("values"),
+                    handlers: (0..4096)
+                        .map(|id| Dynamic {
+                            id,
+                            kind: DynamicKind::Handler(Value::Primitive("values")),
+                        })
+                        .collect(),
+                },
+            })];
+            vm.control.dynamic = vec![Dynamic {
+                id: 10,
+                kind: DynamicKind::Wind {
+                    before: Value::Primitive("values"),
+                    after: Value::Primitive("values"),
+                    handlers: Vec::new(),
+                },
+            }];
+            vm.control.result = Some(vec![Value::Boolean(true)]);
+            vm.control.delivery_pending = true;
+            vm.limits.frames = 0;
+            let mut limits = crate::ResourceLimits::default();
+            if kind == 0 {
+                limits.work_units = 1;
+            }
+            if kind == 1 {
+                limits.allocation_bytes = 1;
+                limits.source_bytes = 0;
+                limits.snapshot_bytes = 0;
+            }
+            vm.attach_budget(Some(crate::resources::ResourceBudget::new(limits).unwrap()));
+            let mut failure = None;
+            for _ in 0..10000 {
+                match vm.run_slice(1) {
+                    Err(error) => {
+                        failure = Some(error);
+                        break;
+                    }
+                    Ok(RunState::Yielded) => {}
+                    _ => panic!("expected a resource failure"),
+                }
+            }
+            let error = failure.expect("error was never delivered");
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(
+                error.message,
+                [
+                    "Work budget exhausted",
+                    "Allocation budget exhausted",
+                    "Frame limit exceeded"
+                ][kind]
+            );
+            vm.attach_budget(None);
+            vm.limits.frames = Limits::default().frames;
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+}
 #[cfg(feature = "test-support")]
 pub(crate) mod return_locals_probe;
 #[cfg(test)]
@@ -2232,6 +2309,7 @@ impl Vm {
             }
             if self.control.dynamic_update.is_some() {
                 self.advance_dynamic_update()?;
+                self.retire_completed_diagnostic();
                 continue;
             }
             if self.has_admission_retirement() {
@@ -2337,20 +2415,8 @@ impl Vm {
                 self.raise(condition, false)?;
                 self.control.diagnostic_frame = None;
             }
-            let stack: usize = self.operand_values
-                + self
-                    .control
-                    .pending
-                    .as_ref()
-                    .map_or(0, |(_, values)| values.len() + 1);
-            self.stats.max_frames = self.stats.max_frames.max(self.control.frames.len());
-            self.stats.max_stack = self.stats.max_stack.max(stack);
-            if self.control.frames.len() > self.limits.frames || stack > self.limits.stack_values {
-                return Err(Error::try_message(
-                    ErrorKind::Resource,
-                    "Frame or operand stack limit exceeded",
-                ));
-            }
+            self.record_control_usage()?;
+            self.retire_completed_diagnostic();
             // A host can publish completion before its callback returns. Give the
             // executor a chance to observe a pause before retiring that operation.
             #[cfg(feature = "std")]
@@ -2383,6 +2449,23 @@ impl Vm {
             &mut self.error_output,
             self.limits.output_bytes,
         )
+    }
+    fn record_control_usage(&mut self) -> Result<()> {
+        let stack = self.operand_values
+            + self
+                .control
+                .pending
+                .as_ref()
+                .map_or(0, |(_, values)| values.len() + 1);
+        self.stats.max_frames = self.stats.max_frames.max(self.control.frames.len());
+        self.stats.max_stack = self.stats.max_stack.max(stack);
+        if self.control.frames.len() > self.limits.frames || stack > self.limits.stack_values {
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Frame or operand stack limit exceeded",
+            ));
+        }
+        Ok(())
     }
     fn prepare_finish(&mut self) -> Result<()> {
         self.finish_host_io()?;
@@ -2638,9 +2721,13 @@ impl Vm {
                             else {
                                 unreachable!()
                             };
-                            self.set_handlers(handlers);
-                            self.push_frame(Frame::Preserve(values.take().unwrap()))?;
-                            self.control.pending = Some((after, Vec::new()));
+                            self.set_handlers_then(
+                                handlers,
+                                dynamic_successor::Successor::preserve(
+                                    values.take().unwrap(),
+                                    after,
+                                ),
+                            );
                         }
                         Frame::Preserve(_) => {
                             let Frame::Preserve(saved) = frame.take().unwrap() else {
@@ -2810,14 +2897,15 @@ impl Vm {
                     after, handlers, ..
                 } = context.kind
                 {
-                    self.set_handlers(handlers);
-                    let boxed = Self::box_transfer_input(&mut target)?;
-                    self.push_frame(Frame::Transfer {
-                        target: boxed,
-                        values: values.take().unwrap(),
-                        entering: None,
-                    })?;
-                    self.control.pending = Some((after, Vec::new()));
+                    self.set_handlers_then(
+                        handlers,
+                        dynamic_successor::Successor::transfer(
+                            target.take().unwrap(),
+                            values.take().unwrap(),
+                            None,
+                            after,
+                        ),
+                    );
                     return Ok(());
                 }
             }
@@ -2836,15 +2924,17 @@ impl Vm {
                     before, handlers, ..
                 } = &entering.as_ref().unwrap().kind
                 {
-                    self.set_handlers(self.copy_dynamic(handlers)?);
+                    let handlers = self.copy_dynamic(handlers)?;
                     let before = before.clone();
-                    let boxed = Self::box_transfer_input(&mut target)?;
-                    self.push_frame(Frame::Transfer {
-                        target: boxed,
-                        values: values.take().unwrap(),
-                        entering: entering.take(),
-                    })?;
-                    self.control.pending = Some((before, Vec::new()));
+                    self.set_handlers_then(
+                        handlers,
+                        dynamic_successor::Successor::transfer(
+                            target.take().unwrap(),
+                            values.take().unwrap(),
+                            entering.take(),
+                            before,
+                        ),
+                    );
                     return Ok(());
                 }
             }
@@ -2961,9 +3051,6 @@ impl Vm {
                     WorkResult::Invoke(proc, args) => self.invoke(proc, args)?,
                     WorkResult::Raise(condition) => self.raise(condition, false)?,
                     WorkResult::RaiseCoded(condition, kind) => self.raise_coded(condition, kind)?,
-                }
-                if self.native_work.is_none() {
-                    self.control.diagnostic_frame = None;
                 }
             }
             return Ok(());
@@ -3230,7 +3317,10 @@ impl Vm {
                     self.control.diagnostic_frame = retired;
                     return Err(error);
                 }
-                if self.native_work.is_some() {
+                if self.native_work.is_some()
+                    || self.control.delivery_pending
+                    || self.control.dynamic_update.is_some()
+                {
                     self.control.diagnostic_frame = retired;
                 }
             }

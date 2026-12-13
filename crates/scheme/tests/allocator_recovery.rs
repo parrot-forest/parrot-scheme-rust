@@ -2,6 +2,147 @@ include!("fixtures/heap_allocation_probe.rs");
 
 #[cfg(feature = "test-support")]
 #[test]
+fn dynamic_successor_real_allocator_priority_roots_retirement_and_drop() {
+    use parrot_scheme_rust::test_support::DynamicSuccessorProbe;
+    const NAME: &str = "dynamic_successor_real_allocator_priority_roots_retirement_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_DYNAMIC_SUCCESSOR_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["admit", "trace", "retire", "handoff", "drop"],
+        );
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    fn drain(p: &mut DynamicSuccessorProbe) -> parrot_scheme_rust::Result<()> {
+        for _ in 0..100000 {
+            let before = p.references();
+            let done = p.advance()?;
+            assert!(before - p.references() <= 64);
+            if done {
+                return Ok(());
+            }
+        }
+        panic!("dynamic successor retirement stalled");
+    }
+    let stage = allocation_mode(&mode);
+    if stage == "handoff" {
+        let mut p = DynamicSuccessorProbe::new(true, false).unwrap();
+        let before = p.references();
+        reset(1);
+        ACTIVE.store(true, Ordering::Relaxed);
+        p.retire();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        assert_eq!(p.references(), before);
+        ACTIVE.store(true, Ordering::Relaxed);
+        drop(p);
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        return;
+    }
+    for transfer in [false, true] {
+        let perform = |p: &mut DynamicSuccessorProbe| match stage {
+            "trace" => p.trace(),
+            "retire" => drain(p),
+            _ => p.perform(),
+        };
+        let mut p = DynamicSuccessorProbe::new(transfer, false).unwrap();
+        if stage == "retire" {
+            p.retire();
+        }
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = perform(&mut p);
+        ACTIVE.store(false, Ordering::Relaxed);
+        result.unwrap();
+        let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..1024).contains(&count), "{stage}: {count}");
+        if stage == "admit" || stage == "drop" {
+            assert_eq!(count, if transfer { 3 } else { 2 });
+        }
+        drop(p);
+        for ordinal in 1..=count {
+            let mut p = DynamicSuccessorProbe::new(transfer, false).unwrap();
+            if stage == "retire" {
+                p.retire();
+            }
+            let before = p.references();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = perform(&mut p);
+            ACTIVE.store(false, Ordering::Relaxed);
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            if stage != "retire" {
+                assert_eq!(p.references(), before);
+            }
+            if stage == "admit" {
+                let expected = if ordinal == 1 {
+                    "Dynamic stack allocation failed"
+                } else if transfer && ordinal == 2 {
+                    "Continuation transfer allocation failed"
+                } else {
+                    "Control stack allocation failed"
+                };
+                if mode.ends_with(":persistent") {
+                    assert!(error.message.is_empty() && LATER_DENIALS.load(Ordering::Relaxed) > 0);
+                } else {
+                    assert_eq!(error.message, expected);
+                }
+            }
+            if stage == "drop" {
+                reset(1);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(p);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                if stage == "trace" {
+                    p.trace().unwrap();
+                }
+                if stage != "retire" {
+                    p.retire();
+                }
+                drain(&mut p).unwrap();
+                assert_eq!(p.references(), 1);
+                p.recover().unwrap();
+            }
+        }
+    }
+    if stage == "admit" {
+        let mut p = DynamicSuccessorProbe::new(true, true).unwrap();
+        reset(1);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = p.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.unwrap_err();
+        if mode.ends_with(":persistent") {
+            assert!(error.message.is_empty() && LATER_DENIALS.load(Ordering::Relaxed) > 0);
+        } else {
+            assert_eq!(error.message, "Dynamic stack allocation failed");
+        }
+        // After lifting the allocator refusal, the later frame budget is the
+        // next failure. The dynamic/target owners remain available for cleanup.
+        assert_eq!(p.perform().unwrap_err().message, "Frame limit exceeded");
+        p.retire();
+        drain(&mut p).unwrap();
+        p.recover().unwrap();
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn return_locals_real_allocator_failures_preserve_owners_and_recover() {
     use parrot_scheme_rust::test_support::ReturnLocalsProbe;
     const NAME: &str = "return_locals_real_allocator_failures_preserve_owners_and_recover";

@@ -1,4 +1,5 @@
 //! Bounded maintenance of the dynamic stack before invoking its next hook.
+use super::dynamic_successor::{RetiredUpdate, Successor};
 use super::{Continuation, Dynamic, DynamicKind, Vm, retirement::RetiredContinuation};
 use crate::{Error, ErrorKind, Result};
 use alloc::vec::Vec;
@@ -41,13 +42,17 @@ pub(super) struct DynamicUpdate {
     removal: Option<Removal>,
     handlers: Option<Vec<Dynamic>>,
     replacement: Replace,
+    successor: Option<Successor>,
 }
 impl DynamicUpdate {
     pub(super) fn handlers(&self) -> &[Dynamic] {
         self.handlers.as_deref().unwrap_or(&[])
     }
-    pub(super) fn into_handlers(mut self) -> Option<Vec<Dynamic>> {
-        self.handlers.take()
+    pub(super) fn successor(&self) -> Option<&Successor> {
+        self.successor.as_ref()
+    }
+    pub(super) fn into_retired(mut self) -> RetiredUpdate {
+        RetiredUpdate::new(self.handlers.take(), self.successor.take())
     }
 }
 impl Drop for DynamicUpdate {
@@ -113,13 +118,27 @@ impl Vm {
         let Some(mut update) = self.control.dynamic_update.take() else {
             return Ok(true);
         };
-        let result = self.advance_dynamic_update_inner(&mut update);
+        let mut result = self.advance_dynamic_update_inner(&mut update);
+        if matches!(result, Ok(true)) {
+            if let Some(successor) = &mut update.successor {
+                result = self.commit_dynamic_successor(successor).map(|()| true);
+            }
+        }
         if !matches!(result, Ok(true)) {
             // Restore all input ownership before propagating an allocation or
             // budget failure. The normal VM error path then retires it by slice.
             self.control.dynamic_update = Some(update);
         }
         result
+    }
+    pub(super) fn set_handlers_then(&mut self, handlers: Vec<Dynamic>, successor: Successor) {
+        self.set_handlers(handlers);
+        let update = self.control.dynamic_update.as_mut().unwrap();
+        assert!(
+            update.successor.is_none(),
+            "one post-update admission per dispatch"
+        );
+        update.successor = Some(successor);
     }
     fn advance_dynamic_update_inner(&mut self, update: &mut DynamicUpdate) -> Result<bool> {
         for _ in 0..64 {
@@ -656,3 +675,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "dynamic_successor_tests.rs"]
+mod successor_tests;

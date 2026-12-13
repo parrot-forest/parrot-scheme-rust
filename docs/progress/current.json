@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T21:03:47.757764+00:00",
-  "scope_change": "无新增或移除；.681已验证，.682进行中，.683待执行；父状态54/3/4。",
-  "headline": "返回与跳转局部所有权已验收，继续错误优先级",
+  "updated": "2026-12-13T21:38:09.598701+00:00",
+  "scope_change": "无新增或移除；.682已验证，.683进行中；父状态54/3/4。",
+  "headline": "动态后继与诊断已验收，继续调用参数所有权",
   "current_task_id": "T04-03",
-  "current_detail": "返回局部六文件已验收接入，434项来源6629项相关与语言回归及四门禁通过。.682已复现Work错误被Frame错误覆盖；原8e2d678f同一反例三组通过，正在实现后继帧延后接纳。",
+  "current_detail": "12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。 .683非法调用反例初步修正双配置各1项通过，独立候选未接入；整体与最终发行仍未完成。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,231 @@
     }
   ],
   "batches": [
+    {
+      "id": "dynamic-successor-20261214-formal-r01",
+      "title": "动态后继与诊断修复十二文件接入",
+      "detail": "12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69ef355936fe13881c6980e0e7bcec00e974f6794551a820eedce190c09aea35"
+    },
+    {
+      "id": "invoke-successor-20261214-r01",
+      "title": "调用参数反例初步修正通过",
+      "detail": "独立invoke候选以Option保存尚未移交的调用参数，统一退出后交分片退休；原4096参数反例std/no_std各1项通过。原生/record callee和Apply链、宿主/闭包及真实拒绝尚未全面验收，未接入正式。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8169629f7493a55cc82f5e0403356532277187d633a027a5d4a44a07d376e13e"
+    },
+    {
+      "id": "dynamic-successor-20261214-r12",
+      "title": "五类历史拒绝探针复验通过",
+      "detail": "Reset、Delivery、DynamicUpdate、Admission、ReturnLocals五类真实拒绝探针双配置各5项通过，来自最终来源。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "79fb2492c038af7f8e1ac9b512f74940ef4c74bd2f7865c94ef500c2bc018c83"
+    },
+    {
+      "id": "dynamic-successor-20261214-r11",
+      "title": "最终探针与四门禁复验通过",
+      "detail": "仅test-support探针驱动边界变化后，双配置动态后继真实拒绝各1项及四工程门禁通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "caea4672f9a682df71179392a978f33990ab00b5ffb5122f55e85c17ca6990d2"
+    },
+    {
+      "id": "dynamic-successor-20261214-r10",
+      "title": "旧返回探针的延迟分配边界失败",
+      "detail": "四种std历史探针通过；ReturnLocals探针在首片看到0次分配，未驱动延后的装箱与帧接纳，断言失败。修正测试支持探针驱动边界后另批验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "866b598f07af0ae4309004fbfc4f3a3453ef9b01e29e6580870b0d9e41fa8c69"
+    },
+    {
+      "id": "dynamic-successor-20261214-r09",
+      "title": "动态后继语言回归3298项通过",
+      "detail": "std/no_std各1649项语言测试通过；仅未启用的test-support探针随后变化，本批编译输入未变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r09/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3e29aaf55a6fe40e95175d6a450fba37729a85665bddfd960e17fbec70d84cac"
+    },
+    {
+      "id": "dynamic-successor-20261214-r08",
+      "title": "动态后继相关回归3338项通过",
+      "detail": "std1860/no_std1478共3338项及4门禁通过；旧单片假设按真实维护边界修正，错误、负载和恢复断言保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r08/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a677c49dcb721e81ed8d2973218fca89decb168fc4a660626869996ca46515ce"
+    },
+    {
+      "id": "invoke-successor-20261214-before-r01",
+      "title": "调用参数同步释放反例已确认",
+      "detail": "非法过程调用收到4096参数，错误返回时引用数4097直接降到1；应先保留到分片退休。1项反例失败、437项来源与归档保留；修正尚未实现。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b75ec7cbf3e2efa88a596f3db5ce5b3d3ca1f3ea91dadaccc8ada629f455fd8e"
+    },
+    {
+      "id": "dynamic-successor-20261214-r07",
+      "title": "相关回归发现旧单片假设",
+      "detail": "4门禁通过，std1108项库测试中1107通过、1失败：旧栈接纳测试假定第一片即失败。改为逐片等待，保留错误、负载、钩子未执行和恢复断言，另批验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0bf42e65e431bafebab61c0b956c0b68290846aa00dae499d64b4adef9ad5e38"
+    },
+    {
+      "id": "dynamic-successor-20261214-r06",
+      "title": "双配置定向与真实拒绝67项通过",
+      "detail": "std34+1/no_std31+1共67项通过，含3类入口错误优先级、GC根、诊断、取消/重置与真实逐申请拒绝；仍待同源相关回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "819a491150abcb066737f9b94c58069b5b41d447b516b87a003139364ca7bcdd"
+    },
+    {
+      "id": "dynamic-successor-20261214-r05",
+      "title": "包外测试访问私有字段编译失败",
+      "detail": "std34项定向通过；包外测试访问私有诊断标记导致编译失败，改为核对空消息和实际后续拒绝计数，未公开私有字段。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8403677c9689e0d717ed96fb373c9b5f1e3cc8358af70134241345860b6e709a"
+    },
+    {
+      "id": "dynamic-successor-20261214-r04",
+      "title": "真实拒绝测试断言修正前失败",
+      "detail": "std33项定向通过，拒绝测试失败：Control stack消息误写为Control frame；持续拒绝时诊断字符串也可能分配失败，既有合同允许空消息。失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70379306c494ad3b197dc0170a359e5abd67f8b3ec851cf09d5c4ed1f51080cd"
+    },
+    {
+      "id": "dynamic-successor-20261214-r03",
+      "title": "动态后继定向63项通过",
+      "detail": "std33/no_std30项通过；新增6方法（no_std5）覆盖GC根、三个阶段的取消/重置、限额统计、tail/native诊断保留和小栈销毁。真实分配拒绝及相关回归尚未完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51bb50fcbc48b169a90da64363480696ec9ccc476ef42a2cc430bf1df43702ce"
+    },
+    {
+      "id": "dynamic-successor-20261214-r02",
+      "title": "新增诊断测试编译失败原件",
+      "detail": "新增测试将CallTrace当作列表，远端编译失败、0项测试；修正为frames字段后另批复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "721a39de2e26845a4c0655b0fd4b3119bd5ddced3f042361054d5c2e6a0c9c32"
+    },
+    {
+      "id": "dynamic-successor-20261214-r01",
+      "title": "错误优先级初步修正通过",
+      "detail": "std/no_std各1方法，每方法三组Work/Allocation/Frame优先级与同VM恢复通过；尚无完整GC和取消证据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98f0800f0c9578c89d56105b20bd9090f4502447e6e2e81a398935d49cf1dfbb"
+    },
     {
       "id": "dynamic-successor-20261214-original-r01",
       "title": "原同步参考通过同一反例",
@@ -144164,6 +144389,7 @@
     }
   ],
   "limits": [
+    "当前437项来源。12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。 原生后继、完整账本和最终发行保持开放。",
     "当前434项来源。6文件（含2个测试支持模块）、434项来源同摘要；std3505/no_std3124共6629项相关与语言回归及4门禁通过。新增10方法，双配置各10。 最终完整工作区、当前JVM差分及发行仍待合批。",
     "当前432项来源。6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。 属相关回归，最终完整工作区、全语言及发行仍待合批。",
     "当前431项来源。9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。 仅同源相关与语言回归；其它失败优先级、完整工作区、全域OOM/时延与当前最终制品待验收。",
@@ -144262,13 +144488,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T20:59:30.680850+00:00",
+    "verified_at": "2026-12-13T21:38:09.598701+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；返回局部六文件已验收接入；精确HEAD和推送由本机覆盖显示。",
+        "git": "main；动态后继12文件已验收接入；精确HEAD、工作树和推送状态由本机覆盖展示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -144289,7 +144515,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "434项来源同源；6629项相关与语言回归及四门禁；动态更新主错误优先级仍待修正。",
+        "git": "437项最终来源；按编译特性复用与最终探针核对6646项回归及4门禁通过；调用后继仍待完成。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -144419,11 +144645,11 @@
         "relation": "六文件已按白名单验收接入，原件与源码归档保留。"
       },
       {
-        "name": "动态更新后继接纳候选",
+        "name": "动态更新后继接纳候选（已接入正式）",
         "path": "${SCHEME_CANDIDATES}/dynamic-successor-candidate",
         "role": "同时失败时的主错误优先级与延后帧接纳",
-        "git": "当前错误优先级反例失败；原同步参考同一方法三组通过。两份源码归档及报告保留，修正尚未完成。",
-        "relation": "隔离开发，验收后再接入权威主仓。"
+        "git": "12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。",
+        "relation": "12文件已按白名单验收接入；失败/成功原件与归档保留。"
       },
       {
         "name": "动态更新错误优先级历史参考",
@@ -144431,6 +144657,13 @@
         "role": "8e2d678f同步处理器更新顺序的只读隔离参考",
         "git": "430项来源；一个方法三组优先级与同VM恢复通过。",
         "relation": "仅用于核对历史错误合同；不替代权威主仓或当前JVM来源。"
+      },
+      {
+        "name": "原生后继调用所有权候选",
+        "path": "${SCHEME_CANDIDATES}/invoke-successor-candidate",
+        "role": "T04-03.683：调用局部参数、WorkResult及Apply循环的所有权复核",
+        "git": "4096参数反例已复现；最终局部Option保留修正std/no_std各1项通过，未全面验收或接入。",
+        "relation": "只在隔离候选修改，验收前不进入正式交付来源。"
       }
     ],
     "note": "本次重新核对权威Rust主仓、JVM参考仓、会话工作树与远端构建目录。Rust基线eed8bdd7，JVM基线be9e30cb；实际绝对路径仅由仓外本机覆盖层显示。目录核对不改变任务验收状态。",

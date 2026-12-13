@@ -116,6 +116,7 @@ pub mod test_support {
     pub use crate::heap::SyntaxCursorProbe;
     pub use crate::source_retirement::SourceRetirementProbe;
     pub use crate::vm::admission_retirement::AdmissionRetirementProbe;
+    pub use crate::vm::dynamic_successor_probe::DynamicSuccessorProbe;
     pub use crate::vm::dynamic_update::DynamicUpdateProbe;
     pub use crate::vm::reset_retirement::{DeliveryRetirementProbe, ResetRetirementProbe};
     pub use crate::vm::return_locals_probe::ReturnLocalsProbe;
