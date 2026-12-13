@@ -155,6 +155,46 @@ class CandidateChecksumsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "范围摘要"):
             publish(self.root, self.batch, self.checkpoint)
 
+    def test_mixed_report_batches_use_original_archives_and_same_sources(self):
+        origins = {kind: 'origin-' + str(i) for i, kind in enumerate(PACKAGES)}
+        old_rows, self.rows = self.rows, []
+        for old, (kind, suffix) in zip(old_rows, PACKAGES.items()):
+            previous = (self.root/old['report']).parent
+            data = json.loads((previous/'raw.json').read_bytes())
+            directory = previous.with_name(origins[kind]+'-'+kind)
+            directory.mkdir()
+            archive = self.root/data['archive']
+            original_stat = archive.stat()
+            renamed = archive.with_name('parrot-scheme-'+origins[kind]+'-'+suffix+'.tar.gz')
+            archive.rename(renamed)
+            self.assertEqual(renamed.stat().st_ino, original_stat.st_ino)
+            data['archive'] = str(renamed.relative_to(self.root))
+            self.record(directory, data)
+        options = dict(cli_batch=origins['cli-archive'], sdk_batch=origins['sdk'],
+                       mcu_batch=origins['cortex-m7-qemu'], rk3576_batch=origins['rk3576'])
+        with self.assertRaisesRegex(ValueError, '保存点'):
+            publish(self.root, self.batch, self.checkpoint, **options)
+        self.save_checkpoint()
+        result = publish(self.root, self.batch, self.checkpoint, **options)
+        run = subprocess.run(['sha256sum', '-c', result.name], cwd=self.dist,
+                             capture_output=True, text=True, check=True)
+        self.assertEqual(run.stdout.count(': OK'), 4)
+        old = self.rows.pop()
+        directory = (self.root/old['report']).parent
+        data = json.loads((directory/'raw.json').read_bytes())
+        data['source_digests']['core.rs'] = 'different'
+        self.record(directory, data)
+        self.save_checkpoint()
+        with self.assertRaisesRegex(ValueError, '来源'):
+            publish(self.root, self.batch, self.checkpoint, **options)
+
+    def test_every_package_override_requires_a_safe_batch(self):
+        for name in ('sdk_batch', 'cli_batch', 'mcu_batch', 'rk3576_batch'):
+            for value in ('../elsewhere', '', 'UPPER'):
+                with self.subTest(name=name, value=value), self.assertRaisesRegex(ValueError, '候选名称'):
+                    publish(self.root, self.batch, self.checkpoint, **{name: value})
+        self.assertFalse(list(self.dist.glob('*SHA256SUMS')))
+
     def test_conflicting_checksum_file_is_preserved(self):
         original = b"existing manifest\n"
         path = self.dist/f"parrot-scheme-{self.batch}-SHA256SUMS"

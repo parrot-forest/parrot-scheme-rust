@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 4,
+  "scope": "15866440运行时基线的公开四包绑定同一不可变保存点、相同Rust源码及JVM快照；保留原归档名称和字节。独立候选模板修复尚未进入这些包。",
+  "source_sha256": "3330e04e3afb4f8f210a0b01e7b3212a8e8365b292e09f208d41e9dcb86e2a92",
+  "checksums_sha256": "d4359334a7e9230e88171d9d6bbdfaef0d8897cc1ac26e3b6d46c66d892288a3",
+  "checkpoint": "20261213T063240Z-6eefaf5b",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "四包sha256sum核对",
+      "exit_code": 0
+    }
+  ]
+}

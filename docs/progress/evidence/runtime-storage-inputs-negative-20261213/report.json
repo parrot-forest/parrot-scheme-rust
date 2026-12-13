@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 4,
+  "scope": "真实收据分别缺测试、篡改Java值、标记CLI失败及伪造SDK计数，四种均被拒绝；原收据不变。",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "source_sha256": "88e062fd4a9debd517cddb21609bfad576c87d9c2522a8d98ab030e21ad64ae6",
+  "harness_sha256": "b6f3292e7b8af9d26eef1e8147d07d663696f6b0ad09d34973453d4a547f91c1"
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T05:54:52.419085+00:00",
-  "scope_change": "细化当前制品验收为 .1549 宿主、.1550分配索引、.1551 ARM64、.1552 MCU、.1553长稳，继承父项范围；无删除需求。",
-  "headline": "SDK与宿主通过；ARM64 7390项、M7两配置各1407项通过",
+  "updated": "2026-12-13T06:34:45.982507+00:00",
+  "scope_change": "新增.1219模板共享存储拒绝恢复、.1561四包清单工具、.1562双配置候选接入；继承OOM与发行验收范围，保留全部失败，未删除需求。",
+  "headline": "公开四包扫描通过；模板OOM修复140项关联测试通过",
   "current_task_id": "T04-04",
-  "current_detail": "权威Rust主仓main，运行时代码基线15866440；SDK6732、宿主41、ARM64共7390通过，RK3576离线包1380通过。M7四配置1407/1407/14/1通过；打包因公开摘要清理触发不可变性拒绝，原件保留并只复验打包。7200秒长稳继续。",
+  "current_detail": "已验运行时基线15866440的ARM64 7390项、RK3576解包1380项、M7包3配置与四包4045成员公开路径扫描通过；继续该基线7200秒长稳。新模板常量OOM修复仅在独立候选完成140项关联和2项工程检查，等待合批接入，不能声称已被当前发行包覆盖。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,279 @@
     }
   ],
   "batches": [
+    {
+      "id": "runtime-public-stack-contract-20261213",
+      "title": "目标栈与分片证据合同正反例",
+      "detail": "栈、终止、分片预算、参考来源摘要及 ARM64 数值依赖解析正反例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-stack-contract-20261213/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e4a58a5275b27b6bfa452da5d3a922608af1f5397bf296f9ed15adb06acf5c10"
+    },
+    {
+      "id": "runtime-public-tools-20261213-regression",
+      "title": "公开制品工具34项回归",
+      "detail": "公开制品工具34项单元测试通过，覆盖四包来源、公开报告投影、ARM原件和迁移断言映射。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-tools-20261213-regression/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "464d01837665ad0f8f1347d07b96efd19e2582430068eb616ef15f0da2e610be"
+    },
+    {
+      "id": "runtime-public-be9e30c-20261213-checksums",
+      "title": "公开四包与不可变保存点绑定",
+      "detail": "15866440运行时基线的公开四包绑定同一不可变保存点、相同Rust源码及JVM快照；保留原归档名称和字节。独立候选模板修复尚未进入这些包。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-be9e30c-20261213-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "74d45d0e3c9547f5b62600a787b78c73368885fc14152db7effdf326dcca13af"
+    },
+    {
+      "id": "runtime-public-be9e30c-20261213-arm",
+      "title": "公开路径ARM64验证",
+      "detail": "公开路径映射后的AArch64双配置3181/2825项、1380共享程序、3项分配失败及CLI冒烟全部通过；非实板。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-be9e30c-20261213-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f5c1dee477dbb36507b6d50a411c60e64133c6172c766d930a7be08a8f9f0e9"
+    },
+    {
+      "id": "runtime-public-be9e30c-20261213-r02-cortex-m7-qemu",
+      "title": "公开M7包三配置重放",
+      "detail": "复用已验公开路径固件，报告原件摘要和完整投影核对后，基础14、OOM终止1、完整1407三配置解包重放逐字一致；原打包失败保留，非实板。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-be9e30c-20261213-r02-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c3d37cbdcf514e134851495e9613c51a626a0245eaa35bdca47b148491fcea8"
+    },
+    {
+      "id": "runtime-public-checksums-20261213-unit",
+      "title": "四包来源选择12项边界",
+      "detail": "四包清单12项测试通过；新增明确选择不同来源批次但要求同源码、同JVM和同保存点，保持原始归档字节与名称。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-checksums-20261213-unit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e4c7ff0c66d0026c55c75019ad741b77ef8543d4de321059c5d0a5fb6008ff0"
+    },
+    {
+      "id": "runtime-public-be9e30c-20261213-rk3576",
+      "title": "公开RK3576包1380项",
+      "detail": "公开路径映射后的RK3576两次独立复建字节一致；解包1380共享程序全部通过，非真实板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-be9e30c-20261213-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c469dff119152261abca6f819dc7764d5ff707ae93ef45b7e37bad56204a252e"
+    },
+    {
+      "id": "runtime-public-artifact-identities-20261213",
+      "title": "加强扫描后未归因的平台API命中",
+      "detail": "更严格的大小写不敏感扫描发现SDK平台API词内命中，未充分归因时先拒绝；目标二进制及公开报告无私有路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-artifact-identities-20261213/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "83a8868e858d76ccbd1a3b473fc3396d813061f08ab41ac89907848a4d0105c1"
+    },
+    {
+      "id": "runtime-public-artifact-identities-20261213-r02",
+      "title": "四包4045成员公开身份复核",
+      "detail": "四包4045个成员大小写不敏感扫描通过；SDK中15个Windows标准API文件的词内匹配逐标识符核对，并验证Cargo原始文件摘要。此前只列2文件的归因由本批补全，第三方API保持原文。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-artifact-identities-20261213-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6136fc3ab941d2ca2f8f8bd072640c41e0e5c32ac8d2c06fa9ac2afd57bad21b"
+    },
+    {
+      "id": "syntax-template-storage-20261213-before",
+      "title": "旧模板共享存储真实拒绝终止",
+      "detail": "旧版syntax-case模板常量在24字节分配拒绝时SIGABRT；独立候选失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-template-storage-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "91e900084464c42e2daed15218ac6aa504c905e335626d9d88c4b7c92bc547b6"
+    },
+    {
+      "id": "syntax-template-storage-20261213-after-focused",
+      "title": "模板存储4个拒绝场景恢复",
+      "detail": "模板常量共享存储修复后2个申请位置各执行单次与持续拒绝，共4场景通过；旧绑定、GC、同VM重试恢复，尚待双配置关联验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-template-storage-20261213-after-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "30f4dd56dbbf2ff2bed169143ea7f9e6e4db864ef05a22daf8b51464515ad38d"
+    },
+    {
+      "id": "syntax-template-storage-20261213-related",
+      "title": "模板存储双配置140项关联验收",
+      "detail": "独立候选std分配36及syntax40、no_std分配28及syntax36，共140项通过；no_std check与fmt两项工程检查通过。源码保持不变，待长稳锁释放后合入远端正式根。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-template-storage-20261213-related/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b382f0af355a67f840c278c15223a4240df8b5049c164d729263050ceb92c800"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-inputs",
+      "title": "当前语言与SDK/CLI来源绑定",
+      "detail": "当前完整源码、JVM快照、std/no_std、4638迁移断言、493规范义务、1380共享程序与SDK/CLI归档的12项绑定通过；complete_conformance仍为false，不裁定总验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-inputs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "428ee8e21248ea0e7afbb1e97eafebeffa7d18bf8aebd0017d84a7b8da983d56"
+    },
+    {
+      "id": "runtime-storage-inputs-negative-20261213",
+      "title": "来源收据四种篡改拒绝",
+      "detail": "真实收据分别缺测试、篡改Java值、标记CLI失败及伪造SDK计数，四种均被拒绝；原收据不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-inputs-negative-20261213/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "abe26f94f4e7ee2d5dce2f1b884640fbfc22e00d0436c0b6d5672fea4a01559b"
+    },
+    {
+      "id": "runtime-public-mcu-packaging-20261213-before",
+      "title": "MCU公开报告格式读取失败",
+      "detail": "三种固件已通过；公开投影报告的打包重放读取仍按原始格式，触发shared_cases键缺失。本批保留失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-mcu-packaging-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "956b0813d09a201d573dab04cc5900301760e814f70547b7ccedca7a08714b4d"
+    },
+    {
+      "id": "runtime-public-paths-20261213-r02",
+      "title": "公开报告读取修复与反篡改",
+      "detail": "公开路径与报告投影8项测试通过；补充解包读取、原件摘要和投影内容核对，拒绝来源改变、伪造内容或摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-paths-20261213-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1dec4896eac4cde8c9c146d32ce893606abc0e368ca755d1a186bc333f010590"
+    },
+    {
+      "id": "runtime-public-paths-20261213-unit",
+      "title": "公开路径及报告投影边界",
+      "detail": "嵌套路径及主机投影、原始字节和摘要保留、私有源码和工具链路径拒绝、稳定路径允许与构建参数边界共6项通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-paths-20261213-unit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "54bab433459ce578dbb0fff637ec52d315806ab27ecde0cd15305bbb417b0e02"
+    },
+    {
+      "id": "runtime-public-isolation-recovery-20261213",
+      "title": "默认Rustup目录误触后的隔离恢复",
+      "detail": "一次版本查询未经过env-run误触默认用户目录；进程已终止。核对仅有两个本次下载片段、无工具链/配置后整体移入项目私有隔离区，默认目录已移除。正式隔离工具链及正在运行的验收未改变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-public-isolation-recovery-20261213/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "42f5e47dd3b10a19e82794d3632af9ea6e5bf1f3ff02ec199b721fe04211567a"
+    },
+    {
+      "id": "runtime-storage-20261213-artifact-identities-before",
+      "title": "四包身份扫描发现目标路径",
+      "detail": "四包逐成员字节扫描。CLI及SDK无个人身份；两类目标包含构建路径，须编译期路径映射和公开证据投影后再验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-20261213-artifact-identities-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41660831fbebeea1e277e4dc23c212660be3ea81044e729bbb66f5d2ca301e0a"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-cli-archive",
+      "title": "当前Linux CLI归档1400项重放",
+      "detail": "同一安装验收归档解包后执行当前全部共享程序，逐项核对输出、值、错误类别及退出状态；另用同源SDK中的20个共享示例验证解包CLI。CLI包与已验安装包逐字节相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad2c80e7b153b411f66eebe259a41161a93397c4c7ad15b125bc60eff59297d7"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-cortex-m7-qemu",
+      "title": "当前M7离线固件包复验",
+      "detail": "基础、OOM终止和完整M7固件三配置解包重放均与原件逐字一致；分别14、1、1407项，完整固件含1380共享程序。固定新公开摘要后复验通过，旧失败保留；不代表真实板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5bb6fe514fe85c60c0ee8c82f69844b6f070b93ce6a4dec994938ba285e25362"
+    },
     {
       "id": "runtime-storage-be9e30c-20261213-mcu-oom",
       "title": "当前MCU真实拒绝终止策略",
@@ -140518,13 +140791,13 @@
     "public-history-publication-20261213-r01：本机真实路径仅用于在线覆盖；旧历史在仓库外备份，公开历史统一身份并核对 GitHub。语言源码未改变，当前索引全部报告均已入库。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T05:30:04.892754+00:00",
+    "verified_at": "2026-12-13T06:16:23.541350+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；运行时代码基线 15866440；本轮验收工具与进度已提交，最新 Git HEAD 和工作树状态见本机目录清单；身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；运行时代码含本轮模板OOM修复，最新Git HEAD及是否未提交见本机目录清单；当前发行验收仍固定15866440旧基线；身份zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -140545,7 +140818,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 已复核可访问；构建目录存在且不是 Git 工作树；根分区约 83 GiB 可用，使用率 96%。",
+        "git": "SSH 已复核可访问；构建目录存在且不是 Git 工作树；根分区约 79 GiB 可用，使用率 96%。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],

@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 4,
+  "scope": "四包逐成员字节扫描。CLI及SDK无个人身份；两类目标包含构建路径，须编译期路径映射和公开证据投影后再验。",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 1
+    }
+  ],
+  "source_sha256": "5ba212095181a9036c9d18f954983de32f4dce5067bbffbd3366185480a79814",
+  "artifacts": [
+    {
+      "kind": "cli-archive",
+      "files": 141,
+      "archive_sha256": "18cb510ab474f524a1c754bd85b39ae65a9af3f9faa0fdfa5a8a5f684b303037",
+      "passed": true,
+      "matches": [],
+      "non_identity": []
+    },
+    {
+      "kind": "sdk",
+      "files": 3708,
+      "archive_sha256": "cd96b88fe89596a1e1e228e50d415312ce441fd8b67a362715c8979a934bcb08",
+      "passed": true,
+      "matches": [],
+      "non_identity": [
+        {
+          "file": "parrot-scheme-sdk/vendor/windows-sys-0.61.2/src/Windows/Wdk/System/SystemServices/mod.rs",
+          "reason": "第三方Windows绑定的错误数据参数名词内匹配，非作者身份；保持上游API和校验和不变。"
+        },
+        {
+          "file": "parrot-scheme-sdk/vendor/windows-sys-0.61.2/src/Windows/Win32/System/Wmi/mod.rs",
+          "reason": "第三方Windows绑定的错误数据参数名词内匹配，非作者身份；保持上游API和校验和不变。"
+        }
+      ]
+    },
+    {
+      "kind": "rk3576",
+      "files": 133,
+      "archive_sha256": "0a58b7cd93f9218cbc56187bc7105e710edd5b52d741cbcf89ae2e02c2c2ac1c",
+      "passed": false,
+      "matches": [
+        {
+          "file": "rk3576-language/bin/parrot-scheme-rust",
+          "reason": "包含私有构建机器账号或路径"
+        },
+        {
+          "file": "rk3576-language/bin/scheme-probe",
+          "reason": "包含私有构建机器账号或路径"
+        }
+      ],
+      "non_identity": []
+    },
+    {
+      "kind": "cortex-m7-qemu",
+      "files": 63,
+      "archive_sha256": "d2917b19f37dff7fa243655ad62fc5343d8471090e703f9e51802e02a4ac2c51",
+      "passed": false,
+      "matches": [
+        {
+          "file": "base.elf",
+          "reason": "包含私有构建机器账号或路径"
+        },
+        {
+          "file": "full.elf",
+          "reason": "包含私有构建机器账号或路径"
+        },
+        {
+          "file": "oom.elf",
+          "reason": "包含私有构建机器账号或路径"
+        },
+        {
+          "file": "reports/base.json",
+          "reason": "包含私有构建机器账号或路径"
+        },
+        {
+          "file": "reports/full.json",
+          "reason": "包含私有构建机器账号或路径"
+        },
+        {
+          "file": "reports/licenses.json",
+          "reason": "包含私有构建机器账号或路径"
+        },
+        {
+          "file": "reports/oom.json",
+          "reason": "包含私有构建机器账号或路径"
+        }
+      ],
+      "non_identity": []
+    }
+  ]
+}

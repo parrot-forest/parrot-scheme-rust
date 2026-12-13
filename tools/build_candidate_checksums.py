@@ -32,10 +32,14 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def collect(root, batch, checkpoint, *, sdk_attempt=1, sdk_batch=None):
+def collect(root, batch, checkpoint, *, sdk_attempt=1, sdk_batch=None,
+            cli_batch=None, mcu_batch=None, rk3576_batch=None):
     require(re.fullmatch(r"[a-z0-9-]+", batch), "候选名称无效")
-    if sdk_batch is not None:
-        require(re.fullmatch(r"[a-z0-9-]+", sdk_batch), "SDK 候选名称无效")
+    origins = {"sdk": sdk_batch, "cli-archive": cli_batch,
+               "cortex-m7-qemu": mcu_batch, "rk3576": rk3576_batch}
+    for kind, origin in origins.items():
+        if origin is not None:
+            require(re.fullmatch(r"[a-z0-9-]+", origin), f"{kind} 候选名称无效")
     require(re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}", checkpoint), "保存点名称无效")
     require(type(sdk_attempt) is int and sdk_attempt >= 1, "SDK 验收轮次无效")
     saved = root / "docs/progress/checkpoints" / checkpoint / "manifest.json"
@@ -50,7 +54,7 @@ def collect(root, batch, checkpoint, *, sdk_attempt=1, sdk_batch=None):
     jvm = None
     for kind, suffix in PACKAGES.items():
         attempt = f"-r{sdk_attempt:02d}" if kind == "sdk" and sdk_attempt > 1 else ""
-        origin = sdk_batch if kind == "sdk" and sdk_batch is not None else batch
+        origin = origins[kind] if origins[kind] is not None else batch
         identity = f"{origin}-{kind}{attempt}"
         directory = Path("docs/progress/evidence") / identity
         receipt = root / directory / "report.json"
@@ -69,7 +73,7 @@ def collect(root, batch, checkpoint, *, sdk_attempt=1, sdk_batch=None):
         require(isinstance(candidate, dict) and candidate and (sources is None or candidate == sources),
                 f"{identity} 来源与其他归档不同")
         sources = candidate
-        if expected_archive is not None or sdk_batch is not None:
+        if expected_archive is not None or any(value is not None for value in origins.values()):
             if kind == "sdk":
                 reference = evidence.get("shared_examples", {})
             elif kind == "rk3576":
@@ -90,8 +94,10 @@ def collect(root, batch, checkpoint, *, sdk_attempt=1, sdk_batch=None):
     return "".join(rows).encode("ascii")
 
 
-def publish(root, batch, checkpoint, *, sdk_attempt=1, sdk_batch=None):
-    payload = collect(root, batch, checkpoint, sdk_attempt=sdk_attempt, sdk_batch=sdk_batch)
+def publish(root, batch, checkpoint, *, sdk_attempt=1, sdk_batch=None,
+            cli_batch=None, mcu_batch=None, rk3576_batch=None):
+    payload = collect(root, batch, checkpoint, sdk_attempt=sdk_attempt, sdk_batch=sdk_batch,
+                      cli_batch=cli_batch, mcu_batch=mcu_batch, rk3576_batch=rk3576_batch)
     directory = root / "dist"
     target = directory / f"parrot-scheme-{batch}-SHA256SUMS"
     with tempfile.NamedTemporaryFile(dir=directory) as pending:
@@ -111,5 +117,9 @@ if __name__ == "__main__":
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--sdk-attempt", type=int, default=1, help="选择保存点中指定轮次的已验收 SDK")
     parser.add_argument("--sdk-batch", help="选择同一保存点中的 SDK 批次，核对四份归档的 Rust 源码和 JVM 快照")
+    parser.add_argument("--cli-batch", help="选择同一保存点中的已验 CLI 原归档，不复制或重命名")
+    parser.add_argument("--mcu-batch", help="选择同一保存点中的已验 Cortex-M7 批次")
+    parser.add_argument("--rk3576-batch", help="选择同一保存点中的已验 RK3576 批次")
     args = parser.parse_args()
-    print(publish(ROOT, args.batch, args.checkpoint, sdk_attempt=args.sdk_attempt, sdk_batch=args.sdk_batch))
+    print(publish(ROOT, args.batch, args.checkpoint, sdk_attempt=args.sdk_attempt, sdk_batch=args.sdk_batch,
+                  cli_batch=args.cli_batch, mcu_batch=args.mcu_batch, rk3576_batch=args.rk3576_batch))

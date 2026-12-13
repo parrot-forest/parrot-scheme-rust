@@ -12,11 +12,12 @@ import tarfile
 import tempfile
 
 from evidence_context import context
+from public_build_inputs import assert_public_binary, read_public_report, write_public_report
 from run_mcu_emulation import BASE_CASES, EXPECTED, emulation_timeout, sha
 from run_update_regression import matches_reference_sources, source_digests
 from current_jvm import current_corpus_identity
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path.cwd().resolve()
 MODES = ("base", "oom", "full")
 
 
@@ -110,7 +111,8 @@ def main():
         reports = kit/"reports"
         reports.mkdir(parents=True)
         shutil.copytree(materials, kit/"licenses")
-        shutil.copyfile(license_file, reports/"licenses.json")
+        write_public_report(license_file, reports/"licenses.json", ROOT)
+        mode_reports = {}
         for mode in MODES:
             path = raw_dir/(args.batch+"-mcu-"+mode+".json")
             selected = {"base": args.base_report, "full": args.full_report, "oom": args.oom_report}[mode]
@@ -118,6 +120,7 @@ def main():
                 path = selected.resolve(strict=True)
                 path.relative_to(raw_dir)
             data = read(path)
+            mode_reports[mode] = path
             require(data["success"] and data["source_unchanged"] and data["source_digests"] == fixed
                     and data["firmware_sources"] == firmware and data["emulator_manifest_sha256"] == sha(args.emulator),
                     f"{mode} 固件不是当前候选")
@@ -125,8 +128,9 @@ def main():
             elf = ROOT/data["artifact"]["path"]
             elf.resolve().relative_to(ROOT/".env/mcu-artifacts")
             require(data["artifact"]["arm32_elf"] and sha(elf) == data["artifact"]["sha256"], f"{mode} ELF 不符")
+            assert_public_binary(elf, ROOT)
             shutil.copyfile(elf, kit/(mode+".elf"))
-            shutil.copyfile(path, reports/(mode+".json"))
+            write_public_report(path, reports/(mode+".json"), ROOT)
         (kit/"使用说明.md").write_text(
             "# Cortex-M7 离线仿真固件\n\n模型为 MPS2 AN500。解包后运行 `sha256sum -c SHA256SUMS`，再运行\n\n"
             "```sh\nqemu-system-arm -M mps2-an500 -cpu cortex-m7 -display none -serial none -monitor none "
@@ -141,9 +145,10 @@ def main():
         with tarfile.open(packed) as tar:
             tar.extractall(unpacked, filter="data")
         subprocess.run(["sha256sum","--quiet","-c","SHA256SUMS"], cwd=unpacked, check=True)
+        read_public_report(license_file, unpacked/"reports/licenses.json", ROOT)
         results = {}
         for mode in MODES:
-            data = read(unpacked/"reports"/(mode+".json"))
+            data = read_public_report(mode_reports[mode], unpacked/"reports"/(mode+".json"), ROOT)
             command = emulator["prefix"]+["-M","mps2-an500","-cpu","cortex-m7","-display","none","-serial",
                 "none","-monitor","none","-semihosting-config","enable=on,target=native","-kernel",str(unpacked/(mode+".elf"))]
             replay = subprocess.run(command, env=dict(os.environ, **emulator["environment"]), text=True,

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 4,
+  "scope": "四包4045个成员大小写不敏感扫描通过；SDK中15个Windows标准API文件的词内匹配逐标识符核对，并验证Cargo原始文件摘要。此前只列2文件的归因由本批补全，第三方API保持原文。",
+  "source_sha256": "81825aed9e3b7c6e502d38551b3f1e6127e0face44c1c31d4acba434c99f7f03",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "previous_sha256": "00c3a4e669b4d78be5504364df1fb4baf65dd315a06436a1d8077bb1e042dc2d"
+}

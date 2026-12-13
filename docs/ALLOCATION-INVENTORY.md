@@ -150,3 +150,7 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 `Engine`、`SchemeExecutor` 和执行身份原先在启动路径中使用不可失败的标准 `Arc`。当前新增 `Engine::try_new`、`Engine::try_with_libraries`，并将 Engine identity、ExecutionIdentity engine/fiber、Executor Control、共享唤醒 Signal 改为可失败发布；旧构造器保留为兼容入口。执行器 owner 线程的 Engine 创建失败会停止执行器、唤醒等待者并发布原始 `Resource`。
 
 指定远端证据批次 `engine-startup-publication-20261213-r01`：启动拒绝 2/2、执行身份 4/4、宿主注册 6/6、注册执行器 5/5、std `allocator_recovery` 144/144、`operand_stack_allocation` 35/35、no_std `cargo check` 和 `cargo fmt --check` 均通过。该批只关闭启动共享句柄入口，不裁定全域 OOM；VM 内部身份唤醒对象保持既有分配顺序，后续仍需按清单覆盖。
+
+## 2026-12-13 模板常量共享存储
+
+当前SDK的std MIR仍包含13处不可失败装箱或共享构造，其中`syntax::matching::render`的常量分支在24字节真实分配拒绝时终止进程。独立候选改为现有`syntax::share`可失败构造；两处实际申请分别注入单次和持续拒绝，4场景均返回Resource，旧绑定、垃圾回收和同VM重试保持正常。默认配置76项、无默认特性64项以及两项工程检查通过。其余12处仍需按是否可达、是否仅供测试、宿主兼容API边界与实际故障逐项审查，不能以本次修复关闭全域OOM。证据见`syntax-template-storage-20261213-related`；最终制品覆盖由T06-04.1562跟踪。

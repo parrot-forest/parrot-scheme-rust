@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 1,
+  "scope": "模板常量共享存储修复后2个申请位置各执行单次与持续拒绝，共4场景通过；旧绑定、GC、同VM重试恢复，尚待双配置关联验证。",
+  "source_sha256": "bce8378fef849d34415f3303e311e5421b7231e5ef7e4b96196f874ebe0dd1d3",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "source_unchanged": true
+}

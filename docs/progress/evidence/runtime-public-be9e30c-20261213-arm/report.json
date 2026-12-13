@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 7390,
+  "scope": "公开路径映射后的AArch64双配置3181/2825项、1380共享程序、3项分配失败及CLI冒烟全部通过；非实板。",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "source_sha256": "6a5f917e0fefc3b8cf6c267986e8132725290a77b0cb96393017513f14522879",
+  "source_unchanged": true
+}

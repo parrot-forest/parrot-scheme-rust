@@ -12,9 +12,10 @@ import subprocess
 import time
 
 from evidence_context import context
+from public_build_inputs import assert_public_binary, target_rustflags
 from run_update_regression import matches_reference_sources, source_digests
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path.cwd().resolve()
 EXPECTED = ['big-integer', 'rational', 'tail-call', 'hygiene', 'syntax-case',
             'multiple-values', 'dynamic-wind', 'continuation', 'condition', 'record',
             'unicode', 'hashtable', 'bytevector', 'memory-port', 'r6rs-program',
@@ -172,6 +173,7 @@ def main():
     checker_sha = sha(source_checker)
     target = ROOT / '.env/target-mcu-probe'
     environment = dict(os.environ, CARGO_TARGET_DIR=str(target))
+    environment['CARGO_TARGET_THUMBV7EM_NONE_EABIHF_RUSTFLAGS'] = target_rustflags(ROOT)
     environment.update(emulator['environment'])
     reference, reference_path, reference_sha, corpus = None, None, None, None
     selected_cases = []
@@ -242,6 +244,7 @@ def main():
         artifacts.mkdir(parents=True, exist_ok=False)
         binary = artifacts / 'firmware.elf'
         shutil.copy2(target / 'thumbv7em-none-eabihf/release/parrot-scheme-mcu-probe', binary)
+        assert_public_binary(binary, ROOT)
         header = binary.read_bytes()[:52]
         artifact = {'path': str(binary.relative_to(ROOT)), 'bytes': binary.stat().st_size,
                     'sha256': sha(binary), 'arm32_elf': header[:6] == b'\x7fELF\x01\x01'
@@ -311,6 +314,8 @@ def main():
             'firmware_sources': sources, 'source_unchanged': unchanged,
             'tool_sha256': tool, 'source_checker_sha256': checker_sha, 'emulator_manifest_sha256': emulator_sha,
             'reference_sha256': reference_sha,
+            'rustflags': environment['CARGO_TARGET_THUMBV7EM_NONE_EABIHF_RUSTFLAGS'],
+            'public_inputs_sha256': sha(Path(__file__).with_name('public_build_inputs.py')),
             'generated_corpus_sha256': sha(corpus) if corpus else None,
             'execution': context(),
             'scope': 'QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。'}

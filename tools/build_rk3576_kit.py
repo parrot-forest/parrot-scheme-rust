@@ -11,12 +11,13 @@ import subprocess
 import tarfile
 
 from evidence_context import context
+from public_build_inputs import assert_public_binary, public_projection, target_rustflags
 from current_jvm import current_corpus_identity
 from run_release_install_review import license_materials
 from run_update_regression import matches_reference_sources, source_digests
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path.cwd().resolve()
 
 
 def sha(path):
@@ -111,7 +112,9 @@ def main():
         raise ValueError("链接器与 ARM 验收批次不同")
     clean_target = work/"target-clean"
     command = ["cargo", "build", "--offline", "--locked", "--release", "--workspace", "--target", arm["target"]]
-    flags = "-C linker-flavor=ld.lld -C link-self-contained=yes"
+    flags = target_rustflags(ROOT, '-C linker-flavor=ld.lld -C link-self-contained=yes')
+    if arm.get('rustflags') != flags:
+        raise ValueError('ARM原件与发布构建的路径映射选项不一致')
     env = dict(os.environ, CARGO_TARGET_DIR=str(clean_target),
                CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=str(linker),
                CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS=flags)
@@ -134,6 +137,7 @@ def main():
         if sha(packaged) != digests[1]:
             raise ValueError(f"写入套件的二进制摘要不符: {name}")
         packaged.chmod(0o755)
+        assert_public_binary(packaged, ROOT)
     shutil.copytree(licenses, kit/"licenses")
     for member in ("accept.py", "README.md"):
         shutil.copyfile(ROOT/"tools/rk3576"/member, kit/member)
@@ -143,7 +147,7 @@ def main():
     manifest = dict(candidate=args.batch, target=arm["target"], arm_sha256=arm_sha, corpus_reference=identity,
                     jvm_reference_sha256=ref_sha, license_sha256=receipt["sha256"],
                     files=files, case_count=len(cases), independent_build=build)
-    (kit/"manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
+    (kit/"manifest.json").write_text(json.dumps(public_projection(manifest, ROOT), ensure_ascii=False, indent=2))
     packed = work/"kit.tar.gz"
     with packed.open("xb") as dest, gzip.GzipFile(filename="", fileobj=dest, mode="wb", mtime=0) as zipped:
         with tarfile.open(fileobj=zipped, mode="w") as tar:

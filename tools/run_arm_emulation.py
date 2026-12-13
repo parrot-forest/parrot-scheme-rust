@@ -14,9 +14,10 @@ import time
 
 from compat import parse_probe
 from evidence_context import context
+from public_build_inputs import assert_public_binary, target_rustflags
 from run_update_regression import matches_reference_sources, source_digests
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path.cwd().resolve()
 TARGET = 'aarch64-unknown-linux-musl'
 
 
@@ -116,7 +117,8 @@ def main():
     environment.update({
         'CARGO_TARGET_DIR': str(target_directory),
         'CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER': str(linker),
-        'CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS': '-C linker-flavor=ld.lld -C link-self-contained=yes',
+        'CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS': target_rustflags(
+            ROOT, '-C linker-flavor=ld.lld -C link-self-contained=yes'),
         'CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUNNER': str(emulator) + ' -cpu cortex-a72',
     })
     tool_digests = {str(path.relative_to(ROOT)): digest(path) for path in
@@ -135,6 +137,7 @@ def main():
                 or prior['target'] != TARGET or prior['cpu'] != 'cortex-a72'
                 or prior['emulator_sha256'] != emulator_sha or prior['linker_sha256'] != linker_sha
                 or prior['reference_sha256'] != reference_sha or prior['execution']['versions'] != context()['versions']
+                or prior.get('rustflags') != environment['CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS']
                 or not prior['steps'] or prior['steps'][0]['exit_code'] != 0):
             raise ValueError('旧标准配置的运行身份或返回值不匹配')
         reused = {'report': str(prior_path.relative_to(ROOT)), 'sha256': digest(prior_path), 'step': 0}
@@ -221,6 +224,8 @@ def main():
             artifacts.mkdir()
             products.append(snapshot_product(release / 'scheme-probe', artifacts))
             cli_product = snapshot_product(release / 'parrot-scheme-rust', artifacts)
+            assert_public_binary(ROOT / cli_product['path'], ROOT)
+            assert_public_binary(ROOT / products[0]['path'], ROOT)
             binary = ROOT / products[0]['path']
             if cli_product['arm64_elf']:
                 step = run([str(emulator), '-cpu', 'cortex-a72', str(ROOT / cli_product['path']),
@@ -263,6 +268,7 @@ def main():
         'reference_sha256': reference_sha, 'migration_sha256': migration_sha,
         'emulator_sha256': emulator_sha, 'linker_sha256': linker_sha, 'execution': context(),
         'target': TARGET, 'cpu': 'cortex-a72',
+        'rustflags': environment['CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS'],
         'scope': 'QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。',
     }
     with report_path.open('x') as output:

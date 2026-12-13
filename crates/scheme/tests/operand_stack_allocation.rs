@@ -949,6 +949,32 @@ fn before_numeric_call(program: &str, operation: &str) -> Vm {
 }
 
 #[test]
+fn syntax_template_constant_storage_failure_keeps_old_binding_and_context() {
+    const PROGRAM: &str = "(set! retained (syntax->datum (with-syntax ((x #'41)) #'(x 42))))";
+    let ready = || before_numeric_call(PROGRAM, "%syntax-render");
+    let (result, trace) = dispatch(&mut ready(), 0, false);
+    assert!(matches!(result, Ok(RunState::Yielded)));
+    assert!(trace.requests > 0);
+    for persistent in [false, true] {
+        for at in 1..=trace.requests {
+            let mut vm = ready();
+            let (outcome, injection) = dispatch(&mut vm, at, persistent);
+            assert!(injection.denied > 0);
+            assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+            assert!(!vm.is_running());
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            vm.eval(PROGRAM).unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["(41 42)"]);
+        }
+    }
+    eprintln!(
+        "template_dispatch_sites={} rejection_modes=2",
+        trace.requests
+    );
+}
+
+#[test]
 fn pending_numeric_state_recovers_when_its_box_cannot_be_allocated() {
     const PROGRAM: &str = "(set! retained (gcd 121393 196418))";
     let ready = || before_numeric_call(PROGRAM, "gcd");

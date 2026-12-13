@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 1380,
+  "scope": "公开路径映射后的RK3576两次独立复建字节一致；解包1380共享程序全部通过，非真实板测。",
+  "source_sha256": "07ec90369b443225c33150094334305d5ed164b69bf67fe28b1c7e26444e9e9f",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "source_unchanged": true,
+  "archive_sha256": "5a4d12592db73ac9724d9b5662827fe3863fcdc6eade7e4948b3f19fd8b2a0ca",
+  "physical_board": false
+}

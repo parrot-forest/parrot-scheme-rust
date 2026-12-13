@@ -1214,9 +1214,7 @@ fn render(
     tick(vm, depth)?;
     match t {
         Template::Variable { index, axes } => captures.navigate(vm, *index, axes.start),
-        Template::Constant(s) => vm
-            .heap
-            .alloc(Object::Syntax(triomphe::Arc::new((**s).clone()))),
+        Template::Constant(s) => vm.heap.alloc(Object::Syntax(share((**s).clone())?)),
         Template::List(items, tail, source) => {
             let mut out = Vec::new();
             for (t, n) in items {
