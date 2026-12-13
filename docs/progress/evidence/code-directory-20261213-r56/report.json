@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261213-r56",
+  "verified_at": "2026-12-13T08:52:47+08:00",
+  "passed": true,
+  "purpose": "按用户要求再次核对当前会话工作目录与最新 Scheme 交付代码目录，并同步 PROJECT_TODO 页面；仅更新目录边界，不改变语言、设备或发布任务状态。",
+  "directories": [
+    {
+      "name": "权威交付代码目录：parrot-scheme-rust",
+      "path": "${SCHEME_PROJECT}",
+      "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
+      "git": "main；HEAD 5f230ced9cb2fe9c1c307f035c925d25d2753ae1；与 origin/main 同步；语言源码工作树清洁；仓库待提交内容仅为进度文档和证据（4项）；语言源码最近提交 dca802c10627fe61bc82446baa76358e1d9b45c6；提交身份 zshuo336 <zshuo336@gmail.com>。",
+      "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
+    },
+    {
+      "name": "JVM行为对标参考仓",
+      "path": "../languages/parrot-scheme-jvm",
+      "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
+      "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；与 origin/main 同步；工作树清洁；最近提交身份 zshuo336 <zshuo336@gmail.com>，合入 verify-0.2.1 复建记录，保留主线复建配置。",
+      "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
+    },
+    {
+      "name": "当前会话隔离worktree",
+      "path": "${SCHEME_SESSION_WORKTREE}",
+      "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
+      "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；无 origin/main 要求；工作树有 205 项本地改动；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
+      "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
+    },
+    {
+      "name": "远端构建与测试目录",
+      "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+      "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
+      "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区可用约92.7 GiB，使用率95%。",
+      "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
+    }
+  ],
+  "checks": [
+    {
+      "check": "当前会话工作目录与交付边界",
+      "result": "通过",
+      "detail": "当前 pwd 为 ${SCHEME_PROJECT}，这是 detached Parrot 隔离 worktree（205 项改动），不是 Scheme 交付目录。"
+    },
+    {
+      "check": "Rust主仓根目录、分支、HEAD、origin/main与工作树",
+      "result": "通过",
+      "detail": "实际根目录为 ${SCHEME_PROJECT}；main；HEAD 与 origin/main 均为 5f230ced9cb2fe9c1c307f035c925d25d2753ae1；语言源码工作树清洁，未提交内容仅为进度文档/证据（4 项）。"
+    },
+    {
+      "check": "Rust最近提交身份与 GitHub 同步",
+      "result": "通过",
+      "detail": "当前主仓提交身份为 zshuo336 <zshuo336@gmail.com>；main 与 origin/main 指向同一提交。"
+    },
+    {
+      "check": "JVM对标仓根目录、分支、HEAD、origin/main和工作树",
+      "result": "通过",
+      "detail": "实际根目录为 ../languages/parrot-scheme-jvm；main；HEAD 与 origin/main 均为 be9e30cb6215fd127c0574f809f44c35e2348ec9；工作树清洁。"
+    },
+    {
+      "check": "远端构建目录存在性和Git边界",
+      "result": "通过",
+      "detail": "SSH ${SCHEME_REMOTE_HOST}:1922 可访问；${SCHEME_REMOTE_ROOT} 存在；不是 Git 工作树；根分区可用约92.7 GiB。"
+    }
+  ],
+  "constraints": [
+    "本机不执行Rust编译、测试或格式化；仅远端构建机执行。",
+    "当前会话worktree的Parrot改动不属于Scheme交付。",
+    "本批只更新代码目录和隔离边界展示，不改变语言、设备或发布任务状态。",
+    "真实MCU/RK3576设备和生产发布签名仍按既有外部阻塞记录。"
+  ]
+}

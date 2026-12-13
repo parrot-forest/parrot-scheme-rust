@@ -1,6 +1,10 @@
-## 最新代码目录核对（2026-12-13，code-directory-20261213-r54）
+## 最新代码目录核对（2026-12-13，code-directory-20261213-r56）
 
-权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `46d5c86a`，本次核对时源码工作树清洁；语言源码最近提交为 `dca802c1`。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录存在、不是 Git 工作树，根分区可用约 92.7 GiB。证据：`code-directory-20261213-r54`。
+当前会话的 `pwd` 为 `${SCHEME_SESSION_WORKTREE}`，这是不参与 Scheme 交付的 Parrot detached worktree。权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main`、HEAD 与 `origin/main` 同为 `5f230ced9cb2fe9c1c307f035c925d25d2753ae1`；语言源码工作树清洁，未提交内容仅为进度文档/证据，语言源码最近提交 `dca802c1`。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。所有 Scheme 构建、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；远端目录存在且不是 Git 工作树。证据：`code-directory-20261213-r56`。
+
+## 最新代码目录核对（2026-12-13，code-directory-20261213-r55）
+
+权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `5f230ced`，本次核对时源码工作树清洁；语言源码最近提交为 `dca802c1`。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录存在、不是 Git 工作树，根分区可用约 92.7 GiB。证据：`code-directory-20261213-r55`。
 
 ## T04-04.1202 验证记录（2026-12-13）
 

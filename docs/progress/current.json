@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T08:39:50+08:00",
+  "updated": "2026-12-13T08:52:47+08:00",
   "scope_change": "完成 T04-04.1205 VM 编译器 Realm 启动共享表可失败发布并登记 compiler-realm-publication-20261213-r01；T04-04 继续进行中。",
   "headline": "T04-04 新增 VM 编译器 Realm Resource 恢复证据；下一步继续审查 Realm 后续初始化和其他共享对象。",
   "current_task_id": "T04-04",
@@ -139364,6 +139364,38 @@
       "check_count": 5,
       "report_sha256": "f8633637a70c0cae0203f192aaab6ecb555a7d7a67a0edb38c5a32e7b5463fb1",
       "report_updated_at": "2026-12-13T08:36:59+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r55",
+      "title": "Realm 累计回归提交后的权威 Rust/JVM/会话/远端代码目录核对",
+      "detail": "Rust主仓 5f230ced 与 origin/main 同步，源码工作树在核对时清洁，语言源码最近提交 dca802c1；JVM 对标 be9e30cb 清洁；会话 worktree 205项改动排除；远端构建目录存在且为非Git工作区、可用约92.7 GiB。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r55/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ef43308deecba3a92b3ac791ec15a2f8db8a106691f45c7c0796f558bde928c",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 5,
+      "report_sha256": "0ef43308deecba3a92b3ac791ec15a2f8db8a106691f45c7c0796f558bde928c",
+      "report_updated_at": "2026-12-13T08:42:07+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r56",
+      "title": "当前会话工作目录与权威 Rust/JVM/远端目录核对",
+      "detail": "当前 pwd 明确为 Parrot 隔离 worktree；Rust 主仓 5f230ced 与 origin/main 同步、源码工作树清洁；JVM 对标 be9e30cb 清洁；远端构建目录可访问且为非 Git 工作区。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r56/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f597809522492d24def1f74a3f939d63b5237b56940c3ad6cf3e7d0a26171db6"
     }
   ],
   "limits": [
@@ -139430,38 +139462,38 @@
     "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T08:36:59+08:00",
+    "verified_at": "2026-12-13T08:52:47+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main; HEAD 46d5c86a5d6c8d8aa3601fe78147724570cfbeb9；与 origin/main 同步；源码工作树清洁，语言源码最近提交 dca802c10627fe61bc82446baa76358e1d9b45c6；提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；HEAD 5f230ced9cb2fe9c1c307f035c925d25d2753ae1；与 origin/main 同步；语言源码工作树清洁；仓库待提交内容仅为进度文档和证据（4项）；语言源码最近提交 dca802c10627fe61bc82446baa76358e1d9b45c6；提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
       },
       {
         "name": "JVM行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
-        "git": "main; HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；与 origin/main 同步；工作树清洁；最近提交 zshuo336 <zshuo336@gmail.com> 合入 verify-0.2.1 复建记录，保留主线复建配置。",
+        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；与 origin/main 同步；工作树清洁；最近提交身份 zshuo336 <zshuo336@gmail.com>，合入 verify-0.2.1 复建记录，保留主线复建配置。",
         "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
       },
       {
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
-        "git": "detached; HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；无 origin/main 要求；工作树有205项本地改动；最近提交 zshuo336 <zshuo336@gmail.com> up。",
+        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；无 origin/main 要求；工作树有 205 项本地改动；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区 df -Pk 可用约92.7 GiB，使用率95%。",
+        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区可用约92.7 GiB，使用率95%。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r54 的实际文件系统和 Git/SSH 核对；Realm 修复代码提交为 dca802c1，进度记录提交为 46d5c86a，所有构建测试仍在指定远端执行。",
-    "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准."
+    "note": "目录清单依据 code-directory-20261213-r56 的实际文件系统和 Git/SSH 核对；当前权威 Rust 主仓 HEAD 为 5f230ced9cb2fe9c1c307f035c925d25d2753ae1，语言源码最近提交为 dca802c1；所有构建测试仍在指定远端执行。",
+    "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }
