@@ -311,3 +311,8 @@ Pending/Yielded清理片，清理不执行Scheme，不计Scheme指令。工作�
 保持固定成本快路，耗尽的新指令预算先报错。旧重置与错误清理各自保留，不覆盖来源。
 默认API不变；test-support增加ResetRetirementProbe。其余返回链、完整账本及墙钟
 时延按GC-SCHEDULING中的开放范围解释。
+
+返回控制链可产生额外Yielded：Preserve、HandlerExit与可继续异常返回每个调度单位
+处理一个控制帧。交付维护不增加Scheme指令计数，保留多值/钩子顺序与GC保活，
+取消仍优先检查。默认宿主API不变；test-support新增DeliveryRetirementProbe。
+小栈证据仅覆盖指定返回和销毁路径；全部动态处理器和失败出口的边界仍在验收。

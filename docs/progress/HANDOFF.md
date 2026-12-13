@@ -1,32 +1,30 @@
-# 执行重置退休续接（2026-12-14）
+# 返回链分片续接（2026-12-14）
 
-9文件（含2个新模块）、429项来源同摘要；std3465/no_std3087共6552项相关与语言回归，4门禁通过。新增11方法，std11/no_std10。
-formal-r01接入；r06核心相关3254项，r07完整语言套件，全部同源逐名不重复。
-九文件：vm.rs、vm/{control_state,execution_retirement,root_trace,reset_retirement,
-reset_retirement_tests}.rs、code_gc.rs（只修正旧注释）、lib.rs、allocator_recovery.rs。
-新增.675/.676两必需小步；675已验证，676待执行，669/665仍进行中；父状态54/3/4。
-所有失败原件/源码归档保留，当前来源429项。新增std11/no_std10（含test-support），
-累计自上一全量新增std152/no_std145；下一全量按实际特性和逐名用例计数。
+5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。
+r03相关3267、r04语言3298、r05旧重置真实拒绝2项；同430项来源逐名去重。
+formal-r01按五文件接入远端主根，本机按同摘要接入。所有原失败/成功报告与源码归档保留。
+新增必需小步.677/.678/.679，无移除；677已验证，678/679待执行，676/669/665仍进行中。
+父状态54已验证、3进行中、4外部阻塞。最新JVM只读be9e30cb，目录页8784共19条。
 
-RetiredReset在control堆块按深度五槽，与retired_execution错误槽独立。宽帧/动态/
-参数/结果/原生状态无分配交接，每片64退休操作。两组dynamic容纳escape+transfer，
-下一执行步前维护；部分工作区计费。空/单值旧结果即时释放最多一个叶值保持错误
-时序。新指令预算耗尽先于重置维护；取消在其前。Drop复用RetiredContinuation兜底。
-Transfer末尾将values放control.result并设置delivery_pending；step优先交付该值，
-run_inner跳过新指令计数和完成判断，仍走同一异常处理。嵌套Activation保存/恢复
-标记，根扫描沿用result。新增128层Transfer/GC根和原指令计数不变回归。
+下一步678：set_handlers仍整体统计/retain/extend，remove_dynamic仍搜索/移动并可能直接
+销毁Wind.handlers。需要将替换与重排接入可暂停工作，保留旧/新动态所有权和GC根，
+在完成之前不得调用前后钩子。计费与扫描不可当成暂停，不能只加固定槽断言。
+679：非继续Raised、WindEnter/WindExit/Transfer、push_frame/push_dynamic失败时
+局部所有权以及原生完成/错误出口，需逐申请拒绝后保留原错误优先级并支持恢复。
+本批677只覆盖Preserve、HandlerExit及继续Raised的正常返回链，不关闭这些失败范围。
 
-下一步676重点：set_handlers的retain/extend仍同步；remove_dynamic可能直接销毁
-Wind.handlers；deliver中的Preserve覆盖旧values、Raised替换dynamic并continue、
-HandlerExit连续返回。可以复用delivery_pending把返回链拆到调度单位，但必须同时
-保证每步旧值/动态所有权在重置槽保留；不能给单步无界链固定槽后仅加断言。原生
-完成/错误、push_frame/push_dynamic失败时持有的参数所有权也要一并核对，必要时
-与666共享接纳方案，不以部分入口通过关闭669。语言控制流变化后应跑同源语言套件。
+生产defer_delivery/resume_delivery沿用control.result与delivery_pending，旧宽值
+进入RetiredReset；每步一个返回控制帧，下一返回前先维护，不增加Scheme指令数。
+原版4096值反例before-r01保留；r01六项观察成功但96KiB栈调用大型step溢出，
+r02抽出生产resume_delivery供step/探针共用，原小栈和全部断言通过。
+96KiB仅裁定指定返回/清理/销毁路径，不证明任意解释程序的最小宿主栈。
+新增std8/no_std7测试方法执行；从上一全工作区累计新增std160/no_std152，
+最终全量以实际特性及逐名用例核验，不用预计数代替实际通过。
 
-随后666发布拒绝，625捕获/尺寸/宿主Drop/时延，1241完整物理/累计逻辑账本。
-628/629描述仍落后于648/649，按当前证据复核更新，不未经核对关闭。
-收敛后合批全工作区、当前JVM/R6RS差分、四包及7200秒/至少36000轮SDK长稳。
-真机和签名外部阻塞；不做Actor专属测试、不派子代理。全部编译/格式化/测试只在
-远端；正式接入source-update锁。开始本批远端25GiB可用，后续大构建先复核。
-JVM只读be9e30cb；公开仓逻辑路径，实际目录仓外覆盖；页面8784共18目录。
-提交后全对象身份审计通过才推送，唯一身份zshuo336 <zshuo336@gmail.com>。
+628/629及627过时描述已按648/649修正；状态保留进行中，最终来源合批由631裁定。
+随后666发布拒绝、625捕获/尺寸/宿主Drop/时延、1241物理与累计逻辑账本；
+收敛后合批工作区、当前JVM/R6RS、四包及7200秒/至少36000轮SDK长稳。
+无真机/发布方签名继续外部阻塞；不做Actor专属测试、不派子代理。
+全部编译/测试/格式化只在远端env-run执行，正式接入source-update锁。
+候选复用上一reset-retire的target（移动而非复制）；远端最近可用19GiB。
+公开仓保留逻辑路径，真实目录仅仓外本机覆盖。提交后身份审计通过才推送。

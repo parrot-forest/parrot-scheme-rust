@@ -135,6 +135,16 @@ impl Vm {
             slot.result = result;
         }
     }
+    pub(super) fn retire_delivery_values(&mut self, values: Bundle) {
+        // Empty/single values have bounded destruction. Wide bundles belong to
+        // this one dispatch until maintenance finishes, before another return.
+        if values.len() <= 1 {
+            return;
+        }
+        let slot = self.reset_slot();
+        assert!(slot.result.is_none(), "one old result per return dispatch");
+        slot.result = Some(values);
+    }
     pub(super) fn has_reset_retirement(&self) -> bool {
         self.control.retired_reset.iter().any(Option::is_some)
     }
@@ -221,6 +231,66 @@ impl ResetRetirementProbe {
     }
     pub fn advance(&mut self) -> Result<bool> {
         self.vm.advance_execution_retirement(None)
+    }
+    pub fn references(&self) -> usize {
+        triomphe::Arc::strong_count(&self.marker)
+    }
+    #[cfg(all(test, feature = "std"))]
+    pub(super) fn marker(&self) -> triomphe::Arc<str> {
+        self.marker.clone()
+    }
+}
+
+#[cfg(any(feature = "test-support", all(test, feature = "std")))]
+pub struct DeliveryRetirementProbe {
+    vm: Vm,
+    values: Bundle,
+    marker: triomphe::Arc<str>,
+}
+#[cfg(any(feature = "test-support", all(test, feature = "std")))]
+impl DeliveryRetirementProbe {
+    pub fn new() -> Result<Self> {
+        use super::DynamicKind;
+        use alloc::vec;
+        let mut vm = Vm::new(crate::Limits {
+            heap_bytes: 16 << 20,
+            ..Default::default()
+        })?;
+        vm.drain_execution_retirement(None)?;
+        let marker = triomphe::Arc::<str>::from("delivery-refusal-probe");
+        vm.control.dynamic = vec![Dynamic {
+            id: 0,
+            kind: DynamicKind::Wind {
+                before: Value::Boolean(false),
+                after: Value::Boolean(false),
+                handlers: (0..1024)
+                    .map(|id| Dynamic {
+                        id,
+                        kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                    })
+                    .collect(),
+            },
+        }];
+        vm.replace_frames(vec![
+            Frame::Raised {
+                dynamic: vec![],
+                continuable: true,
+            },
+            Frame::Preserve(vec![Value::Boolean(true)]),
+        ]);
+        let values = vec![Value::Symbol(marker.clone()); 4096];
+        Ok(Self { vm, values, marker })
+    }
+    pub fn handoff(&mut self) -> Result<()> {
+        self.vm.deliver(core::mem::take(&mut self.values))
+    }
+    pub fn advance(&mut self) -> Result<bool> {
+        if self.vm.has_execution_retirement() {
+            self.vm.advance_execution_retirement(None)?;
+        } else if self.vm.control.delivery_pending {
+            self.vm.resume_delivery()?;
+        }
+        Ok(!self.vm.has_execution_retirement() && !self.vm.control.delivery_pending)
     }
     pub fn references(&self) -> usize {
         triomphe::Arc::strong_count(&self.marker)

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T19:42:06.753473+00:00",
-  "scope_change": "新增必需小步.675/.676，无移除；.675已验证，.676待执行，.669/.665继续，父状态54/3/4。",
-  "headline": "六类执行重置交接已接入，相关与语言回归通过",
+  "updated": "2026-12-13T19:59:34.523896+00:00",
+  "scope_change": "新增必需小步.677/.678/.679，无移除；.677已验证，.678/.679待执行，.676/.669/.665保持进行中。父状态54/3/4。",
+  "headline": "目录复核完成，返回链分片已验收接入",
   "current_task_id": "T04-03",
-  "current_detail": "9文件（含2个新模块）、429项来源同摘要；std3465/no_std3087共6552项相关与语言回归，4门禁通过。新增11方法，std11/no_std10。 .676动态风处理器及返回链、发布拒绝、完整账本与最终发行继续。",
+  "current_detail": "5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。 .678动态处理器、.679失败出口和最终发行继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,111 @@
     }
   ],
   "batches": [
+    {
+      "id": "delivery-chain-20261214-formal-r01",
+      "title": "430项同源五文件接入",
+      "detail": "5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。",
+      "repository": "main",
+      "report": "docs/progress/evidence/delivery-chain-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46544adaeabe0f87abe3867e091d2a39788fc697efe6d49746dffcb6d8524f97"
+    },
+    {
+      "id": "delivery-chain-20261214-r05",
+      "title": "旧重置真实拒绝双配置通过",
+      "detail": "同430项来源，补验原ResetRetirementProbe真实分配器的单次/持续拒绝、恢复与销毁，两种配置2项通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/delivery-chain-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b37e24d775e9c2989959808471982c809b4b2ecbf2e89c8db1b3fb705252802"
+    },
+    {
+      "id": "delivery-chain-20261214-r04",
+      "title": "3298项语言回归通过",
+      "detail": "同430项来源，两种配置java_language和language共3298项通过；零失败、零忽略、零过滤。",
+      "repository": "main",
+      "report": "docs/progress/evidence/delivery-chain-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e10cd9d4dcd0c82c927fc9a3e234bd66ea68764c19e1956b79fae7699e59b1d2"
+    },
+    {
+      "id": "delivery-chain-20261214-r03",
+      "title": "3267项相关回归与4门禁通过",
+      "detail": "430项来源不变，std1823/no_std1444共3267项相关回归通过，双配置Clippy、fmt和no_std编译检查4门禁通过；语言套件继续执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/delivery-chain-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93c5eb20f4683295baeaf6fe2fc0e822bed347bf74be2f055e1fe740275fb7ea"
+    },
+    {
+      "id": "delivery-chain-20261214-r02",
+      "title": "返回链双配置15项通过",
+      "detail": "std7单元+1真实allocator、no_std6单元+1真实allocator，共15项定向通过；原4096引用反例、96KiB栈、GC/多值/取消/配额和真实拒绝恢复通过，相关与语言回归中。",
+      "repository": "main",
+      "report": "docs/progress/evidence/delivery-chain-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "833203bcaa93aa2966720d23e2e5b83d54812ea70e25eccf8bb6744f4f162876"
+    },
+    {
+      "id": "delivery-chain-20261214-r01",
+      "title": "六项观察通过，小栈分派溢出",
+      "detail": "7项std专项已观察6项通过；96KiB栈用例进入大型指令分派函数后栈溢出，批次失败，不作通过。保留96KiB与全部断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/delivery-chain-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e9ffc5d5e6dfb3e8556ec9aa4113ce879d48195eb600f98351de1614ef9cafe4"
+    },
+    {
+      "id": "delivery-chain-20261214-before-r01",
+      "title": "返回链原版反例失败",
+      "detail": "远端旧版单项反例失败：一次返回同步释放4096旧值并连续穿过控制帧；失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/delivery-chain-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4678d4dea02449ccb5294f9db8e6cdc8ba7c9ad50a92ac90731a2d42f34f90b1"
+    },
     {
       "id": "reset-retire-20261214-formal-r01",
       "title": "429项同源九文件接入",
@@ -143759,6 +143864,7 @@
     }
   ],
   "limits": [
+    "当前430项来源。5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。 仅覆盖同源相关与语言回归；完整工作区、全域OOM/时延及当前最终制品待验收。",
     "当前429项来源。9文件（含2个新模块）、429项来源同摘要；std3465/no_std3087共6552项相关与语言回归，4门禁通过。新增11方法，std11/no_std10。 非完整工作区、全域OOM/固定墙钟时延或最终发行。",
     "当前427项来源，9文件（含1个新模块）、427项来源同摘要；std1808/no_std1431共3239项相关回归及4门禁。新增12方法，std12/no_std11。 仍非全域OOM/固定墙钟时延或最终发行验收。",
     "当前426项来源：4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。 来源图其余入口、完整计量和最终发行未退出。",
@@ -143853,13 +143959,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T19:42:06.753473+00:00",
+    "verified_at": "2026-12-13T19:59:34.523896+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；九文件验收接入，最新提交/推送见Git及本机覆盖。",
+        "git": "main；返回链五文件已验收接入；精确HEAD和推送状态由本机目录覆盖显示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -143880,7 +143986,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "429项来源同源；相关与语言回归及4门禁通过，无活动构建。",
+        "git": "430项来源同源；6567项相关与语言回归及4门禁通过；本批无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -143980,9 +144086,16 @@
         "role": "六类执行重置、延期续延结果、嵌套错误与故障恢复",
         "git": "9文件（含2个新模块）、429项来源同摘要；std3465/no_std3087共6552项相关与语言回归，4门禁通过。新增11方法，std11/no_std10。",
         "relation": "九文件已验收接入；候选及所有失败/成功原件保留。"
+      },
+      {
+        "name": "返回链分片验收候选（已接入正式）",
+        "path": "隔离候选/delivery-chain",
+        "role": "Preserve/HandlerExit/继续异常的逐调度单位返回及旧值退休",
+        "git": "5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。",
+        "relation": "五文件已按白名单验收接入；候选与失败/成功原件保留。"
       }
     ],
-    "note": "已核对主仓、参考仓、当前会话与隔离候选。真实目录仅在本机覆盖层展示；公开版本保留逻辑路径。",
+    "note": "本次重新核对权威Rust主仓、JVM参考仓、会话工作树与远端构建目录。Rust基线eed8bdd7，JVM基线be9e30cb；实际绝对路径仅由仓外本机覆盖层显示。目录核对不改变任务验收状态。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }
