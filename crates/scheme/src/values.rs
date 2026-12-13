@@ -100,6 +100,22 @@ struct Registry {
     slots: Vec<Slot>,
     free: Option<usize>,
     live: usize,
+    publication: u64,
+}
+
+/// Owned traversal position: no registry lock or VM borrow survives a slice.
+pub(crate) struct RootCursor {
+    owner: SharedArc<Mutex<Registry>>,
+    publication: u64,
+    next: usize,
+    end: usize,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum RootTraceStep {
+    Pending,
+    Complete,
+    Invalidated,
 }
 impl Registry {
     fn value(&self, slot: usize) -> &Value {
@@ -136,6 +152,13 @@ impl Roots {
     pub(crate) fn keep(&mut self, value: Value) -> Result<Root> {
         self.reserve(1)?;
         let mut registry = self.owner.lock();
+        // Never let an old cursor accept a newly published root after wraparound.
+        let publication = registry.publication.checked_add(1).ok_or_else(|| {
+            Error::try_message(
+                ErrorKind::Resource,
+                "Host root publication identity exhausted",
+            )
+        })?;
         let entry = Slot::Live {
             value,
             references: 1,
@@ -154,6 +177,7 @@ impl Roots {
             slot
         };
         registry.live += 1;
+        registry.publication = publication;
         Ok(Root {
             owner: self.owner.clone(),
             slot,
@@ -199,18 +223,65 @@ impl Roots {
         out: &mut impl crate::gc_work::TraceSink<Value>,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
-        let registry = self.owner.lock();
-        for slots in registry.slots.chunks(64) {
-            if let Some(token) = cancellation {
-                token.check()?;
-            }
-            for slot in slots {
-                if let Slot::Live { value, .. } = slot {
-                    out.push(value.clone());
+        let mut cursor = self.trace_cursor();
+        loop {
+            match self.trace_step(&mut cursor, out, 64, cancellation)? {
+                RootTraceStep::Complete => return Ok(()),
+                RootTraceStep::Pending => {}
+                RootTraceStep::Invalidated => {
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Host root trace was invalidated",
+                    ));
                 }
             }
         }
-        Ok(())
+    }
+
+    pub(crate) fn trace_cursor(&self) -> RootCursor {
+        let registry = self.owner.lock();
+        RootCursor {
+            owner: self.owner.clone(),
+            publication: registry.publication,
+            next: 0,
+            end: registry.slots.len(),
+        }
+    }
+
+    /// The limit counts slots, including retired holes. Publication invalidates
+    /// the whole trace, including reuse of a slot already visited. Drops and
+    /// clones cannot add a reachable value, so they need no restart.
+    pub(crate) fn trace_step(
+        &self,
+        cursor: &mut RootCursor,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        limit: usize,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<RootTraceStep> {
+        let registry = self.owner.lock();
+        if !SharedArc::ptr_eq(&cursor.owner, &self.owner)
+            || cursor.publication != registry.publication
+        {
+            return Ok(RootTraceStep::Invalidated);
+        }
+        if cursor.next == cursor.end {
+            return Ok(RootTraceStep::Complete);
+        }
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        let end = cursor.next.saturating_add(limit.min(64)).min(cursor.end);
+        for slot in &registry.slots[cursor.next..end] {
+            if let Slot::Live { value, .. } = slot {
+                out.push(value.clone());
+            }
+        }
+        cursor.next = end;
+        Ok(if end == cursor.end {
+            RootTraceStep::Complete
+        } else {
+            RootTraceStep::Pending
+        })
     }
 }
 
@@ -370,6 +441,158 @@ mod tests {
     use super::*;
     #[cfg(feature = "std")]
     use alloc::sync::Arc;
+
+    #[test]
+    fn sliced_root_scan_bounds_sparse_slots_and_resumes_without_duplicates() {
+        let mut roots = Roots::default();
+        let mut handles: Vec<_> = (0..257)
+            .map(|id| Some(roots.keep(Value::Object(id)).unwrap()))
+            .collect();
+        for (id, handle) in handles.iter_mut().enumerate() {
+            if id % 3 != 0 {
+                drop(handle.take());
+            }
+        }
+        let mut cursor = roots.trace_cursor();
+        let mut seen = Vec::new();
+        assert_eq!(
+            roots.trace_step(&mut cursor, &mut seen, 0, None).unwrap(),
+            RootTraceStep::Pending
+        );
+        assert_eq!(cursor.next, 0);
+        loop {
+            let old = cursor.next;
+            let step = roots.trace_step(&mut cursor, &mut seen, 7, None).unwrap();
+            assert!(cursor.next - old <= 7);
+            assert!(roots.owner.try_lock().is_some());
+            if step == RootTraceStep::Complete {
+                break;
+            }
+            assert_eq!(step, RootTraceStep::Pending);
+        }
+        assert_eq!(cursor.next, 257);
+        assert_eq!(
+            seen,
+            (0..257).step_by(3).map(Value::Object).collect::<Vec<_>>()
+        );
+        let before = seen.len();
+        assert_eq!(
+            roots.trace_step(&mut cursor, &mut seen, 64, None).unwrap(),
+            RootTraceStep::Complete
+        );
+        assert_eq!(seen.len(), before);
+    }
+
+    #[test]
+    fn root_publication_invalidates_both_append_and_already_scanned_slot_reuse() {
+        for reuse in [false, true] {
+            let mut roots = Roots::default();
+            let first = roots.keep(Value::Boolean(true)).unwrap();
+            let held = roots.keep(Value::Nil).unwrap();
+            let mut cursor = roots.trace_cursor();
+            let mut seen = Vec::new();
+            assert_eq!(
+                roots.trace_step(&mut cursor, &mut seen, 1, None).unwrap(),
+                RootTraceStep::Pending
+            );
+            if reuse {
+                drop(first);
+            }
+            let new = roots.keep(Value::Boolean(false)).unwrap();
+            assert_eq!(new.slot, if reuse { 0 } else { 2 });
+            assert_eq!(
+                roots.trace_step(&mut cursor, &mut seen, 64, None).unwrap(),
+                RootTraceStep::Invalidated
+            );
+            assert_eq!(seen, [Value::Boolean(true)]);
+            seen.clear();
+            roots.trace(&mut seen, None).unwrap();
+            assert!(seen.contains(&Value::Boolean(false)));
+            assert_eq!(roots.get(&held).unwrap(), Value::Nil);
+        }
+    }
+
+    #[test]
+    fn root_clone_and_retirement_between_slices_keep_surviving_handles_visible() {
+        let mut roots = Roots::default();
+        let first = roots.keep(Value::Boolean(true)).unwrap();
+        let second = roots.keep(Value::Boolean(false)).unwrap();
+        let retired = roots.keep(Value::Nil).unwrap();
+        let mut cursor = roots.trace_cursor();
+        let mut seen = Vec::new();
+        roots.trace_step(&mut cursor, &mut seen, 1, None).unwrap();
+        let survivor = second.clone();
+        drop(second);
+        drop(first);
+        drop(retired);
+        assert_eq!(
+            roots.trace_step(&mut cursor, &mut seen, 64, None).unwrap(),
+            RootTraceStep::Complete
+        );
+        assert_eq!(seen, [Value::Boolean(true), Value::Boolean(false)]);
+        assert_eq!(roots.get(&survivor).unwrap(), Value::Boolean(false));
+    }
+
+    #[test]
+    fn root_cursor_rejects_foreign_registry_and_publishes_no_values_after_cancel() {
+        let mut roots = Roots::default();
+        let handles: Vec<_> = (0..129).map(|_| roots.keep(Value::Nil).unwrap()).collect();
+        let mut cursor = roots.trace_cursor();
+        let mut seen = Vec::new();
+        assert_eq!(
+            Roots::default()
+                .trace_step(&mut cursor, &mut seen, 64, None)
+                .unwrap(),
+            RootTraceStep::Invalidated
+        );
+        let token = crate::Cancellation::default();
+        token.cancel();
+        assert_eq!(
+            roots
+                .trace_step(&mut cursor, &mut seen, 64, Some(&token))
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(cursor.next, 0);
+        assert!(seen.is_empty());
+        assert_eq!(
+            roots
+                .trace_step(&mut cursor, &mut seen, usize::MAX, None)
+                .unwrap(),
+            RootTraceStep::Pending
+        );
+        assert_eq!(cursor.next, 64);
+        assert_eq!(seen.len(), 64);
+        drop(handles);
+    }
+
+    #[test]
+    fn exhausted_root_publication_identity_does_not_reuse_a_slot_or_wrap() {
+        let mut roots = Roots::default();
+        let held = roots.keep(Value::Boolean(true)).unwrap();
+        let retired = roots.keep(Value::Nil).unwrap();
+        let slot = retired.slot;
+        drop(retired);
+        roots.owner.lock().publication = u64::MAX;
+        let mut cursor = roots.trace_cursor();
+        assert_eq!(
+            roots.keep(Value::Boolean(false)).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        let registry = roots.owner.lock();
+        assert_eq!(registry.publication, u64::MAX);
+        assert_eq!(registry.live, 1);
+        assert_eq!(registry.free, Some(slot));
+        drop(registry);
+        let mut seen = Vec::new();
+        assert_eq!(
+            roots.trace_step(&mut cursor, &mut seen, 64, None).unwrap(),
+            RootTraceStep::Complete
+        );
+        assert_eq!(seen, [Value::Boolean(true)]);
+        assert_eq!(roots.get(&held).unwrap(), Value::Boolean(true));
+    }
 
     #[test]
     fn uncaught_conditions_hold_one_registry_slot_until_the_last_handle_drops() {

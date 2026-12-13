@@ -175,18 +175,8 @@ impl Object {
                 }
             }
             Self::Closure { env, .. } => out.push(env.clone()),
-            Self::Env { parent, bindings } => {
+            Self::Env { parent, .. } => {
                 out.extend(parent.iter().cloned());
-                for (i, (_, value)) in bindings.iter().enumerate() {
-                    if i % 64 == 0 {
-                        if let Some(token) = cancellation {
-                            token.check()?;
-                        }
-                    }
-                    if let Some(value) = value {
-                        out.push(value.clone());
-                    }
-                }
             }
             Self::Continuation(continuation) => {
                 continuation.roots(out, &mut crate::gc_work::RootScan::new(cancellation))?
@@ -1108,7 +1098,9 @@ impl Heap {
                                     pending_children.push((id, 0usize));
                                 }
                             }
-                            Object::Hashtable(_) => pending_children.push((id, 0)),
+                            Object::Hashtable(_) | Object::Env { .. } => {
+                                pending_children.push((id, 0))
+                            }
                             _ => {}
                         }
                     }
@@ -1126,6 +1118,15 @@ impl Heap {
                         (end < xs.len()).then_some(end)
                     }
                     Object::Hashtable(table) => table.trace_entries(start, &mut roots),
+                    Object::Env { bindings, .. } => {
+                        let end = start.saturating_add(32).min(bindings.len());
+                        for index in start..end {
+                            if let Some((_, Some(value))) = bindings.entry_at(index) {
+                                roots.push(value.clone());
+                            }
+                        }
+                        (end < bindings.len()).then_some(end)
+                    }
                     _ => unreachable!("Only indexed children are deferred"),
                 };
                 // Keep wide containers out of the mark queue; each cursor retains
@@ -1195,6 +1196,71 @@ mod sweep_tests;
 mod tests {
     use super::*;
     use alloc::{string::ToString, vec};
+
+    #[test]
+    fn indexed_environment_scan_traces_every_binding_and_parent_after_rotations() {
+        let mut heap = Heap::new(9000, 16 << 20);
+        let parent = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, false))
+            .unwrap();
+        let mut bindings = EnvBindings::default();
+        let mut children = Vec::new();
+        for index in (0..4097).rev() {
+            let child = heap
+                .alloc(Object::Pair(Value::Nil, Value::Nil, false))
+                .unwrap();
+            bindings
+                .insert(&alloc::format!("v{index:05}"), Some(child.clone()))
+                .unwrap();
+            children.push(child);
+        }
+        bindings.insert("empty", None).unwrap();
+        let env = heap
+            .alloc(Object::Env {
+                parent: Some(parent.clone()),
+                bindings,
+            })
+            .unwrap();
+        let garbage = heap.alloc(Object::Eof).unwrap();
+        heap.collect(vec![env]);
+        assert_eq!(heap.live, 4099);
+        assert!(heap.get(&parent).is_ok());
+        assert!(children.iter().all(|value| heap.get(value).is_ok()));
+        assert!(heap.get(&garbage).is_err());
+        heap.collect(vec![]);
+        assert_eq!((heap.live, heap.bytes), (0, 0));
+    }
+
+    #[test]
+    fn indexed_environment_scan_cancels_without_sweeping_and_retries() {
+        let mut heap = Heap::new(8, 16 << 20);
+        let child = heap.alloc(Object::Eof).unwrap();
+        let mut bindings = EnvBindings::default();
+        for index in 0..8192 {
+            bindings
+                .insert(&alloc::format!("v{index:05}"), Some(child.clone()))
+                .unwrap();
+        }
+        let env = heap
+            .alloc(Object::Env {
+                parent: None,
+                bindings,
+            })
+            .unwrap();
+        let garbage = heap.alloc(Object::Eof).unwrap();
+        let before = (heap.live, heap.bytes, heap.collections);
+        let token = crate::Cancellation::after_polls(3).0;
+        let error = heap
+            .collect_with_code(vec![env.clone()].into(), Worklist::new(), &[], Some(&token))
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!((heap.live, heap.bytes, heap.collections), before);
+        assert!(heap.get(&garbage).is_ok());
+        heap.collect(vec![env]);
+        assert!(heap.get(&child).is_ok());
+        assert!(heap.get(&garbage).is_err());
+        assert_eq!(heap.live, 2);
+    }
 
     #[test]
     fn interrupted_trace_keeps_objects_and_retry_ignores_partial_marks() {

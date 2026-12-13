@@ -73,3 +73,6 @@ bash tools/remote.sh run python3 tools/progress_evidence.py --kind regression \
 恢复前比较当前来源与保存点manifest，不覆盖后来的改动。恢复单份任务文件后应同时检查scope、计划、当前指针及批次引用。现场实现工作不包含在跟踪保存点中，源码仍在独立项目目录；交接需记录相关代码变更及下一测试命令。凭据、SSH认证和整个私密运行目录不得进入页面、离线导出或快照。
 
 页面采用 project-progress-tracker 模板。Reader 增量参考的 core 和 cli 原始 JUnit 已通过 1307 项。host-api 另按 451 个原始测试方法审查，首批 41 项通过 JVM 执行。Rust 迁移结果见 T03-01、T03-06 及各批次原件。
+
+
+GC可恢复调度的当前实现、根来源、写入屏障与剩余验收见[实施记录](GC-SCHEDULING.md)，进度页文档菜单也可直接打开。

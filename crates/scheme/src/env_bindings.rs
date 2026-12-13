@@ -12,6 +12,7 @@ pub(crate) struct Node<K = String, V = Option<Value>> {
     value: V,
     children: [Link<K, V>; 2],
     height: u8,
+    population: usize,
 }
 
 // The managed-heap charge includes 32 bytes per name for node bookkeeping.
@@ -24,6 +25,7 @@ impl<K, V> Node<K, V> {
             value,
             children: [None, None],
             height: 1,
+            population: 1,
         })
         .map_err(|_| Error::allocation_failed("Cannot allocate binding node"))
     }
@@ -34,11 +36,16 @@ impl<K, V> Node<K, V> {
 
     fn update_height(&mut self) {
         self.height = 1 + height(&self.children[0]).max(height(&self.children[1]));
+        self.population = 1 + population(&self.children[0]) + population(&self.children[1]);
     }
 }
 
 fn height<K, V>(link: &Link<K, V>) -> u8 {
     link.as_ref().map_or(0, |node| node.height)
+}
+
+fn population<K, V>(link: &Link<K, V>) -> usize {
+    link.as_ref().map_or(0, |node| node.population)
 }
 
 // Promote the child on the heavy side, preserving the order of all keys.
@@ -100,6 +107,28 @@ where
 }
 
 impl<K: Ord, V> OrderedBindings<K, V> {
+    pub fn len(&self) -> usize {
+        population(&self.0)
+    }
+
+    /// Resume a scan by ordinal without retaining a borrow across VM slices.
+    /// Each lookup follows one AVL path; earlier entries are never rescanned.
+    pub(crate) fn entry_at(&self, mut index: usize) -> Option<(&K, &V)> {
+        let mut next = self.0.as_deref();
+        while let Some(node) = next {
+            let left = population(&node.children[0]);
+            match index.cmp(&left) {
+                Ordering::Less => next = node.children[0].as_deref(),
+                Ordering::Equal => return Some((&node.name, &node.value)),
+                Ordering::Greater => {
+                    index -= left + 1;
+                    next = node.children[1].as_deref();
+                }
+            }
+        }
+        None
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.is_none()
     }
@@ -192,6 +221,10 @@ mod tests {
         let right = check_height(&node.children[1]);
         assert!(left.abs_diff(right) <= 1);
         assert_eq!(node.height, 1 + left.max(right));
+        assert_eq!(
+            node.population,
+            1 + population(&node.children[0]) + population(&node.children[1])
+        );
         node.height
     }
 
@@ -213,10 +246,35 @@ mod tests {
             }
             check_height(&bindings.0);
             assert!(bindings.iter().eq(expected.iter()));
+            assert_eq!(bindings.len(), expected.len());
+            for (index, expected_entry) in expected.iter().enumerate() {
+                assert_eq!(bindings.entry_at(index), Some(expected_entry));
+            }
+            assert!(bindings.entry_at(expected.len()).is_none());
+            assert!(bindings.entry_at(usize::MAX).is_none());
             for (name, value) in &expected {
                 assert_eq!(bindings.get(name), Some(value));
             }
             assert!(bindings.get("missing").is_none());
+        }
+    }
+
+    #[test]
+    fn indexed_scan_keeps_population_when_replacing_or_publishing_existing_keys() {
+        let mut bindings = OrderedBindings::<usize, usize>::default();
+        assert_eq!(bindings.len(), 0);
+        assert!(bindings.entry_at(0).is_none());
+        for key in [7, 3, 11, 1, 5, 9, 13, 0, 2, 4, 6, 8, 10, 12, 14] {
+            bindings.insert_owned(key, key).unwrap();
+        }
+        for key in 0..15 {
+            bindings.insert_owned(key, 42).unwrap();
+            assert_eq!(bindings.len(), 15);
+            assert_eq!(bindings.entry_at(key), Some((&key, &42)));
+        }
+        let copied = bindings.clone();
+        for key in 0..15 {
+            assert_eq!(copied.entry_at(key), bindings.entry_at(key));
         }
     }
 }

@@ -175,6 +175,11 @@
       "name": "分配入口与恢复验证",
       "repository": "main",
       "path": "docs/ALLOCATION-INVENTORY.md"
+    },
+    "gc-scheduling": {
+      "name": "GC可恢复调度实施记录",
+      "repository": "main",
+      "path": "docs/GC-SCHEDULING.md"
     }
   }
 }
