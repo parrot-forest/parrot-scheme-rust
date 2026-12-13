@@ -1,3 +1,4 @@
+pub(crate) mod dynamic_update;
 use crate::{
     Datum, Error, ErrorKind, Number, Result,
     compiler::{self, Function, Op},
@@ -1041,6 +1042,7 @@ impl Vm {
         // This synchronous entry must free its admission slot before saving
         // another activation. Refusal leaves the outer execution untouched.
         self.drain_execution_retirement(None)?;
+        self.drain_dynamic_update()?;
         let nested = self.running;
         if nested {
             let dynamic = self.copy_dynamic(&self.control.dynamic)?;
@@ -2183,12 +2185,17 @@ impl Vm {
                 // Retirement must not postpone an already exhausted instruction
                 // budget for a new step; finishing an earlier transfer is free.
                 if !self.control.delivery_pending
+                    && self.control.dynamic_update.is_none()
                     && self.control.result.is_none()
                     && self.stats.instructions >= self.limits.instructions
                 {
                     self.charge(1)?;
                 }
                 self.advance_reset_retirement(Some(&cancellation))?;
+                continue;
+            }
+            if self.control.dynamic_update.is_some() {
+                self.advance_dynamic_update()?;
                 continue;
             }
             if self.control.result.is_some() && !self.control.delivery_pending {
@@ -2573,7 +2580,7 @@ impl Vm {
                     else {
                         unreachable!()
                     };
-                    self.set_handlers(handlers)?;
+                    self.set_handlers(handlers);
                     self.push_frame(Frame::Preserve(values))?;
                     self.control.pending = Some((after, Vec::new()));
                 }
@@ -2648,16 +2655,6 @@ impl Vm {
         }
         Ok(())
     }
-    fn remove_dynamic(&mut self, id: u64) {
-        if let Some(index) = self
-            .control
-            .dynamic
-            .iter()
-            .rposition(|context| context.id == id)
-        {
-            self.control.dynamic.remove(index);
-        }
-    }
     fn handlers(&self) -> Result<Vec<Dynamic>> {
         self.charge_work(self.control.dynamic.len() as u64)?;
         let count = self
@@ -2681,34 +2678,6 @@ impl Vm {
                 .cloned(),
         );
         Ok(handlers)
-    }
-    fn set_handlers(&mut self, handlers: Vec<Dynamic>) -> Result<()> {
-        self.charge_work(
-            (self.control.dynamic.len() as u64).saturating_add(handlers.len() as u64),
-        )?;
-        let winds = self
-            .control
-            .dynamic
-            .iter()
-            .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }))
-            .count();
-        let required = winds.checked_add(handlers.len()).ok_or_else(|| {
-            Error::try_message(ErrorKind::Resource, "Dynamic stack size overflow")
-        })?;
-        let growth = required.saturating_sub(self.control.dynamic.capacity());
-        if let Some(budget) = &self.heap.budget {
-            budget.allocate((growth as u64).saturating_mul(48))?;
-        }
-        let control = &mut *self.control;
-        control
-            .dynamic
-            .try_reserve(required.saturating_sub(control.dynamic.len()))
-            .map_err(|_| Error::allocation_failed("Dynamic stack allocation failed"))?;
-        self.control
-            .dynamic
-            .retain(|c| matches!(c.kind, DynamicKind::Wind { .. }));
-        self.control.dynamic.extend(handlers);
-        Ok(())
     }
     fn context(&mut self, kind: DynamicKind) -> Result<Dynamic> {
         self.dynamic_id = self.dynamic_id.checked_add(1).ok_or_else(|| {
@@ -2753,12 +2722,12 @@ impl Vm {
                 .iter()
                 .rposition(|context| matches!(context.kind, DynamicKind::Wind { .. }))
                 .unwrap();
-            let context = self.control.dynamic.remove(index);
+            let context = self.take_dynamic(index);
             if let DynamicKind::Wind {
                 after, handlers, ..
             } = context.kind
             {
-                self.set_handlers(handlers)?;
+                self.set_handlers(handlers);
                 self.push_frame(Frame::Transfer {
                     target: snapshot::boxed(target)?,
                     values,
@@ -2781,7 +2750,7 @@ impl Vm {
                 before, handlers, ..
             } = &context.kind
             {
-                self.set_handlers(self.copy_dynamic(handlers)?)?;
+                self.set_handlers(self.copy_dynamic(handlers)?);
                 let before = before.clone();
                 self.push_frame(Frame::Transfer {
                     target: snapshot::boxed(target)?,
@@ -2838,7 +2807,7 @@ impl Vm {
             dynamic: saved,
             continuable,
         })?;
-        self.control.dynamic.remove(index);
+        drop(self.take_dynamic(index));
         self.control.pending = Some((handler, args));
         Ok(())
     }
@@ -4619,3 +4588,33 @@ mod reset_retirement_tests;
 #[cfg(test)]
 #[path = "vm/delivery_retirement_tests.rs"]
 mod delivery_retirement_tests;
+
+#[cfg(test)]
+mod dynamic_update_baseline {
+    use super::*;
+    #[test]
+    fn dynamic_update_removed_wind_keeps_nested_owners() {
+        let mut vm = Vm::default();
+        vm.drain_execution_retirement(None).unwrap();
+        let marker = triomphe::Arc::<str>::from("removed-wind");
+        vm.control.dynamic.push(Dynamic {
+            id: 7,
+            kind: DynamicKind::Wind {
+                before: Value::Boolean(false),
+                after: Value::Boolean(false),
+                handlers: (0..4096)
+                    .map(|id| Dynamic {
+                        id,
+                        kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                    })
+                    .collect(),
+            },
+        });
+        vm.remove_dynamic(7);
+        assert_eq!(
+            triomphe::Arc::strong_count(&marker),
+            4097,
+            "removal synchronously destroyed nested handlers"
+        );
+    }
+}

@@ -115,6 +115,7 @@ pub mod test_support {
     pub use crate::heap::ContinuationCursorProbe;
     pub use crate::heap::SyntaxCursorProbe;
     pub use crate::source_retirement::SourceRetirementProbe;
+    pub use crate::vm::dynamic_update::DynamicUpdateProbe;
     pub use crate::vm::reset_retirement::{DeliveryRetirementProbe, ResetRetirementProbe};
 
     /// 直接调用生产导入入口；测试分配器控制真实内存拒绝。

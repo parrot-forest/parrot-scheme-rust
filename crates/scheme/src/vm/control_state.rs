@@ -19,6 +19,7 @@ pub(crate) struct State {
     pub(crate) condition_types: BTreeMap<String, Value>,
     pub(super) frames: Vec<Frame>,
     pub(super) dynamic: Vec<Dynamic>,
+    pub(super) dynamic_update: Option<super::dynamic_update::DynamicUpdate>,
     pub(super) activations: Vec<Activation>,
     pub(super) expansion_escape: Option<(Continuation, Bundle, Vec<Dynamic>)>,
     pub(super) result: Option<Bundle>,

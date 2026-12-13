@@ -316,3 +316,9 @@ Pending/Yielded清理片，清理不执行Scheme，不计Scheme指令。工作�
 处理一个控制帧。交付维护不增加Scheme指令计数，保留多值/钩子顺序与GC保活，
 取消仍优先检查。默认宿主API不变；test-support新增DeliveryRetirementProbe。
 小栈证据仅覆盖指定返回和销毁路径；全部动态处理器和失败出口的边界仍在验收。
+
+动态处理器替换与非尾部移除也可产生维护Yielded；完成更新及旧风退休后才调用
+下一钩子。该维护不增加Scheme指令计数，待追加处理器保持GC根，取消仍优先。
+嵌套展开的同步入口先完成外层待定更新。默认API不变；test-support新增
+DynamicUpdateProbe。64个操作单位不等于固定墙钟时长，任意分配器和宿主Drop
+仍需按目标验证，失败出口优先级的剩余审查由.679跟踪。

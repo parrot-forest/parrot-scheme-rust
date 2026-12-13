@@ -20,6 +20,7 @@ struct Control<'a> {
     condition_types: &'a alloc::collections::BTreeMap<alloc::string::String, Value>,
     frames: &'a [Frame],
     dynamic: &'a [Dynamic],
+    dynamic_update: &'a Option<super::dynamic_update::DynamicUpdate>,
     activations: &'a [Activation],
     expansion_escape: &'a Option<(Continuation, Bundle, Vec<Dynamic>)>,
     result: &'a Option<Bundle>,
@@ -36,6 +37,7 @@ impl<'a> From<&'a State> for Control<'a> {
             condition_types: &vm.condition_types,
             frames: &vm.frames,
             dynamic: &vm.dynamic,
+            dynamic_update: &vm.dynamic_update,
             activations: &vm.activations,
             expansion_escape: &vm.expansion_escape,
             result: &vm.result,
@@ -134,7 +136,7 @@ impl<'a> Walk<'a> {
                 }
             }
             Node::Control(vm, stage) => {
-                if stage < 11 {
+                if stage < 12 {
                     self.add(Node::Control(vm, stage + 1))?;
                 }
                 match stage {
@@ -172,6 +174,11 @@ impl<'a> Walk<'a> {
                     9 => self.add(Node::Initializers(vm.library_initializers.values()))?,
                     10 => self.add(Node::Records(vm.record_uids.iter()))?,
                     11 => self.add(Node::Conditions(vm.condition_types.values()))?,
+                    12 => {
+                        if let Some(update) = vm.dynamic_update {
+                            self.add(Node::Dynamics(update.handlers().iter()))?;
+                        }
+                    }
                     _ => unreachable!("control root stage is bounded"),
                 }
             }

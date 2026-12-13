@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T19:59:34.523896+00:00",
-  "scope_change": "新增必需小步.677/.678/.679，无移除；.677已验证，.678/.679待执行，.676/.669/.665保持进行中。父状态54/3/4。",
-  "headline": "目录复核完成，返回链分片已验收接入",
+  "updated": "2026-12-13T20:21:33.071251+00:00",
+  "scope_change": "无新增或移除任务；.678已验证，.679待执行；.676/.669/.665保持进行中。父状态54/3/4。",
+  "headline": "动态处理器替换与移除已验收接入",
   "current_task_id": "T04-03",
-  "current_detail": "5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。 .678动态处理器、.679失败出口和最终发行继续。",
+  "current_detail": "9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。 .679失败出口及主错误优先级、完整账本与最终发行继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,96 @@
     }
   ],
   "batches": [
+    {
+      "id": "dynamic-update-20261214-formal-r01",
+      "title": "431项同源九文件接入",
+      "detail": "9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-update-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1de953becc28d50ed39b07462163d0ec7df3700af5d39e47f7c2ccfb52cee5df"
+    },
+    {
+      "id": "dynamic-update-20261214-r04",
+      "title": "原重置与返回链真实拒绝通过",
+      "detail": "同431项来源，ResetRetirementProbe和DeliveryRetirementProbe两种配置共4项实际分配器回归通过，覆盖单次/持续拒绝、恢复及销毁。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-update-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d87a0f0ac10f1e56cf1526ceae85ae693a408ce73bfad0afba6862330f7c56f7"
+    },
+    {
+      "id": "dynamic-update-20261214-r03",
+      "title": "3298项同源语言回归通过",
+      "detail": "同431项来源，两种配置java_language和language共3298项通过，零失败、零忽略、零过滤。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-update-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ab33581a63ff6e6d1e02aafcf5627dc60ddf7f8de851118ec40a80cf7ad8ef0"
+    },
+    {
+      "id": "dynamic-update-20261214-r02",
+      "title": "3286项相关回归与4门禁通过",
+      "detail": "431项来源不变，std1833/no_std1453共3286项相关回归及4门禁通过；语言回归继续。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-update-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9e838e98b24f11981a2d29b91c693a3d3170557d28883407edd787415e0f1fc4"
+    },
+    {
+      "id": "dynamic-update-20261214-r01",
+      "title": "动态更新双配置21项通过",
+      "detail": "std10单元+1真实allocator、no_std9单元+1真实allocator，共21项定向通过；原4096引用反例、阶段顺序、GC/多值钩子/取消/配额、嵌套展开和96KiB栈通过，相关与语言回归待验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-update-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d2fac3244dfb5e198eb52dbad92619fe661f0c4af904442ae7857c6f082af56"
+    },
+    {
+      "id": "dynamic-update-20261214-before-r01",
+      "title": "旧版动态风移除反例失败",
+      "detail": "远端旧版单项失败：remove_dynamic一次释放4096个嵌套处理器引用，原报告保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-update-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "36e853bce2627970e2cd140c842f4906fbfbba7df74ee25906b9a15d824ea3ef"
+    },
     {
       "id": "delivery-chain-20261214-formal-r01",
       "title": "430项同源五文件接入",
@@ -143864,6 +143954,7 @@
     }
   ],
   "limits": [
+    "当前431项来源。9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。 仅同源相关与语言回归；其它失败优先级、完整工作区、全域OOM/时延与当前最终制品待验收。",
     "当前430项来源。5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。 仅覆盖同源相关与语言回归；完整工作区、全域OOM/时延及当前最终制品待验收。",
     "当前429项来源。9文件（含2个新模块）、429项来源同摘要；std3465/no_std3087共6552项相关与语言回归，4门禁通过。新增11方法，std11/no_std10。 非完整工作区、全域OOM/固定墙钟时延或最终发行。",
     "当前427项来源，9文件（含1个新模块）、427项来源同摘要；std1808/no_std1431共3239项相关回归及4门禁。新增12方法，std12/no_std11。 仍非全域OOM/固定墙钟时延或最终发行验收。",
@@ -143959,13 +144050,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T19:59:34.523896+00:00",
+    "verified_at": "2026-12-13T20:21:33.071251+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；返回链五文件已验收接入；精确HEAD和推送状态由本机目录覆盖显示。",
+        "git": "main；动态处理器九文件已验收接入；精确HEAD和推送状态由本机目录覆盖显示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -143986,7 +144077,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "430项来源同源；6567项相关与语言回归及4门禁通过；本批无活动构建。",
+        "git": "431项来源同源；6588项相关与语言回归及4门禁通过；本批无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -144093,6 +144184,13 @@
         "role": "Preserve/HandlerExit/继续异常的逐调度单位返回及旧值退休",
         "git": "5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。",
         "relation": "五文件已按白名单验收接入；候选与失败/成功原件保留。"
+      },
+      {
+        "name": "动态处理器更新候选（已接入正式）",
+        "path": "隔离候选/dynamic-update",
+        "role": "处理器替换、移除重排及GC/错误清理边界",
+        "git": "9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。",
+        "relation": "九文件已按白名单验收接入；候选和失败/成功原件保留。"
       }
     ],
     "note": "本次重新核对权威Rust主仓、JVM参考仓、会话工作树与远端构建目录。Rust基线eed8bdd7，JVM基线be9e30cb；实际绝对路径仅由仓外本机覆盖层显示。目录核对不改变任务验收状态。",

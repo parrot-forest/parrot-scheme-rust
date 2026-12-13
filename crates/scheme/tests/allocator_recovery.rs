@@ -9749,3 +9749,80 @@ fn delivery_retirement_real_allocator_handoff_recovery_and_drop() {
         }
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn dynamic_update_real_allocator_handoff_recovery_and_drop() {
+    use parrot_scheme_rust::test_support::DynamicUpdateProbe;
+    const NAME: &str = "dynamic_update_real_allocator_handoff_recovery_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_DYNAMIC_UPDATE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["handoff", "resume", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    fn drain(p: &mut DynamicUpdateProbe) -> parrot_scheme_rust::Result<()> {
+        for _ in 0..100000 {
+            if p.advance()? {
+                return Ok(());
+            }
+        }
+        panic!("reset cleanup stalled");
+    }
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    if allocation_mode(&mode) == "handoff" {
+        let mut p = DynamicUpdateProbe::new().unwrap();
+        let before = p.references();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        p.handoff();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        assert_eq!(p.references(), before);
+        ACTIVE.store(true, Ordering::Relaxed);
+        drop(p);
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        return;
+    }
+    let mut p = DynamicUpdateProbe::new().unwrap();
+    p.handoff();
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = drain(&mut p);
+    ACTIVE.store(false, Ordering::Relaxed);
+    result.unwrap();
+    assert_eq!(p.references(), 1);
+    assert!(p.ordered());
+    let expected_usage = p.usage();
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!((1..512).contains(&total));
+    for ordinal in 1..=total {
+        let mut p = DynamicUpdateProbe::new().unwrap();
+        p.handoff();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = drain(&mut p);
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert!(p.references() > 1);
+        if allocation_mode(&mode) == "drop" {
+            PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+            DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            drop(p);
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        } else {
+            drain(&mut p).unwrap();
+            assert_eq!(p.references(), 1);
+            assert!(p.ordered());
+            assert_eq!(p.usage(), expected_usage);
+        }
+    }
+}

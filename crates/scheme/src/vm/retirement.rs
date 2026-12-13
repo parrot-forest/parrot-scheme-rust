@@ -40,6 +40,9 @@ impl RetiredContinuation {
     pub(super) fn frame(value: Frame) -> Self {
         Self::task(Task::Frame(value))
     }
+    pub(super) fn dynamic(value: Dynamic) -> Self {
+        Self::task(Task::Dynamic(value))
+    }
     pub(super) fn values(value: Bundle) -> Self {
         Self::task(Task::Values(value))
     }

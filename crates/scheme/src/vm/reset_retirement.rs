@@ -17,6 +17,8 @@ pub(super) struct RetiredReset {
     native: Option<crate::native_work::PendingWork>,
     pending: Option<(Value, Bundle)>,
     result: Option<Bundle>,
+    update_handlers: Option<Vec<Dynamic>>,
+    removed: Option<Dynamic>,
     active: Option<RetiredContinuation>,
 }
 impl RetiredReset {
@@ -50,6 +52,14 @@ impl RetiredReset {
                 dynamic,
                 activation: 0,
             }))
+        } else if let Some(dynamic) = self.update_handlers.take() {
+            Some(RetiredContinuation::new(Continuation {
+                frames: Vec::new(),
+                dynamic,
+                activation: 0,
+            }))
+        } else if let Some(context) = self.removed.take() {
+            Some(RetiredContinuation::dynamic(context))
         } else if let Some((_, values)) = self.pending.take() {
             Some(RetiredContinuation::values(values))
         } else {
@@ -60,6 +70,16 @@ impl RetiredReset {
 }
 impl Drop for RetiredReset {
     fn drop(&mut self) {
+        if let Some(context) = self.removed.take() {
+            drop(RetiredContinuation::dynamic(context));
+        }
+        if let Some(dynamic) = self.update_handlers.take() {
+            drop(RetiredContinuation::new(Continuation {
+                frames: Vec::new(),
+                dynamic,
+                activation: 0,
+            }));
+        }
         if let Some(frames) = self.frames.take() {
             drop(RetiredContinuation::new(Continuation {
                 frames,
@@ -115,17 +135,37 @@ impl Vm {
             .expect("at most escape and transfer dynamics per dispatch");
         *slot = Some(old);
     }
+    pub(super) fn retire_removed_dynamic(&mut self, context: Dynamic) {
+        if matches!(context.kind, super::DynamicKind::Handler(_)) {
+            return;
+        }
+        let slot = self.reset_slot();
+        assert!(slot.removed.is_none(), "one wind removal per dispatch");
+        slot.removed = Some(context);
+    }
     pub(super) fn retire_reset_control_values(&mut self) {
+        let update_handlers = self
+            .control
+            .dynamic_update
+            .take()
+            .and_then(super::dynamic_update::DynamicUpdate::into_handlers);
         self.replace_reset_dynamic(Vec::new());
         let pending = self.control.pending.take();
         // Values do not own execution trees. Discarding at most one leaf is a
         // fixed-size fast path, avoiding a cleanup turn after ordinary results.
         let result = self.control.result.take().filter(|values| values.len() > 1);
         self.control.delivery_pending = false;
-        if pending.is_none() && result.is_none() {
+        if pending.is_none() && result.is_none() && update_handlers.is_none() {
             return;
         }
         let slot = self.reset_slot();
+        if update_handlers.is_some() {
+            assert!(
+                slot.update_handlers.is_none(),
+                "one update reset per admission"
+            );
+            slot.update_handlers = update_handlers;
+        }
         if pending.is_some() {
             assert!(slot.pending.is_none(), "one pending reset per admission");
             slot.pending = pending;
