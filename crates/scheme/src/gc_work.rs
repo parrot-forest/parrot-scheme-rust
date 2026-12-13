@@ -177,6 +177,15 @@ impl<T> Worklist<T> {
     pub(crate) fn pop(&mut self) -> Option<T> {
         self.values.pop()
     }
+    pub(crate) fn is_empty(&self) -> bool {
+        self.values.is_empty()
+    }
+    /// Cleanup ignores the failed-trace flag and never dereferences roots.
+    pub(crate) fn retire_slice(&mut self, limit: usize) -> bool {
+        self.values
+            .truncate(self.values.len().saturating_sub(limit));
+        self.values.is_empty()
+    }
 }
 impl<T: Clone> TraceSink<T> for Worklist<T> {
     fn check(&self) -> crate::Result<()> {

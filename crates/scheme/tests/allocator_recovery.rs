@@ -8877,3 +8877,80 @@ fn debug_retirement_maintenance_cancel_and_drop_survive_allocator_refusal() {
     assert_eq!(failure.kind, ErrorKind::Resource);
     assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
 }
+
+#[test]
+fn plan_retirement_invalidation_and_cleanup_allocate_nothing_and_recover_after_refusal() {
+    const NAME: &str =
+        "plan_retirement_invalidation_and_cleanup_allocate_nothing_and_recover_after_refusal";
+    const CHILD: &str = "PARROT_SCHEME_PLAN_RETIRE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["resume", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let mut vm = Vm::default();
+    vm.eval("(define kept 42)").unwrap();
+    let mut roots = Vec::new();
+    for i in 0..4096 {
+        roots.push(
+            vm.import_value(&Datum::symbol(format!("plan-root-{i}")), true)
+                .unwrap(),
+        );
+    }
+    for _ in 0..16 {
+        assert!(
+            vm.collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                .unwrap()
+                .is_pending()
+        );
+    }
+    drop(roots.pop());
+    let new_root = vm.import_value(&Datum::Boolean(false), true).unwrap();
+    let instructions = vm.statistics().instructions;
+    THRESHOLD.store(1, Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let mut pending = true;
+    for _ in 0..9 {
+        pending &= matches!(
+            vm.collect_garbage_slice(core::num::NonZeroUsize::MIN),
+            Ok(core::task::Poll::Pending)
+        );
+    }
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(pending);
+    assert_eq!(
+        PRINT_ALLOCATION.load(Ordering::Relaxed),
+        0,
+        "plan invalidation/cleanup allocated"
+    );
+    assert_eq!(vm.statistics().instructions, instructions);
+    COUNT_PRINT_ALLOCATIONS.store(false, Ordering::Relaxed);
+    let input = Datum::String("reject-plan-import".repeat(1024));
+    ACTIVE.store(true, Ordering::Relaxed);
+    let failure = vm.import_value(&input, true).unwrap_err();
+    if allocation_mode(&mode) == "drop" {
+        drop(vm);
+        ACTIVE.store(false, Ordering::Relaxed);
+    } else {
+        // The remaining old pages require no allocation; new trace setup may
+        // refuse, retaining the active heap for a later attempt.
+        for _ in 0..128 {
+            if vm
+                .collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                .is_err()
+            {
+                break;
+            }
+        }
+        ACTIVE.store(false, Ordering::Relaxed);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.export_value(&new_root).unwrap(), Datum::Boolean(false));
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+}

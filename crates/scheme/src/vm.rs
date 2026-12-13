@@ -2429,16 +2429,9 @@ impl Vm {
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
         self.drain_execution_retirement(cancellation)?;
-        self.begin_vm_collection(cancellation)?;
-        loop {
-            match self.advance_vm_collection(cancellation)? {
-                crate::heap::CollectionProgress::Pending => {}
-                crate::heap::CollectionProgress::Complete => return Ok(()),
-                crate::heap::CollectionProgress::Invalidated => {
-                    self.begin_vm_collection(cancellation)?
-                }
-            }
-        }
+        self.discard_vm_collection();
+        while !self.poll_vm_collection(cancellation)? {}
+        Ok(())
     }
     fn stack(&mut self) -> Result<&mut Vec<Bundle>> {
         match self.control.frames.last_mut() {

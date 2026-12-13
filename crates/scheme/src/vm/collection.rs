@@ -8,6 +8,7 @@ use crate::{Cancellation, Error, ErrorKind, Result};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Phase {
+    Retired,
     FreeSlots,
     Fixed,
     Native,
@@ -45,6 +46,12 @@ impl Plan {
         self.roots.check()?;
         self.code.check()?;
         match self.phase {
+            Phase::Retired => {
+                return Err(Error::try_message(
+                    ErrorKind::State,
+                    "No VM collection is active",
+                ));
+            }
             Phase::FreeSlots => {
                 if vm.free_functions.prepare_step(vm.functions.len()) {
                     self.phase = Phase::Fixed;
@@ -133,7 +140,16 @@ impl Vm {
         self.collection_dirty = true;
     }
     pub(super) fn discard_vm_collection(&mut self) {
-        self.collection = None;
+        if let Some(plan) = self.collection.as_mut() {
+            if plan.roots.is_empty() {
+                self.collection = None;
+            } else {
+                // Keep the existing owner as a cleanup cursor. Repeated
+                // discards cannot replace it, and no new scan starts until
+                // its root values have been released in bounded pages.
+                plan.phase = Phase::Retired;
+            }
+        }
         self.heap.discard_collection();
         self.code_sweep = None;
         self.control.discard();
@@ -144,6 +160,9 @@ impl Vm {
         let result = (|| {
             if let Some(token) = token {
                 token.check()?;
+            }
+            if self.collection.is_some() {
+                return Ok(());
             }
             let host = self.roots.trace_cursor();
             self.control.begin()?;
@@ -178,16 +197,27 @@ impl Vm {
         &mut self,
         token: Option<&Cancellation>,
     ) -> Result<CollectionProgress> {
+        if self
+            .collection
+            .as_ref()
+            .is_some_and(|p| p.phase == Phase::Retired)
+        {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "No VM collection is active",
+            ));
+        }
         let mut plan = self
             .collection
             .take()
             .ok_or_else(|| Error::try_message(ErrorKind::State, "No VM collection is active"))?;
         let result = plan.advance(self, token);
-        if matches!(result, Ok(CollectionProgress::Pending))
-            || self.finishing && matches!(result, Ok(CollectionProgress::Complete))
+        // Restore ownership before interpreting errors/invalidations; otherwise
+        // the local plan would synchronously drop every queued root on return.
+        self.collection = Some(plan);
+        if !(matches!(result, Ok(CollectionProgress::Pending))
+            || self.finishing && matches!(result, Ok(CollectionProgress::Complete)))
         {
-            self.collection = Some(plan);
-        } else {
             self.discard_vm_collection();
         }
         if matches!(result, Ok(CollectionProgress::Complete)) {
@@ -212,6 +242,20 @@ impl Vm {
     pub(super) fn poll_vm_collection(&mut self, token: Option<&Cancellation>) -> Result<bool> {
         if self.has_execution_retirement() {
             self.advance_execution_retirement(token)?;
+            return Ok(false);
+        }
+        if self
+            .collection
+            .as_ref()
+            .is_some_and(|p| p.phase == Phase::Retired)
+        {
+            if let Some(token) = token {
+                token.check()?;
+            }
+            if self.collection.as_mut().unwrap().roots.retire_slice(64) {
+                self.collection = None;
+            }
+            // Finishing a cleanup page does not start another trace this slice.
             return Ok(false);
         }
         if self.collection.is_none() {
@@ -345,7 +389,16 @@ mod tests {
                     CollectionProgress::Invalidated,
                     "{phase:?} mutation={mutation}"
                 );
-                assert!(vm.collection.is_none());
+                assert!(
+                    vm.collection
+                        .as_ref()
+                        .is_none_or(|p| p.phase == Phase::Retired)
+                );
+                assert!(!vm.control.trace_valid());
+                assert_eq!(
+                    vm.advance_vm_collection(None).unwrap_err().kind,
+                    ErrorKind::State
+                );
                 vm.try_collect_garbage().unwrap();
                 assert_eq!(drain(&mut vm).values, ["7"]);
                 drop(held);
@@ -398,7 +451,16 @@ mod tests {
                     .kind,
                 ErrorKind::Cancelled
             );
-            assert!(vm.collection.is_none());
+            assert!(
+                vm.collection
+                    .as_ref()
+                    .is_none_or(|p| p.phase == Phase::Retired)
+            );
+            assert!(!vm.control.trace_valid());
+            assert_eq!(
+                vm.advance_vm_collection(None).unwrap_err().kind,
+                ErrorKind::State
+            );
             assert_eq!(
                 vm.advance_vm_collection(None).unwrap_err().kind,
                 ErrorKind::State
@@ -411,7 +473,16 @@ mod tests {
         assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
         vm.cancel();
         assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
-        assert!(vm.collection.is_none());
+        assert!(
+            vm.collection
+                .as_ref()
+                .is_none_or(|p| p.phase == Phase::Retired)
+        );
+        assert!(!vm.control.trace_valid());
+        assert_eq!(
+            vm.advance_vm_collection(None).unwrap_err().kind,
+            ErrorKind::State
+        );
         assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
     }
 
@@ -728,5 +799,182 @@ mod tests {
         assert_eq!(vm.stats.instructions, instructions);
         assert_eq!(drain(&mut vm).values, ["42"]);
         assert!(!vm.has_deferred_collection());
+    }
+}
+
+#[cfg(test)]
+mod plan_retirement_tests {
+    use super::*;
+    use crate::{ErrorKind, RunState, heap::Value};
+    use core::num::NonZeroUsize;
+    use triomphe::Arc;
+    fn fill(vm: &mut Vm, width: usize, symbol: &Arc<str>) {
+        vm.begin_vm_collection(None).unwrap();
+        for _ in 0..width {
+            vm.collection
+                .as_mut()
+                .unwrap()
+                .roots
+                .push(Value::Symbol(symbol.clone()));
+        }
+    }
+    fn drain(vm: &mut Vm) {
+        for _ in 0..100_000 {
+            if vm
+                .collect_garbage_slice(NonZeroUsize::MIN)
+                .unwrap()
+                .is_ready()
+            {
+                return;
+            }
+        }
+        panic!("collection stalled");
+    }
+    #[test]
+    fn discarded_plan_keeps_wide_roots_until_maintenance() {
+        let mut vm = Vm::default();
+        let symbol = Arc::<str>::from("old-plan-root");
+        fill(&mut vm, 4096, &symbol);
+        vm.discard_vm_collection();
+        assert_eq!(
+            Arc::strong_count(&symbol),
+            4097,
+            "discard synchronously released old plan roots"
+        );
+    }
+    #[test]
+    fn repeated_discard_and_begin_preserve_roots_and_cleanup_is_bounded_and_cancel_retryable() {
+        for width in [65, 4096] {
+            let mut vm = Vm::default();
+            let symbol = Arc::<str>::from("repeated-discard");
+            fill(&mut vm, width, &symbol);
+            let instructions = vm.statistics().instructions;
+            for _ in 0..3 {
+                vm.discard_vm_collection();
+                vm.begin_vm_collection(None).unwrap();
+            }
+            assert_eq!(Arc::strong_count(&symbol), width + 1);
+            let token = Cancellation::default();
+            token.cancel();
+            assert_eq!(
+                vm.poll_vm_collection(Some(&token)).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            assert_eq!(Arc::strong_count(&symbol), width + 1);
+            let mut rounds = 0;
+            while vm.collection.is_some() {
+                let before = Arc::strong_count(&symbol);
+                assert!(!vm.poll_vm_collection(None).unwrap());
+                assert!((1..=64).contains(&(before - Arc::strong_count(&symbol))));
+                rounds += 1;
+                assert!(rounds < 100);
+            }
+            assert_eq!(rounds, width.div_ceil(64));
+            assert_eq!(vm.statistics().instructions, instructions);
+            drain(&mut vm);
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+    #[test]
+    fn advance_errors_and_invalidation_retain_the_local_plan() {
+        for cancelled in [false, true] {
+            let mut vm = Vm::default();
+            let symbol = Arc::<str>::from("local-plan-owner");
+            fill(&mut vm, 4096, &symbol);
+            if cancelled {
+                let token = Cancellation::default();
+                token.cancel();
+                assert_eq!(
+                    vm.advance_vm_collection(Some(&token)).unwrap_err().kind,
+                    ErrorKind::Cancelled
+                );
+            } else {
+                vm.invalidate_vm_collection();
+                assert_eq!(
+                    vm.advance_vm_collection(None).unwrap(),
+                    CollectionProgress::Invalidated
+                );
+            }
+            assert_eq!(Arc::strong_count(&symbol), 4097);
+            assert_eq!(
+                vm.advance_vm_collection(None).unwrap_err().kind,
+                ErrorKind::State
+            );
+            drain(&mut vm);
+            assert_eq!(Arc::strong_count(&symbol), 1);
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+    #[test]
+    fn real_control_root_pages_survive_invalidated_scan_without_double_sweep() {
+        let mut vm = Vm::default();
+        let symbol = Arc::<str>::from("actual-control-root");
+        vm.control.record_uids = alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096];
+        vm.begin_vm_collection(None).unwrap();
+        for _ in 0..100_000 {
+            if Arc::strong_count(&symbol) >= 8705 {
+                break;
+            }
+            assert_eq!(
+                vm.advance_vm_collection(None).unwrap(),
+                CollectionProgress::Pending
+            );
+        }
+        let queued = Arc::strong_count(&symbol) - 8193;
+        assert!(queued >= 512);
+        vm.invalidate_vm_collection();
+        assert!(!vm.poll_vm_collection(None).unwrap());
+        assert_eq!(Arc::strong_count(&symbol), 8193 + queued);
+        while vm
+            .collection
+            .as_ref()
+            .is_some_and(|p| p.phase == Phase::Retired)
+        {
+            let before = Arc::strong_count(&symbol);
+            vm.poll_vm_collection(None).unwrap();
+            assert!(before - Arc::strong_count(&symbol) <= 64);
+        }
+        assert_eq!(Arc::strong_count(&symbol), 8193);
+        vm.control.record_uids.clear();
+        drain(&mut vm);
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn retired_roots_are_not_dereferenced_even_when_handles_are_stale() {
+        let mut vm = Vm::default();
+        vm.begin_vm_collection(None).unwrap();
+        for _ in 0..4096 {
+            vm.collection
+                .as_mut()
+                .unwrap()
+                .roots
+                .push(Value::Object(usize::MAX));
+        }
+        vm.discard_vm_collection();
+        drain(&mut vm);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn automatic_slices_drain_retired_plan_without_executing_scheme() {
+        let mut vm = Vm::default();
+        vm.start("42").unwrap();
+        let symbol = Arc::<str>::from("running-plan");
+        fill(&mut vm, 4096, &symbol);
+        vm.discard_vm_collection();
+        let instructions = vm.statistics().instructions;
+        for _ in 0..64 {
+            let before = Arc::strong_count(&symbol);
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert_eq!(before - Arc::strong_count(&symbol), 64);
+            assert_eq!(vm.statistics().instructions, instructions);
+        }
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        loop {
+            if let RunState::Complete(result) = vm.run_slice(1000).unwrap() {
+                assert_eq!(result.values, ["42"]);
+                break;
+            }
+        }
     }
 }
