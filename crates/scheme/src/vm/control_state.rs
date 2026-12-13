@@ -12,6 +12,7 @@ pub(crate) struct State {
     pub(super) retired_debug: super::debug_retirement::Slots,
     pub(super) retired_reset: super::reset_retirement::Slots,
     pub(super) retired_execution: super::execution_retirement::Slots,
+    pub(super) retired_admission: super::admission_retirement::Slots,
     pub(super) retired_native: [Option<crate::native_work::PendingWork>;
         super::execution_retirement::MAX_EXPANSION_DEPTH + 1],
     pub(super) library_initializers: BTreeMap<usize, Value>,

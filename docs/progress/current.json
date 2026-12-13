@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T20:21:33.071251+00:00",
-  "scope_change": "无新增或移除任务；.678已验证，.679待执行；.676/.669/.665保持进行中。父状态54/3/4。",
-  "headline": "动态处理器替换与移除已验收接入",
+  "updated": "2026-12-13T20:42:45.405995+00:00",
+  "scope_change": "新增四项必需小步.680至.683细分.679；无移除。.680已验证，.681进行中；父状态54/3/4。",
+  "headline": "栈接纳拒绝已验收，继续返回局部所有权",
   "current_task_id": "T04-03",
-  "current_detail": "9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。 .679失败出口及主错误优先级、完整账本与最终发行继续。",
+  "current_detail": "6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。 .681返回/跳转局部所有权、.682主错误优先级、.683原生后继调用与最终发行继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,81 @@
     }
   ],
   "batches": [
+    {
+      "id": "admission-retire-20261214-formal-r01",
+      "title": "六文件栈接纳修复接入",
+      "detail": "6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。",
+      "repository": "main",
+      "report": "docs/progress/evidence/admission-retire-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "37a2a92a9e331396d80fcb49d14303b415e4a54cdc9a3a892994be9ad45a1dd0"
+    },
+    {
+      "id": "admission-retire-20261214-r03",
+      "title": "相关回归与四门禁通过",
+      "detail": "同432项来源std1843/no_std1462共3305项相关回归及四门禁通过，逐名去重；本批不冒充全语言和发行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/admission-retire-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a0ac8665dcf9592a4dfb3543baea14a150ef685cc2da8d6e3e1bfceecd379cee"
+    },
+    {
+      "id": "admission-retire-20261214-r02",
+      "title": "三入口定向通过",
+      "detail": "std38项与no_std32项定向通过，含单次/持续真实拒绝、全部退休申请点拒绝、恢复和禁止分配下销毁；新增物理工作区边界随后合批核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/admission-retire-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "39ced3e89dd50df68bf32c0488ce9eaf7a8a99f104f546f2f21e5893c81d33f3"
+    },
+    {
+      "id": "admission-retire-20261214-r01",
+      "title": "首轮候选修正测试边界",
+      "detail": "首轮34/35项通过；4096值恰好64片，原测试要求大于64片不当，已修正为至少64片；失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/admission-retire-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6b9aadd9cdebd715f9d51c9ed4db8585833437640d893b911af623ce872c55a8"
+    },
+    {
+      "id": "admission-retire-20261214-before-r01",
+      "title": "旧栈接纳反例",
+      "detail": "远端旧实现拒绝输入时同步释放4096引用，失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/admission-retire-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ed403c6f33f5bef0c651caeca941cfb1241b8a8f42a472530b6e9d5b91c54eb"
+    },
     {
       "id": "dynamic-update-20261214-formal-r01",
       "title": "431项同源九文件接入",
@@ -143954,6 +144029,7 @@
     }
   ],
   "limits": [
+    "当前432项来源。6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。 属相关回归，最终完整工作区、全语言及发行仍待合批。",
     "当前431项来源。9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。 仅同源相关与语言回归；其它失败优先级、完整工作区、全域OOM/时延与当前最终制品待验收。",
     "当前430项来源。5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。 仅覆盖同源相关与语言回归；完整工作区、全域OOM/时延及当前最终制品待验收。",
     "当前429项来源。9文件（含2个新模块）、429项来源同摘要；std3465/no_std3087共6552项相关与语言回归，4门禁通过。新增11方法，std11/no_std10。 非完整工作区、全域OOM/固定墙钟时延或最终发行。",
@@ -144050,13 +144126,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T20:21:33.071251+00:00",
+    "verified_at": "2026-12-13T20:42:45.405995+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；动态处理器九文件已验收接入；精确HEAD和推送状态由本机目录覆盖显示。",
+        "git": "main；栈接纳六文件已验收接入；精确HEAD和推送状态由本机覆盖显示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -144077,7 +144153,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "431项来源同源；6588项相关与语言回归及4门禁通过；本批无活动构建。",
+        "git": "432项来源同源；3305项相关回归及四门禁；新返回局部候选待验证。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -144191,6 +144267,20 @@
         "role": "处理器替换、移除重排及GC/错误清理边界",
         "git": "9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。",
         "relation": "九文件已按白名单验收接入；候选和失败/成功原件保留。"
+      },
+      {
+        "name": "栈接纳拒绝退休候选（已接入正式）",
+        "path": "${SCHEME_CANDIDATES}/admission-retire-candidate",
+        "role": "三种栈接纳失败的所有权和分片清理",
+        "git": "6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。",
+        "relation": "六文件已按白名单验收接入；候选与全部原件保留。"
+      },
+      {
+        "name": "返回局部所有权候选",
+        "path": "${SCHEME_CANDIDATES}/return-locals-candidate",
+        "role": "WindEnter、Raised、Transfer成功丢弃及失败返回的局部负载退休",
+        "git": "基于已验收432项来源实现；尚未编译测试。",
+        "relation": "隔离开发；验收后按白名单接入。"
       }
     ],
     "note": "本次重新核对权威Rust主仓、JVM参考仓、会话工作树与远端构建目录。Rust基线eed8bdd7，JVM基线be9e30cb；实际绝对路径仅由仓外本机覆盖层显示。目录核对不改变任务验收状态。",

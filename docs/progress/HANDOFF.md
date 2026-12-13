@@ -1,34 +1,34 @@
-# 动态处理器分片续接（2026-12-14）
+# 栈接纳失败验收与返回局部所有权续接（2026-12-14）
 
-9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。
-r02相关3286、r03语言3298、r04旧Reset/Delivery真实拒绝4项；同431项来源逐名去重。
-formal-r01按九文件接入远端主根，本机同摘要接入。before-r01旧4096引用一次释放
-失败与全部成功报告/源码归档保留。无新增或移除，678已验证，679待执行；
-676/669/665仍进行中。父状态54已验证、3进行中、4外部阻塞，整体未完成。
+6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。
+formal-r01核对同源、逐名去重、源码归档后按六文件接入；本机与远端主来源一致。
+before-r01旧4096引用同步释放反例与r01首轮64片边界断言失败原件保留。
+r02定向70项通过，最终r03同432项来源3305项相关回归及四门禁通过。
+本轮新增.680至.683细分.679，无移除；.680已验证，.681进行中，.682/.683待执行。
+父任务54已验证、3进行中、4外部阻塞；不得关闭.679/.676/.669/.665。
 
-下一步679：push_frame、push_dynamic、push_bundle在配额/预留失败时仍可能直接
-销毁传入负载；deliver中WindEnter复制失败、非继续Raised构造条件失败、Transfer
-装箱/动态栈接纳失败时的局部context/target/values也需要完整所有权接纳。
-必须覆盖同时失败时主错误优先级：set_handlers的收费/预留现已移到维护阶段，
-其后调用方的push_frame仍在原派发执行。不能用单独一个Resource通过代替优先级。
-原生完成/错误有retired_native，但后继参数/结果在deliver或invoke失败时的局部
-所有权仍需检查。不要仅给可能循环的路径加固定槽assert，需保证接纳次数有界。
+AdmissionRetirement存在已有Control堆块；每展开深度一个槽，共5个。push_frame、
+push_dynamic、push_bundle失败只返回Resource/Cancelled/State，调用点立即传播，
+派发器不交Scheme处理器，所以同深度同派发最多一个失败接纳。新派发/宿主接纳
+先清理，嵌套展开独立。每片64退休操作单位；工作区配额和拒绝可恢复，计量归还。
+Vec预留和任意宿主Drop没有硬实时承诺。完整物理/累计资源账本仍归.1241。
 
-DynamicUpdate位于control State，输入Vec无分配交接；每片64单位推进Search/Shift/
-Restore及Charge/Count/Reserve/Compact/Trim/Append/Reverse。预留前不整理旧栈；
-预留拒绝保留charged阶段，复试不重复记费。普通尾部HandlerExit常数快路保持。
-有下标的transfer/raise入口用swap_remove立即取出，之后按片恢复末项次序。
-旧Wind放RetiredReset.removed并由RetiredContinuation退休；待追加输入单独由
-RetiredReset/RetiredExecution接纳。根遍历新增Control阶段12，跨阶段显式GC已测。
-嵌套call_expansion先drain动态更新与退休，再捕获外层快照；不保存半完成顺序。
-DynamicUpdate直接Drop复用非递归、无分配续延清理；底层Vec预留及任意宿主Drop
-没有固定墙钟时长保证。handlers快照复制、transfer整体尺寸/共同前缀扫描仍归625。
+.681已有未验证return-locals隔离候选：deliver用Option保留返回frame/values；
+WindEnter检查/复制失败、非继续Raised构造条件/再次raise、Transfer动态入栈失败
+均把剩余所有权交给RetiredReset新增字段。transfer保留target/values/entering，
+先装箱空Continuation再移动目标，避免FallibleBox失败直接销毁大target。
+这个候选尚未编译或测试；需核对同一派发的槽上界、相互组合、真实逐申请拒绝、
+成功丢弃的钩子值、语言异常/动态风与GC恢复。先保留旧实现反例再验证。
 
-新增std11/no_std10方法；自上一全工作区累计新增std171/no_std162，仅作排期参考，
-最终全量按实际配置和逐名用例核验。随后666发布拒绝、625剩余长操作/时延、1241
-物理与累计逻辑账本，收敛后合批完整工作区、JVM/R6RS、四包和最终SDK长稳。
-无MCU/RK3576真机或发布方签名，继续外部阻塞；不做Actor专属测试、不派子代理。
-所有编译/格式化/测试只在指定远端env-run，正式接入source-update锁。
-动态候选复用前一返回链候选的target，未复制大型缓存；最近远端可用18GiB。
-JVM只读be9e30cb且工作树干净；目录页8784共20条。公开仓逻辑路径、仓外显示真实目录。
-提交后全对象身份审计通过才推送；唯一身份zshuo336 <zshuo336@gmail.com>。
+.682仍必须实测并修正set_handlers延期收费/预留与紧随的push_frame发生双失败
+时的主错误优先级；不能因同为Resource就关闭。考虑把后继帧/钩子接纳延期到
+动态更新成功后，但这会增加跨调度根，需要明确追踪、取消和重置/错误退休。
+.683原生后继参数/结果与invoke的Apply循环待审；不向无界循环添加固定槽assert。
+
+随后.666发布拒绝、.625捕获复制/尺寸遍历/宿主Drop及最终时延、.1241完整账本。
+收敛后合批完整工作区、当前JVM/R6RS差分、四包、7200秒且至少36000轮SDK长稳。
+无MCU/RK3576设备及发布方签名，仍外部阻塞。不做Actor专属测试，不派子代理。
+全部编译/格式化/测试只在指定远端env-run；正式来源写入source-update独占锁。
+两候选复用已有target，不复制构建缓存。JVM只读be9e30cb；权威Rust主仓由目录页显示。
+仅zshuo336 <zshuo336@gmail.com>身份，公开仓逻辑路径，真实目录存仓外显示覆盖。
+提交后全Git对象与工作树身份审计通过才推送，并更新仓外目录HEAD和推送状态。

@@ -1,4 +1,24 @@
+pub(crate) mod admission_retirement;
 pub(crate) mod dynamic_update;
+#[cfg(test)]
+mod admission_baseline {
+    use super::*;
+    #[test]
+    fn admission_rejection_keeps_large_frame_until_maintenance() {
+        let mut vm = Vm::new(Default::default()).unwrap();
+        vm.drain_execution_retirement(None).unwrap();
+        let marker = triomphe::Arc::<str>::from("rejected-frame");
+        let frame = Frame::Preserve(vec![Value::Symbol(marker.clone()); 4096]);
+        vm.limits.frames = 0;
+        let refs = triomphe::Arc::strong_count(&marker);
+        let error = vm.push_frame(frame).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(error.message, "Frame limit exceeded");
+        assert_eq!(triomphe::Arc::strong_count(&marker), refs);
+        vm.drain_execution_retirement(None).unwrap();
+        assert_eq!(triomphe::Arc::strong_count(&marker), 1);
+    }
+}
 use crate::{
     Datum, Error, ErrorKind, Number, Result,
     compiler::{self, Function, Op},
@@ -650,31 +670,43 @@ impl Vm {
         snapshot::dynamics(self, contexts)
     }
     fn push_dynamic(&mut self, context: Dynamic) -> Result<()> {
-        self.charge_work(0)?;
-        if let Some(budget) = &self.heap.budget {
-            budget.allocate(48)?;
+        let prepared = (|| {
+            self.charge_work(0)?;
+            if let Some(budget) = &self.heap.budget {
+                budget.allocate(48)?;
+            }
+            self.control
+                .dynamic
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Dynamic stack allocation failed"))
+        })();
+        if let Err(error) = prepared {
+            return Err(
+                self.reject_admission(retirement::RetiredContinuation::dynamic(context), error)
+            );
         }
-        self.control
-            .dynamic
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Dynamic stack allocation failed"))?;
         self.control.dynamic.push(context);
         Ok(())
     }
     pub(crate) fn push_frame(&mut self, frame: Frame) -> Result<()> {
-        if self.control.frames.len() >= self.limits.frames {
-            return Err(Error::try_message(
-                ErrorKind::Resource,
-                "Frame limit exceeded",
-            ));
+        let prepared = (|| {
+            if self.control.frames.len() >= self.limits.frames {
+                return Err(Error::try_message(
+                    ErrorKind::Resource,
+                    "Frame limit exceeded",
+                ));
+            }
+            if let Some(budget) = &self.heap.budget {
+                budget.allocate(frame.logical_bytes() as u64)?;
+            }
+            self.control
+                .frames
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Control stack allocation failed"))
+        })();
+        if let Err(error) = prepared {
+            return Err(self.reject_admission(retirement::RetiredContinuation::frame(frame), error));
         }
-        if let Some(budget) = &self.heap.budget {
-            budget.allocate(frame.logical_bytes() as u64)?;
-        }
-        self.control
-            .frames
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Control stack allocation failed"))?;
         self.control.frames.push(frame);
         self.operand_values += self.control.frames.last().unwrap().operand_values();
         Ok(())
@@ -2198,6 +2230,10 @@ impl Vm {
                 self.advance_dynamic_update()?;
                 continue;
             }
+            if self.has_admission_retirement() {
+                self.advance_admission_retirement(Some(&cancellation))?;
+                continue;
+            }
             if self.control.result.is_some() && !self.control.delivery_pending {
                 if !self.finishing {
                     self.prepare_finish()?;
@@ -2533,11 +2569,18 @@ impl Vm {
     }
     fn push_bundle(&mut self, values: Bundle) -> Result<()> {
         let count = values.len();
-        let stack = self.stack()?;
-        stack
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Operand stack allocation failed"))?;
-        stack.push(values);
+        let prepared = self.stack().and_then(|stack| {
+            stack
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Operand stack allocation failed"))
+        });
+        if let Err(error) = prepared {
+            return Err(
+                self.reject_admission(retirement::RetiredContinuation::values(values), error)
+            );
+        }
+        // The preceding preparation checked the frame and cannot mutate it.
+        self.stack().expect("prepared operand stack").push(values);
         self.operand_values += count;
         Ok(())
     }

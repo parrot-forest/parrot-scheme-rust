@@ -1,5 +1,121 @@
 include!("fixtures/heap_allocation_probe.rs");
 
+#[cfg(feature = "test-support")]
+#[test]
+fn admission_real_allocator_rejection_retention_recovery_and_drop() {
+    use parrot_scheme_rust::test_support::AdmissionRetirementProbe;
+    const NAME: &str = "admission_real_allocator_rejection_retention_recovery_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_ADMISSION_RETIRE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["frame", "dynamic", "bundle", "cleanup", "drop"],
+        );
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    let persistent = mode.ends_with(":persistent");
+    fn drain(p: &mut AdmissionRetirementProbe) -> parrot_scheme_rust::Result<()> {
+        for _ in 0..100000 {
+            let before = p.references();
+            let done = p.advance()?;
+            assert!(before - p.references() <= 64);
+            if done {
+                return Ok(());
+            }
+        }
+        panic!("admission cleanup stalled");
+    }
+    fn reject(p: &mut AdmissionRetirementProbe, persistent: bool) -> parrot_scheme_rust::Error {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PERSISTENT.store(persistent, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = p.admit();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        error
+    }
+    let action = allocation_mode(&mode);
+    if matches!(action, "frame" | "dynamic" | "bundle") {
+        let (kind, message) = match action {
+            "frame" => (0, "Control stack allocation failed"),
+            "dynamic" => (1, "Dynamic stack allocation failed"),
+            _ => (2, "Operand stack allocation failed"),
+        };
+        let mut p = AdmissionRetirementProbe::new(kind).unwrap();
+        let before = p.references();
+        let error = reject(&mut p, persistent);
+        if !persistent {
+            assert_eq!(error.message, message);
+        }
+        assert_eq!(p.references(), before);
+        drain(&mut p).unwrap();
+        assert_eq!(p.references(), 1);
+        p.recover().unwrap();
+        return;
+    }
+    // Calibrate every fallible retirement workspace allocation, then reject
+    // each ordinal in both one-shot and persistent modes. No synthetic OOM.
+    for kind in 0..=2 {
+        let mut p = AdmissionRetirementProbe::new(kind).unwrap();
+        reject(&mut p, persistent);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let calibrated = drain(&mut p);
+        ACTIVE.store(false, Ordering::Relaxed);
+        calibrated.unwrap();
+        let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!(total < 256);
+        assert_eq!(total == 0, kind == 2);
+        if total == 0 {
+            p.recover().unwrap();
+            let mut p = AdmissionRetirementProbe::new(kind).unwrap();
+            reject(&mut p, persistent);
+            PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+            DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+            FAILED_BYTES.store(0, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            drop(p);
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        }
+        for ordinal in 1..=total {
+            let mut p = AdmissionRetirementProbe::new(kind).unwrap();
+            reject(&mut p, persistent);
+            PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+            DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+            FAILED_BYTES.store(0, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let failed = drain(&mut p);
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(failed.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert!(p.references() > 1);
+            if action == "drop" {
+                PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+                DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+                FAILED_BYTES.store(0, Ordering::Relaxed);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(p);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                drain(&mut p).unwrap();
+                assert_eq!(p.references(), 1);
+                p.recover().unwrap();
+            }
+        }
+    }
+}
+
 #[test]
 fn vm_control_storage_initial_refusal_is_recoverable() {
     const NAME: &str = "vm_control_storage_initial_refusal_is_recoverable";

@@ -101,6 +101,7 @@ impl Vm {
             || self.has_native_retirement()
             || self.has_debug_retirement()
             || self.has_reset_retirement()
+            || self.has_admission_retirement()
     }
     pub(super) fn has_native_retirement(&self) -> bool {
         self.control.retired_native.iter().any(Option::is_some)
@@ -155,6 +156,10 @@ impl Vm {
         }
         if self.has_reset_retirement() {
             self.advance_reset_retirement(token)?;
+            return Ok(!self.has_execution_retirement());
+        }
+        if self.has_admission_retirement() {
+            self.advance_admission_retirement(token)?;
             return Ok(!self.has_execution_retirement());
         }
         let Some(index) = self
