@@ -132,6 +132,11 @@ pub mod test_support {
         crate::runtime_costs::fail_next_realm_arc();
     }
 
+    /// 让下一次 NativeExecutionDomain 共享排除标志发布返回 Resource。
+    pub fn fail_next_native_domain_arc() {
+        crate::runtime_costs::fail_next_native_domain_arc();
+    }
+
     /// 让下一次宿主注册表共享状态发布返回 Resource。
     #[cfg(feature = "std")]
     pub fn fail_next_host_registry_arc() {

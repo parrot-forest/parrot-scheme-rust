@@ -1,18 +1,35 @@
 use crate::{Cancellation, Datum, Error, ErrorKind, Limits, Number, Result, Root, Vm};
-use alloc::{boxed::Box, collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+use alloc::{boxed::Box, collections::BTreeMap, string::String, vec::Vec};
 use core::sync::atomic::{AtomicBool, Ordering};
 
 /// A host-selected execution domain shared by VMs on one scheduler or OS thread.
 /// Native callbacks exclude Scheme entry into every VM sharing this identity.
 /// Independent schedulers should use separate domains.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct NativeExecutionDomain {
-    active: Arc<AtomicBool>,
+    active: triomphe::Arc<AtomicBool>,
 }
 
 impl NativeExecutionDomain {
+    /// Fallibly creates a host execution domain shared by one or more VMs.
+    ///
+    /// The domain owns a single exclusion flag.  Publishing that flag is part
+    /// of the public host setup path, so allocation failure must be returned to
+    /// the caller instead of aborting the process.
+    pub fn try_new() -> Result<Self> {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_native_domain_arc_failure() {
+            return Err(Error::allocation_failed(
+                "Native execution domain allocation failed",
+            ));
+        }
+        triomphe::Arc::try_new(AtomicBool::new(false))
+            .map(|active| Self { active })
+            .map_err(|_| Error::allocation_failed("Native execution domain allocation failed"))
+    }
+
     pub fn new() -> Self {
-        Self::default()
+        Self::try_new().expect("Native execution domain allocation failed; use try_new")
     }
 
     pub(crate) fn check_entry(&self) -> Result<()> {
@@ -23,6 +40,12 @@ impl NativeExecutionDomain {
             ));
         }
         Ok(())
+    }
+}
+
+impl Default for NativeExecutionDomain {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -622,6 +645,7 @@ impl Vm {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::sync::Arc;
 
     #[test]
     fn native_export_name_limit_counts_utf16_units() {

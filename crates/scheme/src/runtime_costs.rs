@@ -16,6 +16,10 @@ static FAIL_NEXT_ROOT_REGISTRY_ARC: core::sync::atomic::AtomicBool =
 static FAIL_NEXT_REALM_ARC: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
+#[cfg(feature = "test-support")]
+static FAIL_NEXT_NATIVE_DOMAIN_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
 #[cfg(all(feature = "std", feature = "test-support"))]
 static FAIL_NEXT_HOST_REGISTRY_ARC: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
@@ -92,6 +96,16 @@ pub(crate) fn fail_next_root_registry_arc() {
 #[cfg(feature = "test-support")]
 pub(crate) fn fail_next_realm_arc() {
     FAIL_NEXT_REALM_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(feature = "test-support")]
+pub(crate) fn fail_next_native_domain_arc() {
+    FAIL_NEXT_NATIVE_DOMAIN_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(feature = "test-support")]
+pub(crate) fn consume_native_domain_arc_failure() -> bool {
+    FAIL_NEXT_NATIVE_DOMAIN_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
 }
 
 #[cfg(feature = "test-support")]
