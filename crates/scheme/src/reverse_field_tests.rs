@@ -57,14 +57,17 @@ mod reverse_field_tests {
                     .unwrap(),
                 ));
             }
-            assert_eq!(
-                vm.run_slice(1).unwrap_err().kind,
-                if cancel {
-                    ErrorKind::Cancelled
-                } else {
-                    ErrorKind::Resource
-                }
-            );
+            let failure = if cancel {
+                // Cancellation must still be immediate, including during retirement.
+                vm.run_slice(1).unwrap_err()
+            } else {
+                (0..1000).find_map(|_| match vm.run_slice(1) {
+                    Err(error) => Some(error),
+                    Ok(RunState::Yielded) => None,
+                    _ => panic!("bit reversal exceeded the fixed work budget"),
+                }).expect("bit reversal must reach its budget boundary")
+            };
+            assert_eq!(failure.kind, if cancel { ErrorKind::Cancelled } else { ErrorKind::Resource });
             assert!(vm.native_work.is_none());
             assert_eq!(vm.eval("42").unwrap().values, ["42"]);
         }

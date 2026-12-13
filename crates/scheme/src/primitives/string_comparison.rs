@@ -48,7 +48,7 @@ pub(crate) struct StringComparison {
     right: Cursor,
 }
 
-pub(crate) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action> {
+pub(crate) fn start(vm: &mut Vm, name: &'static str, args: Bundle) -> Result<Action> {
     let folded = name.starts_with("string-ci");
     if folded && args.len() < 2 {
         return Err(Error::try_message(
@@ -57,7 +57,7 @@ pub(crate) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action>
         ));
     }
     arity(&args, 2, usize::MAX)?;
-    let mut work = StringComparison {
+    let work = StringComparison {
         name,
         args,
         phase: Phase::Validate(0),
@@ -66,14 +66,7 @@ pub(crate) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action>
         left: Cursor::default(),
         right: Cursor::default(),
     };
-    loop {
-        if let Some(value) = work.advance(vm)? {
-            return Action::return_values([value]);
-        }
-        if vm.is_running() {
-            return Ok(Action::Work(PendingWork::StringComparison(work)));
-        }
-    }
+    vm.start_native_work(PendingWork::StringComparison(work), true)
 }
 
 impl StringComparison {

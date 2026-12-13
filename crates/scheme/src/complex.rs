@@ -6,6 +6,7 @@
 // (C) Copyright John Maddock 2005.
 // Distributed under the Boost Software License, Version 1.0.
 use crate::{Error, ErrorKind, Number, Result, heap::Value, primitives::Action, vm::Vm};
+#[cfg(test)]
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 use num_rational::BigRational;
@@ -1479,7 +1480,13 @@ pub(crate) fn transcendental(vm: &Vm, name: &str, ns: &[Number]) -> Result<Numbe
     };
     value.number()
 }
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
+    call_retained(vm, name, &args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
     let count = if matches!(name, "make-rectangular" | "make-polar") {
         2
     } else {

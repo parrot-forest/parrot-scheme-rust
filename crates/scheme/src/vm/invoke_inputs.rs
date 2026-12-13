@@ -117,6 +117,11 @@ impl InvokeInputProbe {
             marker,
         })
     }
+    pub fn primitive(name: &'static str, width: usize) -> Result<Self> {
+        let mut probe = Self::new(0, width)?;
+        probe.proc = Value::Primitive(name);
+        Ok(probe)
+    }
     pub fn perform(&mut self) -> Result<()> {
         self.vm.invoke(
             self.proc.clone(),
@@ -145,6 +150,177 @@ impl InvokeInputProbe {
 mod tests {
     use super::*;
     use crate::RunState;
+    fn primitive_rejection_keeps_inputs(name: &'static str, kind: ErrorKind) {
+        let mut probe = InvokeInputProbe::new(0, 4096).unwrap();
+        probe.proc = Value::Primitive(name);
+        let before = probe.references();
+        assert_eq!(probe.perform().unwrap_err().kind, kind);
+        assert!(
+            probe.references() >= before,
+            "primitive consumed input before maintenance"
+        );
+        loop {
+            let before = probe.references();
+            let done = probe.advance().unwrap();
+            assert!(before - probe.references() <= 64);
+            if done {
+                break;
+            }
+        }
+        probe.recover().unwrap();
+    }
+    #[test]
+    fn invoke_primitive_arity_rejection_keeps_wide_inputs() {
+        primitive_rejection_keeps_inputs("car", ErrorKind::Arity);
+    }
+    #[test]
+    fn invoke_primitive_type_rejection_keeps_wide_inputs() {
+        primitive_rejection_keeps_inputs("+", ErrorKind::Type);
+    }
+    #[test]
+    fn invoke_primitive_all_dispatch_tables_keep_wide_inputs() {
+        let tables: &[&[&'static str]] = &[
+            crate::primitives::NAMES,
+            crate::syntax::NAMES,
+            crate::syntax::INTERNAL,
+            crate::codecs::NAMES,
+            crate::custom_ports::INTERNAL,
+            crate::ports::NAMES,
+            crate::ports::INTERNAL,
+            crate::hashtables::NAMES,
+            crate::hashtables::INTERNAL,
+            crate::unicode::NAMES,
+            crate::files::NAMES,
+            crate::files::INTERNAL,
+            crate::programs::NAMES,
+            crate::evaluation::NAMES,
+            crate::complex::NAMES,
+            crate::flonums::NAMES,
+            crate::promises::INTERNAL,
+            crate::numeric::NAMES,
+            crate::integers::NAMES,
+            crate::enumerations::NAMES,
+            crate::enumerations::INTERNAL,
+            crate::bytevectors::NAMES,
+            crate::records::NAMES,
+            crate::records::INTERNAL,
+        ];
+        let mut names: alloc::collections::BTreeSet<_> =
+            tables.iter().flat_map(|t| t.iter().copied()).collect();
+        #[cfg(feature = "std")]
+        names.extend(["%owned-read", "%owned-write"]);
+        names.extend(crate::conditions::names());
+        names.extend(["simple-conditions", "%standard-failure", "%file-options"]);
+        let mut failures = Vec::new();
+        for name in &names {
+            let mut probe = InvokeInputProbe::new(0, 4096).unwrap();
+            probe.proc = Value::Primitive(name);
+            let before = probe.references();
+            let _outcome = probe.perform();
+            if probe.references() < before {
+                failures.push((*name, before - probe.references()));
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "{} dispatch names; premature input releases: {:?}",
+            names.len(),
+            failures
+        );
+    }
+    #[test]
+    fn invoke_primitive_first_slice_failure_retires_work_and_recovers() {
+        for name in [
+            "append",
+            "string-append",
+            "string=?",
+            "string-ci=?",
+            "boolean=?",
+        ] {
+            primitive_rejection_keeps_inputs(name, ErrorKind::Type);
+        }
+    }
+
+    #[test]
+    fn invoke_primitive_success_retires_unconsumed_comparison_inputs() {
+        let mut probe = InvokeInputProbe::primitive("symbol=?", 4096).unwrap();
+        probe.input.as_mut().unwrap()[0] = Value::symbol("different").unwrap();
+        let expected = probe.references();
+        probe.perform().unwrap();
+        probe.vm.drain_execution_retirement(None).unwrap();
+        for _ in 0..1000 {
+            if probe.vm.native_work.is_none() {
+                break;
+            }
+            probe.vm.step(&mut None).unwrap();
+            assert_eq!(probe.references(), expected);
+        }
+        assert!(probe.vm.native_work.is_none());
+        assert!(probe.vm.has_native_retirement());
+        assert_eq!(
+            probe.vm.control.result.as_deref(),
+            Some(&[Value::Boolean(false)][..])
+        );
+        let instructions = probe.vm.stats.instructions;
+        loop {
+            let before = probe.references();
+            let done = probe.advance().unwrap();
+            assert!(before - probe.references() <= 64);
+            assert_eq!(probe.vm.stats.instructions, instructions);
+            if done {
+                break;
+            }
+        }
+        assert_eq!(probe.references(), 1);
+        probe.recover().unwrap();
+    }
+
+    #[test]
+    fn invoke_primitive_work_successor_drains_old_slot_before_receiver_failure() {
+        let mut probe = InvokeInputProbe::primitive("apply", 4098).unwrap();
+        let inputs = probe.input.as_mut().unwrap();
+        inputs[0] = Value::Primitive("append");
+        inputs[4097] = Value::Nil;
+        let expected = probe.references();
+        probe.perform().unwrap();
+        for _ in 0..100000 {
+            if probe.vm.control.pending_successor {
+                break;
+            }
+            assert!(matches!(probe.vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        assert!(probe.vm.control.pending_successor);
+        assert!(probe.vm.has_native_retirement());
+        assert_eq!(probe.references(), expected);
+        probe.vm.try_collect_garbage().unwrap();
+        let instructions = probe.vm.stats.instructions;
+        for _ in 0..100000 {
+            match probe.vm.run_slice(1) {
+                Err(error) => {
+                    assert_eq!(error.kind, ErrorKind::Type);
+                    assert!(probe.references() >= expected);
+                    assert_eq!(probe.vm.stats.instructions, instructions);
+                    loop {
+                        let before = probe.references();
+                        let done = probe.advance().unwrap();
+                        assert!(before - probe.references() <= 64);
+                        if done {
+                            break;
+                        }
+                    }
+                    assert!(!probe.vm.is_running());
+                    probe.vm.try_collect_garbage().unwrap();
+                    assert_eq!(probe.vm.eval("kept").unwrap().values, ["42"]);
+                    assert_eq!(probe.references(), 1);
+                    return;
+                }
+                Ok(RunState::Yielded) => (),
+                _ => panic!("invalid append must fail"),
+            }
+        }
+        panic!("receiver did not run");
+    }
+
     #[test]
     fn invoke_inputs_dispatch_owners_survive_validation_success_and_callback_failures() {
         for kind in 0..14 {

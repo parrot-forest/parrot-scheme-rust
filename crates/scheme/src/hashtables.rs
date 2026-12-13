@@ -318,19 +318,30 @@ fn structural(vm: &Vm, v: &Value, depth: u8, remaining: &mut usize) -> Result<u3
         })
     }
 }
-pub(crate) fn dispatch(
+#[cfg(test)]
+fn dispatch(vm: &mut Vm, name: &str, mut args: Vec<Value>) -> Result<crate::primitives::Action> {
+    dispatch_retained(vm, name, &mut args)
+}
+
+pub(crate) fn dispatch_retained(
     vm: &mut Vm,
     name: &str,
-    args: Vec<Value>,
+    args: &mut Vec<Value>,
 ) -> Result<crate::primitives::Action> {
     match name {
         "string-hash" => TextHash::start(vm, "string-hash", args),
         "string-ci-hash" => TextHash::start(vm, "string-ci-hash", args),
         "symbol-hash" => TextHash::start(vm, "symbol-hash", args),
-        _ => crate::primitives::Action::return_values([call(vm, name, args)?]),
+        _ => crate::primitives::Action::return_values([call_retained(vm, name, args)?]),
     }
 }
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
+    call_retained(vm, name, &args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Value> {
     let (min, max) = match name {
         "%make-table" | "%make-custom-table" => (2, 3),
         "%table-set" => (6, 6),

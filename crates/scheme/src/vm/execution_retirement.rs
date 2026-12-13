@@ -34,6 +34,7 @@ impl RetiredExecution {
             activation: 0,
         });
         self.pending = control.pending.take();
+        control.pending_successor = false;
         self.result = control.result.take();
         self.update = control
             .dynamic_update
@@ -498,7 +499,7 @@ mod admission_tests {
 #[cfg(test)]
 mod native_retirement_tests {
     use super::*;
-    use crate::{ErrorKind, RunState, native_work::PendingWork, primitives::Action};
+    use crate::{ErrorKind, RunState, primitives::Action};
     use alloc::vec;
     use core::num::NonZeroUsize;
     use triomphe::Arc;
@@ -646,26 +647,27 @@ mod native_retirement_tests {
         for _ in 0..20_000 {
             vm.run_slice(1).unwrap();
             if vm.has_native_retirement()
-                && matches!(vm.native_work, Some(PendingWork::StringConstructor(_)))
+                && matches!(&vm.control.pending, Some((Value::Primitive("string"), args)) if args.len() == 4096)
             {
                 break;
             }
         }
         assert!(vm.has_native_retirement());
-        assert!(matches!(
-            vm.native_work,
-            Some(PendingWork::StringConstructor(_))
-        ));
+        assert!(vm.control.pending_successor);
+        assert!(
+            vm.native_work.is_none(),
+            "successor waits for the old retirement slot"
+        );
+        assert!(
+            matches!(&vm.control.pending, Some((Value::Primitive("string"), args)) if args.len() == 4096)
+        );
         vm.cancel();
         assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
         assert!(vm.control.retired_native[0].is_some());
-        assert!(
-            vm.control.retired_execution[0]
-                .as_ref()
-                .unwrap()
-                .native
-                .is_some()
-        );
+        assert!(matches!(
+            &vm.control.retired_execution[0].as_ref().unwrap().pending,
+            Some((Value::Primitive("string"), args)) if args.len() == 4096
+        ));
         maintain(&mut vm);
         assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
     }

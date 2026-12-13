@@ -272,7 +272,13 @@ fn trig_name(name: &str) -> &'static str {
     }
 }
 
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
+    call_retained(vm, name, &args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
     let (min, max) = match name {
         "gcd" | "lcm" => (0, usize::MAX),
         "atan" | "log" => (1, 2),
@@ -286,7 +292,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             "Numeric argument count mismatch",
         ));
     }
-    let ns = collect_operands(&args, |v| {
+    let ns = collect_operands(args, |v| {
         vm.number(v).map_err(|error| {
             if name == "expt" && error.kind == ErrorKind::Type {
                 assertion("Expected number")

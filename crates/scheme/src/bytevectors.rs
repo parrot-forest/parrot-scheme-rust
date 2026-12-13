@@ -179,8 +179,8 @@ pub(crate) struct BytevectorEqual {
 impl BytevectorEqual {
     const BLOCK: usize = 256;
 
-    fn start(vm: &Vm, args: Bundle) -> Result<Action> {
-        arity(&args, 2, 2)?;
+    fn start(vm: &Vm, args: &[Value]) -> Result<Action> {
+        arity(args, 2, 2)?;
         let left = bytevector(vm, &args[0])?;
         let right = bytevector(vm, &args[1])?;
         if left.len() != right.len() || left.is_empty() {
@@ -218,7 +218,13 @@ impl BytevectorEqual {
     }
 }
 
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, mut args: Bundle) -> Result<Action> {
+    call_retained(vm, name, &mut args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Result<Action> {
     if name.contains("utf") {
         return UtfConversion::start(vm, name, args);
     }
@@ -226,12 +232,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut args: Bundle) -> Result<Action> 
         return BytevectorEqual::start(vm, args);
     }
     if matches!(name, "sint-list->bytevector" | "uint-list->bytevector") {
-        arity(&args, 3, 3)?;
+        arity(args, 3, 3)?;
         return IntegerListBytes::start(vm, args, name == "sint-list->bytevector");
     }
     if matches!(name, "bytevector->sint-list" | "bytevector->uint-list") {
         use crate::primitives::sequence_list::{SequenceList, Source};
-        arity(&args, 3, 3)?;
+        arity(args, 3, 3)?;
         bytevector(vm, &args[0])?;
         let little = little(&args[1])?;
         let width = size(vm, &args[2])?;
@@ -246,13 +252,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut args: Bundle) -> Result<Action> 
             args[0].clone(),
         );
     }
-    let result = value(vm, name, &args)?;
+    let result = value(vm, name, args)?;
     // Every writer has arguments. Reuse their storage so that returning after a
     // successful mutation cannot fail while constructing the result bundle.
     if let Some(first) = args.first_mut() {
         *first = result;
         args.truncate(1);
-        Ok(Action::Return(args))
+        Ok(Action::Return(core::mem::take(args)))
     } else {
         Action::return_values([result])
     }

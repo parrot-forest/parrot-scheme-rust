@@ -657,6 +657,7 @@ mod tests {
                 activation: 1,
             },
             pending: Some((value(5), vec![value(6)])),
+            pending_successor: false,
             delivery_pending: false,
             result: Some(vec![value(7)]),
             exit_status: None,

@@ -26,6 +26,8 @@ pub(crate) struct State {
     pub(super) result: Option<Bundle>,
     pub(super) delivery_pending: bool,
     pub(crate) pending: Option<(Value, Bundle)>,
+    // Internal tail dispatch continues the already charged Scheme operation.
+    pub(super) pending_successor: bool,
     pub(super) debug_failure_frames: Vec<(usize, Value)>,
     pub(super) last_code: Option<usize>,
     pub(super) diagnostic_frame: Option<Frame>,

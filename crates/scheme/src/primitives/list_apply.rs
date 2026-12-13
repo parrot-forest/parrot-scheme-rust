@@ -23,10 +23,10 @@ impl ListApply {
         crate::native_work::retire_vector(&mut self.args)
     }
 
-    pub(super) fn start(vm: &Vm, mut args: Bundle) -> Result<Action> {
+    pub(super) fn start(vm: &mut Vm, mut args: Bundle) -> Result<Action> {
         let tail = args.pop().expect("checked apply arity");
         let procedure = core::mem::replace(&mut args[0], Value::Unspecified);
-        let mut work = Self {
+        let work = Self {
             procedure,
             prefix_len: args.len() - 1,
             prefix_cursor: Some(0),
@@ -34,14 +34,7 @@ impl ListApply {
             args,
             spine: ListSpine::new(tail),
         };
-        loop {
-            if let Some((proc, args)) = work.advance(vm)? {
-                return Ok(Action::Apply(proc, args));
-            }
-            if vm.is_running() {
-                return Ok(Action::Work(PendingWork::ListApply(work)));
-            }
-        }
+        vm.start_native_work(PendingWork::ListApply(work), true)
     }
 
     pub(crate) fn root_page<T: TraceSink<Value>>(

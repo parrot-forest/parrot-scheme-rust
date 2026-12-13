@@ -365,16 +365,22 @@ fn relation(name: &str, order: Option<Ordering>) -> bool {
     }
 }
 
-pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
+    // Synchronous internal helpers and existing unit tests own their arguments.
+    call_retained(vm, name, &mut a)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
     let value = match name {
         "+" | "-" | "*" | "/" => {
             arity(
-                &a,
+                a,
                 if name == "-" || name == "/" { 1 } else { 0 },
                 usize::MAX,
             )?;
             let op = name.chars().next().unwrap();
-            let mut ns = crate::numeric::collect_operands(&a, |v| vm.number(v))?;
+            let mut ns = crate::numeric::collect_operands(a, |v| vm.number(v))?;
             if ns.len() == 1 && matches!(name, "+" | "*") {
                 return Action::return_values([a[0].clone()]);
             }
@@ -409,13 +415,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
             vm.num(result)?
         }
-        "=" => return numeric_comparison::start(vm, "=", a),
-        "<" => return numeric_comparison::start(vm, "<", a),
-        ">" => return numeric_comparison::start(vm, ">", a),
-        "<=" => return numeric_comparison::start(vm, "<=", a),
-        ">=" => return numeric_comparison::start(vm, ">=", a),
+        "=" => return numeric_comparison::start(vm, "=", core::mem::take(a)),
+        "<" => return numeric_comparison::start(vm, "<", core::mem::take(a)),
+        ">" => return numeric_comparison::start(vm, ">", core::mem::take(a)),
+        "<=" => return numeric_comparison::start(vm, "<=", core::mem::take(a)),
+        ">=" => return numeric_comparison::start(vm, ">=", core::mem::take(a)),
         "number?" | "complex?" | "real?" | "rational?" | "integer?" | "exact?" | "inexact?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let n = vm.number_optional(&a[0]);
             let yes = match name {
                 "number?" | "complex?" => n.is_some(),
@@ -434,7 +440,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Boolean(yes)
         }
         "zero?" | "positive?" | "negative?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let n = vm.number(&a[0])?;
             if name != "zero?" {
                 n.real()?;
@@ -452,7 +458,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             })
         }
         "odd?" | "even?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let n = vm.number_ref(&a[0])?.real()?;
             let odd = match n {
                 Number::Inexact(x) if x.is_finite() && x % 1.0 == 0.0 => x % 2.0 != 0.0,
@@ -461,7 +467,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Boolean(odd == (name == "odd?"))
         }
         "abs" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let n = vm.number(&a[0])?;
             match &n {
                 Number::Inexact(x) => vm.num(Number::Inexact(x.abs()))?,
@@ -472,10 +478,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 }
             }
         }
-        "min" => return extrema::start(vm, "min", a),
-        "max" => return extrema::start(vm, "max", a),
+        "min" => return extrema::start(vm, "min", core::mem::take(a)),
+        "max" => return extrema::start(vm, "max", core::mem::take(a)),
         "exact" | "inexact->exact" | "inexact" | "exact->inexact" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let n = vm.number(&a[0])?;
             let exact = matches!(name, "exact" | "inexact->exact");
             let n = if n.is_exact() == exact {
@@ -486,7 +492,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.num(n)?
         }
         "numerator" | "denominator" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let n = vm.number(&a[0])?;
             n.real()?;
             let numerator = name == "numerator";
@@ -510,7 +516,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.num(component)?
         }
         "quotient" | "remainder" | "modulo" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let ns = [vm.number(&a[0])?, vm.number(&a[1])?];
             let inexact = ns.iter().any(|n| matches!(n, Number::Inexact(_)));
             let integer = |n: &Number| match n {
@@ -549,9 +555,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             })?
         }
         "number->string" => {
-            arity(&a, 1, 3)?;
+            arity(a, 1, 3)?;
             let n = vm.number_ref(&a[0])?;
-            let radix = numeric_radix(vm, &a)?;
+            let radix = numeric_radix(vm, a)?;
             crate::runtime_costs::integers(vm, &[n], || Ok(()))?;
             let precision = if a.len() == 3 {
                 if radix != 10 || n.is_exact() {
@@ -625,8 +631,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.heap.alloc(Object::String(chars, true))?
         }
         "string->number" => {
-            arity(&a, 1, 2)?;
-            let radix = numeric_radix(vm, &a)?;
+            arity(a, 1, 2)?;
+            let radix = numeric_radix(vm, a)?;
             let Object::String(chars, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected string"));
             };
@@ -659,12 +665,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
         }
         "not" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             Value::Boolean(!a[0].truth())
         }
         "boolean?" | "symbol?" | "char?" | "string?" | "pair?" | "vector?" | "bytevector?"
         | "procedure?" | "null?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let v = &a[0];
             Value::Boolean(match name {
                 "boolean?" => matches!(v, Value::Boolean(_)),
@@ -679,7 +685,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             })
         }
         "eq?" | "eqv?" | "equal?" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             if name == "equal?" {
                 return structural_equality::StructuralEquality::start(
                     vm,
@@ -693,17 +699,17 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 eqv(vm, &a[0], &a[1])?
             })
         }
-        "boolean=?" => return scalar_equality::start(vm, "boolean=?", a),
-        "symbol=?" => return scalar_equality::start(vm, "symbol=?", a),
+        "boolean=?" => return scalar_equality::start(vm, "boolean=?", core::mem::take(a)),
+        "symbol=?" => return scalar_equality::start(vm, "symbol=?", core::mem::take(a)),
         "symbol->string" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let Value::Symbol(s) = &a[0] else {
                 return Err(err(ErrorKind::Type, "Expected symbol"));
             };
             return symbol_text::SymbolText::start(vm, s.clone());
         }
         "string->symbol" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let Object::String(chars, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected string"));
             };
@@ -721,12 +727,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::symbol(&name)?
         }
         "cons" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             vm.heap
                 .alloc(Object::Pair(a[0].clone(), a[1].clone(), true))?
         }
         "car" | "cdr" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let (x, y, _) = pair(vm, &a[0])?;
             if name == "car" { x } else { y }
         }
@@ -737,7 +743,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 .bytes()
                 .all(|c| c == b'a' || c == b'd') =>
         {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let mut v = a[0].clone();
             for c in name[1..name.len() - 1].chars().rev() {
                 let (x, y, _) = pair(vm, &v)?;
@@ -746,7 +752,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             v
         }
         "set-car!" | "set-cdr!" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let (mut x, mut y, m) = pair(vm, &a[0])?;
             mutable(m)?;
             if name == "set-car!" {
@@ -757,22 +763,22 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.heap.replace(&a[0], Object::Pair(x, y, m))?;
             Value::Unspecified
         }
-        "list" => vm.list(&a, Value::Nil, true)?,
+        "list" => vm.list(a, Value::Nil, true)?,
         "length" | "list?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return list_shape::ListShape::start(vm, a[0].clone(), name == "list?");
         }
-        "append" => return list_append::ListAppend::start(vm, a),
+        "append" => return list_append::ListAppend::start(vm, core::mem::take(a)),
         "reverse" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return list_copy::ListCopy::reverse(vm, a[0].clone());
         }
         "memq" | "memv" | "member" | "assq" | "assv" | "assoc" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             return list_search::ListSearch::start(vm, name, a[0].clone(), a[1].clone());
         }
         "list-tail" | "list-ref" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             return list_index::ListIndex::start(
                 vm,
                 a[0].clone(),
@@ -780,14 +786,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 name == "list-ref",
             );
         }
-        "vector" => vm.heap.alloc(Object::Vector(a, true))?,
+        "vector" => vm.heap.alloc(Object::Vector(core::mem::take(a), true))?,
         "make-vector" => {
-            arity(&a, 1, 2)?;
+            arity(a, 1, 2)?;
             let n = bounded_length(vm, &a[0])?;
             return ContainerFill::vector(vm, n, a.get(1).cloned().unwrap_or(Value::Unspecified));
         }
         "vector-length" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let Object::Vector(xs, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected vector"));
             };
@@ -795,7 +801,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.num(Number::integer(n as i64))?
         }
         "vector-ref" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let Object::Vector(xs, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected vector"));
             };
@@ -805,7 +811,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 .ok_or_else(|| err(ErrorKind::Range, "Vector index out of range"))?
         }
         "vector-set!" => {
-            arity(&a, 3, 3)?;
+            arity(a, 3, 3)?;
             let Object::Vector(values, m) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected vector"));
             };
@@ -818,7 +824,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Unspecified
         }
         "vector-fill!" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let Object::Vector(xs, m) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected vector"));
             };
@@ -830,7 +836,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Unspecified
         }
         "vector->list" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return sequence_list::SequenceList::start(
                 vm,
                 sequence_list::Source::Vector,
@@ -838,18 +844,18 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             );
         }
         "list->vector" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return list_copy::ListCopy::vector(vm, a[0].clone());
         }
         "string" => return string_constructor::StringConstructor::start(vm, a),
         "make-string" => {
-            arity(&a, 1, 2)?;
+            arity(a, 1, 2)?;
             let n = bounded_length(vm, &a[0])?;
             let c = a.get(1).map(character).transpose()?.unwrap_or('\0');
             return ContainerFill::string(vm, n, c);
         }
         "string-length" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let Object::String(s, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected string"));
             };
@@ -857,7 +863,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.num(Number::integer(n as i64))?
         }
         "string-ref" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let Object::String(s, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected string"));
             };
@@ -868,7 +874,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             )
         }
         "string-set!" => {
-            arity(&a, 3, 3)?;
+            arity(a, 3, 3)?;
             let Object::String(chars, m) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected string"));
             };
@@ -878,7 +884,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Unspecified
         }
         "string-fill!" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let Object::String(s, m) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected string"));
             };
@@ -892,7 +898,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "substring" | "string-copy" => {
             let count = if name == "substring" { 3 } else { 1 };
-            arity(&a, count, count)?;
+            arity(a, count, count)?;
             let length = string(vm, &a[0])?.len();
             let (primitive, range) = if name == "substring" {
                 let start = index(vm, &a[1], length)?;
@@ -906,9 +912,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             };
             return string_copy::StringCopy::start(vm, a[0].clone(), primitive, range);
         }
-        "string-append" => return string_append::StringAppend::start(vm, a),
+        "string-append" => return string_append::StringAppend::start(vm, core::mem::take(a)),
         "string->list" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return sequence_list::SequenceList::start(
                 vm,
                 sequence_list::Source::String,
@@ -916,29 +922,29 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             );
         }
         "list->string" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return list_conversion::ListConversion::start(
                 vm,
                 a[0].clone(),
                 list_conversion::Output::String(Vec::new()),
             );
         }
-        "string=?" => return string_comparison::start(vm, "string=?", a),
-        "string<?" => return string_comparison::start(vm, "string<?", a),
-        "string>?" => return string_comparison::start(vm, "string>?", a),
-        "string<=?" => return string_comparison::start(vm, "string<=?", a),
-        "string>=?" => return string_comparison::start(vm, "string>=?", a),
-        "char=?" => return character_comparison::start(vm, "char=?", a),
-        "char<?" => return character_comparison::start(vm, "char<?", a),
-        "char>?" => return character_comparison::start(vm, "char>?", a),
-        "char<=?" => return character_comparison::start(vm, "char<=?", a),
-        "char>=?" => return character_comparison::start(vm, "char>=?", a),
+        "string=?" => return string_comparison::start(vm, "string=?", core::mem::take(a)),
+        "string<?" => return string_comparison::start(vm, "string<?", core::mem::take(a)),
+        "string>?" => return string_comparison::start(vm, "string>?", core::mem::take(a)),
+        "string<=?" => return string_comparison::start(vm, "string<=?", core::mem::take(a)),
+        "string>=?" => return string_comparison::start(vm, "string>=?", core::mem::take(a)),
+        "char=?" => return character_comparison::start(vm, "char=?", core::mem::take(a)),
+        "char<?" => return character_comparison::start(vm, "char<?", core::mem::take(a)),
+        "char>?" => return character_comparison::start(vm, "char>?", core::mem::take(a)),
+        "char<=?" => return character_comparison::start(vm, "char<=?", core::mem::take(a)),
+        "char>=?" => return character_comparison::start(vm, "char>=?", core::mem::take(a)),
         "char->integer" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             vm.num(Number::integer(character(&a[0])? as i64))?
         }
         "integer->char" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let n = index(vm, &a[0], 0x10ffff)?;
             Value::Character(
                 char::from_u32(n as u32)
@@ -946,7 +952,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             )
         }
         "make-bytevector" => {
-            arity(&a, 1, 2)?;
+            arity(a, 1, 2)?;
             let n = bounded_length(vm, &a[0])?;
             let fill = if let Some(v) = a.get(1) {
                 let n = exact_int(vm, v)?
@@ -960,7 +966,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             return ContainerFill::bytevector(vm, n, fill);
         }
         "bytevector-length" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let Object::Bytevector(xs, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected bytevector"));
             };
@@ -968,7 +974,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.num(Number::integer(n as i64))?
         }
         "bytevector-u8-ref" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let Object::Bytevector(xs, _) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected bytevector"));
             };
@@ -979,7 +985,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.num(Number::integer(byte.into()))?
         }
         "bytevector-u8-set!" => {
-            arity(&a, 3, 3)?;
+            arity(a, 3, 3)?;
             let Object::Bytevector(_, m) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected bytevector"));
             };
@@ -995,7 +1001,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Unspecified
         }
         "bytevector-fill!" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let Object::Bytevector(xs, m) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected bytevector"));
             };
@@ -1011,11 +1017,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Unspecified
         }
         "bytevector-copy" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return bytevector_copy::BytevectorCopy::start(vm, a[0].clone());
         }
         "u8-list->bytevector" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return list_conversion::ListConversion::start(
                 vm,
                 a[0].clone(),
@@ -1023,59 +1029,59 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             );
         }
         "bytevector->u8-list" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return sequence_list::SequenceList::start(
                 vm,
                 sequence_list::Source::Bytevector,
                 a[0].clone(),
             );
         }
-        "values" => return Ok(Action::Return(a)),
+        "values" => return Ok(Action::Return(core::mem::take(a))),
         "apply" => {
-            arity(&a, 2, usize::MAX)?;
+            arity(a, 2, usize::MAX)?;
             vm.charge_work((a.len() - 2) as u64)?;
-            return list_apply::ListApply::start(vm, a);
+            return list_apply::ListApply::start(vm, core::mem::take(a));
         }
         "call-with-values" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             return Ok(Action::Values(a[0].clone(), a[1].clone()));
         }
         "call/cc" | "call-with-current-continuation" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return Ok(Action::Capture(a[0].clone()));
         }
         "dynamic-wind" => {
-            arity(&a, 3, 3)?;
+            arity(a, 3, 3)?;
             return Ok(Action::Wind(a[0].clone(), a[1].clone(), a[2].clone()));
         }
         "with-exception-handler" => {
-            arity(&a, 2, 2)?;
-            for proc in &a {
+            arity(a, 2, 2)?;
+            for proc in a.iter() {
                 check_procedure(vm, proc)?;
             }
             return Ok(Action::WithHandler(a[0].clone(), a[1].clone()));
         }
         "raise" | "raise-continuable" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return Ok(Action::Raise(a[0].clone(), name == "raise-continuable"));
         }
         "display" | "write" => {
-            arity(&a, 1, 2)?;
+            arity(a, 1, 2)?;
             let text = vm.render_for_port(&a[0], name == "display")?;
             return crate::ports::write_text(vm, a.get(1).cloned(), &text);
         }
         "newline" => {
-            arity(&a, 0, 1)?;
+            arity(a, 0, 1)?;
             return crate::ports::write_text(vm, a.first().cloned(), "\n");
         }
         "write-char" => {
-            arity(&a, 1, 2)?;
+            arity(a, 1, 2)?;
             let mut buffer = [0; 4];
             let text = character(&a[0])?.encode_utf8(&mut buffer);
             return crate::ports::write_text(vm, a.get(1).cloned(), text);
         }
         "exit" => {
-            arity(&a, 0, 1)?;
+            arity(a, 0, 1)?;
             let code = match a.first() {
                 Some(Value::Boolean(false)) => 1,
                 Some(value) => match vm.heap.get(value) {
@@ -1096,14 +1102,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             return Ok(Action::Exit(code));
         }
         "%standard-failure" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             return Err(err(
                 ErrorKind::Assertion,
                 &string(vm, &a[1])?.iter().collect::<alloc::string::String>(),
             ));
         }
         "assertion-violation" | "error" => {
-            arity(&a, 2, usize::MAX)?;
+            arity(a, 2, usize::MAX)?;
             if !matches!(&a[0], Value::Boolean(false) | Value::Symbol(_))
                 && !matches!(vm.heap.get(&a[0]), Ok(Object::String(..)))
             {
@@ -1112,52 +1118,69 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             return failure_condition::FailureCondition::start(vm, name, a);
         }
         _ if crate::syntax::NAMES.contains(&name) || crate::syntax::INTERNAL.contains(&name) => {
-            return crate::syntax::call(vm, name, a);
+            return crate::syntax::call_retained(vm, name, a);
         }
-        _ if crate::codecs::NAMES.contains(&name) => return crate::codecs::call(vm, name, a),
+        _ if crate::codecs::NAMES.contains(&name) => {
+            return crate::codecs::call_retained(vm, name, a);
+        }
         _ if crate::custom_ports::INTERNAL.contains(&name) => {
-            return crate::custom_ports::call(vm, name, a);
+            return crate::custom_ports::call_retained(vm, name, a);
         }
         #[cfg(feature = "std")]
         "%owned-read" | "%owned-write" => return vm.owned_call(name, a),
         _ if crate::ports::NAMES.contains(&name) || crate::ports::INTERNAL.contains(&name) => {
-            return crate::ports::call(vm, name, a);
+            return crate::ports::call_retained(vm, name, a);
         }
         _ if crate::hashtables::NAMES.contains(&name)
             || crate::hashtables::INTERNAL.contains(&name) =>
         {
-            return crate::hashtables::dispatch(vm, name, a);
+            return crate::hashtables::dispatch_retained(vm, name, a);
         }
-        _ if crate::unicode::NAMES.contains(&name) => return crate::unicode::call(vm, name, a),
+        _ if crate::unicode::NAMES.contains(&name) => {
+            return crate::unicode::call_retained(vm, name, a);
+        }
         _ if crate::files::NAMES.contains(&name) || crate::files::INTERNAL.contains(&name) => {
-            return crate::files::call(vm, name, a);
+            return crate::files::call_retained(vm, name, a);
         }
-        _ if crate::programs::NAMES.contains(&name) => return crate::programs::call(vm, a),
+        _ if crate::programs::NAMES.contains(&name) => {
+            return crate::programs::call_retained(vm, a);
+        }
         _ if crate::evaluation::NAMES.contains(&name) => {
-            return crate::evaluation::call(vm, name, a);
+            return crate::evaluation::call_retained(vm, name, a);
         }
-        _ if crate::complex::NAMES.contains(&name) => return crate::complex::call(vm, name, a),
-        _ if crate::flonums::NAMES.contains(&name) => return crate::flonums::call(vm, name, a),
-        _ if crate::promises::INTERNAL.contains(&name) => crate::promises::call(vm, name, a)?,
-        _ if crate::numeric::NAMES.contains(&name) => return crate::numeric::call(vm, name, a),
-        _ if crate::integers::NAMES.contains(&name) => return crate::integers::call(vm, name, a),
+        _ if crate::complex::NAMES.contains(&name) => {
+            return crate::complex::call_retained(vm, name, a);
+        }
+        _ if crate::flonums::NAMES.contains(&name) => {
+            return crate::flonums::call_retained(vm, name, a);
+        }
+        _ if crate::promises::INTERNAL.contains(&name) => {
+            crate::promises::call_retained(vm, name, a)?
+        }
+        _ if crate::numeric::NAMES.contains(&name) => {
+            return crate::numeric::call_retained(vm, name, a);
+        }
+        _ if crate::integers::NAMES.contains(&name) => {
+            return crate::integers::call_retained(vm, name, a);
+        }
         _ if crate::enumerations::NAMES.contains(&name)
             || crate::enumerations::INTERNAL.contains(&name) =>
         {
-            crate::enumerations::call(vm, name, a)?
+            crate::enumerations::call_retained(vm, name, a)?
         }
         _ if crate::bytevectors::NAMES.contains(&name) => {
-            return crate::bytevectors::call(vm, name, a);
+            return crate::bytevectors::call_retained(vm, name, a);
         }
-        "simple-conditions" => return crate::conditions::simple_conditions(vm, &a),
-        _ if crate::conditions::names().any(|n| n == name) => {
-            crate::conditions::call(vm, name, &a)?
-        }
+        "simple-conditions" => return crate::conditions::simple_conditions(vm, a),
+        _ if crate::conditions::names().any(|n| n == name) => crate::conditions::call(vm, name, a)?,
         _ if crate::records::NAMES.contains(&name) || crate::records::INTERNAL.contains(&name) => {
-            return crate::records::call(vm, name, a);
+            return crate::records::call_retained(vm, name, a);
         }
         _ if crate::stdlib::EXPORTS.contains(&name) || name == "%file-options" => {
-            return Ok(Action::Apply(vm.standard_procedure(name)?, a));
+            return Ok(Action::Apply(
+                vm.standard_procedure(name)?,
+                core::mem::take(a),
+            ));
         }
         _ => return Err(err(ErrorKind::Unsupported, "Primitive not implemented")),
     };

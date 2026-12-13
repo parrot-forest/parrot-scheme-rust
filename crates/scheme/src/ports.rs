@@ -1071,7 +1071,7 @@ fn callbacks(vm: &Vm, p: &Port) -> Result<bool> {
             .transpose()?
             .unwrap_or(false))
 }
-fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+fn transcoded_call(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
     let n = match name {
         "%transcoded-check" | "%transcoded-read-state" | "%transcoded-after-write" => 2,
         "%transcoded-need" => 2,
@@ -1079,7 +1079,7 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "%transcoded-byte" => 3,
         _ => 1,
     };
-    arity(&a, n, n)?;
+    arity(a, n, n)?;
     let mut p = port(vm, &a[0])?;
     #[cfg(feature = "std")]
     if matches!(name, "%transcoded-read-state" | "%transcoded-encode") {
@@ -1326,7 +1326,7 @@ pub(crate) fn consume_reader_character(vm: &mut Vm, value: &Value, c: char) -> R
     }
     store(vm, value, p)
 }
-fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+fn reader_call(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
     if matches!(
         name,
         "%port-token-start" | "%port-token-step" | "%port-token-bytes" | "%port-token-result"
@@ -1338,15 +1338,15 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "%port-account" | "%port-token-size" => 3,
         _ => 2,
     };
-    arity(&a, count, count)?;
+    arity(a, count, count)?;
     if name == "%port-custom-peek" {
-        let result = reader_call(vm, "%port-look", a.clone())?;
+        let result = reader_call(vm, "%port-look", a)?;
         if !matches!(&result, Action::Return(values) if values == &[Value::Boolean(false)]) {
             return Ok(result);
         }
         let p = port_ref(vm, &a[0])?;
         if p.textual && p.rewindable_custom() {
-            return crate::custom_ports::scheme(vm, "%custom-marked-peek", a);
+            return crate::custom_ports::scheme(vm, "%custom-marked-peek", core::mem::take(a));
         }
         let callback = p
             .custom
@@ -1540,16 +1540,22 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     };
     ret(value)
 }
-pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
+    call_retained(vm, name, &mut a)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
     if name == "%port-collection-limit" {
-        arity(&a, 0, 0)?;
+        arity(a, 0, 0)?;
         return Err(Error::try_message(
             ErrorKind::Restriction,
             "Port read exceeds limit",
         ));
     }
     if name == "%file-buffer-mode!" {
-        arity(&a, 2, 2)?;
+        arity(a, 2, 2)?;
         let mut p = port(vm, &a[0])?;
         let Value::Symbol(mode) = &a[1] else {
             return Err(fail("Expected buffer mode"));
@@ -1566,15 +1572,15 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     }
     match name {
         "eof-object" => {
-            arity(&a, 0, 0)?;
+            arity(a, 0, 0)?;
             return ret(vm.eof.clone());
         }
         "eof-object?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return ret(Value::Boolean(a[0] == vm.eof));
         }
         "port?" | "input-port?" | "output-port?" | "textual-port?" | "binary-port?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             if matches!(name, "textual-port?" | "binary-port?") {
                 let p = port_ref(vm, &a[0])?;
                 return ret(Value::Boolean(if name == "textual-port?" {
@@ -1593,7 +1599,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             return ret(Value::Boolean(yes));
         }
         "buffer-mode?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return ret(Value::Boolean(
                 matches!(&a[0], Value::Symbol(s) if matches!(s.as_ref(), "none" | "line" | "block")),
             ));
@@ -1604,7 +1610,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         | "standard-output-port"
         | "current-error-port"
         | "standard-error-port" => {
-            arity(&a, 0, 0)?;
+            arity(a, 0, 0)?;
             let index = if name.contains("input") {
                 0
             } else if name.contains("output") {
@@ -1620,7 +1626,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "open-string-input-port" | "open-bytevector-input-port" => {
             let textual = name == "open-string-input-port";
-            arity(&a, 1, if textual { 1 } else { 2 })?;
+            arity(a, 1, if textual { 1 } else { 2 })?;
             let data = if textual {
                 input_string_snapshot(vm, &a[0])?
             } else {
@@ -1640,12 +1646,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             return ret(p);
         }
         "transcoded-port" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             let p = transcode(vm, &a[0], &a[1])?;
             return ret(p);
         }
         "%open-output-port" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let p = vm.heap.alloc(Object::Port(Port::new(
                 Vec::new(),
                 a[0].truth(),
@@ -1658,10 +1664,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     }
     let optional = matches!(name, "read" | "read-char" | "peek-char");
     let value = if optional {
-        arity(&a, 0, 1)?;
+        arity(a, 0, 1)?;
         a.first().unwrap_or(&vm.current_ports[0]).clone()
     } else {
-        arity(&a, 1, usize::MAX)?;
+        arity(a, 1, usize::MAX)?;
         a[0].clone()
     };
     if matches!(
@@ -1670,7 +1676,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     ) {
         let p = port_ref(vm, &value)?;
         arity(
-            &a,
+            a,
             2,
             if matches!(name, "put-string" | "put-bytevector") {
                 4
@@ -1711,7 +1717,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         return write_data(vm, &value, &data, textual);
     }
     if name == "%extract-output-port" {
-        arity(&a, 1, 1)?;
+        arity(a, 1, 1)?;
         let p = port_ref(vm, &value)?;
         if !p.output || p.standard {
             return Err(fail("Not an extractable output port"));
@@ -1729,12 +1735,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 && p.custom.is_none() =>
         {
             check(p, true, true)?;
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             let start = p.position;
             return MemoryLine::read(vm, value, start);
         }
         "set-port-position!" => {
-            arity(&a, 2, 2)?;
+            arity(a, 2, 2)?;
             if p.custom.is_some() {
                 check(p, p.input, p.textual)?;
                 return crate::custom_ports::scheme(
@@ -1766,7 +1772,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
         }
         "flush-output-port" | "output-port-buffer-mode" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             check(p, false, p.textual)?;
             if name == "flush-output-port" {
                 let host_index = p.host.or_else(|| {
@@ -1799,11 +1805,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             });
         }
         "port-transcoder" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return ret(p.transcoder.clone().unwrap_or(Value::Boolean(false)));
         }
         "port-has-port-position?" | "port-has-set-port-position!?" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             return ret(Value::Boolean(if let Some(handlers) = &p.custom {
                 handlers[if name == "port-has-port-position?" {
                     2
@@ -1815,7 +1821,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }));
         }
         "port-position" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             if p.custom.is_some() {
                 check(p, p.input, p.textual)?;
                 if let Some(cookie) = p.first_text_mark() {
@@ -1837,7 +1843,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "port-eof?" | "get-char" | "lookahead-char" | "read-char" | "peek-char" | "get-u8"
         | "lookahead-u8" => {
             if !optional {
-                arity(&a, 1, 1)?;
+                arity(a, 1, 1)?;
             }
             return read_unit(vm, value, name);
         }
@@ -1846,7 +1852,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     let mut p = p.snapshot()?;
     match name {
         "close-port" | "close-input-port" | "close-output-port" => {
-            arity(&a, 1, 1)?;
+            arity(a, 1, 1)?;
             if name == "close-input-port" && !p.input || name == "close-output-port" && !p.output {
                 return Err(fail("Wrong port direction"));
             }
@@ -1892,7 +1898,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "get-datum" | "read" => {
             if !optional {
-                arity(&a, 1, 1)?;
+                arity(a, 1, 1)?;
             }
             check(&p, true, true)?;
             let streaming = p.host.is_some()
@@ -1990,7 +1996,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let into = name.ends_with('!');
             let mut all = name.ends_with("-all");
             let count = if into {
-                arity(&a, 4, 4)?;
+                arity(a, 4, 4)?;
                 let len = match vm.heap.get(&a[1])? {
                     Object::String(s, true) if textual => s.len(),
                     Object::Bytevector(b, true) if !textual => b.len(),
@@ -1999,7 +2005,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 let start = integer(vm, &a[2], len)?;
                 integer(vm, &a[3], len - start)?
             } else if name.ends_with("-n") {
-                arity(&a, 2, 2)?;
+                arity(a, 2, 2)?;
                 match read_count(vm, &a[1])? {
                     Some(n) => n,
                     None => {
@@ -2008,7 +2014,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     }
                 }
             } else {
-                arity(&a, 1, 1)?;
+                arity(a, 1, 1)?;
                 if name == "get-bytevector-some" {
                     1
                 } else if all {

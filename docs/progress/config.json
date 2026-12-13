@@ -185,6 +185,11 @@
       "name": "交互命令输入故障恢复",
       "repository": "main",
       "path": "docs/INTERACTION-INPUT.md"
+    },
+    "invocation-ownership": {
+      "name": "调用参数所有权与后继调度",
+      "repository": "main",
+      "path": "docs/INVOCATION-OWNERSHIP.md"
     }
   }
 }

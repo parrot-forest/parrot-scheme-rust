@@ -119,6 +119,7 @@ pub mod test_support {
     pub use crate::vm::dynamic_successor_probe::DynamicSuccessorProbe;
     pub use crate::vm::dynamic_update::DynamicUpdateProbe;
     pub use crate::vm::invoke_inputs::InvokeInputProbe;
+    pub use crate::vm::invoke_successors::InvocationSuccessorProbe;
     pub use crate::vm::reset_retirement::{DeliveryRetirementProbe, ResetRetirementProbe};
     pub use crate::vm::return_locals_probe::ReturnLocalsProbe;
 

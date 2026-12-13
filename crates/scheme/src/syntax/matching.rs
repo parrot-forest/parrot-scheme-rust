@@ -124,7 +124,7 @@ mod template_render_tests {
             ))))?;
         let list = vm.list(&values, Value::Nil, true)?;
         budget(vm, 131072, 8192);
-        let Action::Return(output) = call(vm, "%syntax-render", vec![plan, list])? else {
+        let Action::Return(output) = call(vm, "%syntax-render", &[plan, list])? else {
             panic!("expected template value")
         };
         Ok(output[0].clone())
@@ -263,7 +263,7 @@ mod capture_workspace_tests {
             let result = call(
                 &mut vm,
                 "%syntax-match",
-                vec![plan.clone(), Value::Character('x')],
+                &[plan.clone(), Value::Character('x')],
             );
             if success {
                 let Ok(Action::Return(values)) = result else {
@@ -1185,7 +1185,7 @@ fn render(
         }
     }
 }
-pub(super) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
+pub(super) fn call(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
     if a.is_empty() || name == "%syntax-match" && a.len() != 2 {
         return Err(Error::try_message(
             ErrorKind::Arity,

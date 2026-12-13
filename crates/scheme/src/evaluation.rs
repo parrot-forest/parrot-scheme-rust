@@ -123,7 +123,13 @@ mod tests {
         assert_eq!(*failure.span.unwrap(), span);
     }
 }
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
+    call_retained(vm, name, &args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
     if name == "environment" {
         let specs = args
             .iter()

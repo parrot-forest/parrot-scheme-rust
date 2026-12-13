@@ -57,6 +57,10 @@ fn single(vm: &Vm, v: &Value) -> Result<Value> {
     Err(fail("Custom callback must return one value"))
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
+    call_retained(vm, name, &mut a)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
     let expected = match name {
         "%make-custom-port" => 9,
         "%custom-handler"
@@ -91,7 +95,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
         }
         a.truncate(1);
         a[0] = vm.heap.alloc(Object::Port(p))?;
-        return Ok(Action::Return(a));
+        return Ok(Action::Return(core::mem::take(a)));
     }
     if name == "%custom-join" {
         let textual = crate::ports::port_ref(vm, &a[0])?.textual;
@@ -302,5 +306,5 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
     };
     a.truncate(1);
     a[0] = result;
-    Ok(Action::Return(a))
+    Ok(Action::Return(core::mem::take(a)))
 }

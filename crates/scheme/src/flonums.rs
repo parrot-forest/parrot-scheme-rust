@@ -111,7 +111,13 @@ fn variadic(vm: &mut Vm, op: &str, args: &[Value]) -> Result<Action> {
     Action::return_values([vm.num(Number::Inexact(result))?])
 }
 
-pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn call(vm: &mut Vm, name: &str, mut args: Vec<Value>) -> Result<Action> {
+    call_retained(vm, name, &mut args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Vec<Value>) -> Result<Action> {
     let (min, max) = match name {
         "fl+" | "fl*" => (0, usize::MAX),
         "fl-" | "fl/" | "flmin" | "flmax" => (1, usize::MAX),
@@ -148,11 +154,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     }
     let op = &name[2..];
     if max == usize::MAX {
-        return variadic(vm, op, &args);
+        return variadic(vm, op, args);
     }
     let mut operands = [0.0; 2];
     let ns = &mut operands[..args.len()];
-    for (slot, value) in ns.iter_mut().zip(&args) {
+    for (slot, value) in ns.iter_mut().zip(args.iter()) {
         *slot = operand(vm, value)?;
     }
     let boolean = match op {
@@ -211,8 +217,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 vec![n]
             }));
         }
-        "numerator" | "denominator" => return crate::primitives::call(vm, op, args),
-        _ => return crate::numeric::call(vm, op, args),
+        "numerator" | "denominator" => return crate::primitives::call_retained(vm, op, args),
+        _ => return crate::numeric::call_retained(vm, op, args),
     };
     Action::return_values([vm.num(Number::Inexact(value))?])
 }

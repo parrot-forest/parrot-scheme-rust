@@ -455,10 +455,16 @@ fn unbounded_bits(vm: &mut Vm, op: &str, ns: Vec<BigInt>, limit: u64) -> Result<
 fn result(vm: &mut Vm, n: BigInt, fixed: bool) -> Result<Value> {
     vm.num(Number::Exact(BigRational::from_integer(bounded(n, fixed)?)))
 }
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
+    call_retained(vm, name, &args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
     let fixed = name.starts_with("fx");
     if matches!(name, "fixnum-width" | "least-fixnum" | "greatest-fixnum") {
-        arity(&args, 0, 0)?;
+        arity(args, 0, 0)?;
         return Action::return_values([result(
             vm,
             BigInt::from(match name {
@@ -470,7 +476,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         )?]);
     }
     if name == "fixnum?" {
-        arity(&args, 1, 1)?;
+        arity(args, 1, 1)?;
         return Action::return_values([Value::Boolean(vm.number_optional(&args[0]).is_some_and(
             |n| matches!(n, Number::Exact(r) if r.is_integer() && fixnum(r.numer())),
         ))]);
@@ -492,7 +498,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         "copy-bit-field" | "rotate-bit-field" => (4, 4),
         _ => (2, 2),
     };
-    arity(&args, min, max)?;
+    arity(args, min, max)?;
     if !fixed && matches!(op, "first-bit-set" | "length") {
         let input = vm.number_ref(&args[0])?.integer_ref()?;
         let negative_length = op == "length" && input.is_negative();
@@ -514,9 +520,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         return integer_result(vm, answer);
     }
     if fixed && max == usize::MAX {
-        return fold_fixnums(vm, op, &args);
+        return fold_fixnums(vm, op, args);
     }
-    let ns = crate::numeric::collect_operands(&args, |v| {
+    let ns = crate::numeric::collect_operands(args, |v| {
         let n = vm.number(v).and_then(|n| n.as_integer());
         if fixed {
             n.map_err(|e| e.parameter_error(|| error(ErrorKind::Assertion, "Expected fixnum")))

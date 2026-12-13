@@ -19,21 +19,14 @@ impl StringAppend {
     const BLOCK: usize = 256;
 
     pub(super) fn start(vm: &mut Vm, inputs: Bundle) -> Result<Action> {
-        let mut work = Self {
+        let work = Self {
             inputs,
             input: 0,
             offset: 0,
             scalar_count: 0,
             output: None,
         };
-        loop {
-            if let Some(value) = work.advance(vm)? {
-                return Action::return_values([value]);
-            }
-            if vm.is_running() {
-                return Ok(Action::Work(PendingWork::StringAppend(work)));
-            }
-        }
+        vm.start_native_work(PendingWork::StringAppend(work), true)
     }
 
     pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<Value>> {

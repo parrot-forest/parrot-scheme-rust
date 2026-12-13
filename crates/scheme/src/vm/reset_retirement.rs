@@ -139,6 +139,7 @@ impl Vm {
     pub(super) fn retire_completed_diagnostic(&mut self) {
         if self.native_work.is_some()
             || self.control.delivery_pending
+            || self.control.pending_successor
             || self.control.dynamic_update.is_some()
         {
             return;
@@ -212,6 +213,7 @@ impl Vm {
             .map(super::dynamic_update::DynamicUpdate::into_retired);
         self.replace_reset_dynamic(Vec::new());
         let pending = self.control.pending.take();
+        self.control.pending_successor = false;
         // Values do not own execution trees. Discarding at most one leaf is a
         // fixed-size fast path, avoiding a cleanup turn after ordinary results.
         let result = self.control.result.take().filter(|values| values.len() > 1);

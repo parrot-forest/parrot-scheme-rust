@@ -4,7 +4,6 @@ use crate::{
     heap::{Object, Value},
     native_work::PendingWork,
     primitives::Action,
-    vm::Bundle,
 };
 use alloc::vec::Vec;
 
@@ -37,8 +36,8 @@ pub(crate) struct Normalization {
 }
 
 impl Normalization {
-    pub(super) fn start(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
-        let [input] = args.as_slice() else {
+    pub(super) fn start(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
+        let [input] = args else {
             return Err(Error::try_message(
                 ErrorKind::Arity,
                 "Unicode argument count mismatch",

@@ -1352,7 +1352,13 @@ fn inferred_who(vm: &Vm, form: &Value) -> Result<Value> {
     };
     name.map_or(Ok(Value::Boolean(false)), |name| vm.import_symbol(name))
 }
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
+    call_retained(vm, name, &a)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
     if name == "%syntax-splice" {
         if a.len() != 1 {
             return Err(Error::try_message(

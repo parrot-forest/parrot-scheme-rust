@@ -305,6 +305,7 @@ mod tests {
                         activation: depth as u64,
                     },
                     pending: None,
+                    pending_successor: false,
                     result: None,
                     delivery_pending: false,
                     exit_status: None,

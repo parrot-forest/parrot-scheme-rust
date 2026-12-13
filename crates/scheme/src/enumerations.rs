@@ -91,7 +91,13 @@ fn relation(vm: &Vm, first: &Value, second: &Value, equality: bool) -> Result<bo
     Ok(true)
 }
 
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
+    call_retained(vm, name, &args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Value> {
     let count = if matches!(
         name,
         "make-enumeration"

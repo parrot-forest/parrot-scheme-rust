@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T22:01:39.229236+00:00",
-  "scope_change": "新增三个执行小步后，.684已验证；.685/.686仍开放。父任务54/3/4，无需求移除。",
-  "headline": "调用入口八文件已验收，继续原语接收方",
+  "updated": "2026-12-13T22:50:35.592226+00:00",
+  "scope_change": "原.685细分新增.687/.688，无需求移除；.686及.687本轮已验证，.684计划滞后已修正。父任务仍54已验证/3进行中/4外部阻塞。",
+  "headline": "48文件已接入正式，6678项限定回归通过",
   "current_task_id": "T04-03",
-  "current_detail": "8文件（含1个新模块）、438项来源已接入正式；std1865/no_std1483共3348项相关回归及4门禁通过。新增6方法，双配置各6；完整语言与发行待后续合批。",
+  "current_detail": "48文件（含3个新模块/测试文件）、441项来源同摘要；std3530/no_std3148共6678项相关与语言回归，4门禁通过。旧相关用例逐名保留；只关闭.686/.687，.688及.666仍待完成。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,306 @@
     }
   ],
   "batches": [
+    {
+      "id": "primitive-receiver-20261214-formal-r01",
+      "title": "后继与原始参数48文件验收接入",
+      "detail": "48文件（含3个新模块/测试文件）、441项来源同摘要；std3530/no_std3148共6678项相关与语言回归，4门禁通过。旧相关用例逐名保留；只关闭.686/.687，.688及.666仍待完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "08eb0db6f78c0fdd6872169fba67e72aacdc714201dd200d0bc3f257e6521f08"
+    },
+    {
+      "id": "primitive-receiver-20261214-r13",
+      "title": "双配置语言回归3298项通过",
+      "detail": "std/no_std各1577项Java语言与72项语言测试，共3298项全部通过，与r12来源相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r13/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f4443e50d52d3b20b43438613163f66579414fde2a37f02864328c63c71fd5e"
+    },
+    {
+      "id": "primitive-receiver-20261214-r12",
+      "title": "接收方与后继3380项相关回归通过",
+      "detail": "std1881/no_std1499共3380项相关测试及4门禁通过；旧相关测试逐名保留。5项旧时点假设按维护片和pending边界修正后通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7bbe0241f6ca302a4bd234512a28c711784b6c52e90fff064b012803a592131d"
+    },
+    {
+      "id": "primitive-receiver-20261214-r11",
+      "title": "测试时点调整后残余无用导入",
+      "detail": "取消测试改为检查待派发后继后，原PendingWork导入不再使用；Clippy阻止进入测试，删除导入后另批复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "28a70b5a9731a5dd3f2ad4cfd89fd79491fe43f2fd881fb90c3d9d48d29adfde"
+    },
+    {
+      "id": "primitive-receiver-20261214-r10",
+      "title": "合批库测试1120通过5个旧时点假设失败",
+      "detail": "4门禁通过；1125项中1120通过5失败。四项假定下一片立即执行原语，一项假定旧工作与后继原语同时驻留；按新维护和pending边界修正，保留预算、即时取消、4096参数和恢复断言。441项失败源码归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bad3cd9bfbe1ddd36b8987463631809696020fd1489249b5d461aefdb628b8a"
+    },
+    {
+      "id": "primitive-receiver-20261214-r09",
+      "title": "切片整理后仅测试导入未清理",
+      "detail": "两个Vec导入只供test包装使用，生产配置报unused-imports；零测试执行。已限制为cfg(test)。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r09/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cda19f22b8dbeb48e890e7a39be46acb0dd249bf5352785fcb5a89c1e6763646"
+    },
+    {
+      "id": "primitive-receiver-20261214-r08",
+      "title": "合批门禁发现借用接口整理项",
+      "detail": "Clippy报告118处多余借用、19处多余return、8处应使用切片及1处测试clone；零测试执行。使用远端自动建议整理后重新合批，失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r08/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5dd5935bc84386f2c74f65764eef4268e0c2862f18a15366eb8f3ee3580999a"
+    },
+    {
+      "id": "primitive-receiver-20261214-reference-r02",
+      "title": "新增18组参考结果与指令成本采集通过",
+      "detail": "9程序乘2种切片共18组，覆盖宽Apply、列表/字符串/符号比较、guard和环境初始化。成本1541/1538/1532/1554/5/4/1529/1563/16，参考实现保持原正式基线。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-reference-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "684604ed83e2f1493a88cbd94bdd6418c4bf6a553e7151d8c2ede4de407f5f7f"
+    },
+    {
+      "id": "primitive-receiver-20261214-reference-r01",
+      "title": "参考成本程序误用非R6RS过程",
+      "detail": "参考采集1项失败：make-list不是R6RS导出，改用Scheme代码定义copies过程后重新采集；未修改语言实现。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-reference-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "33c3924d57f2d6278f7ed48f4f68900c16896b7b3e9946b8e8dd8d6a5a505c7f"
+    },
+    {
+      "id": "primitive-receiver-20261214-r07",
+      "title": "双配置接收方与后继32项定向通过",
+      "detail": "std/no_std各16项：6接收方、7后继、1成本和2真实拒绝方法。包括16类原语、7类实际后继逐申请单次/持续拒绝及恢复/无分配销毁；新增Initialize、成功比较和宽Apply交接。仍待同源合批回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6847801711bd8ee5387b5057f8775c2e8f48e58609519fe27a58d64d8651e276"
+    },
+    {
+      "id": "primitive-receiver-20261214-r06",
+      "title": "调度器已终止的测试恢复步骤不适用",
+      "detail": "6项中5通过1失败；真实run_slice错误已终止VM，再调用面向裸invoke的取消探针返回State。改为验证已停止、GC和同VM新脚本恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fdb7b706f6eff59104bf274125609052c108367477d661c35d4a5aaf936ecc21"
+    },
+    {
+      "id": "primitive-receiver-20261214-r05",
+      "title": "新增测试误把额外固定引用判为失败",
+      "detail": "6项中4通过2失败；列表游标额外保留3个固定引用，测试将不丢失原始引用误写为引用数完全相等。修正测试，不删减负载或恢复断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1316e88c744b1737236a66acb9c6ff7d74c3cf651fa44b071c9e6e065082b445"
+    },
+    {
+      "id": "primitive-receiver-20261214-r04",
+      "title": "574入口双配置扫描通过",
+      "detail": "std/no_std各3项通过：574个分派入口的宽参数保留与原car/+反例。限定入口所有权，不代表全部原语中间容器或堆接纳通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d21351458ff83020d5c0dffe41eb6359c939f70b478aea2dcac405a0356e731a"
+    },
+    {
+      "id": "primitive-receiver-20261214-r03",
+      "title": "借用入口修改后测试调用需适配",
+      "detail": "6处测试/切片调用类型错误及1处无用导入；零测试执行。继续修正，未裁定接收方通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d78eae3770b44d94f72dabab9a31c277b9a95a6083b4f5bacf2c6420f7ec0ae4"
+    },
+    {
+      "id": "primitive-receiver-20261214-r02",
+      "title": "574入口扫描发现57个提前释放入口",
+      "detail": "car与+原反例已通过；574个唯一入口的宽参数扫描仍失败，57个入口一次释放4096引用。只运行std，no_std未执行。440项来源归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4670f57dbf310af053ea65320bd4f848604e7891e9b50403cd29ebbc0243902a"
+    },
+    {
+      "id": "primitive-receiver-20261214-r01",
+      "title": "接收方测试包装遗漏导致编译失败",
+      "detail": "hashtables::dispatch测试包装缺失；零测试执行，补齐后另批验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3fd8238f524c7ccb77604314df3413a033a1712dff4a63be3cf9ed8df5f77fdf"
+    },
+    {
+      "id": "invoke-scheduler-20261214-r03",
+      "title": "后继调度与真实拒绝18项通过",
+      "detail": "两配置各9项；六类后继逐申请单次/持续拒绝及恢复/销毁通过。9个程序在两种切片大小的值与旧指令数一致。Initialize等边界和合批回归仍待完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-scheduler-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e3067ef6c3b2ce7b09007684922501c85b35053ac74a1c5e207d38aa57dc5877"
+    },
+    {
+      "id": "invoke-scheduler-20261214-r02",
+      "title": "后继调度双配置16项通过",
+      "detail": "两配置各7项单元及1项指令成本；覆盖2000层Apply、GC、预算边界、取消、嵌套activation和诊断。候选尚未接入正式。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-scheduler-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a29048ba1fe45e61ab2c5e65480e1a6bcc2002fb876a8c8ac2684da857176149"
+    },
+    {
+      "id": "invoke-scheduler-20261214-r01",
+      "title": "后继探针首轮编译失败",
+      "detail": "测试诊断帧字符串的as_ref类型不明确；零测试执行。修正测试后另批验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-scheduler-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2daa96ff0045578462def59d1f254f1cd63b68ead0af2112db38dce03cd2f775"
+    },
+    {
+      "id": "primitive-receiver-20261214-before-r01",
+      "title": "原语消费参数的两项反例失败",
+      "detail": "car的arity错误及+的type错误均把4097引用同步释放到1，未达到按片退休合同；失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/primitive-receiver-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d1bbbfaf1540ef4dd314023c81d78f884c9998521cde7ac24451cc8ad4204d67"
+    },
     {
       "id": "directory-invoke-20261214-r01",
       "title": "代码目录与在线页面六项核对通过",
@@ -144606,13 +144906,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T22:01:39.229236+00:00",
+    "verified_at": "2026-12-13T22:50:35.592226+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；调用入口8文件限定验收已接入；当前提交与推送状态由仓外覆盖展示。",
+        "git": "main；48文件已通过限定验收接入，441项来源与远端一致。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -144633,7 +144933,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "8文件（含1个新模块）、438项来源已接入正式；std1865/no_std1483共3348项相关回归及4门禁通过。新增6方法，双配置各6；完整语言与发行待后续合批。",
+        "git": "48文件（含3个新模块/测试文件）、441项来源同摘要；std3530/no_std3148共6678项相关与语言回归，4门禁通过。旧相关用例逐名保留；只关闭.686/.687，.688及.666仍待完成。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -144777,11 +145077,11 @@
         "relation": "仅用于核对历史错误合同；不替代权威主仓或当前JVM来源。"
       },
       {
-        "name": "原生后继调用所有权候选",
+        "name": "原生后继与原始参数验收候选（已接入正式）",
         "path": "${SCHEME_CANDIDATES}/invoke-successor-candidate",
-        "role": "T04-03.684已验收接入；.685原语接收方、.686 Apply后继的隔离续接目录。",
-        "git": "8文件（含1个新模块）、438项来源已接入正式；std1865/no_std1483共3348项相关回归及4门禁通过。新增6方法，双配置各6；完整语言与发行待后续合批。",
-        "relation": "当前438项来源与正式相同；后续修改只在候选验证，通过后按文件白名单接入。"
+        "role": "T04-03.686与.687限定验收来源；.688临时容器和.666堆发布不在本批完成范围。",
+        "git": "48文件（含3个新模块/测试文件）、441项来源同摘要；std3530/no_std3148共6678项相关与语言回归，4门禁通过。旧相关用例逐名保留；只关闭.686/.687，.688及.666仍待完成。",
+        "relation": "正式交付以主仓为准，候选与失败/成功归档保留以复核来源。"
       }
     ],
     "note": "已实地核对主仓Git根、分支、HEAD、工作树与GitHub；9e6fa613为本次目录核对基线。JVM be9e30cb；实际路径由仓外覆盖层显示。独立候选的新修改不等同于正式交付来源。",

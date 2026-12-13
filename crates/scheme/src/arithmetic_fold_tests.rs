@@ -24,6 +24,18 @@ fn pending(source: &str, name: &str) -> Vm {
     }
     panic!("Arithmetic state was never scheduled: {name}");
 }
+// Maintenance consumes scheduler slices without resetting or spending the work budget.
+fn resource_failure(vm: &mut Vm) -> crate::Error {
+    for _ in 0..1000 {
+        match vm.run_slice(1) {
+            Err(error) => return error,
+            Ok(RunState::Yielded) => (),
+            _ => panic!("arithmetic exceeded its cumulative work budget"),
+        }
+    }
+    panic!("arithmetic did not reach its resource boundary");
+}
+
 fn finish(vm: &mut Vm) -> (String, usize) {
     for polls in 1..1000 {
         if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
@@ -84,7 +96,7 @@ fn folded_arithmetic_cannot_reset_the_cumulative_budget() {
         })
         .unwrap(),
     ));
-    assert_eq!(vm.run_slice(2).unwrap_err().kind, ErrorKind::Resource);
+    assert_eq!(resource_failure(&mut vm).kind, ErrorKind::Resource);
     assert!(vm.native_work.is_none());
     assert_eq!(vm.eval("42").unwrap().values, ["42"]);
 }
@@ -184,7 +196,7 @@ fn wide_integer_division_gc_cancellation_and_budget_recover_on_same_vm() {
         })
         .unwrap(),
     ));
-    assert_eq!(vm.run_slice(2).unwrap_err().kind, ErrorKind::Resource);
+    assert_eq!(resource_failure(&mut vm).kind, ErrorKind::Resource);
     assert!(vm.native_work.is_none());
     assert_eq!(vm.eval(&source).unwrap().values, ["#t"]);
 }

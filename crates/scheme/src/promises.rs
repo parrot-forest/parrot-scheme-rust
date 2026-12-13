@@ -3,6 +3,7 @@ use crate::{
     heap::{Object, Value},
     vm::Vm,
 };
+#[cfg(test)]
 use alloc::vec::Vec;
 
 pub(crate) const INTERNAL: &[&str] = &[
@@ -12,7 +13,13 @@ pub(crate) const INTERNAL: &[&str] = &[
     "%promise-thunk",
     "%promise-commit",
 ];
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
+    call_retained(vm, name, &args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Value> {
     let count = if name == "%promise-commit" { 2 } else { 1 };
     if args.len() != count {
         return Err(Error::try_message(

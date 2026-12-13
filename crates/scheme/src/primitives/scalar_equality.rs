@@ -38,21 +38,14 @@ pub(super) fn symbol_step(
     Ok((!equal || end == left.len()).then_some(equal))
 }
 
-pub(super) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action> {
+pub(super) fn start(vm: &mut Vm, name: &'static str, args: Bundle) -> Result<Action> {
     arity(&args, 2, usize::MAX)?;
-    let mut work = ScalarEquality {
+    let work = ScalarEquality {
         name,
         args,
         phase: Phase::Validate(0),
     };
-    loop {
-        if let Some(value) = work.advance(vm)? {
-            return Action::return_values([value]);
-        }
-        if vm.is_running() {
-            return Ok(Action::Work(PendingWork::ScalarEquality(work)));
-        }
-    }
+    vm.start_native_work(PendingWork::ScalarEquality(work), true)
 }
 
 impl ScalarEquality {

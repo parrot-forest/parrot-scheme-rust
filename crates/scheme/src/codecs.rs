@@ -412,7 +412,13 @@ pub(crate) fn encode<'a>(
     }
     Ok(&buffer[..used])
 }
-pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
+    call_retained(vm, name, &mut a)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
     let (min, max) = match name {
         "make-transcoder" => (1, 3),
         "bytevector->string" | "string->bytevector" => (2, 2),

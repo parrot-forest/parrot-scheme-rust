@@ -21,7 +21,7 @@ impl FailureCondition {
     const CHARS: usize = 256;
     const PAIRS: usize = 32;
 
-    pub(crate) fn start(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
+    pub(crate) fn start(vm: &mut Vm, name: &str, args: &mut Bundle) -> Result<Action> {
         let length = string(vm, &args[1])?.len();
         let mut message = Vec::new();
         message
@@ -29,7 +29,7 @@ impl FailureCondition {
             .map_err(|_| Error::allocation_failed("Condition message allocation failed"))?;
         let wide = length > Self::CHARS || args.len() - 2 > Self::PAIRS;
         let mut work = Self {
-            args,
+            args: core::mem::take(args),
             name: if name == "error" {
                 "error"
             } else {

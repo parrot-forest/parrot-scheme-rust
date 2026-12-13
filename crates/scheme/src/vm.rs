@@ -5,6 +5,8 @@ pub(crate) mod dynamic_successor_probe;
 pub(crate) mod dynamic_update;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod invoke_inputs;
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod invoke_successors;
 #[cfg(test)]
 mod dynamic_priority_baseline {
     use super::*;
@@ -432,6 +434,7 @@ enum Callable {
 struct Activation {
     continuation: Continuation,
     pending: Option<(Value, Bundle)>,
+    pending_successor: bool,
     result: Option<Bundle>,
     delivery_pending: bool,
     exit_status: Option<i32>,
@@ -1178,6 +1181,7 @@ impl Vm {
                     activation: self.activation,
                 },
                 pending: self.control.pending.take(),
+                pending_successor: core::mem::take(&mut self.control.pending_successor),
                 result: self.control.result.take(),
                 delivery_pending: core::mem::take(&mut self.control.delivery_pending),
                 exit_status: self.exit_status,
@@ -1232,6 +1236,7 @@ impl Vm {
             self.control.dynamic = core::mem::take(&mut saved.continuation.dynamic);
             self.activation = saved.continuation.activation;
             self.control.pending = saved.pending;
+            self.control.pending_successor = saved.pending_successor;
             self.control.result = saved.result;
             self.control.delivery_pending = saved.delivery_pending;
             self.exit_status = saved.exit_status;
@@ -2300,6 +2305,7 @@ impl Vm {
                 // Retirement must not postpone an already exhausted instruction
                 // budget for a new step; finishing an earlier transfer is free.
                 if !self.control.delivery_pending
+                    && !self.control.pending_successor
                     && self.control.dynamic_update.is_none()
                     && self.control.result.is_none()
                     && self.stats.instructions >= self.limits.instructions
@@ -2336,7 +2342,9 @@ impl Vm {
             {
                 return Ok(RunState::Yielded);
             }
-            if !self.control.delivery_pending && self.stats.instructions >= self.limits.instructions
+            if !self.control.delivery_pending
+                && !self.control.pending_successor
+                && self.stats.instructions >= self.limits.instructions
             {
                 self.charge(1)?;
             }
@@ -2358,6 +2366,7 @@ impl Vm {
             }
             if self.interactive
                 && !self.control.delivery_pending
+                && !self.control.pending_successor
                 && self.native_work.is_none()
                 && self.debugger.active()
             {
@@ -2367,7 +2376,7 @@ impl Vm {
                     return Ok(RunState::Yielded);
                 }
             }
-            if !self.control.delivery_pending {
+            if !self.control.delivery_pending && !self.control.pending_successor {
                 self.charge(1)?;
                 self.since_gc += 1;
             }
@@ -3032,6 +3041,28 @@ impl Vm {
             })
     }
 
+    /// Start a native operation without losing its owned inputs on a first-slice error.
+    /// `yield_after_slice` preserves the operation's existing scheduling boundary.
+    pub(crate) fn start_native_work(
+        &mut self,
+        mut work: crate::native_work::PendingWork,
+        yield_after_slice: bool,
+    ) -> Result<primitives::Action> {
+        loop {
+            let result = work.advance(self, &mut None);
+            if matches!(result, Ok(None)) {
+                if yield_after_slice && self.is_running() {
+                    return Ok(primitives::Action::Work(work));
+                }
+                continue;
+            }
+            if self.is_running() {
+                self.retire_completed_native(work);
+            }
+            return result?.expect("completed native operation").into_action();
+        }
+    }
+
     fn step(&mut self, prepared_failure: &mut Option<String>) -> Result<()> {
         self.invalidate_vm_collection();
         if self.control.delivery_pending {
@@ -3050,7 +3081,7 @@ impl Vm {
                 use crate::native_work::WorkResult;
                 match result {
                     WorkResult::Value(value) => self.deliver(return_bundle([value])?)?,
-                    WorkResult::Invoke(proc, args) => self.invoke(proc, args)?,
+                    WorkResult::Invoke(proc, args) => self.defer_invocation(proc, args)?,
                     WorkResult::Raise(condition) => self.raise(condition, false)?,
                     WorkResult::RaiseCoded(condition, kind) => self.raise_coded(condition, kind)?,
                 }
@@ -3070,6 +3101,7 @@ impl Vm {
         }
         // 多值接收器也经指令循环派发，避免返回链递归耗尽 Rust 栈。
         if let Some((proc, args)) = self.control.pending.take() {
+            self.control.pending_successor = false;
             return self.invoke(proc, args);
         }
         let (code, pc, env) = match self.control.frames.last_mut() {
@@ -3321,6 +3353,7 @@ impl Vm {
                 }
                 if self.native_work.is_some()
                     || self.control.delivery_pending
+                    || self.control.pending_successor
                     || self.control.dynamic_update.is_some()
                 {
                     self.control.diagnostic_frame = retired;
@@ -3342,179 +3375,169 @@ impl Vm {
             Err(Error::try_message(ErrorKind::State, "Missing jump frame"))
         }
     }
-    fn invoke(&mut self, mut proc: Value, args: Bundle) -> Result<()> {
+    fn defer_invocation(&mut self, procedure: Value, arguments: Bundle) -> Result<()> {
+        assert!(
+            self.control.pending.is_none(),
+            "one invocation successor per dispatch"
+        );
+        self.control.pending = Some((procedure, arguments));
+        self.control.pending_successor = true;
+        Ok(())
+    }
+    fn invoke(&mut self, proc: Value, args: Bundle) -> Result<()> {
         let mut args = Some(args);
-        let outcome = (|| {
-            loop {
-                match proc {
-                    Value::Primitive(name) => {
-                        match primitives::call(self, name, args.take().unwrap())? {
-                            primitives::Action::Work(work) => {
-                                self.native_work = Some(work);
-                                return Ok(());
-                            }
-                            primitives::Action::Return(values) => return self.deliver(values),
-                            primitives::Action::Apply(p, a) => {
-                                proc = p;
-                                args = Some(a);
-                            }
-                            primitives::Action::Initialize(producer, result) => {
-                                self.push_frame(Frame::Preserve(return_bundle([result])?))?;
-                                proc = producer;
-                                args = Some(Vec::new());
-                            }
-                            primitives::Action::Values(producer, consumer) => {
-                                self.push_frame(Frame::Receiver(consumer))?;
-                                proc = producer;
-                                args = Some(Vec::new());
-                            }
-                            primitives::Action::Capture(p) => {
-                                let bytes = Continuation::snapshot_bytes(
-                                    &self.control.frames,
-                                    &self.control.dynamic,
-                                );
-                                self.charge_snapshot(bytes)?;
-                                let target = snapshot::copy(
-                                    self,
-                                    &self.control.frames,
-                                    &self.control.dynamic,
-                                    self.activation,
-                                )?;
-                                let k = self
-                                    .heap
-                                    .alloc(Object::Continuation(snapshot::shared(target)?))?;
-                                proc = p;
-                                args = Some(return_bundle([k])?);
-                            }
-                            primitives::Action::Wind(before, thunk, after) => {
-                                let handlers = self.handlers()?;
-                                let context = self.context(DynamicKind::Wind {
-                                    before: before.clone(),
-                                    after,
-                                    handlers,
-                                })?;
-                                self.push_frame(Frame::WindEnter(context, thunk))?;
-                                proc = before;
-                                args = Some(Vec::new());
-                            }
-                            primitives::Action::WithHandler(handler, thunk) => {
-                                let context = self.context(DynamicKind::Handler(handler))?;
-                                self.push_frame(Frame::HandlerExit(context.id))?;
-                                self.push_dynamic(context)?;
-                                proc = thunk;
-                                args = Some(Vec::new());
-                            }
-                            primitives::Action::Raise(condition, continuable) => {
-                                return self.raise(condition, continuable);
-                            }
-                            primitives::Action::RaiseCoded(condition, kind) => {
-                                return self.raise_coded(condition, kind);
-                            }
-                            #[cfg(feature = "std")]
-                            primitives::Action::Suspend => return Ok(()),
-                            primitives::Action::Exit(code) => {
-                                let result = return_bundle([Value::Unspecified])?;
-                                self.clear_frames();
-                                self.retire_reset_control_values();
-                                self.exit_status = Some(code);
-                                self.control.result = Some(result);
-                                return Ok(());
-                            }
-                        }
+        let outcome = (|| match proc {
+            Value::Primitive(name) => {
+                match primitives::call_retained(self, name, args.as_mut().unwrap())? {
+                    primitives::Action::Work(work) => {
+                        self.native_work = Some(work);
+                        Ok(())
                     }
-                    Value::NativeHost(index) => {
-                        return match crate::native::invoke(self, index, args.as_ref().unwrap())? {
-                            Some(values) => self.deliver(values),
-                            None => Ok(()),
-                        };
+                    primitives::Action::Return(values) => self.deliver(values),
+                    primitives::Action::Apply(p, a) => self.defer_invocation(p, a),
+                    primitives::Action::Initialize(producer, result) => {
+                        self.push_frame(Frame::Preserve(return_bundle([result])?))?;
+                        self.defer_invocation(producer, Vec::new())
                     }
-                    Value::Host(index) => {
-                        let args = args.as_ref().unwrap();
-                        let mut input = Vec::new();
-                        input.try_reserve_exact(args.len()).map_err(|_| {
-                            Error::allocation_failed("Host argument storage allocation failed")
+                    primitives::Action::Values(producer, consumer) => {
+                        self.push_frame(Frame::Receiver(consumer))?;
+                        self.defer_invocation(producer, Vec::new())
+                    }
+                    primitives::Action::Capture(p) => {
+                        let bytes = Continuation::snapshot_bytes(
+                            &self.control.frames,
+                            &self.control.dynamic,
+                        );
+                        self.charge_snapshot(bytes)?;
+                        let target = snapshot::copy(
+                            self,
+                            &self.control.frames,
+                            &self.control.dynamic,
+                            self.activation,
+                        )?;
+                        let k = self
+                            .heap
+                            .alloc(Object::Continuation(snapshot::shared(target)?))?;
+                        self.defer_invocation(p, return_bundle([k])?)
+                    }
+                    primitives::Action::Wind(before, thunk, after) => {
+                        let handlers = self.handlers()?;
+                        let context = self.context(DynamicKind::Wind {
+                            before: before.clone(),
+                            after,
+                            handlers,
                         })?;
-                        for value in args {
-                            input.push(self.export(value)?);
-                        }
-                        let output = (self.hosts[index])(&input)?;
-                        let value = self.import(&output, true, 0)?;
-                        return self.deliver(return_bundle([value])?);
+                        self.push_frame(Frame::WindEnter(context, thunk))?;
+                        self.defer_invocation(before, Vec::new())
                     }
-                    _ => match self.callable_object(&proc, args.as_ref().unwrap().len())? {
-                        Callable::Native(native) => {
-                            match native.call(self, args.as_ref().unwrap())? {
-                                primitives::Action::Return(values) => return self.deliver(values),
-                                primitives::Action::Apply(p, a) => {
-                                    proc = p;
-                                    args = Some(a);
-                                }
-                                _ => {
-                                    return Err(Error::try_message(
-                                        ErrorKind::State,
-                                        "Invalid record native action",
-                                    ));
-                                }
-                            }
-                        }
-                        Callable::Closure { function, env } => {
-                            let args = args.as_ref().unwrap();
-                            let f = &self.functions[function];
-                            if args.len() < f.params.len()
-                                || (f.rest.is_none() && args.len() != f.params.len())
-                            {
-                                return Err(Error::try_message(
-                                    ErrorKind::Arity,
-                                    "Procedure argument count mismatch",
-                                ));
-                            }
-                            self.heap
-                                .check_environment(f.params.iter().chain(&f.rest), |work| {
-                                    self.charge_work(work)
-                                })?;
-                            let mut bindings = EnvBindings::default();
-                            for (name, value) in f.params.iter().zip(args) {
-                                bindings.insert_owned(copy_formal(name)?, Some(value.clone()))?;
-                            }
-                            let rest = f.rest.as_deref().map(copy_formal).transpose()?;
-                            let required = f.params.len();
-                            if let Some(name) = rest {
-                                let value = self.list(&args[required..], Value::Nil, true)?;
-                                bindings.insert_owned(name, Some(value))?;
-                            }
-                            let env = self.heap.alloc(Object::Env {
-                                parent: Some(env),
-                                bindings,
-                            })?;
-                            self.push_frame(Frame::Code {
-                                function,
-                                ip: 0,
-                                env,
-                                stack: Vec::new(),
-                            })?;
-                            return Ok(());
-                        }
-                        Callable::Continuation(target) => {
-                            if target.activation != self.activation
-                                && self
-                                    .control
-                                    .activations
-                                    .iter()
-                                    .any(|saved| saved.continuation.activation == target.activation)
-                            {
-                                let dynamic = self.copy_dynamic(&self.control.dynamic)?;
-                                self.control.expansion_escape =
-                                    Some((target, args.take().unwrap(), dynamic));
-                                return Err(Error::try_message(
-                                    ErrorKind::State,
-                                    "Expansion continuation transfer",
-                                ));
-                            }
-                            return self.transfer(target, args.take().unwrap());
-                        }
-                    },
+                    primitives::Action::WithHandler(handler, thunk) => {
+                        let context = self.context(DynamicKind::Handler(handler))?;
+                        self.push_frame(Frame::HandlerExit(context.id))?;
+                        self.push_dynamic(context)?;
+                        self.defer_invocation(thunk, Vec::new())
+                    }
+                    primitives::Action::Raise(condition, continuable) => {
+                        self.raise(condition, continuable)
+                    }
+                    primitives::Action::RaiseCoded(condition, kind) => {
+                        self.raise_coded(condition, kind)
+                    }
+                    #[cfg(feature = "std")]
+                    primitives::Action::Suspend => Ok(()),
+                    primitives::Action::Exit(code) => {
+                        let result = return_bundle([Value::Unspecified])?;
+                        self.clear_frames();
+                        self.retire_reset_control_values();
+                        self.exit_status = Some(code);
+                        self.control.result = Some(result);
+                        Ok(())
+                    }
                 }
             }
+            Value::NativeHost(index) => {
+                match crate::native::invoke(self, index, args.as_ref().unwrap())? {
+                    Some(values) => self.deliver(values),
+                    None => Ok(()),
+                }
+            }
+            Value::Host(index) => {
+                let args = args.as_ref().unwrap();
+                let mut input = Vec::new();
+                input.try_reserve_exact(args.len()).map_err(|_| {
+                    Error::allocation_failed("Host argument storage allocation failed")
+                })?;
+                for value in args {
+                    input.push(self.export(value)?);
+                }
+                let output = (self.hosts[index])(&input)?;
+                let value = self.import(&output, true, 0)?;
+                self.deliver(return_bundle([value])?)
+            }
+            _ => match self.callable_object(&proc, args.as_ref().unwrap().len())? {
+                Callable::Native(native) => match native.call(self, args.as_ref().unwrap())? {
+                    primitives::Action::Return(values) => self.deliver(values),
+                    primitives::Action::Apply(p, a) => self.defer_invocation(p, a),
+                    _ => Err(Error::try_message(
+                        ErrorKind::State,
+                        "Invalid record native action",
+                    )),
+                },
+                Callable::Closure { function, env } => {
+                    let args = args.as_ref().unwrap();
+                    let f = &self.functions[function];
+                    if args.len() < f.params.len()
+                        || (f.rest.is_none() && args.len() != f.params.len())
+                    {
+                        return Err(Error::try_message(
+                            ErrorKind::Arity,
+                            "Procedure argument count mismatch",
+                        ));
+                    }
+                    self.heap
+                        .check_environment(f.params.iter().chain(&f.rest), |work| {
+                            self.charge_work(work)
+                        })?;
+                    let mut bindings = EnvBindings::default();
+                    for (name, value) in f.params.iter().zip(args) {
+                        bindings.insert_owned(copy_formal(name)?, Some(value.clone()))?;
+                    }
+                    let rest = f.rest.as_deref().map(copy_formal).transpose()?;
+                    let required = f.params.len();
+                    if let Some(name) = rest {
+                        let value = self.list(&args[required..], Value::Nil, true)?;
+                        bindings.insert_owned(name, Some(value))?;
+                    }
+                    let env = self.heap.alloc(Object::Env {
+                        parent: Some(env),
+                        bindings,
+                    })?;
+                    self.push_frame(Frame::Code {
+                        function,
+                        ip: 0,
+                        env,
+                        stack: Vec::new(),
+                    })?;
+                    Ok(())
+                }
+                Callable::Continuation(target) => {
+                    if target.activation != self.activation
+                        && self
+                            .control
+                            .activations
+                            .iter()
+                            .any(|saved| saved.continuation.activation == target.activation)
+                    {
+                        let dynamic = self.copy_dynamic(&self.control.dynamic)?;
+                        self.control.expansion_escape =
+                            Some((target, args.take().unwrap(), dynamic));
+                        return Err(Error::try_message(
+                            ErrorKind::State,
+                            "Expansion continuation transfer",
+                        ));
+                    }
+                    self.transfer(target, args.take().unwrap())
+                }
+            },
         })();
         if let Some(args) = args {
             self.retire_invocation_arguments(args);

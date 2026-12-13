@@ -5,10 +5,7 @@ use crate::{
     heap::{Object, Value},
     native_work::PendingWork,
     primitives::Action,
-    vm::{
-        Bundle,
-        list_spine::{CHUNK, ListSpine},
-    },
+    vm::list_spine::{CHUNK, ListSpine},
 };
 use alloc::vec::Vec;
 
@@ -23,7 +20,7 @@ pub(crate) struct IntegerListBytes {
 }
 
 impl IntegerListBytes {
-    pub(super) fn start(vm: &mut Vm, args: Bundle, signed: bool) -> Result<Action> {
+    pub(super) fn start(vm: &mut Vm, args: &[Value], signed: bool) -> Result<Action> {
         let mut work = Self {
             spine: ListSpine::new(args[0].clone()),
             endian_arg: args[1].clone(),

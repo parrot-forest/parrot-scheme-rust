@@ -4,7 +4,6 @@ use crate::{
     heap::{Object, Value},
     native_work::PendingWork,
     primitives::Action,
-    vm::Bundle,
 };
 use alloc::vec::Vec;
 
@@ -31,7 +30,7 @@ pub(crate) struct UtfConversion {
 }
 
 impl UtfConversion {
-    pub(super) fn start(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
+    pub(super) fn start(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
         let encoding = match name {
             "string->utf8" | "utf8->string" => Encoding::Utf8,
             "string->utf16" | "utf16->string" => Encoding::Utf16,
@@ -49,7 +48,7 @@ impl UtfConversion {
             (_, true) => (1, 2),
             (_, false) => (2, 3),
         };
-        arity(&args, min, max)?;
+        arity(args, min, max)?;
         let (le, at, len, output) = if encode {
             let le = args.get(1).map(little).transpose()?.unwrap_or(false);
             let Object::String(chars, _) = vm.heap.get(&args[0])? else {

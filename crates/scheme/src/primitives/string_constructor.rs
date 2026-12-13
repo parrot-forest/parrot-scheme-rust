@@ -14,10 +14,10 @@ pub(crate) struct StringConstructor {
 impl StringConstructor {
     const BLOCK: usize = 256;
 
-    pub(super) fn start(vm: &mut Vm, args: Bundle) -> Result<Action> {
+    pub(super) fn start(vm: &mut Vm, args: &mut Bundle) -> Result<Action> {
         let result = sequence_buffer(vm, args.len())?;
         let mut work = Self {
-            remaining: args.into_iter(),
+            remaining: core::mem::take(args).into_iter(),
             result,
         };
         if work.remaining.len() > Self::BLOCK && vm.is_running() {

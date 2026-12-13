@@ -67,7 +67,12 @@ fn list_index_slices_keep_budget_and_handle_cancellation() {
                 })
                 .unwrap(),
             ));
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            for _ in 0..1000 {
+                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+                if vm.resources().work_units >= 64 {
+                    break;
+                }
+            }
             assert!(vm.resources().work_units >= 64);
             if cancel {
                 vm.cancel();

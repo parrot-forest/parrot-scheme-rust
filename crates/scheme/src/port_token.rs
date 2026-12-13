@@ -2,7 +2,7 @@ use crate::{
     Error, ErrorKind, Result,
     heap::{Object, Value},
     primitives::Action,
-    vm::{Bundle, Vm},
+    vm::Vm,
 };
 use alloc::vec::Vec;
 
@@ -55,7 +55,7 @@ pub(crate) fn atom(vm: &mut Vm, owner: Value, text: &str) -> Result<Action> {
         _ => crate::ports::lexical_failure(vm, owner, "Invalid datum in input port"),
     }
 }
-pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+pub(crate) fn call(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
     let count = match name {
         "%port-token-start" => 7,
         "%port-token-step" => 2,
@@ -250,12 +250,12 @@ mod cancellation_tests {
         for poll in [8, 48] {
             vm.cancellation = Cancellation::after_polls(poll).0;
             assert!(
-                matches!(call(&mut vm, "%port-token-result", vec![token.clone()]), Err(e) if e.kind == ErrorKind::Cancelled)
+                matches!(call(&mut vm, "%port-token-result", core::slice::from_ref(&token)), Err(e) if e.kind == ErrorKind::Cancelled)
             );
         }
         vm.cancellation = Cancellation::default();
         expect_symbol(
-            one(call(&mut vm, "%port-token-result", vec![token]).unwrap()),
+            one(call(&mut vm, "%port-token-result", &[token]).unwrap()),
             &name,
         );
     }

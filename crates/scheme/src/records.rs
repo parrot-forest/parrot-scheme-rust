@@ -303,10 +303,16 @@ fn make_rcd(
         protocol,
     })
 }
-pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn call(vm: &mut Vm, name: &str, mut args: Bundle) -> Result<Action> {
+    call_retained(vm, name, &mut args)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Result<Action> {
     let value = match name {
         "make-record-type-descriptor" => {
-            count(&args, 6)?;
+            count(args, 6)?;
             let name = symbol(&args[0])?;
             let parent = if args[1] == Value::Boolean(false) {
                 None
@@ -363,7 +369,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             return Ok(Action::Return(result));
         }
         "make-record-constructor-descriptor" | "%make-syntactic-constructor-descriptor" => {
-            count(&args, 3)?;
+            count(args, 3)?;
             make_rcd(
                 vm,
                 args[0].clone(),
@@ -380,7 +386,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             )?
         }
         "%record-require-rtd" | "%record-require-cd" | "%record-require-protocol" => {
-            count(&args, 1)?;
+            count(args, 1)?;
             match name {
                 "%record-require-rtd" => {
                     descriptor(vm, &args[0])?;
@@ -398,17 +404,17 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             args[0].clone()
         }
         "record-type-descriptor?" => {
-            count(&args, 1)?;
+            count(args, 1)?;
             Value::Boolean(matches!(vm.heap.get(&args[0]), Ok(Object::RecordType(_))))
         }
         "record?" => {
-            count(&args, 1)?;
+            count(args, 1)?;
             Value::Boolean(
                 matches!(vm.heap.get(&args[0]), Ok(Object::Record(rtd,_)) if !descriptor(vm,rtd)?.opaque),
             )
         }
         "record-rtd" => {
-            count(&args, 1)?;
+            count(args, 1)?;
             let Ok(Object::Record(rtd, _)) = vm.heap.get(&args[0]) else {
                 return Err(assertion("Expected visible record"));
             };
@@ -418,7 +424,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             rtd.clone()
         }
         "record-predicate" | "record-accessor" | "record-mutator" => {
-            count(&args, if name == "record-predicate" { 1 } else { 2 })?;
+            count(args, if name == "record-predicate" { 1 } else { 2 })?;
             let t = descriptor(vm, &args[0])?;
             let native = if name == "record-predicate" {
                 Native::Predicate(args[0].clone())
@@ -439,7 +445,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             vm.heap.alloc(Object::Native(native))?
         }
         "%condition-type" | "condition-predicate" | "condition-accessor" => {
-            count(&args, if name == "condition-accessor" { 2 } else { 1 })?;
+            count(args, if name == "condition-accessor" { 2 } else { 1 })?;
             if !accepts(
                 vm,
                 vm.control.condition_types.get("&condition").unwrap(),
@@ -467,11 +473,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             vm.heap.alloc(Object::Native(native))?
         }
         "%condition-component" => {
-            count(&args, 2)?;
+            count(args, 2)?;
             component(vm, &args[0], &args[1])?
         }
         "%rcd-rtd" | "%rcd-parent" | "%rcd-protocol" => {
-            count(&args, 1)?;
+            count(args, 1)?;
             let Ok(Object::ConstructorDescriptor {
                 rtd,
                 parent,
@@ -487,7 +493,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             }
         }
         "%make-record" => {
-            count(&args, 2)?;
+            count(args, 2)?;
             let fields = vm.elements(&args[1])?;
             if fields.len() != descriptor(vm, &args[0])?.total() {
                 return Err(assertion("Record constructor field count mismatch"));
@@ -496,7 +502,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
         }
         _ => {
             count(
-                &args,
+                args,
                 if name == "record-field-mutable?" {
                     2
                 } else {

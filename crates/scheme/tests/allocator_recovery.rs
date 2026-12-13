@@ -2,6 +2,147 @@ include!("fixtures/heap_allocation_probe.rs");
 
 #[cfg(feature = "test-support")]
 #[test]
+fn invocation_successor_real_allocator_rejections_preserve_recovery_and_drop() {
+    use parrot_scheme_rust::test_support::InvocationSuccessorProbe;
+    const NAME: &str = "invocation_successor_real_allocator_rejections_preserve_recovery_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_SUCCESSOR_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for kind in 0..7 {
+        let mut probe = InvocationSuccessorProbe::new(kind).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let baseline = probe.dispatch();
+        ACTIVE.store(false, Ordering::Relaxed);
+        baseline.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!(
+            (1..512).contains(&requests),
+            "kind {kind}, requests {requests}"
+        );
+        probe.recover().unwrap();
+        for ordinal in 1..=requests {
+            eprintln!("successor rejection: kind {kind}, request {ordinal}/{requests}");
+            let mut probe = InvocationSuccessorProbe::new(kind).unwrap();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.dispatch();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            if allocation_mode(&mode) == "drop" {
+                reset(1);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                probe.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn primitive_receiver_real_allocator_rejections_keep_inputs_and_recover() {
+    use parrot_scheme_rust::test_support::InvokeInputProbe;
+    const NAME: &str = "primitive_receiver_real_allocator_rejections_keep_inputs_and_recover";
+    const CHILD: &str = "PARROT_SCHEME_RECEIVER_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for name in [
+        "car",
+        "+",
+        "append",
+        "string-append",
+        "string=?",
+        "string-ci=?",
+        "boolean=?",
+        "string",
+        "string-hash",
+        "string-upcase",
+        "string-normalize-nfc",
+        "bytevector=?",
+        "string->utf8",
+        "%port-token-start",
+        "%syntax-render",
+        "assertion-violation",
+    ] {
+        let mut probe = InvokeInputProbe::primitive(name, 4096).unwrap();
+        let before = probe.references();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let original = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let original_kind = original.err().map(|e| e.kind);
+        let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..128).contains(&count), "{name}: {count} requests");
+        assert!(probe.references() >= before);
+        probe.recover().unwrap();
+        for ordinal in 1..=count {
+            let mut probe = InvokeInputProbe::primitive(name, 4096).unwrap();
+            let before = probe.references();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            let error = result.expect_err("refused primitive call must fail");
+            assert!(
+                error.kind == ErrorKind::Resource || Some(error.kind) == original_kind,
+                "{name}, request {ordinal}: {:?}",
+                error.kind
+            );
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert!(
+                probe.references() >= before,
+                "{name} lost inputs after refusal {ordinal}"
+            );
+            if allocation_mode(&mode) == "drop" {
+                reset(1);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                loop {
+                    let before = probe.references();
+                    let done = probe.advance().unwrap();
+                    assert!(before - probe.references() <= 64);
+                    if done {
+                        break;
+                    }
+                }
+                probe.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn invoke_inputs_real_allocator_rejections_keep_arguments_and_recover() {
     use parrot_scheme_rust::test_support::InvokeInputProbe;
     const NAME: &str = "invoke_inputs_real_allocator_rejections_keep_arguments_and_recover";

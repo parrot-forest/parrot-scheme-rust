@@ -393,7 +393,7 @@ impl Vm {
         }
         Ok(())
     }
-    pub(crate) fn owned_call(&mut self, name: &str, args: Bundle) -> Result<Action> {
+    pub(crate) fn owned_call(&mut self, name: &str, args: &[Value]) -> Result<Action> {
         if args.len() != 3 {
             return Err(Error::try_message(
                 ErrorKind::Arity,
@@ -502,7 +502,7 @@ impl Vm {
             serial: token.operation_id(),
             read,
             requested,
-            args: self.roots.keep_many(args)?,
+            args: self.roots.keep_many(args.iter().cloned())?,
         });
         self.host_wait = Some(token.clone());
         let _boundary = crate::native::Boundary::enter()?;

@@ -179,24 +179,46 @@ fn compose(a: char, b: char) -> Option<char> {
     }
     None
 }
-pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<crate::primitives::Action> {
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn call(
+    vm: &mut Vm,
+    name: &str,
+    mut args: Vec<Value>,
+) -> Result<crate::primitives::Action> {
+    call_retained(vm, name, &mut args)
+}
+
+pub(crate) fn call_retained(
+    vm: &mut Vm,
+    name: &str,
+    args: &mut Vec<Value>,
+) -> Result<crate::primitives::Action> {
     use crate::primitives::character_comparison::start;
     use crate::primitives::string_comparison::start as strings;
     match name {
-        "string-upcase" => return Casing::start(vm, casing::Operation::Upper, args),
-        "string-downcase" => return Casing::start(vm, casing::Operation::Lower, args),
-        "string-titlecase" => return Casing::start(vm, casing::Operation::Title, args),
-        "string-foldcase" => return Casing::start(vm, casing::Operation::Fold, args),
-        "char-ci=?" => return start(vm, "char-ci=?", args),
-        "char-ci<?" => return start(vm, "char-ci<?", args),
-        "char-ci>?" => return start(vm, "char-ci>?", args),
-        "char-ci<=?" => return start(vm, "char-ci<=?", args),
-        "char-ci>=?" => return start(vm, "char-ci>=?", args),
-        "string-ci=?" => return strings(vm, "string-ci=?", args),
-        "string-ci<?" => return strings(vm, "string-ci<?", args),
-        "string-ci>?" => return strings(vm, "string-ci>?", args),
-        "string-ci<=?" => return strings(vm, "string-ci<=?", args),
-        "string-ci>=?" => return strings(vm, "string-ci>=?", args),
+        "string-upcase" => {
+            return Casing::start(vm, casing::Operation::Upper, args);
+        }
+        "string-downcase" => {
+            return Casing::start(vm, casing::Operation::Lower, args);
+        }
+        "string-titlecase" => {
+            return Casing::start(vm, casing::Operation::Title, args);
+        }
+        "string-foldcase" => {
+            return Casing::start(vm, casing::Operation::Fold, args);
+        }
+        "char-ci=?" => return start(vm, "char-ci=?", core::mem::take(args)),
+        "char-ci<?" => return start(vm, "char-ci<?", core::mem::take(args)),
+        "char-ci>?" => return start(vm, "char-ci>?", core::mem::take(args)),
+        "char-ci<=?" => return start(vm, "char-ci<=?", core::mem::take(args)),
+        "char-ci>=?" => return start(vm, "char-ci>=?", core::mem::take(args)),
+        "string-ci=?" => return strings(vm, "string-ci=?", core::mem::take(args)),
+        "string-ci<?" => return strings(vm, "string-ci<?", core::mem::take(args)),
+        "string-ci>?" => return strings(vm, "string-ci>?", core::mem::take(args)),
+        "string-ci<=?" => return strings(vm, "string-ci<=?", core::mem::take(args)),
+        "string-ci>=?" => return strings(vm, "string-ci>=?", core::mem::take(args)),
         _ => {}
     }
     if name.starts_with("string-normalize-") {
@@ -218,7 +240,7 @@ pub(crate) fn admit_folded_comparison(vm: &Vm, value: &Value) -> Result<()> {
     })
 }
 
-fn character_value(name: &str, args: Vec<Value>) -> Result<Value> {
+fn character_value(name: &str, args: &[Value]) -> Result<Value> {
     if args.len() != 1 {
         return Err(Error::try_message(
             ErrorKind::Arity,

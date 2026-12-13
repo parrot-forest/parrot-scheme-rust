@@ -42,7 +42,13 @@ pub(crate) fn validate(arguments: &[String]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+#[allow(dead_code)]
 pub(crate) fn call(vm: &mut Vm, arguments: Vec<Value>) -> Result<Action> {
+    call_retained(vm, &arguments)
+}
+
+pub(crate) fn call_retained(vm: &mut Vm, arguments: &[Value]) -> Result<Action> {
     if !arguments.is_empty() {
         return Err(Error::try_message(
             ErrorKind::Arity,

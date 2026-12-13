@@ -33,7 +33,7 @@ impl ListAppend {
         if inputs.len() < 2 {
             return Action::return_values([tail]);
         }
-        let mut work = Self {
+        let work = Self {
             inputs,
             next_input: 0,
             spine: None,
@@ -41,14 +41,7 @@ impl ListAppend {
             restarting: false,
             tail,
         };
-        loop {
-            if let Some(result) = work.advance(vm)? {
-                return Action::return_values([result]);
-            }
-            if vm.is_running() {
-                return Ok(Action::Work(PendingWork::ListAppend(work)));
-            }
-        }
+        vm.start_native_work(PendingWork::ListAppend(work), true)
     }
 
     pub(crate) fn root_page<T: TraceSink<Value>>(
