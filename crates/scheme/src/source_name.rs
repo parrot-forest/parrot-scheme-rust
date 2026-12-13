@@ -13,6 +13,7 @@ pub struct SourceName(NameStorage);
 
 #[derive(Clone)]
 enum NameStorage {
+    Static(&'static str),
     Shared(Arc<str>),
     Diagnostic(triomphe::Arc<String>),
 }
@@ -26,6 +27,11 @@ pub(crate) fn copy_name_text(text: &str) -> crate::Result<String> {
 }
 
 impl SourceName {
+    /// 静态来源名不申请堆空间；用于虚拟机自身的诊断名称。
+    pub const fn from_static(text: &'static str) -> Self {
+        Self(NameStorage::Static(text))
+    }
+
     pub(crate) fn try_copy(text: &str) -> Option<Self> {
         Self::try_from_owned(copy_name_text(text).ok()?)
     }
@@ -36,6 +42,7 @@ impl SourceName {
     }
     pub fn as_str(&self) -> &str {
         match &self.0 {
+            NameStorage::Static(text) => text,
             NameStorage::Shared(text) => text,
             NameStorage::Diagnostic(text) => text.as_str(),
         }

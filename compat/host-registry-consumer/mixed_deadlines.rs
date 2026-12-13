@@ -22,7 +22,7 @@ impl Clock for Manual {
         self.0.load(SeqCst)
     }
 }
-fn authority(engine: &Engine, clock: Arc<Manual>, lifetime: Duration) -> Arc<HostAuthority> {
+fn authority(engine: &Engine, clock: Arc<Manual>, lifetime: Duration) -> parrot_scheme_rust::SharedHandle<HostAuthority> {
     let id = HostIdentity::new(engine, "task".into(), "attempt".into(), 1).unwrap();
     HostAuthority::new(
         id,
@@ -111,7 +111,7 @@ fn timer_publishes_timeout_owner_reenters_and_retires_once() {
     let owner = thread::current().id();
     let cancels = Arc::new(AtomicUsize::new(0));
     let closes = Arc::new(AtomicUsize::new(0));
-    let active = Arc::new(OnceLock::<Arc<HostAuthority>>::new());
+    let active = Arc::new(OnceLock::<parrot_scheme_rust::SharedHandle<HostAuthority>>::new());
     let (send, receive) = mpsc::channel();
     let spec = HostFunctionSpec::new(Declaration {
         capability: "device.read".into(),

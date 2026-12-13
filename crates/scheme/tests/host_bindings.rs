@@ -19,7 +19,7 @@ impl Clock for Manual {
 type History = Arc<Mutex<Vec<&'static str>>>;
 struct Factory {
     registry: HostRegistry,
-    grant: Arc<HostAuthority>,
+    grant: parrot_scheme_rust::SharedHandle<HostAuthority>,
     name: &'static str,
     retired: History,
     owner: thread::ThreadId,

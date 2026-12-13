@@ -13,7 +13,7 @@ impl Clock for ZeroClock {
     }
 }
 
-fn authority(fiber: &parrot_scheme_rust::Fiber) -> Arc<HostAuthority> {
+fn authority(fiber: &parrot_scheme_rust::Fiber) -> parrot_scheme_rust::SharedHandle<HostAuthority> {
     let identity = HostIdentity::for_execution(
         &fiber.execution_identity().unwrap(),
         "allocation".into(),

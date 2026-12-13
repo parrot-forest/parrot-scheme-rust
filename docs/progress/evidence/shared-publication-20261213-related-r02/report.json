@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 74,
+  "scope": "74项相关测试和双配置Clippy通过；验收脚本误引用不存在的host_deadlines目标，批次未完成。",
+  "source_sha256": "5f9b6ed99a1ad6d91e881a8b9bf304134ad75ba14fbec7f0d2d5c4d84a3a4c6f",
+  "source_unchanged": true,
+  "source_files": 411,
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "fmt",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-std",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-nostd",
+      "exit_code": 0
+    },
+    {
+      "name": "shared-handle",
+      "exit_code": 0
+    },
+    {
+      "name": "host_registry--",
+      "exit_code": 0
+    },
+    {
+      "name": "executor--tests--",
+      "exit_code": 0
+    },
+    {
+      "name": "pending--tests--",
+      "exit_code": 0
+    },
+    {
+      "name": "host_execution--",
+      "exit_code": 0
+    },
+    {
+      "name": "shared_publication_allocation",
+      "exit_code": 0
+    },
+    {
+      "name": "host_registry",
+      "exit_code": 0
+    },
+    {
+      "name": "host_registry_allocation",
+      "exit_code": 0
+    },
+    {
+      "name": "host_bindings",
+      "exit_code": 0
+    },
+    {
+      "name": "trusted_session",
+      "exit_code": 0
+    },
+    {
+      "name": "registry_executor",
+      "exit_code": 0
+    },
+    {
+      "name": "command_authority",
+      "exit_code": 0
+    },
+    {
+      "name": "managed_publication_allocation",
+      "exit_code": 0
+    }
+  ]
+}

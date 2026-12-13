@@ -2992,13 +2992,12 @@ impl Compiler<'_> {
             }
             let event = triomphe::Arc::try_new(crate::SourceExpansion {
                 keyword: used_name(input).into(),
-                invocation: invocation
-                    .clone()
-                    .unwrap_or_else(|| crate::SourceSpan::synthetic("<generated>", 0, 0, 1, 1)),
-                definition: transformer
-                    .source
-                    .clone()
-                    .unwrap_or_else(|| crate::SourceSpan::synthetic("<generated>", 0, 0, 1, 1)),
+                invocation: invocation.clone().unwrap_or_else(|| {
+                    crate::SourceSpan::synthetic_static("<generated>", 0, 0, 1, 1)
+                }),
+                definition: transformer.source.clone().unwrap_or_else(|| {
+                    crate::SourceSpan::synthetic_static("<generated>", 0, 0, 1, 1)
+                }),
             })
             .map_err(|_| Error::allocation_failed("Cannot retain source expansion"))?;
             let mut result = transformer.expand(self, input).map_err(|mut failure| {

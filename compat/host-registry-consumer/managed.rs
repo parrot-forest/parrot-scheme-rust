@@ -22,7 +22,7 @@ impl Clock for Manual {
         0
     }
 }
-fn authority(f: &Fiber) -> Result<Arc<HostAuthority>> {
+fn authority(f: &Fiber) -> Result<parrot_scheme_rust::SharedHandle<HostAuthority>> {
     let id =
         HostIdentity::for_execution(&f.execution_identity()?, "test".into(), "attempt".into(), 1)?;
     HostAuthority::new(
@@ -328,7 +328,7 @@ fn binding_factory_bounds_and_snapshot_are_observable() {
     let (entered, owner) = mpsc::channel();
     let (release, wait) = mpsc::channel();
     let wait = Mutex::new(wait);
-    let shared: Arc<Mutex<Option<Arc<HostAuthority>>>> = Arc::default();
+    let shared: Arc<Mutex<Option<parrot_scheme_rust::SharedHandle<HostAuthority>>>> = Arc::default();
     let copy = shared.clone();
     let mut factories = vec![
         factory(move |f| {

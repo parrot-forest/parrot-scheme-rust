@@ -341,3 +341,21 @@ CLI 静态文档只需要摘要的初始化阶段使用此接口，随后仍由 
 `BindingScope::try_into_managed()` 应在资源所有者线程上调用。它在移动作用域之前预留共享槽；共享槽或任一回调发布失败时，先关闭本作用域的绑定，再恰好一次调用工厂 `retire`，并合并清理错误。关闭绑定不会撤销其它绑定可能共享的整份宿主授权。持续内存拒绝时诊断可能无法保留全部次要错误，主错误类别和资源清理仍保留。
 
 `HostExecution::submit_managed()` 在调用宿主 `open` 前预留最终退休回调；成功打开后只向已存在的槽位转交回调。通用 `ManagedScope::try_new` 仅负责装箱，无法代替用户定义资源的回滚，调用者仍须处理构造失败和部分打开。已弃用的 `BindingScope::into_managed()` 转调可失败实现，但其签名不能返回错误，失败仍可能 panic；新调用方应使用 `try_into_managed()`。
+
+## 0.3.0 候选的共享身份与授权迁移
+
+`HostIdentity::new/for_execution`、`HostAuthority::new/with_admission_guard` 返回 `SharedHandle<T>`；绑定与授权参数也使用它。`Invocation.identity` 使用 `SharedHandle<HostIdentity>`，`Invocation.trace` 使用 `triomphe::Arc<String>`。这是 Rust 宿主的源码接口变更，Scheme 语法、调用结果和授权规则不变。显式类型从 `Arc<HostIdentity/HostAuthority>` 改成 `SharedHandle<...>`；`Weak<HostAuthority>` 改成 `WeakHandle<HostAuthority>`，指针比较与降级分别用 `SharedHandle::ptr_eq`、`SharedHandle::downgrade`。读取 trace 可用 `as_str()`，克隆仍共享同一字符串。外部驱动、时钟和绑定本身使用的标准 Arc 不需改动。
+
+`SharedHandle::try_new(value)?` 分别为载荷和弱控制状态申请两块存储，任何一步拒绝都释放已取得的资源并返回 Resource。强句柄占两个指针宽度，弱句柄占一个；控制状态含逻辑计数、互斥锁和一个载荷引用，实际堆大小与目标和 T 的对齐有关。强克隆只增加原子计数，不锁定；弱升级短暂锁定该实例控制状态。克隆、降级、升级不申请堆空间。它没有跨 VM 的全局锁，也不是无锁算法。
+
+最后一个强句柄撤销升级权限后清空控制状态中的载荷引用，释放锁后才允许载荷析构。载荷包含自己的弱句柄、析构重入或 panic 时，弱句柄仍不能复活它。仍存在的弱句柄只保留控制状态，最终弱句柄释放时释放该控制状态。`strong_count` 只适合观察，不能用于并发决策；强引用自环仍需宿主自行避免。
+
+本修复覆盖身份、授权、Fiber 登记和执行器内部控制的共享发布。平台线程创建、宿主提供的分配及其它旧兼容入口不因此获得全域内存失败恢复保证。
+
+## 异步输出字节与静态来源名称
+
+`AsyncByteChannel::write` 的参数从标准 `Arc<[u8]>` 改为 `IoBytes`。驱动改动显式参数类型后，仍可使用 `len()`、下标、`as_ref()` 和 `clone()`。驱动需要另行构造字节时用 `IoBytes::try_from_slice(bytes)?`；它一次可失败申请同时保存引用计数、长度和内容，克隆不分配，驱动可跨线程保留数据。`IoBytes::ptr_eq` 判断是否共享同一存储。字节不可变，不借用 VM 堆，也不公开依赖库的内部表示。
+
+VM 在发布异步操作前建立输出字节；申请拒绝返回 Resource，不调用驱动。宿主应继续遵守完成回调、取消和关闭合同。驱动自行复制数据或申请队列的失败策略仍由驱动负责。
+
+`SourceName::from_static` 和 `SourceSpan::synthetic_static` 接受 `&'static str`，构造与克隆均零申请。VM 的 `<input-port>`、`<generated>`、`<synthetic>` 位置已使用静态名称。动态来源继续通过可失败 Reader 入口读入。旧 `SourceName::from(String/str/Box)`、`SourceIdentity::text`、`SourceText::new` 和 `SourceSpan::synthetic` 仍是不可失败签名的兼容入口，可能分配或 panic，不能当作 OOM 恢复接口。仅需要摘要时使用 `SourceIdentity::try_text_digest`；CLI 声明目录也使用该接口，不再构造整份源码身份。

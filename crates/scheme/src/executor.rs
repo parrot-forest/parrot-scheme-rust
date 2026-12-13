@@ -1,13 +1,8 @@
 use crate::{
     Cancellation, Engine, EngineConfig, Error, ErrorKind, Evaluation, Fiber, FiberState, Result,
 };
-use alloc::{
-    boxed::Box,
-    collections::VecDeque,
-    string::String,
-    sync::{Arc, Weak},
-    vec::Vec,
-};
+use crate::{SharedHandle as Arc, WeakHandle as Weak};
+use alloc::{boxed::Box, collections::VecDeque, string::String, vec::Vec};
 use core::{fmt, time::Duration};
 use std::sync::{Condvar, Mutex, MutexGuard};
 use triomphe::Arc as FallibleArc;
@@ -308,22 +303,23 @@ impl SchemeExecutor {
             ));
         }
         let signal = crate::wake::Signal::try_engine_new()?;
-        let control = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Control {
-            state: Mutex::new(State {
-                queue: VecDeque::new(),
-                pauses: Vec::new(),
-                closed: false,
-                terminated: false,
-                failure: None,
-                owner: None,
-                tasks: Vec::new(),
-            }),
-            work: Condvar::new(),
-            signal,
-            capacity,
-        })
-        .map_err(|_| Error::allocation_failed("Executor control allocation failed"))?;
-        let control: Arc<Control> = Arc::from(control);
+        let control = Arc::allocate(
+            Control {
+                state: Mutex::new(State {
+                    queue: VecDeque::new(),
+                    pauses: Vec::new(),
+                    closed: false,
+                    terminated: false,
+                    failure: None,
+                    owner: None,
+                    tasks: Vec::new(),
+                }),
+                work: Condvar::new(),
+                signal,
+                capacity,
+            },
+            "Executor control allocation failed",
+        )?;
         let owner = control.clone();
         let budget = config.limits.instructions;
         let worker = std::thread::Builder::new()

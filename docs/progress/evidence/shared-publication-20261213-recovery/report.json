@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 4,
+  "scope": "移除旧登记探针尺寸跳过，逐次覆盖全部生命期/登记申请及持续拒绝；输出探针改成按目标实际请求校准。1项登记子进程组和3项输出测试通过。",
+  "source_sha256": "fcadca51a32de0afa71a288721f84373a596fddd1049db968a76c441a6b34a4b",
+  "source_unchanged": true,
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "allocator_recovery",
+      "exit_code": 0
+    },
+    {
+      "name": "async_output_allocation",
+      "exit_code": 0
+    }
+  ]
+}

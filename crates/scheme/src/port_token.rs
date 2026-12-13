@@ -41,7 +41,7 @@ pub(crate) fn atom(vm: &mut Vm, owner: Value, text: &str) -> Result<Action> {
             if error.kind == ErrorKind::Restriction {
                 let port = crate::ports::port_ref(vm, &owner)?;
                 error.message = message;
-                return Err(error.with_span(crate::SourceSpan::synthetic(
+                return Err(error.with_span(crate::SourceSpan::synthetic_static(
                     "<input-port>",
                     port.reader_byte,
                     port.reader_byte,

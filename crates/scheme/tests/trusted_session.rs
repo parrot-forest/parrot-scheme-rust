@@ -8,7 +8,7 @@ use parrot_scheme_rust::{
     Clock, Engine, EngineConfig, ErrorKind, Fiber, FiberState, NativeFunction, NativeLibrary,
 };
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::SeqCst};
-use std::sync::{Arc, OnceLock, Weak, mpsc};
+use std::sync::{Arc, OnceLock, mpsc};
 use std::time::Duration;
 
 const WAIT: Duration = Duration::from_secs(5);
@@ -36,7 +36,11 @@ fn setup(
     function: NativeFunction,
     clock: Arc<Manual>,
     guard: impl Fn() -> bool + Send + Sync + 'static,
-) -> (Engine, Fiber, Arc<HostAuthority>) {
+) -> (
+    Engine,
+    Fiber,
+    parrot_scheme_rust::SharedHandle<HostAuthority>,
+) {
     let library = NativeLibrary::new(
         "test session",
         vec![1],
@@ -97,7 +101,7 @@ struct Pending {
     fiber: Fiber,
     registry: HostRegistry,
     _binding: parrot_scheme_rust::host_registry::Binding,
-    authority: Arc<HostAuthority>,
+    authority: parrot_scheme_rust::SharedHandle<HostAuthority>,
     clock: Arc<Manual>,
     live: Arc<AtomicBool>,
     handle: HostSuspension,
@@ -206,7 +210,7 @@ fn a_sealed_session_cannot_reserve_a_pending_resource() {
 #[test]
 fn guard_can_revoke_reentrantly_before_any_charge() {
     let registry = HostRegistry::with_manual_deadlines(|| false);
-    let active = Arc::new(OnceLock::<Weak<HostAuthority>>::new());
+    let active = Arc::new(OnceLock::<parrot_scheme_rust::WeakHandle<HostAuthority>>::new());
     let observed = active.clone();
     let fun = registry
         .synchronous(spec(), |_, _, _| panic!("revoked body"))
@@ -215,7 +219,11 @@ fn guard_can_revoke_reentrantly_before_any_charge() {
         observed.get().unwrap().upgrade().unwrap().revoke();
         true
     });
-    assert!(active.set(Arc::downgrade(&authority)).is_ok());
+    assert!(
+        active
+            .set(parrot_scheme_rust::SharedHandle::downgrade(&authority))
+            .is_ok()
+    );
     let _binding = registry.bind(&fiber, authority.clone()).unwrap();
     assert_eq!(
         fiber.run_slice(256).unwrap_err().kind,

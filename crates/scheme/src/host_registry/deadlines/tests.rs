@@ -83,7 +83,7 @@ impl Fixture {
             closes,
         }
     }
-    fn bind(&mut self, lifetime: Duration) -> (Fiber, Binding, Arc<HostAuthority>) {
+    fn bind(&mut self, lifetime: Duration) -> (Fiber, Binding, crate::SharedHandle<HostAuthority>) {
         let id = HostIdentity::new(&self.engine, "task".into(), "attempt".into(), 1).unwrap();
         let authority = HostAuthority::new(
             id,

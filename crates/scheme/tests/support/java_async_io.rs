@@ -87,7 +87,7 @@ impl AsyncByteChannel for Channel {
         drop(state);
         completion(result);
     }
-    fn write(&self, bytes: Arc<[u8]>, completion: IoCompletion) {
+    fn write(&self, bytes: parrot_scheme_rust::IoBytes, completion: IoCompletion) {
         let mut state = self.0.lock().unwrap();
         state.writes += 1;
         if state.block_write {
@@ -910,7 +910,7 @@ impl AsyncByteChannel for SocketChannel {
             );
         });
     }
-    fn write(&self, bytes: Arc<[u8]>, completion: IoCompletion) {
+    fn write(&self, bytes: parrot_scheme_rust::IoBytes, completion: IoCompletion) {
         use std::io::Write;
         let stream = self.stream.try_clone();
         thread::spawn(move || {

@@ -78,6 +78,10 @@ mod numeric;
 mod numeric_budget_tests;
 #[cfg(feature = "std")]
 mod owner_cell;
+#[cfg(feature = "std")]
+mod shared_handle;
+#[cfg(feature = "std")]
+pub use shared_handle::{SharedHandle, WeakHandle};
 #[cfg(all(test, feature = "std"))]
 mod owner_contract_tests;
 #[cfg(test)]
@@ -290,7 +294,7 @@ mod vm;
 mod wake;
 
 #[cfg(feature = "std")]
-pub use async_io::{AsyncByteChannel, Channels, IoCompletion, IoReply, OwnedChannels};
+pub use async_io::{AsyncByteChannel, Channels, IoBytes, IoCompletion, IoReply, OwnedChannels};
 pub use call_trace::{CallFrame, CallTrace};
 pub use cancellation::{Cancellation, CancellationSignal};
 pub use compilation_inspector::{

@@ -68,7 +68,7 @@ fn grant(
     units: u64,
     clock: Arc<dyn Clock>,
     lifetime: Duration,
-) -> Arc<HostAuthority> {
+) -> parrot_scheme_rust::SharedHandle<HostAuthority> {
     let id = HostIdentity::new(engine, "task".into(), "attempt".into(), 7).unwrap();
     let capabilities = if cap {
         BTreeSet::from(["device.read".into()])
@@ -77,7 +77,7 @@ fn grant(
     };
     HostAuthority::new(id, "trace".into(), capabilities, units, lifetime, clock).unwrap()
 }
-fn normal(engine: &Engine) -> Arc<HostAuthority> {
+fn normal(engine: &Engine) -> parrot_scheme_rust::SharedHandle<HostAuthority> {
     grant(
         engine,
         true,
@@ -166,7 +166,7 @@ fn actual_invocation_identity_and_typed_multiple_values() {
             .unwrap()
             .same_generation(&execution)
     );
-    assert!(Arc::ptr_eq(&id, &identity));
+    assert!(parrot_scheme_rust::SharedHandle::ptr_eq(&id, &identity));
     assert_eq!(trace.as_ref(), "trace");
     assert!(operation > 0);
     assert_eq!(source.unwrap().name.to_string(), "identity.ss");

@@ -96,7 +96,8 @@ impl ApiCatalog {
         }
         Ok(Self {
             entries,
-            declarations_sha256: SourceIdentity::text("r6rs-declarations.json", text).sha256,
+            declarations_sha256: SourceIdentity::try_text_digest(text)
+                .map_err(|_| io::ErrorKind::OutOfMemory)?,
             declaration_count: count,
         })
     }

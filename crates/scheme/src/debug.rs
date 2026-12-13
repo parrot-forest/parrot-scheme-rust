@@ -361,7 +361,9 @@ impl Vm {
                 self.source
                     .as_ref()
                     .map(|s| s.span(0, 0))
-                    .unwrap_or_else(|| crate::SourceSpan::synthetic("<synthetic>", 0, 0, 1, 1))
+                    .unwrap_or_else(|| {
+                        crate::SourceSpan::synthetic_static("<synthetic>", 0, 0, 1, 1)
+                    })
             })
     }
     fn debug_procedure(&self, value: &Value) -> String {

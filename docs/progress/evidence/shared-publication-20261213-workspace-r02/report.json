@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 6793,
+  "scope": "std3727/no_std3066逐名通过，旧基线缺失0；双配置Clippy、CLI Clippy、fmt和生产MIR通过。412项来源全过程不变。",
+  "source_sha256": "d858fa92a92e33fea82845dbb3aef8876d4e3a96bf3133c2c23d99b8822d4b07",
+  "source_unchanged": true,
+  "source_files": 412,
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "full-std",
+      "exit_code": 0
+    },
+    {
+      "name": "full-nostd",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-std",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-nostd",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-cli",
+      "exit_code": 0
+    },
+    {
+      "name": "fmt",
+      "exit_code": 0
+    }
+  ],
+  "counts": {
+    "full-std": 3727,
+    "full-nostd": 3066
+  },
+  "missing": {
+    "full-std": {},
+    "full-nostd": {}
+  },
+  "inventory": {
+    "full-std": {
+      "added": [
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "shared_handle::tests::last_owner_retires_self_weak_payload_exactly_once"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "shared_handle::tests::weak_upgrade_races_last_owner_without_resurrection"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "shared_handle::tests::blocked_destructor_cannot_be_upgraded_or_deadlock_the_weak_handle"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "shared_handle::tests::panicking_destructor_retires_weak_state_before_unwinding"
+        },
+        {
+          "target": "tests/shared_publication_allocation.rs @ shared_publication_allocation",
+          "name": "identity_publication_recovers_each_allocation"
+        },
+        {
+          "target": "tests/shared_publication_allocation.rs @ shared_publication_allocation",
+          "name": "authority_publication_recovers_each_allocation_and_drops_guard"
+        },
+        {
+          "target": "tests/shared_publication_allocation.rs @ shared_publication_allocation",
+          "name": "fiber_enrollment_recovers_each_allocation_and_retries_same_fiber"
+        },
+        {
+          "target": "tests/shared_publication_allocation.rs @ shared_publication_allocation",
+          "name": "executor_control_publication_recovers_before_spawning_owner"
+        },
+        {
+          "target": "tests/shared_publication_allocation.rs @ shared_publication_allocation",
+          "name": "shared_handle_both_allocations_release_payload_on_refusal"
+        },
+        {
+          "target": "tests/shared_publication_allocation.rs @ shared_publication_allocation",
+          "name": "shared_handle_operations_do_not_allocate_and_weak_releases_control"
+        },
+        {
+          "target": "tests/async_output_allocation.rs @ async_output_allocation",
+          "name": "owned_output_publication_returns_resource_without_entering_driver"
+        },
+        {
+          "target": "tests/async_output_allocation.rs @ async_output_allocation",
+          "name": "io_bytes_denial_is_recoverable_and_clone_is_allocation_free"
+        },
+        {
+          "target": "tests/async_output_allocation.rs @ async_output_allocation",
+          "name": "io_bytes_retained_on_another_thread_outlives_original_input"
+        },
+        {
+          "target": "tests/operand_stack_allocation.rs @ operand_stack_allocation",
+          "name": "static_source_names_and_positions_survive_continuous_allocation_denial"
+        }
+      ],
+      "relocated_doctests": {},
+      "removed": []
+    },
+    "full-nostd": {
+      "added": [
+        {
+          "target": "tests/operand_stack_allocation.rs @ operand_stack_allocation",
+          "name": "static_source_names_and_positions_survive_continuous_allocation_denial"
+        }
+      ],
+      "relocated_doctests": {},
+      "removed": []
+    }
+  },
+  "remaining_constructor_counts": {
+    "std": 7,
+    "nostd": 6
+  },
+  "remaining_direct_arc_conversion_counts": {
+    "std": 4,
+    "nostd": 4
+  },
+  "compatibility_conversion_files": [
+    "crates/scheme/src/source.rs",
+    "crates/scheme/src/source_name.rs"
+  ],
+  "mir_index_sha256": "4d6720350a66dff801ce302731d6dcac8ce6b12092254be8cbfa32dc13be46a9"
+}

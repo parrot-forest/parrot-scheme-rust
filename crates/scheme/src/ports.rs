@@ -554,7 +554,7 @@ pub(crate) fn lexical_failure(vm: &mut Vm, port: Value, message: &str) -> Result
 
 fn lexical_condition(vm: &mut Vm, port: Value, text: Value) -> Result<Action> {
     if let Ok(p) = port_ref(vm, &port) {
-        vm.raised_span = Some(crate::SourceSpan::synthetic(
+        vm.raised_span = Some(crate::SourceSpan::synthetic_static(
             "<input-port>",
             p.reader_byte,
             p.reader_byte,
@@ -1889,7 +1889,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     let (line, column) = (p.reader_line, p.reader_column);
                     store(vm, &value, p)?;
                     if e.kind == ErrorKind::Restriction {
-                        return Err(e.with_span(crate::SourceSpan::synthetic(
+                        return Err(e.with_span(crate::SourceSpan::synthetic_static(
                             "<input-port>",
                             bytes,
                             bytes,

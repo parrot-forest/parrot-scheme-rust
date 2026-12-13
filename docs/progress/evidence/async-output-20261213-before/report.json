@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "旧异步输出928字节拒绝SIGABRT；GDB确认owned_call中的标准Arc转换。",
+  "source_sha256": "ebda7fc737bff061980f4a70bfcbf0d9ae77acaae5131453328e6120efb8044f",
+  "source_unchanged": true,
+  "source_files": 412,
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "旧异步输出反例",
+      "exit_code": 1
+    }
+  ]
+}

@@ -11,6 +11,37 @@ use core::time::Duration;
 use fallible_collections::FallibleBox;
 use std::sync::{Mutex, OnceLock};
 
+/// 异步输出的不可变共享字节。一次可失败申请同时保存引用计数、长度和内容。
+/// 克隆不分配；驱动可跨线程保留该句柄，VM 不会再修改其中字节。
+#[derive(Clone)]
+pub struct IoBytes(triomphe::ThinArc<(), u8>);
+impl IoBytes {
+    pub fn try_from_slice(bytes: &[u8]) -> Result<Self> {
+        triomphe::ThinArc::try_from_header_and_slice((), bytes)
+            .map(Self)
+            .map_err(|_| Error::allocation_failed("Owned output buffer allocation failed"))
+    }
+    pub fn ptr_eq(left: &Self, right: &Self) -> bool {
+        left.0.ptr() == right.0.ptr()
+    }
+}
+impl core::ops::Deref for IoBytes {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        &self.0.slice
+    }
+}
+impl AsRef<[u8]> for IoBytes {
+    fn as_ref(&self) -> &[u8] {
+        self
+    }
+}
+impl core::fmt::Debug for IoBytes {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        core::fmt::Debug::fmt(&**self, f)
+    }
+}
+
 pub enum IoReply {
     /// None 表示 EOF，空字节表示本次没有进展，需要让出后重试。
     Read(Option<Vec<u8>>),
@@ -22,7 +53,7 @@ pub type IoCompletion = Box<dyn FnOnce(HostIoResult<IoReply>) + Send>;
 pub trait AsyncByteChannel: Send + Sync {
     fn is_open(&self) -> bool;
     fn read(&self, maximum: usize, completion: IoCompletion);
-    fn write(&self, bytes: Arc<[u8]>, completion: IoCompletion);
+    fn write(&self, bytes: IoBytes, completion: IoCompletion);
     fn close(&self) -> HostIoResult<()>;
 }
 #[derive(Clone)]
@@ -210,7 +241,7 @@ mod allocation_tests {
         fn read(&self, _: usize, _: IoCompletion) {
             unreachable!()
         }
-        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+        fn write(&self, _: IoBytes, _: IoCompletion) {
             unreachable!()
         }
         fn close(&self) -> HostIoResult<()> {
@@ -420,7 +451,11 @@ impl Vm {
                 "Output limit exceeded",
             ));
         }
-        let output: Option<Arc<[u8]>> = (!read).then(|| Arc::from(buffer));
+        let output: Option<IoBytes> = if read {
+            None
+        } else {
+            Some(IoBytes::try_from_slice(buffer)?)
+        };
         self.operation_serial = self.operation_serial.checked_add(1).ok_or_else(|| {
             Error::try_message(ErrorKind::Resource, "Operation identity exhausted")
         })?;
@@ -682,7 +717,7 @@ mod admission_tests {
         fn read(&self, _: usize, _: IoCompletion) {
             unreachable!()
         }
-        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+        fn write(&self, _: IoBytes, _: IoCompletion) {
             unreachable!()
         }
         fn close(&self) -> HostIoResult<()> {

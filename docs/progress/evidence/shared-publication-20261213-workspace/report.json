@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "首轮全量仅旧登记拒绝探针失败：仍按标准Arc尺寸跳过前序申请；143个同目标测试通过、1个失败，批次未通过。",
+  "source_sha256": "cb46c75d33cb49ca5b9d2c7224906a20223133cfb471fa174d315c425650311f",
+  "source_unchanged": true,
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "full-std",
+      "exit_code": 101
+    }
+  ]
+}

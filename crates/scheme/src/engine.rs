@@ -181,7 +181,7 @@ impl Execution {
 /// std::thread::spawn(move || fiber.run_slice(1));
 /// ```
 pub struct Fiber {
-    pub(crate) enrollment: core::cell::OnceCell<Arc<()>>,
+    pub(crate) enrollment: core::cell::OnceCell<crate::SharedHandle<()>>,
     execution: Shared<Execution>,
     cancellation: Cancellation,
 }

@@ -231,7 +231,7 @@ fn concurrent_cancel_and_complete_retire_each_resource_once() {
 fn cancellation_retires_two_registries_and_preserves_shared_authority() {
     let (a, b) = (registry(), registry());
     let first_binding = Arc::new(OnceLock::<Arc<Binding>>::new());
-    let shared = Arc::new(OnceLock::<Arc<HostAuthority>>::new());
+    let shared = Arc::new(OnceLock::<parrot_scheme_rust::SharedHandle<HostAuthority>>::new());
     let captured = first_binding.clone();
     let (send, receive) = mpsc::channel();
     let f = b

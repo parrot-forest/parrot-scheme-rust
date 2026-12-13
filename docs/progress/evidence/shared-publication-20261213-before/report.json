@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 5,
+  "scope": "5个真实分配拒绝均导致旧实现SIGABRT；作为反例保存，不代表验收通过。",
+  "source_sha256": "30e6678f437cf996a5f4562731a3d937fa030d66e702cfcfc19b406430efbaff",
+  "source_unchanged": true,
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "identity_publication_recovers_each_allocation allocation 2",
+      "exit_code": 101
+    },
+    {
+      "name": "authority_publication_recovers_each_allocation_and_drops_guard allocation 2",
+      "exit_code": 101
+    },
+    {
+      "name": "authority_publication_recovers_each_allocation_and_drops_guard allocation 4",
+      "exit_code": 101
+    },
+    {
+      "name": "fiber_enrollment_recovers_each_allocation_and_retries_same_fiber allocation 2",
+      "exit_code": 101
+    },
+    {
+      "name": "executor_control_publication_recovers_before_spawning_owner allocation 3",
+      "exit_code": 101
+    }
+  ]
+}

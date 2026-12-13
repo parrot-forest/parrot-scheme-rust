@@ -48,7 +48,11 @@ fn config(function: NativeFunction) -> EngineConfig {
         ..EngineConfig::default()
     }
 }
-fn authority(fiber: &Fiber, task: &str, allowed: bool) -> Arc<HostAuthority> {
+fn authority(
+    fiber: &Fiber,
+    task: &str,
+    allowed: bool,
+) -> parrot_scheme_rust::SharedHandle<HostAuthority> {
     let id = HostIdentity::for_execution(
         &fiber.execution_identity().unwrap(),
         task.into(),

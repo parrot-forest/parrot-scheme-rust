@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "旧Weak导入未清理，Clippy拒绝；未运行测试。",
+  "source_sha256": "0273e540b613cb7cfcd4fc7815815a552e3c4d3f1466005d125de20ccd64948e",
+  "source_unchanged": true,
+  "source_files": 411,
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "fmt",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-std",
+      "exit_code": 101
+    }
+  ]
+}

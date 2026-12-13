@@ -177,7 +177,7 @@ impl RegisteredCall<'_, '_> {
         };
         // VM 时钟与清理钩子属于宿主。创建 token 和执行钩子时均释放授权锁。
         let reservation = Reservation {
-            authority: Arc::downgrade(authority),
+            authority: SharedHandle::downgrade(authority),
             key: key.clone(),
         };
         let token = self
@@ -208,7 +208,7 @@ impl RegisteredCall<'_, '_> {
 }
 
 struct Reservation {
-    authority: Weak<HostAuthority>,
+    authority: WeakHandle<HostAuthority>,
     key: triomphe::Arc<()>,
 }
 impl Drop for Reservation {

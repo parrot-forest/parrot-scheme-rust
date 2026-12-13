@@ -23,7 +23,12 @@ impl Clock for Manual {
         self.0.load(SeqCst)
     }
 }
-fn grant(engine: &Engine, task: &str, units: u64, clock: Arc<Manual>) -> Arc<HostAuthority> {
+fn grant(
+    engine: &Engine,
+    task: &str,
+    units: u64,
+    clock: Arc<Manual>,
+) -> parrot_scheme_rust::SharedHandle<HostAuthority> {
     let id = HostIdentity::new(engine, task.into(), "attempt".into(), 1).unwrap();
     HostAuthority::new(
         id,

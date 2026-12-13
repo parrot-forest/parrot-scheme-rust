@@ -6054,7 +6054,7 @@ fn host_registry_close_flag_allocation_recovers_for_root_and_command_bindings() 
             0
         }
     }
-    fn authority(engine: &Engine) -> Arc<HostAuthority> {
+    fn authority(engine: &Engine) -> parrot_scheme_rust::SharedHandle<HostAuthority> {
         let id = HostIdentity::new(engine, "close-flag".into(), "attempt".into(), 1).unwrap();
         HostAuthority::new(
             id,
@@ -6149,11 +6149,8 @@ fn scoped_enrollment_route_allocations_recover_after_denial() {
     }
 
     let (_engine, registry, fiber) = setup();
-    // Fiber enrollment uses an existing std Arc for its lifetime marker. Let
-    // that setup allocation pass before counting the fallible route chain.
-    PRELUDE_BYTES.store(16, Ordering::Relaxed);
-    PRELUDE_ALIGNMENT.store(8, Ordering::Relaxed);
-    PRELUDE_REMAINING.store(1, Ordering::Relaxed);
+    // All enrollment storage is fallible, including the two weak-life blocks.
+    // Count every request instead of skipping an old std Arc layout.
     COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
     PRINT_ALLOCATION.store(0, Ordering::Relaxed);
     ACTIVE.store(true, Ordering::Relaxed);
@@ -6168,18 +6165,12 @@ fn scoped_enrollment_route_allocations_recover_after_denial() {
         "expected key and route allocations, got {total}"
     );
 
-    let ordinals: Vec<usize> = if persistent {
-        vec![1]
-    } else {
-        (1..=total).collect()
-    };
+    let ordinals = 1..=total;
+    let mut saw_life = false;
     let mut saw_key = false;
     let mut saw_route = false;
     for ordinal in ordinals {
         let (_engine, registry, fiber) = setup();
-        PRELUDE_BYTES.store(16, Ordering::Relaxed);
-        PRELUDE_ALIGNMENT.store(8, Ordering::Relaxed);
-        PRELUDE_REMAINING.store(1, Ordering::Relaxed);
         COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
         PRINT_ALLOCATION.store(0, Ordering::Relaxed);
         FAILED_BYTES.store(0, Ordering::Relaxed);
@@ -6193,6 +6184,9 @@ fn scoped_enrollment_route_allocations_recover_after_denial() {
         ACTIVE.store(false, Ordering::Relaxed);
         assert_eq!(failure.kind, ErrorKind::Resource);
         assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        if failure.message == "Host enrollment allocation failed" {
+            saw_life = true;
+        }
         if failure.message == "Command enrollment key allocation failed" {
             saw_key = true;
         }
@@ -6206,6 +6200,7 @@ fn scoped_enrollment_route_allocations_recover_after_denial() {
         retry.close();
     }
     if !persistent {
+        assert!(saw_life, "lifetime allocation was not covered");
         assert!(saw_key, "key allocation was not covered");
         assert!(saw_route, "route allocation was not covered");
     }

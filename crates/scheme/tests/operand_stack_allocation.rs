@@ -360,7 +360,7 @@ fn dropping_a_vm_releases_owned_channels_without_allocating_discarded_errors() {
             true
         }
         fn read(&self, _: usize, _: IoCompletion) {}
-        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+        fn write(&self, _: parrot_scheme_rust::IoBytes, _: IoCompletion) {
             unreachable!()
         }
         fn close(&self) -> HostIoResult<()> {
@@ -842,7 +842,7 @@ fn owned_channel_sweep_releases_all_drivers_before_materializing_errors() {
         fn read(&self, _: usize, _: IoCompletion) {
             unreachable!()
         }
-        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+        fn write(&self, _: parrot_scheme_rust::IoBytes, _: IoCompletion) {
             unreachable!()
         }
         fn close(&self) -> HostIoResult<()> {
@@ -979,7 +979,7 @@ fn check_owned_close_diagnostic_allocation(denied_request: usize) {
         fn read(&self, _: usize, _: IoCompletion) {
             unreachable!()
         }
-        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+        fn write(&self, _: parrot_scheme_rust::IoBytes, _: IoCompletion) {
             unreachable!()
         }
         fn close(&self) -> HostIoResult<()> {
@@ -3045,4 +3045,29 @@ fn signal_handle_first_export_clone_and_request_never_allocate() {
         assert_eq!(trace.requests, 0);
         assert!(observed);
     }
+}
+
+#[test]
+fn static_source_names_and_positions_survive_continuous_allocation_denial() {
+    use parrot_scheme_rust::{SourceName, SourceSpan};
+    let expected = SourceSpan::synthetic("<input-port>", 17, 19, 3, 5);
+    let dynamic = SourceName::from("<input-port>");
+    ACTIVE.set(Some(Injection {
+        at: 1,
+        persistent: true,
+        ..Default::default()
+    }));
+    let name = SourceName::from_static("<input-port>");
+    let copy = name.clone();
+    let span = SourceSpan::synthetic_static("<input-port>", 17, 19, 3, 5);
+    let clone = span.clone();
+    let matches = span == expected && clone == expected && copy == dynamic;
+    drop(name);
+    drop(copy);
+    drop(span);
+    drop(clone);
+    let trace = ACTIVE.replace(None).unwrap();
+    assert!(matches);
+    assert_eq!(trace.requests, 0);
+    assert_eq!(trace.denied, 0);
 }

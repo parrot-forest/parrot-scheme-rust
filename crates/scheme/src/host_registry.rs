@@ -4,13 +4,14 @@ use crate::{
     Clock, Engine, Error, ErrorKind, ExecutionIdentity, Fiber, FiberState, NativeContext,
     NativeFunction, Result, Root, SourceSpan, Vm,
 };
+use crate::{SharedHandle, WeakHandle};
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 /// 绑定关闭标志使用可失败的引用计数分配。
-/// 它只在注册表内部共享；宿主公开 API 仍然使用标准 `Arc`。
+/// 它只在注册表内部共享；宿主身份与授权使用 `SharedHandle`，外部驱动保留标准 `Arc`。
 pub(crate) type ClosedFlag = triomphe::Arc<AtomicBool>;
 
 mod deadlines;
@@ -57,7 +58,12 @@ impl HostIdentity {
     pub fn epoch(&self) -> u64 {
         self.epoch
     }
-    pub fn new(engine: &Engine, task: String, attempt: String, epoch: u64) -> Result<Arc<Self>> {
+    pub fn new(
+        engine: &Engine,
+        task: String,
+        attempt: String,
+        epoch: u64,
+    ) -> Result<SharedHandle<Self>> {
         Self::with_engine_identity(engine.identity.clone(), task, attempt, epoch)
     }
     /// 执行器的注册回调可从当前 Fiber 建立同一引擎的授权身份。
@@ -66,7 +72,7 @@ impl HostIdentity {
         task: String,
         attempt: String,
         epoch: u64,
-    ) -> Result<Arc<Self>> {
+    ) -> Result<SharedHandle<Self>> {
         Self::with_engine_identity(execution.engine.clone(), task, attempt, epoch)
     }
     fn with_engine_identity(
@@ -74,7 +80,7 @@ impl HostIdentity {
         task: String,
         attempt: String,
         epoch: u64,
-    ) -> Result<Arc<Self>> {
+    ) -> Result<SharedHandle<Self>> {
         check_identifier(&task)?;
         check_identifier(&attempt)?;
         if epoch > i64::MAX as u64 {
@@ -87,16 +93,15 @@ impl HostIdentity {
         if crate::runtime_costs::consume_host_identity_arc_failure() {
             return Err(Error::allocation_failed("Host identity allocation failed"));
         }
-        let value = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self {
-            task,
-            attempt,
-            epoch,
-            engine,
-        })
-        .map_err(|_| Error::allocation_failed("Host identity allocation failed"))?;
-        // `Arc::from(Box<T>)` takes ownership of the already allocated box; it
-        // does not perform a second fallible heap allocation on stable Rust.
-        Ok(Arc::from(value))
+        SharedHandle::allocate(
+            Self {
+                task,
+                attempt,
+                epoch,
+                engine,
+            },
+            "Host identity allocation failed",
+        )
     }
 }
 
@@ -108,8 +113,8 @@ struct Budget {
 }
 
 pub struct HostAuthority {
-    identity: Arc<HostIdentity>,
-    trace: Arc<str>,
+    identity: SharedHandle<HostIdentity>,
+    trace: triomphe::Arc<String>,
     capabilities: BTreeSet<String>,
     clock: Arc<dyn Clock>,
     admission_guard: Box<dyn Fn() -> bool + Send + Sync>,
@@ -119,13 +124,13 @@ pub struct HostAuthority {
 }
 impl HostAuthority {
     pub fn new(
-        identity: Arc<HostIdentity>,
+        identity: SharedHandle<HostIdentity>,
         trace: String,
         capabilities: BTreeSet<String>,
         units: u64,
         lifetime: Duration,
         clock: Arc<dyn Clock>,
-    ) -> Result<Arc<Self>> {
+    ) -> Result<SharedHandle<Self>> {
         Self::with_admission_guard(
             identity,
             trace,
@@ -138,14 +143,14 @@ impl HostAuthority {
     }
     /// 会话守卫可从宿主所有者、定时线程或异步完成线程调用。
     pub fn with_admission_guard(
-        identity: Arc<HostIdentity>,
+        identity: SharedHandle<HostIdentity>,
         trace: String,
         capabilities: BTreeSet<String>,
         units: u64,
         lifetime: Duration,
         clock: Arc<dyn Clock>,
         admission_guard: impl Fn() -> bool + Send + Sync + 'static,
-    ) -> Result<Arc<Self>> {
+    ) -> Result<SharedHandle<Self>> {
         check_identifier(&trace)?;
         if !(1..=i64::MAX as u64).contains(&units)
             || lifetime.is_zero()
@@ -166,25 +171,26 @@ impl HostAuthority {
         if crate::runtime_costs::consume_host_authority_arc_failure() {
             return Err(Error::allocation_failed("Host authority allocation failed"));
         }
-        let value = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self {
-            identity,
-            trace: trace.into(),
-            capabilities,
-            clock,
-            admission_guard,
-            started,
-            lifetime_ns: lifetime.as_nanos() as u64,
-            budget: Mutex::new(Budget {
-                remaining: units,
-                revoked: false,
-                expired: false,
-                pending: Vec::new(),
-            }),
-        })
-        .map_err(|_| Error::allocation_failed("Host authority allocation failed"))?;
-        // Move the fallibly allocated box into the public std Arc without a
-        // second allocation.
-        Ok(Arc::from(value))
+        let trace = triomphe::Arc::try_new(trace)
+            .map_err(|_| Error::allocation_failed("Host trace allocation failed"))?;
+        SharedHandle::allocate(
+            Self {
+                identity,
+                trace,
+                capabilities,
+                clock,
+                admission_guard,
+                started,
+                lifetime_ns: lifetime.as_nanos() as u64,
+                budget: Mutex::new(Budget {
+                    remaining: units,
+                    revoked: false,
+                    expired: false,
+                    pending: Vec::new(),
+                }),
+            },
+            "Host authority allocation failed",
+        )
     }
     pub fn remaining_units(&self) -> u64 {
         locked(&self.budget).remaining
@@ -198,8 +204,8 @@ impl HostAuthority {
 }
 
 pub struct Invocation {
-    pub identity: Arc<HostIdentity>,
-    pub trace: Arc<str>,
+    pub identity: SharedHandle<HostIdentity>,
+    pub trace: triomphe::Arc<String>,
     pub execution: ExecutionIdentity,
     pub operation_id: u64,
     pub source: Option<SourceSpan>,
@@ -219,7 +225,7 @@ impl Invocation {
 
 #[derive(Clone)]
 pub(crate) struct Grant {
-    authority: Arc<HostAuthority>,
+    authority: SharedHandle<HostAuthority>,
     closed: ClosedFlag,
 }
 
@@ -227,7 +233,7 @@ pub(crate) struct Grant {
 struct Registrations {
     closed: bool,
     bindings: Vec<(ExecutionIdentity, Grant)>,
-    enrolled: Vec<Weak<()>>,
+    enrolled: Vec<WeakHandle<()>>,
     scopes: Vec<(ExecutionIdentity, triomphe::Arc<scoped::Route>)>,
     children: Vec<(triomphe::Arc<()>, Grant)>,
 }
@@ -249,13 +255,11 @@ pub(crate) struct Registry {
     main_thread: Box<dyn Fn() -> bool + Send + Sync>,
 }
 
-/// Retain the Fiber enrollment identity through a fallible box before it is
-/// converted into the public std `Arc`. The `OnceCell` is owned by the
-/// Fiber's owner thread, so an already initialized identity can be reused
-/// without allocating again.
-pub(super) fn fiber_enrollment_life(fiber: &Fiber) -> Result<Weak<()>> {
+/// 注册生命期可失败发布；弱句柄不会延长Fiber的生存时间。
+/// 已初始化标识只增加引用计数，不再申请内存。
+pub(super) fn fiber_enrollment_life(fiber: &Fiber) -> Result<WeakHandle<()>> {
     if let Some(enrollment) = fiber.enrollment.get() {
-        return Ok(Arc::downgrade(enrollment));
+        return Ok(SharedHandle::downgrade(enrollment));
     }
     #[cfg(feature = "test-support")]
     if crate::runtime_costs::consume_host_enrollment_arc_failure() {
@@ -263,10 +267,9 @@ pub(super) fn fiber_enrollment_life(fiber: &Fiber) -> Result<Weak<()>> {
             "Host enrollment allocation failed",
         ));
     }
-    let value = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(())
-        .map_err(|_| Error::allocation_failed("Host enrollment allocation failed"))?;
-    let enrollment = fiber.enrollment.get_or_init(|| Arc::from(value));
-    Ok(Arc::downgrade(enrollment))
+    let value = SharedHandle::allocate((), "Host enrollment allocation failed")?;
+    let enrollment = fiber.enrollment.get_or_init(|| value);
+    Ok(SharedHandle::downgrade(enrollment))
 }
 impl Registry {
     pub(crate) fn select(&self, vm: &Vm) -> Result<Grant> {
@@ -436,7 +439,7 @@ impl HostRegistry {
     pub fn await_deadline_termination(&self, timeout: Duration) -> bool {
         self.0.deadlines.await_termination(timeout)
     }
-    pub fn bind(&self, fiber: &Fiber, authority: Arc<HostAuthority>) -> Result<Binding> {
+    pub fn bind(&self, fiber: &Fiber, authority: SharedHandle<HostAuthority>) -> Result<Binding> {
         let execution = fiber.execution_identity()?;
         if fiber.state() != FiberState::Ready {
             return Err(Error::try_message(ErrorKind::State, "Fiber must be ready"));

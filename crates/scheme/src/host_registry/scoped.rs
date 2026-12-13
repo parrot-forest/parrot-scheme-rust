@@ -110,7 +110,7 @@ impl ScopedEnrollment {
             .as_ref()
             .is_some_and(|r| triomphe::Arc::ptr_eq(r, &self.route.key))
     }
-    pub fn bind(&self, authority: Arc<HostAuthority>) -> Result<Binding> {
+    pub fn bind(&self, authority: SharedHandle<HostAuthority>) -> Result<Binding> {
         if self.route.owner != current().id() || !self.route.admission.load(Ordering::Acquire) {
             return Err(Error::try_message(
                 ErrorKind::State,

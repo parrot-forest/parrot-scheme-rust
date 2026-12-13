@@ -334,6 +334,22 @@ impl SourceSpan {
         let name: String = name.into();
         Self::synthetic_shared(name.into(), start_byte, end_byte, line, column)
     }
+    /// 使用静态名称构造位置；创建和克隆均不申请堆空间。
+    pub fn synthetic_static(
+        name: &'static str,
+        start_byte: usize,
+        end_byte: usize,
+        line: usize,
+        column: usize,
+    ) -> Self {
+        Self::synthetic_shared(
+            crate::SourceName::from_static(name),
+            start_byte,
+            end_byte,
+            line,
+            column,
+        )
+    }
     pub(crate) fn synthetic_shared(
         name: crate::SourceName,
         start_byte: usize,
