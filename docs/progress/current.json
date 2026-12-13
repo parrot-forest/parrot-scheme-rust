@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T06:45:20.883690+00:00",
-  "scope_change": "新增.1219与.1220复现并修复两处真实OOM终止；新增.1563合批双配置全工作区回归，承接.1562发行覆盖，未删除范围。",
-  "headline": "模板与environment两处OOM修复已定点通过，正在合批全量回归",
+  "updated": "2026-12-13T06:53:05.012389+00:00",
+  "scope_change": "新增.1219与.1220复现并修复两处真实OOM终止；新增.1563合批双配置全工作区回归，承接.1562发行覆盖，未删除范围。 将父项尚未退出的软件审查明确为.1221剩余12处MIR构造、.1222 ReaderPeek向量、.1223枚举展开；修正对已移除.08/.09的过期引用，没有删除目标。",
+  "headline": "已确认权威交付目录；两项OOM修复合批std3686/no_std3050全部通过",
   "current_task_id": "T04-04",
-  "current_detail": "模板修复140项关联、environment修复74项关联及各自工程检查已通过。两项修复在同一独立候选做一次双配置全工作区逐名回归，预期3686/3050项；原15866440制品继续7200秒长稳，四包及校验清单已固定。",
+  "current_detail": "权威Rust主仓与GitHub已同步两项OOM修复。独立候选的std3686/no_std3050全工作区逐名通过，旧用例无缺失；正式构建根仍锁定15866440旧制品继续7200秒长稳。后续等待锁后接入和最终制品覆盖，同时继续.1221—.1223三项明确的软件审查。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,20 @@
     }
   ],
   "batches": [
+    {
+      "id": "runtime-next-storage-20261213-workspace",
+      "title": "两项存储修复合批全工作区3686/3050",
+      "detail": "模板常量和environment返回值两项修复合批：std3686/no_std3050全工作区通过，逐名确认旧3684/3048项无缺失，新增两个故障恢复测试。独立候选源码固定，最终制品仍待覆盖。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-next-storage-20261213-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6323ac2ccf208a4734708e0f207d0bf996cbce048e6bb1e7ac5d7e7dd5e2348c"
+    },
     {
       "id": "environment-storage-20261213-related",
       "title": "environment存储双配置74项通过",

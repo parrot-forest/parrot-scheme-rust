@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 6736,
+  "counts": {
+    "full-std": 3686,
+    "full-nostd": 3050
+  },
+  "scope": "模板常量和environment返回值两项修复合批：std3686/no_std3050全工作区通过，逐名确认旧3684/3048项无缺失，新增两个故障恢复测试。独立候选源码固定，最终制品仍待覆盖。",
+  "source_sha256": "4ec832b1d14cf47f2a9d54e3683145b66f432177874dbea7111aa7c538bcdb13",
+  "source_unchanged": true,
+  "harness_sha256": "0489300af480acbb77f53b7bdf2ff5a8a6ce56f73ca6d422ce6a78323ab8ecf0",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "双配置逐名全工作区",
+      "exit_code": 0
+    }
+  ]
+}
