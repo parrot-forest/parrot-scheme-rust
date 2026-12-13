@@ -371,50 +371,56 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
     call_retained(vm, name, &mut a)
 }
 
+fn arithmetic(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
+    arity(
+        a,
+        if name == "-" || name == "/" { 1 } else { 0 },
+        usize::MAX,
+    )?;
+    let op = name.chars().next().unwrap();
+    let mut ns = crate::numeric::collect_operands(vm, a, |vm, v| vm.number(v))?;
+    let outcome = (|| {
+        if ns.len() == 1 && matches!(name, "+" | "*") {
+            return Action::return_values([a[0].clone()]);
+        }
+        if name == "-" && ns.len() == 1 {
+            let n = ns.remove(0);
+            return Action::return_values([vm.num(n.negated())?]);
+        }
+        let mut result = if name == "+" && ns.is_empty() {
+            Number::integer(0)
+        } else if ns.is_empty() || (name == "/" && ns.len() == 1) {
+            Number::one()
+        } else {
+            ns.remove(0)
+        };
+        let wide_division = op == '/'
+            && crate::native_work::ArithmeticFold::wide_integer(&result)
+            && ns
+                .iter()
+                .any(crate::native_work::ArithmeticFold::wide_integer);
+        if (ns.len() > 64 || wide_division) && vm.is_running() {
+            return crate::numeric::run_work(
+                vm,
+                crate::native_work::NativeWork::ArithmeticFold(
+                    crate::native_work::ArithmeticFold::new(result, core::mem::take(&mut ns), op),
+                ),
+            );
+        }
+        for n in ns.drain(..) {
+            result = crate::runtime_costs::integers(vm, &[&result, &n], || {
+                result.calculate(&n, op, vm.limits.exact_bits())
+            })?;
+        }
+        Action::return_values([vm.num(result)?])
+    })();
+    crate::numeric::operands::Operand::retain(vm, ns);
+    outcome
+}
+
 pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
     let value = match name {
-        "+" | "-" | "*" | "/" => {
-            arity(
-                a,
-                if name == "-" || name == "/" { 1 } else { 0 },
-                usize::MAX,
-            )?;
-            let op = name.chars().next().unwrap();
-            let mut ns = crate::numeric::collect_operands(a, |v| vm.number(v))?;
-            if ns.len() == 1 && matches!(name, "+" | "*") {
-                return Action::return_values([a[0].clone()]);
-            }
-            if name == "-" && ns.len() == 1 {
-                let n = ns.remove(0);
-                return Action::return_values([vm.num(n.negated())?]);
-            }
-            let mut result = if name == "+" && ns.is_empty() {
-                Number::integer(0)
-            } else if ns.is_empty() || (name == "/" && ns.len() == 1) {
-                Number::one()
-            } else {
-                ns.remove(0)
-            };
-            let wide_division = op == '/'
-                && crate::native_work::ArithmeticFold::wide_integer(&result)
-                && ns
-                    .iter()
-                    .any(crate::native_work::ArithmeticFold::wide_integer);
-            if (ns.len() > 64 || wide_division) && vm.is_running() {
-                return crate::numeric::run_work(
-                    vm,
-                    crate::native_work::NativeWork::ArithmeticFold(
-                        crate::native_work::ArithmeticFold::new(result, ns, op),
-                    ),
-                );
-            }
-            for n in ns {
-                result = crate::runtime_costs::integers(vm, &[&result, &n], || {
-                    result.calculate(&n, op, vm.limits.exact_bits())
-                })?;
-            }
-            vm.num(result)?
-        }
+        "+" | "-" | "*" | "/" => return arithmetic(vm, name, a),
         "=" => return numeric_comparison::start(vm, "=", core::mem::take(a)),
         "<" => return numeric_comparison::start(vm, "<", core::mem::take(a)),
         ">" => return numeric_comparison::start(vm, ">", core::mem::take(a)),

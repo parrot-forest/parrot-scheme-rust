@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T23:15:18.074466+00:00",
-  "scope_change": "本轮新增.689细分.666并验收通过；没有删除需求，父任务仍54已验证/3进行中/4外部阻塞。",
-  "headline": "三条向量发布路径已验收，6694项合批通过",
+  "updated": "2026-12-13T23:54:43.197534+00:00",
+  "scope_change": "本轮完成.690；.691环境导入与record临时容器保留待执行，无需求移除，父任务54已验证/3进行中/4外部阻塞。",
+  "headline": "数字临时对象已验收，6704项合批通过",
   "current_task_id": "T04-03",
-  "current_detail": "6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。 .689已验证；.666其它对象及.688临时容器仍开放。",
+  "current_detail": "13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。 .690已验证；.688/.691环境与record、.666其余发布路径仍开放。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,186 @@
     }
   ],
   "batches": [
+    {
+      "id": "numeric-operands-20261214-formal-r01",
+      "title": "数字临时对象与工作接纳十三文件验收接入",
+      "detail": "13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4fc4891d993218ba5eb98be150eb8277dd8cdfb1149aa6dfb164efbcd4b4a9ee"
+    },
+    {
+      "id": "numeric-operands-20261214-r09",
+      "title": "数字临时对象最低版本与目标编译",
+      "detail": "Rust 1.85无std与thumbv7em、wasm32、aarch64-musl无std检查；这些是编译兼容证据，不代表模拟器或真实板卡执行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r09/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "975bd1265f4602870abe41495f583c50cb2b5facb439e6595264a8fc07401bd1"
+    },
+    {
+      "id": "numeric-operands-20261214-r08",
+      "title": "数字所有权语言合批回归",
+      "detail": "双配置执行JVM语言迁移与语言套件；与相关回归同源，旧6694项逐名保留由最终接入记录核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r08/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b11534dc3ec686b156c7b2d652133e990add097864b1f0326983abb89326465"
+    },
+    {
+      "id": "numeric-operands-20261214-r07",
+      "title": "数字所有权相关回归与工程门禁",
+      "detail": "双配置执行完整核心单元、JVM运行时迁移、分配恢复、原生调用/向量/数字真实拒绝、两类计费套件；并执行Clippy、格式与no_std门禁。全部同源，最终限定裁定另行记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ca85d948fc00e6ae56dfbfecc14991e7b5b93f1f5d12e04d2afbd6dcbf68746"
+    },
+    {
+      "id": "numeric-operands-20261214-r06",
+      "title": "Clippy发现两处表达式可简化",
+      "detail": "合批门禁在测试开始前发现needless_borrow与manual_range_contains；保留失败报告，修复表达式后使用新批次复验，不关闭告警。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a21508d5e636cbe7daf8d4f76d388e99c150846df60831f57be7f0193ba233c0"
+    },
+    {
+      "id": "numeric-operands-20261214-r05",
+      "title": "扩充位运算正负输入真实拒绝",
+      "detail": "十组逐申请拒绝含AND/OR/XOR正数与正负混合，单次/持续拒绝及恢复/销毁；本批只裁定定向覆盖，完整相关与语言回归另行记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f6f8aa033cee8f80e4327b67985fb349c1f3c7d843c7f697ddf17700ca6d1c7"
+    },
+    {
+      "id": "numeric-operands-20261214-r04",
+      "title": "数字所有权与位运算初轮真实拒绝通过",
+      "detail": "std/no_std各3个单元与2个真实拒绝方法通过，共10项；包括AND/OR/XOR符号边界oracle、嵌套处理器、GC、Rationalize前缀及五组逐申请拒绝。尚需扩充OR/XOR真实拒绝和合批回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "07603db9433a52efa8aeda5d76ed23b2e37b8955199b1c3891eccc6e037c0652"
+    },
+    {
+      "id": "numeric-operands-20261214-r03",
+      "title": "边界oracle测试类型推断错误",
+      "detail": "新增BigInt位边界oracle的移位索引类型不明确，编译失败，0项执行；补充usize类型后复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a57b7ebf4a60d1cedc8b66ed43dc63c91e087c4f5fc857f2a6b556c83a8c760f"
+    },
+    {
+      "id": "numeric-operands-20261214-r02",
+      "title": "真实拒绝发现位运算折叠仍可中止进程",
+      "detail": "逐申请拒绝验证发现bitwise-and第39/40次申请失败导致SIGABRT；保留443项失败来源和原报告。随后使用可失败预留的单个字缓冲替换折叠。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fec599750feb81b564e19de97f3b044b8490d5a31ed824485c1f02ce713b0d2f"
+    },
+    {
+      "id": "numeric-operands-20261214-r01",
+      "title": "数字六类反例双配置初步通过",
+      "detail": "std/no_std各1方法通过，包含六类4096输入路径；失败时保留输出，每维护片不超过64可变项加固定字段，原错误分类与同VM恢复通过。真实逐次拒绝仍待验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "325afc21328c5e3aa6cf41c5502ced06327d8a0e79e6532742e0c1ebb28ba09c"
+    },
+    {
+      "id": "numeric-operands-20261214-before-r02",
+      "title": "六类数字临时负载复现同步释放",
+      "detail": "六类均失败：数字转换、整数转换、转换后语义错误和两类工作预算拒绝集中释放4095至4097个输出缓冲；整数转换另有4095个固定中间值释放。442项失败源码归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "72397144a47571cfc5a945dc33c942515f2271499b528efe9f7c03b76f614e49"
+    },
+    {
+      "id": "numeric-operands-20261214-before-r01",
+      "title": "数字反例的错误分类预期不符",
+      "detail": "测试误把gcd复数参数的既有Assertion写成Type，目标释放统计尚未完整执行；修正测试预期，语言行为不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/numeric-operands-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a3c743315c3d68fc6bcf3b38e12fbb6e9337558aa84cb4431321a65ca125ae7"
+    },
     {
       "id": "managed-vector-20261214-formal-r01",
       "title": "三条向量发布路径六文件验收接入",
@@ -144940,6 +145120,7 @@
     }
   ],
   "limits": [
+    "当前444项来源：13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。 只裁定活跃VM数字临时操作数与工作接纳；MCU/Wasm/AArch64是编译检查，尚不代表模拟器执行或真实板测。环境/record、其余发布路径、完整账本与最终发行仍待完成。",
     "当前441项来源：6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。 只覆盖.689三条活跃VM向量发布路径；其它堆对象、同步内部调用、内部临时容器、完整账本和最终发行仍待完成。",
     "当前437项来源。12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。 原生后继、完整账本和最终发行保持开放。",
     "当前434项来源。6文件（含2个测试支持模块）、434项来源同摘要；std3505/no_std3124共6629项相关与语言回归及4门禁通过。新增10方法，双配置各10。 最终完整工作区、当前JVM差分及发行仍待合批。",
@@ -145040,13 +145221,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T23:15:18.074466+00:00",
+    "verified_at": "2026-12-13T23:54:43.197534+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；6文件已通过限定验收接入；精确HEAD、推送和工作树状态由本机覆盖展示。",
+        "git": "main；13文件通过限定验收接入；精确HEAD、推送和工作树状态由本机覆盖展示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -145067,7 +145248,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。",
+        "git": "13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -145223,6 +145404,13 @@
         "role": "T04-03.689：三条向量发布路径的失败所有权、分片退休和恢复。",
         "git": "6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。",
         "relation": "六文件已按白名单接入权威主仓，候选只保留本批来源及原始证据。"
+      },
+      {
+        "name": "数字临时对象隔离候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/numeric-operands-candidate",
+        "role": "T04-03.690：Number/BigInt临时操作数、语义错误和Numeric工作装箱拒绝。",
+        "git": "13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。",
+        "relation": "13文件按白名单接入权威主仓；候选、失败与成功证据和源码归档保留。"
       }
     ],
     "note": "已实地核对主仓Git根、分支、HEAD、工作树与GitHub；9e6fa613为本次目录核对基线。JVM be9e30cb；实际路径由仓外覆盖层显示。独立候选的新修改不等同于正式交付来源。",

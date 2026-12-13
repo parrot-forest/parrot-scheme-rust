@@ -461,6 +461,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     call_retained(vm, name, &args)
 }
 
+mod fallible_fold;
+
 pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
     let fixed = name.starts_with("fx");
     if matches!(name, "fixnum-width" | "least-fixnum" | "greatest-fixnum") {
@@ -522,7 +524,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
     if fixed && max == usize::MAX {
         return fold_fixnums(vm, op, args);
     }
-    let ns = crate::numeric::collect_operands(args, |v| {
+    let mut ns = crate::numeric::collect_operands(vm, args, |vm, v| {
         let n = vm.number(v).and_then(|n| n.as_integer());
         if fixed {
             n.map_err(|e| e.parameter_error(|| error(ErrorKind::Assertion, "Expected fixnum")))
@@ -537,6 +539,12 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             n
         }
     })?;
+    let outcome = call_operands(vm, op, &mut ns, fixed);
+    crate::numeric::operands::Operand::retain(vm, ns);
+    outcome
+}
+
+fn call_operands(vm: &mut Vm, op: &str, ns: &mut Vec<BigInt>, fixed: bool) -> Result<Action> {
     if op == "bit-set?" {
         nonnegative_index(&ns[1])?;
         return Action::return_values([Value::Boolean(high_bits(&ns[0], &ns[1]).bit(0))]);
@@ -547,7 +555,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             "copy-bit" | "bit-field" | "copy-bit-field" | "rotate-bit-field" | "reverse-bit-field"
         )
     {
-        return unbounded_bits(vm, op, ns, vm.limits.exact_bits());
+        return unbounded_bits(vm, op, core::mem::take(ns), vm.limits.exact_bits());
     }
     let boolean = match op {
         "zero?" => Some(ns[0].is_zero()),
@@ -561,7 +569,10 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         return Action::return_values([Value::Boolean(b)]);
     }
     if op == "bit-count" {
-        let input = ns.into_iter().next().expect("arity checked");
+        let input = core::mem::take(ns)
+            .into_iter()
+            .next()
+            .expect("arity checked");
         let mut work = BitCount {
             borrow: input.is_negative(),
             input,
@@ -616,18 +627,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             return Action::return_values([result(vm, low, true)?, result(vm, high, true)?]);
         }
         "not" => !&ns[0],
-        "and" | "ior" | "xor" => ns.iter().fold(
-            if op == "and" {
-                BigInt::from(-1)
-            } else {
-                BigInt::zero()
-            },
-            |a, b| match op {
-                "and" => a & b,
-                "ior" => a | b,
-                _ => a ^ b,
-            },
-        ),
+        "and" | "ior" | "xor" => fallible_fold::fold(vm, op, ns)?,
         "if" => (&ns[0] & &ns[1]) | (!&ns[0] & &ns[2]),
         "length" => BigInt::from(bit_length(&ns[0])),
         "first-bit-set" => ns[0]

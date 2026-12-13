@@ -1,3 +1,4 @@
+pub(crate) mod operands;
 pub(crate) mod rounding;
 use crate::{Error, ErrorKind, Number, Result, heap::Value, primitives::Action, vm::Vm};
 use alloc::{boxed::Box, vec::Vec};
@@ -82,30 +83,55 @@ fn division_results(
     })
 }
 
-pub(crate) fn collect_operands<T>(
+pub(crate) fn collect_operands<T: operands::Operand>(
+    vm: &mut Vm,
     args: &[Value],
-    mut convert: impl FnMut(&Value) -> Result<T>,
+    mut convert: impl FnMut(&Vm, &Value) -> Result<T>,
 ) -> Result<Vec<T>> {
     let mut operands = Vec::new();
-    for arg in args {
-        let value = convert(arg)?;
-        operands
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Numeric operand buffer allocation failed"))?;
-        operands.push(value);
+    let outcome = (|| {
+        for arg in args {
+            let value = convert(vm, arg)?;
+            operands.try_reserve(1).map_err(|_| {
+                Error::allocation_failed("Numeric operand buffer allocation failed")
+            })?;
+            operands.push(value);
+        }
+        Ok(())
+    })();
+    if let Err(error) = outcome {
+        T::retain(vm, operands);
+        return Err(error);
     }
     Ok(operands)
 }
 
-pub(crate) fn run_work(vm: &mut Vm, work: crate::native_work::NativeWork) -> Result<Action> {
+pub(crate) fn run_work(vm: &mut Vm, mut work: crate::native_work::NativeWork) -> Result<Action> {
     if vm.is_running() {
-        crate::runtime_costs::reserve(
-            vm,
-            0,
-            core::mem::size_of::<crate::native_work::NativeWork>() as u64,
-        )?;
-        let pending = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(work)
-            .map_err(|_| Error::allocation_failed("Numeric work state allocation failed"))?;
+        // Allocate a fixed, empty state first. The real operands stay outside
+        // FallibleBox until allocation succeeds, without unsafe or a newer MSRV.
+        let admission = (|| {
+            crate::runtime_costs::reserve(
+                vm,
+                0,
+                core::mem::size_of::<crate::native_work::NativeWork>() as u64,
+            )?;
+            let empty = crate::native_work::NativeWork::ArithmeticFold(
+                crate::native_work::ArithmeticFold::new(Number::Inexact(0.0), Vec::new(), '+'),
+            );
+            <Box<_> as fallible_collections::FallibleBox<_>>::try_new(empty)
+                .map_err(|_| Error::allocation_failed("Numeric work state allocation failed"))
+        })();
+        let mut pending = match admission {
+            Ok(pending) => pending,
+            Err(error) => {
+                if let Some(operands) = work.take_unpublished_operands() {
+                    vm.retire_numeric_operands(operands);
+                }
+                return Err(error);
+            }
+        };
+        *pending = work;
         Ok(Action::Work(crate::native_work::PendingWork::Numeric(
             pending,
         )))
@@ -292,7 +318,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             "Numeric argument count mismatch",
         ));
     }
-    let ns = collect_operands(args, |v| {
+    let mut ns = collect_operands(vm, args, |vm, v| {
         vm.number(v).map_err(|error| {
             if name == "expt" && error.kind == ErrorKind::Type {
                 assertion("Expected number")
@@ -301,12 +327,18 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             }
         })
     })?;
+    let result = call_operands(vm, name, &mut ns);
+    operands::Operand::retain(vm, ns);
+    result
+}
+
+fn call_operands(vm: &mut Vm, name: &str, ns: &mut Vec<Number>) -> Result<Action> {
     if !matches!(
         name,
         "expt" | "sqrt" | "exp" | "log" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan"
     ) || name == "atan" && ns.len() == 2
     {
-        for n in &ns {
+        for n in ns.iter() {
             n.real()?;
         }
     }
@@ -352,7 +384,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             && ns[0].is_exact()
             && matches!(name, "exp" | "sin" | "cos" | "tan")
         {
-            let (real, imaginary) = ns.into_iter().next().unwrap().into_parts();
+            let (real, imaginary) = core::mem::take(ns).into_iter().next().unwrap().into_parts();
             let (angle, other) = if name == "exp" {
                 (imaginary, real)
             } else {
@@ -360,7 +392,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             };
             return crate::angle_work::Projection::Complex(trig_name(name), other).start(vm, angle);
         }
-        return Action::return_values([vm.num(crate::complex::transcendental(vm, name, &ns)?)?]);
+        return Action::return_values([vm.num(crate::complex::transcendental(vm, name, ns)?)?]);
     }
     if matches!(name, "finite?" | "infinite?" | "nan?") {
         let b = match name {
@@ -372,7 +404,10 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
     }
     let value = match name {
         "floor" | "ceiling" | "truncate" | "round" => {
-            let operand = ns.into_iter().next().expect("unary rounding arity checked");
+            let operand = core::mem::take(ns)
+                .into_iter()
+                .next()
+                .expect("unary rounding arity checked");
             return rounding::start(vm, name, operand);
         }
         "rationalize" => {
@@ -383,7 +418,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         }
         "gcd" | "lcm" => {
             let work = crate::native_work::NativeWork::IntegerFold(
-                crate::native_work::IntegerFold::new(ns, name == "lcm"),
+                crate::native_work::IntegerFold::new(core::mem::take(ns), name == "lcm"),
             );
             return run_work(vm, work);
         }
@@ -490,7 +525,10 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         }),
         "asin" | "acos" => real_inverse_circular(vm, &ns[0], name == "acos")?,
         "sin" | "cos" | "tan" if ns[0].is_exact() => {
-            let angle = ns.into_iter().next().expect("checked unary arity");
+            let angle = core::mem::take(ns)
+                .into_iter()
+                .next()
+                .expect("checked unary arity");
             return crate::angle_work::Projection::Real(trig_name(name)).start(vm, angle);
         }
         _ => {

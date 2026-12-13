@@ -2,6 +2,137 @@ include!("fixtures/heap_allocation_probe.rs");
 
 #[cfg(feature = "test-support")]
 #[test]
+fn numeric_operands_real_allocator_rejections_recover_and_drop_without_allocating() {
+    use parrot_scheme_rust::test_support::NumericOperandsProbe;
+    const NAME: &str =
+        "numeric_operands_real_allocator_rejections_recover_and_drop_without_allocating";
+    const CHILD: &str = "PARROT_SCHEME_NUMERIC_OPERAND_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for (kind, width) in [(6, 4096), (7, 4096), (8, 129), (9, 17)]
+        .into_iter()
+        .chain((10..16).map(|kind| (kind, 17)))
+    {
+        let mut probe = NumericOperandsProbe::new(kind, width).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!(
+            (1..1024).contains(&requests),
+            "kind {kind}, requests {requests}"
+        );
+        probe.recover().unwrap();
+        for ordinal in 1..=requests {
+            eprintln!("numeric operand rejection: kind {kind}, request {ordinal}/{requests}");
+            let mut probe = NumericOperandsProbe::new(kind, width).unwrap();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            reset(1);
+            if allocation_mode(&mode) == "drop" {
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                ACTIVE.store(true, Ordering::Relaxed);
+                let mut done = false;
+                for _ in 0..1000 {
+                    done = probe.advance().unwrap();
+                    if done {
+                        break;
+                    }
+                }
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert!(done);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+                probe.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn numeric_operands_semantic_and_work_budget_failures_retain_partial_buffers() {
+    use parrot_scheme_rust::test_support::NumericOperandsProbe;
+    const NAME: &str = "numeric_operands_semantic_and_work_budget_failures_retain_partial_buffers";
+    const CHILD: &str = "PARROT_SCHEME_NUMERIC_DROP";
+    if std::env::var_os(CHILD).is_none() {
+        run_allocation_children(NAME, CHILD, &["observe"]);
+        return;
+    }
+    limit_injection_to_current_thread();
+    let mut failures = Vec::new();
+    for kind in 0..6 {
+        let mut probe = NumericOperandsProbe::new(kind, 4096).unwrap();
+        NUMERIC_DROPS.store(0, Ordering::Relaxed);
+        RECORD_NUMERIC_DROPS.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        RECORD_NUMERIC_DROPS.store(false, Ordering::Relaxed);
+        assert_eq!(
+            outcome.unwrap_err().kind,
+            match kind {
+                0..=2 => ErrorKind::Type,
+                3 => ErrorKind::Assertion,
+                _ => ErrorKind::Resource,
+            }
+        );
+        let drops = NUMERIC_DROPS.load(Ordering::Relaxed);
+        // Integer conversion creates a short-lived Number before its owned
+        // BigInt result. Count those bounded intermediate drops separately.
+        let intermediate = if kind == 2 { 4095 } else { 0 };
+        if drops > intermediate + 4 {
+            failures.push((kind, drops, intermediate));
+        }
+        let mut retired = 0;
+        let mut done = false;
+        for _ in 0..1000 {
+            NUMERIC_DROPS.store(0, Ordering::Relaxed);
+            RECORD_NUMERIC_DROPS.store(true, Ordering::Relaxed);
+            done = probe.advance().unwrap();
+            RECORD_NUMERIC_DROPS.store(false, Ordering::Relaxed);
+            let drops = NUMERIC_DROPS.load(Ordering::Relaxed);
+            assert!(
+                drops <= 65,
+                "kind {kind}, one slice dropped {drops} buffers"
+            );
+            retired += drops;
+            if done {
+                break;
+            }
+        }
+        assert!(done);
+        if retired < 4095 {
+            failures.push((kind, retired, usize::MAX));
+        }
+        probe.recover().unwrap();
+    }
+    assert!(
+        failures.is_empty(),
+        "numeric drops (kind, observed, intermediate): {failures:?}"
+    );
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn managed_vector_real_allocator_rejections_preserve_payloads_recovery_and_drop() {
     use parrot_scheme_rust::test_support::InvokeInputProbe;
     const NAME: &str =

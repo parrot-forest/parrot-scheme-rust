@@ -24,6 +24,8 @@ static LATER_DENIALS: AtomicUsize = AtomicUsize::new(0);
 static COUNT_PRINT_ALLOCATIONS: AtomicBool = AtomicBool::new(false);
 static PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
 static DENY_PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
+static RECORD_NUMERIC_DROPS: AtomicBool = AtomicBool::new(false);
+static NUMERIC_DROPS: AtomicUsize = AtomicUsize::new(0);
 // 观测模式：只记录不小于阈值的申请尺寸，不拒绝任何申请。
 static RECORD_ACTIVE: AtomicBool = AtomicBool::new(false);
 static RECORD_THRESHOLD: AtomicUsize = AtomicUsize::new(0);
@@ -142,6 +144,11 @@ unsafe impl GlobalAlloc for Injected {
         }
     }
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        if RECORD_NUMERIC_DROPS.load(Ordering::Relaxed) && layout.size() == 128
+            && INJECTION_THREAD.try_with(|enabled| enabled.get()).unwrap_or(false)
+        {
+            NUMERIC_DROPS.fetch_add(1, Ordering::Relaxed);
+        }
         unsafe { System.dealloc(ptr, layout) }
     }
 }

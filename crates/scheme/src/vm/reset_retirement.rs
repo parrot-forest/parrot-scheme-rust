@@ -22,6 +22,7 @@ pub(super) struct RetiredReset {
     return_frame: Option<Frame>,
     diagnostic: Option<Frame>,
     invocation_args: Option<Bundle>,
+    numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
     transfer_target: Option<Continuation>,
     transfer_values: Option<Bundle>,
     transfer_entering: Option<Dynamic>,
@@ -38,6 +39,12 @@ impl RetiredReset {
                 .map_or(0, super::dynamic_successor::RetiredUpdate::workspace_bytes)
     }
     fn advance(&mut self, limit: usize) -> Result<bool> {
+        if let Some(operands) = &mut self.numeric_operands {
+            if operands.advance(64) {
+                self.numeric_operands = None;
+            }
+            return Ok(false);
+        }
         if let Some(native) = &mut self.native {
             if native.retire_slice(64) {
                 self.native = None;
@@ -125,6 +132,23 @@ impl Drop for RetiredReset {
     }
 }
 impl Vm {
+    pub(crate) fn retire_numeric_operands(
+        &mut self,
+        values: crate::numeric::operands::RetiredOperands,
+    ) {
+        if !self.is_running() || values.len() <= 1 {
+            return;
+        }
+        // A dispatch either rejects its collection, retains the final unused
+        // operands, or transfers them to one native work item. These are
+        // mutually exclusive owners; nested activations have separate slots.
+        let slot = self.reset_slot();
+        assert!(
+            slot.numeric_operands.is_none(),
+            "one numeric operand owner per dispatch"
+        );
+        slot.numeric_operands = Some(values);
+    }
     fn reset_slot(&mut self) -> &mut RetiredReset {
         let depth = self.control.activations.len();
         let slot = self.control.retired_reset[depth].get_or_insert_with(RetiredReset::default);

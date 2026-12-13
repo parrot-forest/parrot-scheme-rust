@@ -298,6 +298,25 @@ pub(crate) enum NativeWork {
 }
 
 impl NativeWork {
+    pub(crate) fn take_unpublished_operands(
+        &mut self,
+    ) -> Option<crate::numeric::operands::RetiredOperands> {
+        use crate::numeric::operands::RetiredOperands;
+        match self {
+            Self::ArithmeticFold(work) => Some(RetiredOperands::Numbers(core::mem::replace(
+                &mut work.inputs,
+                Vec::new().into_iter(),
+            ))),
+            Self::IntegerFold(work) => Some(RetiredOperands::Numbers(core::mem::replace(
+                &mut work.inputs,
+                Vec::new().into_iter(),
+            ))),
+            Self::Rationalize(work) => Some(RetiredOperands::Integers(
+                core::mem::take(&mut work.prefix).into_iter(),
+            )),
+            _ => None,
+        }
+    }
     pub(crate) fn name(&self) -> &'static str {
         match self {
             Self::Angle(work) => work.name(),
