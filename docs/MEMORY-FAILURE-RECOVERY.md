@@ -365,3 +365,17 @@ Cortex-M约19MiB堆配置已完成1068共享程序及18基础项，峰值请求1
 旧 Signal 先分配 Box 再转标准 Arc，第二次分配不能返回错误；旧订阅表 push 的扩容也可能中止进程。现改用 triomphe 单次可失败申请，弱订阅仅保留唤醒设施，原子 owner 计数在最后 owner 退出后禁止升级。Signal 不持有 VM、Engine 或业务资源；实现没有新增 unsafe。订阅表先 try_reserve，Engine 启动/交互创建/await_work 传播 Resource；PendingToken::wait 将失败发布到待完成操作，再由现有派发退役路径完成 hook 与状态清理，已完成结果不会被覆盖。
 
 指定远端同一永久测试的 14 个子场景：旧版全部 SIGABRT，修复后全部返回 Resource，原 VM、Engine 和交互环境可重试；挂起取消与关闭各一次，迟到完成被拒绝。38 项定向测试及三项工程检查通过。控制块观测为 40 字节，订阅表首次/增长为 32/64 字节，只代表本候选和测试平台。ThreadInterrupt 首次共享状态创建另列 T04-04.1214。证据：wake-allocation-20261213-r03-before、wake-allocation-20261213-r05-after。
+
+
+## 线程中断冷初始化与合批回归（2026-12-13）
+
+线程尚未导出中断共享句柄时，查询及宿主中断记录使用 TLS 中的标志，不申请堆空间。新增 ThreadInterrupt::try_current/try_new，以 triomphe::Arc::try_new 发布共享状态；try_current 失败不清除已记录中断。旧 current/Default 作为兼容包装保留，在资源拒绝时可能 panic，需恢复的宿主应迁移到 try_ 入口。内部 await_work 传播 Resource，PendingToken 等待通过既有退役路径清理。
+
+首次基线只在冷 await_work 的两种拒绝中复现 SIGABRT；旧 Vm 构造会预热线程状态，因此旧挂起入口并未测到冷初始化，原宿主中断转换用例通过。修复后构造不再隐式导出句柄，新增真实冷等待、挂起退役、中断转换、已记录中断在共享导出失败后的重试，41 项专项与四项工程检查通过。首次完整合批发现旧参数向量测试的跳过计数过时，以及 no_std+test-support 缺少串行锁；均单列 .1215，未把专项结果当成全量通过。
+
+
+## Realm 记录表与文件系统共享块（2026-12-13）
+
+Realm 原先的 Box 转 Arc、BTreeMap 插入和 make_mut 深拷贝在真实分配失败时中止。原版 5 项测试的 10 个子进程均 SIGABRT。记录表现在使用可失败分配的有序 AVL 节点及 triomphe 共享块；独占替换先准备值，共享写入完成整表复制才发布。5 项永久测试逐次拒绝合计 50 次申请，旧表、共享快照及重试保持正确，专项 56 项与四项工程检查通过。
+
+默认文件系统配置、VM 文件会话及绝对目录原版的 6 个子进程也均中止。FileSystemHandle 将内建后端改为一次可失败共享发布，并无分配包装宿主已有 Arc。绝对目录使用 try_reserve 准备存储，io 错误采用 OutOfMemory 类别，不分配错误正文。显式 in_directory_from/with_working_directory_from 以绝对基准解析相对目录，避免调用 std::env::current_dir；原兼容接口继续支持宿主 CWD，但其标准库内部申请不在新接口的恢复证明内。最终 45 项定向及四项工程检查通过，全域 OOM、最终 SDK 与物理设备验收仍分别跟踪。

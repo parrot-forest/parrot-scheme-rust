@@ -4,10 +4,10 @@ use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
     string::{String, ToString},
-    sync::Arc,
     vec,
     vec::Vec,
 };
+use triomphe::Arc;
 mod bindings;
 mod expansion;
 mod input_syntax;
@@ -15,6 +15,8 @@ mod input_syntax;
 mod interaction_snapshot_tests;
 mod realm_bindings;
 use realm_bindings::ScopeBindings;
+#[cfg(feature = "test-support")]
+pub(crate) mod record_allocation_probe;
 mod record_scope;
 mod shared_names;
 use record_scope::RecordScope;
@@ -56,8 +58,7 @@ impl Realm {
         }
         let libraries = triomphe::Arc::try_new(Vec::new())
             .map_err(|_| Error::allocation_failed("Compiler realm library allocation failed"))?;
-        let records = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(BTreeMap::new())
-            .map(Arc::from)
+        let records = Arc::try_new(RecordBindings::default())
             .map_err(|_| Error::allocation_failed("Compiler realm record allocation failed"))?;
         Ok(Self {
             library_set: crate::LibrarySet::default(),
@@ -73,7 +74,7 @@ impl Realm {
     }
 }
 
-type RecordBindings = BTreeMap<String, (String, String)>;
+type RecordBindings = OrderedBindings<String, (String, String)>;
 
 type MacroSlot = Option<triomphe::Arc<syntax_rules::Transformer>>;
 

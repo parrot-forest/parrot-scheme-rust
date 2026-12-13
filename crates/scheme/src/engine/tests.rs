@@ -1,5 +1,5 @@
 use super::*;
-use crate::{FileHandle, FileOptions, FileResult, HostOutcome, NativeFunction, Root};
+use crate::{FileHandle, FileOptions, FileResult, FileSystem, HostOutcome, NativeFunction, Root};
 use alloc::{boxed::Box, collections::BTreeMap, vec};
 use core::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -113,7 +113,7 @@ fn engine_close_and_fatal_cleanup_retire_owned_files_and_operations() {
         )
         .unwrap();
         let mut engine = Engine::new(EngineConfig {
-            filesystem: Some(Arc::new(Files(live.clone()))),
+            filesystem: Some(Arc::new(Files(live.clone())).into()),
             native_libraries: vec![library],
             ..Default::default()
         });

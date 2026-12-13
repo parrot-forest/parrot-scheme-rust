@@ -99,9 +99,12 @@ fn exported_record_realm(import: bool) -> Realm {
             )
             .unwrap();
     }
+    let mut records = RecordBindings::default();
+    records
+        .insert_owned("record-key".into(), ("d".repeat(65536), "c".repeat(65536)))
+        .unwrap();
     Realm {
-        records: BTreeMap::from([("record-key".into(), ("d".repeat(65536), "c".repeat(65536)))])
-            .into(),
+        records: records.into(),
         interaction: Some(session.into()),
         ..Realm::default()
     }
@@ -152,7 +155,7 @@ fn exported_record_first_write_preserves_old_table_after_resource_error() {
     assert!(Arc::ptr_eq(&old.records, &next.records));
     next.export_record("new", &new, &Expansion::default())
         .unwrap();
-    assert!(!old.records.contains_key("new"));
+    assert!(old.records.get("new").is_none());
     assert_eq!(next.records.get("new"), Some(&new));
     assert_eq!(
         next.records.get("record-key"),

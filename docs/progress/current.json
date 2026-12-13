@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T04:16:25.680424+00:00",
-  "scope_change": "T04-04.1213 从进行中更新为已验证；5 个批次均保留，含校准失败、编译失败和真实中止。T04-04.1214 待执行；父任务状态不变。",
-  "headline": "唤醒共享对象和订阅表已恢复：14 个真实拒绝子场景通过；下一步线程中断冷初始化",
+  "updated": "2026-12-13T05:08:33.430633+00:00",
+  "scope_change": ".1216/.1217/.1218 三个恢复小步与 .1543 新源码合批已验证；.1538 当前 JVM 全部迁移、差分及标准追踪已验证。",
+  "headline": "双配置合批通过：3673 / 3048；当前 JVM 两套 1450 项通过，继续迁移与差分",
   "current_task_id": "T04-04",
-  "current_detail": "7 项永久测试在旧版全部中止，修复后单次/持续拒绝返回 Resource，原 VM、Engine 和交互环境可重试，取消与关闭 hook 各一次。定向测试 38 项与 no_std、格式、Clippy 通过。继续 .1214，随后合批全量与发行门禁。",
+  "current_detail": "当前源码 std 3684、no_std 3048、JVM 4638 迁移断言、1380 共享程序和 493 R6RS 义务全部通过，逐名无旧用例缺失。准备保存、提交并进入 .1539 当前 CLI/离线 SDK 制品验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,328 @@
     }
   ],
   "batches": [
+    {
+      "id": "runtime-current-be9e30c-20261213-storage-differential",
+      "title": "当前 JVM 共享程序差分",
+      "detail": "确定性修正参考与 Rust 的 1380/1380 个共享程序结果一致，源码在执行期间保持不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-storage-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0f6d759e678bca638bcf4ab8ee6a040e68fff7ff3667053c5156b0c295848493"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-storage-standard",
+      "title": "当前 R6RS 标准义务追踪",
+      "detail": "493 项 R6RS 义务全部关联当前 JVM 原版 JUnit 与本次 Rust 迁移记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-storage-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5356d614c9bda52a5fc2f5cf743044693150e05f6db9f2f9c91f9c75c728b77"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-storage-migration",
+      "title": "当前 JVM 完整断言迁移",
+      "detail": "JVM be9e30c 的 1450 个方法、4638/4638 个断言全部有唯一 Rust 执行记录；未迁移为 0。复用同源 std 收据，32 个合同和 15 组嵌入探针通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-storage-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f153eacb87832c0446ac8d27f775e5ac564cc11eedf6b29003117042b0d8f7c"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-storage-workspace",
+      "title": "当前源码双配置逐名全量",
+      "detail": "std 3684/3684、独立 no_std 3048/3048 全部通过；相对旧 SDK 逐名对照无旧用例缺失，3 项 doctest 仅移动行号。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-storage-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "80d26b57378201d6e03f5a59acb9e4d123796e0fb8b32578e3040de392f3171c"
+    },
+    {
+      "id": "filesystem-storage-20261213-r04-explicit-base",
+      "title": "显式基准目录与文件能力恢复",
+      "detail": "新增显式绝对基准解析相对目录的可恢复接口，避免查询进程 CWD；非法基准无分配拒绝，保留宿主驱动、撤销能力与恢复。45 项定向及 4 项工程检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/filesystem-storage-20261213-r04-explicit-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70151b07c20011c33d16658717b2fa49258c3f1fdf2b1107f06c4845bcd9a304"
+    },
+    {
+      "id": "filesystem-storage-20261213-r03-final",
+      "title": "文件系统共享句柄修复专项",
+      "detail": "默认配置、VM 会话与绝对目录存储可失败；宿主 Arc 转换和句柄克隆零分配。43 项定向及 4 项工程检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/filesystem-storage-20261213-r03-final/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e02b85173c964849a775d697989207916b6fa6c88f62b268ebc235542ee6e35b"
+    },
+    {
+      "id": "filesystem-storage-20261213-r02-after",
+      "title": "文件系统修复首次相关回归",
+      "detail": "真实拒绝 3 项与 33 项集成/文档检查通过；单元及 Clippy 因测试模块漏导入 FileSystem 而失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/filesystem-storage-20261213-r02-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aaf7ec01a056dc420a1d47e74575829ee9855ccab5fa1638f6fee715f1f993d6"
+    },
+    {
+      "id": "filesystem-storage-20261213-r01-before",
+      "title": "文件系统真实共享存储拒绝基线",
+      "detail": "默认配置、VM 会话、绝对目录三个入口的单次/持续拒绝均中止，6 个 SIGABRT 原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/filesystem-storage-20261213-r01-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be66e9d717a2542263f2d66b95fde88ae226eb12574e65267f8828bbfe27fcde"
+    },
+    {
+      "id": "record-allocation-20261213-r02-after",
+      "title": "记录表事务写入与真实拒绝恢复",
+      "detail": "单次发布记录表；字符串、AVL 节点和共享复制均可失败，发布前保留旧状态。5 项测试逐一拒绝 50 次实际申请，含单次/持续模式；56 项定向及 4 项工程检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-allocation-20261213-r02-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee530fd7232ce297330930af26f32058af27e865ddc2e41b99885ea54ea78ae2"
+    },
+    {
+      "id": "record-allocation-20261213-r01-before",
+      "title": "记录表真实分配拒绝基线",
+      "detail": "初始化、独占插入/替换和共享插入/替换共 5 项测试失败，10 个单次/持续子进程均 SIGABRT。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-allocation-20261213-r01-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c442076c547e828b9edec801dcab4503f1b1531c85969352f7f6e61cb239b867"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-contracts-r02",
+      "title": "独立 rustc 合同依赖修复",
+      "detail": "从 Cargo JSON 选择实际 triomphe 制品并显式传给独立 rustc，32/32 合同通过；不是全量迁移结果。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-contracts-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "616f08c593fce230fabff2ea2eea4dd12678389e1a42e9d7e0a89f42bca97301"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-migration-contracts",
+      "title": "当前迁移的独立 rustc 合同探针失败",
+      "detail": "32 项合同中 5 项因独立编译未传 triomphe 依赖而失败；属于工具适配问题，保留原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-migration-contracts/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "874b5486e9a723a56ed70b3e9f21e20a88f4373a0e0d298a845f043c34b47567"
+    },
+    {
+      "id": "jvm-current-be9e30c-r01-reference",
+      "title": "最新 JVM 确定性参考测试通过",
+      "detail": "对当前冻结快照应用已授权独立修正；1450 项 JUnit 全部通过。原仓保持只读，快照摘要和依赖 JAR 均固定。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86a27646b38186c116d71d9257323c1e324cdf8036aae69f128499fd94b0a661"
+    },
+    {
+      "id": "jvm-current-be9e30c-r01-original-r02",
+      "title": "最新 JVM 原始测试复验通过",
+      "detail": "独立构建按 POM 写入 Maven 坐标和 Implementation-Version；原版 1450 项 JUnit 全部通过，失败/错误/跳过为 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r01-original-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8a8b3ba1dd229fb8d57e2036cede2b4e4b5864c500a8d1a870459b67b60de34b"
+    },
+    {
+      "id": "runtime-quality-20261213-r02-after",
+      "title": "no_std 测试导入清理复验",
+      "detail": "仅对测试模块 Arc 导入增加 std 条件；no_std 全目标 Clippy、native 单元及格式检查通过，不改变运行时。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-quality-20261213-r02-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e9a9a51131f1d4ade0bf34ee26502d51cfd7364267126b3da420d1857edb2de9"
+    },
+    {
+      "id": "runtime-quality-20261213-r01-before",
+      "title": "no_std 全目标 Clippy 发现测试导入",
+      "detail": "no_std 测试模块中 Arc 仅由 std 用例使用，-D warnings 拒绝未使用导入；全量测试自身已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-quality-20261213-r01-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b818a4b19620d623f1a1326f38f984fbb0fa64fc303c60d3c6a9f5739b13aedc"
+    },
+    {
+      "id": "runtime-batch-20261213-r02",
+      "title": "两配置合批回归通过",
+      "detail": "启用 test-support 的 std 工作区 3673/3673、独立 no_std 核心与宿主元数据 3048/3048，失败/忽略/过滤为 0。后续仅为 native 测试 Arc 导入补 std 条件，相关测试和 Clippy 另验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-batch-20261213-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6eec68ade6096beb309739287fa7935bb03e2d7d21592646d1ad2d5da089c222"
+    },
+    {
+      "id": "sdk-applicability-20261213-r01",
+      "title": "当前源码与最近 SDK 逐文件适用性",
+      "detail": "旧 SDK 的 388 个源码文件与归档摘要一致；当前 55 项修改、16 项新增、0 删除。当前 JVM 与旧 SDK 来源不同；列出须重验门禁，旧结论不自动适用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/sdk-applicability-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9cb2a4e1e0848d94e35799237b63f4b68d2097f42d041b48fb404a85f6f0cf2"
+    },
+    {
+      "id": "runtime-batch-20261213-r01",
+      "title": "首次全工作区与独立 no_std 合批失败",
+      "detail": "std 1059 项中 1058 通过、1 项旧分配定位断言失败，后续目标尚未运行；no_std+test-support 缺少锁而编译失败，0 项执行。两项均已列入修复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-batch-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce3c2cbab9df31de62a9ef5e67014f3f68771248c043819893037e4099e8a5ae"
+    },
+    {
+      "id": "interrupt-allocation-20261213-r04-final",
+      "title": "线程中断含冷标志保留最终专项",
+      "detail": "41 项定向测试及 4 项工程检查通过；新增中断已记录但共享句柄导出失败后重试的单次/持续用例，共 8 个子场景。",
+      "repository": "main",
+      "report": "docs/progress/evidence/interrupt-allocation-20261213-r04-final/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "30e6d311fe58fa8cf687e61b3ae6c4747ff8adfbc7d7c1f4d3b84a8dbf5b994a"
+    },
+    {
+      "id": "interrupt-allocation-20261213-r03-final",
+      "title": "默认与注入配置质量门禁",
+      "detail": "40 项定向测试及 4 项工程检查通过，清理 3 个无调用方的 fallback；默认与 test-support Clippy 均无警告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/interrupt-allocation-20261213-r03-final/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ee7c710a258e77c531711d9383d3b45fbe8a55403e627842730dbd26e4d5537"
+    },
+    {
+      "id": "interrupt-allocation-20261213-r02-after",
+      "title": "线程中断首轮恢复验证",
+      "detail": "40 项定向测试及 no_std、格式、Clippy 通过；冷查询/记录不分配，等待共享句柄可失败发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/interrupt-allocation-20261213-r02-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f3118d155a51b2260298e410a5fd403f8730b0714ae34a500d784d7e61c4190a"
+    },
+    {
+      "id": "interrupt-allocation-20261213-r01-before",
+      "title": "线程中断首次真实拒绝与测试入口核对",
+      "detail": "冷 await_work 单次/持续拒绝均 SIGABRT；旧 VM 初始化会预热线程状态，挂起测试命中订阅表而非冷初始化，宿主转换原例通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/interrupt-allocation-20261213-r01-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a93538e33ae881766714e774544d0767098841e898b1fc5aa4b0d9892b623e4b"
+    },
     {
       "id": "wake-allocation-20261213-r05-after",
       "title": "唤醒分配与订阅恢复定向验收",
@@ -139897,13 +140219,13 @@
     "public-history-publication-20261213-r01：本机真实路径仅用于在线覆盖；旧历史在仓库外备份，公开历史统一身份并核对 GitHub。语言源码未改变，当前索引全部报告均已入库。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T04:09:48.395819+00:00",
+    "verified_at": "2026-12-13T04:45:14.653882+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；独立 GitHub 仓库；已提交 HEAD 346d690d 与远端一致；当前唤醒分配恢复测试及进度修改尚未提交；身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；已提交 HEAD 95ea5565，与 GitHub main 一致；当前 31 项未提交变更，包含线程中断修复及验收工具、测试与中文记录；身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -139924,7 +140246,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区约92 GiB可用，使用率约95%。",
+        "git": "SSH 已复核可访问；构建目录存在且不是 Git 工作树；根分区约 88 GiB 可用，使用率 95%。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],

@@ -56,6 +56,39 @@ pub trait FileSystem: Send + Sync {
     fn exists(&self, filename: &str) -> FileResult<bool>;
     fn delete(&self, filename: &str) -> FileResult<()>;
 }
+/// 可克隆的文件系统能力。内建后端以一次可失败分配发布；宿主 Arc 可无分配接入。
+#[derive(Clone)]
+pub struct FileSystemHandle(FileSystemBackend);
+
+#[derive(Clone)]
+enum FileSystemBackend {
+    Host(Arc<dyn FileSystem>),
+    #[cfg(feature = "std")]
+    Os(triomphe::Arc<DirectoryFiles>),
+}
+
+impl From<Arc<dyn FileSystem>> for FileSystemHandle {
+    fn from(value: Arc<dyn FileSystem>) -> Self {
+        Self(FileSystemBackend::Host(value))
+    }
+}
+
+impl<T: FileSystem + 'static> From<Arc<T>> for FileSystemHandle {
+    fn from(value: Arc<T>) -> Self {
+        Self(FileSystemBackend::Host(value))
+    }
+}
+
+impl core::ops::Deref for FileSystemHandle {
+    type Target = dyn FileSystem;
+    fn deref(&self) -> &Self::Target {
+        match &self.0 {
+            FileSystemBackend::Host(host) => &**host,
+            #[cfg(feature = "std")]
+            FileSystemBackend::Os(os) => &**os,
+        }
+    }
+}
 #[cfg(feature = "std")]
 #[derive(Default)]
 pub struct OsFileSystem;
@@ -64,34 +97,64 @@ struct DirectoryFiles(Option<std::path::PathBuf>);
 
 #[cfg(feature = "std")]
 impl OsFileSystem {
-    fn try_arc<T>(value: T) -> core::result::Result<Arc<T>, ()> {
+    fn try_arc(value: DirectoryFiles) -> core::result::Result<FileSystemHandle, ()> {
         #[cfg(feature = "test-support")]
         if crate::runtime_costs::consume_filesystem_arc_failure() {
             return Err(());
         }
-        <Box<_> as fallible_collections::FallibleBox<_>>::try_new(value)
-            .map(Arc::from)
+        triomphe::Arc::try_new(value)
+            .map(|value| FileSystemHandle(FileSystemBackend::Os(value)))
             .map_err(|_| ())
     }
 
-    pub(crate) fn try_default() -> Result<Arc<dyn FileSystem>> {
-        let filesystem = Self::try_arc(Self)
+    pub(crate) fn try_default() -> Result<FileSystemHandle> {
+        let filesystem = Self::try_arc(DirectoryFiles(None))
             .map_err(|_| Error::allocation_failed("File system handle allocation failed"))?;
         Ok(filesystem)
     }
 
     /// 相对文件名从指定目录解析。绝对文件名按原路径访问。
+    /// 相对目录会先通过 std 获取当前目录；要求可恢复内存拒绝的宿主应传入绝对目录，
+    /// 避免标准库 current_dir 内部的非可失败缓冲区分配；也可改用 in_directory_from。
     pub fn in_directory(
         directory: impl AsRef<std::path::Path>,
-    ) -> std::io::Result<Arc<dyn FileSystem>> {
+    ) -> std::io::Result<FileSystemHandle> {
         let path = directory.as_ref();
-        let directory = if path.is_absolute() {
-            path.to_owned()
+        if path.is_absolute() {
+            Self::in_directory_from(path, path)
         } else {
-            std::env::current_dir()?.join(path)
-        };
+            Self::in_directory_from(std::env::current_dir()?, path)
+        }
+    }
+
+    /// 以宿主提供的绝对基准目录解析相对目录，全程不查询进程 CWD。
+    /// 路径存储及共享块分配拒绝返回 OutOfMemory；错误构造不分配。
+    pub fn in_directory_from(
+        base: impl AsRef<std::path::Path>,
+        directory: impl AsRef<std::path::Path>,
+    ) -> std::io::Result<FileSystemHandle> {
+        let base = base.as_ref();
+        let path = directory.as_ref();
+        if !path.is_absolute() && !base.is_absolute() {
+            return Err(std::io::ErrorKind::InvalidInput.into());
+        }
+        let base = (!path.is_absolute()).then_some(base);
+        let bytes = path
+            .as_os_str()
+            .len()
+            .checked_add(base.map_or(0, |p| p.as_os_str().len()))
+            .and_then(|len| len.checked_add(1))
+            .ok_or(std::io::ErrorKind::OutOfMemory)?;
+        let mut directory = std::path::PathBuf::new();
+        directory
+            .try_reserve(bytes)
+            .map_err(|_| std::io::Error::from(std::io::ErrorKind::OutOfMemory))?;
+        if let Some(base) = base {
+            directory.push(base);
+        }
+        directory.push(path);
         let filesystem = Self::try_arc(DirectoryFiles(Some(directory)))
-            .map_err(|_| std::io::Error::other("File system handle allocation failed"))?;
+            .map_err(|_| std::io::Error::from(std::io::ErrorKind::OutOfMemory))?;
         Ok(filesystem)
     }
 }
@@ -273,7 +336,7 @@ struct Entry {
 }
 #[cfg_attr(not(feature = "std"), derive(Default))]
 pub(crate) struct Session {
-    pub filesystem: Option<Arc<dyn FileSystem>>,
+    pub filesystem: Option<FileSystemHandle>,
     handles: BTreeMap<usize, Entry>,
     serial: usize,
 }
@@ -286,7 +349,7 @@ impl Default for Session {
 impl Session {
     #[cfg(feature = "std")]
     pub(crate) fn try_default() -> Result<Self> {
-        let filesystem = OsFileSystem::try_arc(OsFileSystem)
+        let filesystem = OsFileSystem::try_arc(DirectoryFiles(None))
             .map_err(|_| Error::allocation_failed("File system session allocation failed"))?;
         Ok(Self {
             filesystem: Some(filesystem),

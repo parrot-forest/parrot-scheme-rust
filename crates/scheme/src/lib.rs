@@ -105,6 +105,12 @@ mod runtime_costs;
 #[cfg(feature = "test-support")]
 #[doc(hidden)]
 pub mod test_support {
+    pub use crate::compiler::record_allocation_probe::RealmRecordProbe;
+
+    /// 直接构造 VM 使用的文件会话；真实分配拒绝由测试分配器执行。
+    pub fn try_file_session() -> crate::Result<()> {
+        crate::files::Session::try_default().map(drop)
+    }
     #[cfg(feature = "std")]
     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -112,6 +118,15 @@ pub mod test_support {
     #[cfg(feature = "std")]
     pub fn lock() -> std::sync::MutexGuard<'static, ()> {
         LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    #[cfg(not(feature = "std"))]
+    static CORE_LOCK: spin::Mutex<()> = spin::Mutex::new(());
+
+    /// 无 std 的故障注入同样串行化；只用于显式启用的 test-support。
+    #[cfg(not(feature = "std"))]
+    pub fn lock() -> spin::MutexGuard<'static, ()> {
+        CORE_LOCK.lock()
     }
 
     /// 让下一次共享编译器指令搬迁发布返回 Resource。
@@ -257,7 +272,9 @@ pub use executor::{
 };
 #[cfg(feature = "std")]
 pub use files::OsFileSystem;
-pub use files::{FileError, FileErrorKind, FileHandle, FileOptions, FileResult, FileSystem};
+pub use files::{
+    FileError, FileErrorKind, FileHandle, FileOptions, FileResult, FileSystem, FileSystemHandle,
+};
 pub use host_io::{HostIo, HostIoResult, HostStream};
 pub use instruction_set::{INSTRUCTION_SET_VERSION, InstructionEntry, instruction_set};
 #[cfg(feature = "std")]

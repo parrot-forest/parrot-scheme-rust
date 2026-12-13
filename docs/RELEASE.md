@@ -1,6 +1,14 @@
 # 发布材料与验收
 
+## 当前源码合批进度（2026-12-13）
+
+先前适用性审计记录了旧 SDK 的 55 项修改和 16 项新增，之后又完成记录表及文件系统恢复修复，旧归档结论只代表旧候选。当前 std 工作区 3684 项、独立 no_std 3048 项、最新 JVM 的 4638 个迁移断言、1380 个共享程序及 493 项 R6RS 义务全部通过；与旧 SDK 的逐名对照无旧用例缺失，3 项 doctest 仅移动行号。当前 JVM be9e30c 原版及独立修正参考各 1450 项 JUnit 通过。新四包构建与长稳继续按 T06-04.1539—.1542 验收，此段不宣称新版制品已经发布。
+
 ## 0.3.0 宿主 API 迁移
+
+`EngineConfig.filesystem` 及 `OsFileSystem::in_directory` 的返回值使用 `FileSystemHandle`。宿主配置中的 `Some(Arc::new(driver))` 改为 `Some(Arc::new(driver).into())`；转换与克隆均不分配。`Vm::set_filesystem` 仍接受原来的 `Option<Arc<dyn FileSystem>>`，内建句柄使用新增 `Vm::set_filesystem_handle`。内建共享块和绝对目录缓冲区申请失败可恢复；目录入口返回无额外堆分配的 `io::ErrorKind::OutOfMemory`。相对目录可用 `OsFileSystem::in_directory_from(absolute_base, relative)` 或 `EngineConfig::with_working_directory_from`，以显式基准避免标准库 CWD 分配。兼容入口查询 CWD 仍使用标准库，不能据此宣称操作系统路径处理全域 OOM 安全。
+
+新增 `ThreadInterrupt::try_current()` 和 `try_new()`：首次共享状态分配拒绝时返回 `Resource`。需要内存失败恢复的宿主应使用这两个入口；`current()` 与 `Default` 保留为可能 panic 的兼容包装。普通 VM 中断查询与宿主中断记录无需初始化堆上的共享状态。
 
 创建源码修订的共享句柄时，字节 Reader 和 VM 提交都可以返回资源错误。保留的源码切片在 Reader 释放后仍然有效。工作区三个包同步升为 0.3.0，直接依赖 `Arc<SourceIdentity>` 的宿主需要迁移。 [宿主迁移示例](SOURCE-SDK.md) · [内存拒绝与双配置验收](progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json)
 

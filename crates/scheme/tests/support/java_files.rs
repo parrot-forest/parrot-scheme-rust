@@ -428,7 +428,7 @@ fn engine_close_releases_active_interaction_files_before_handle_drop() {
         .unwrap()
         .insert("input".into(), b"data".to_vec());
     let mut engine = Engine::new(EngineConfig {
-        filesystem: Some(fs.clone()),
+        filesystem: Some(fs.clone().into()),
         ..Default::default()
     });
     let session = engine.interaction().unwrap();

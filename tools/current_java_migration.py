@@ -83,7 +83,8 @@ def workspace_results(receipt, sources):
             "工作区测试的源码与当前候选不一致")
     command = receipt["command"]
     flags = ["--offline", "--locked", "--no-fail-fast", "--workspace"]
-    require(command[:2] == ["cargo", "test"] and sorted(command[2:]) == sorted(flags)
+    accepted = [sorted(flags), sorted(flags + ["--features", "parrot-scheme-rust/test-support"])]
+    require(command[:2] == ["cargo", "test"] and sorted(command[2:]) in accepted
             and receipt["exit_code"] == receipt["failed"] == receipt["ignored"] == receipt["filtered"] == 0,
             "需要无过滤的 std 工作区完整回归")
     log = receipt["log"]
@@ -122,7 +123,16 @@ def execute(output, workspace_report):
             require(point in current and point not in mapped and group["rust_tests"], "人工断言缺失或重复：" + point)
             mapped[point] = group["rust_tests"]
     require(current.keys() == mapped.keys(), "当前 JVM 有未迁移断言：" + str(sorted(current.keys() - mapped.keys())[:20]))
-    receipt = json.loads(workspace_report.read_bytes()) if workspace_report else run_workspace(sources)
+    if workspace_report is None:
+        # 先保存昂贵的全量结果；后续合同或探针失败也能用明确的同源收据复验。
+        workspace_report = output.with_name(output.stem + "-workspace.json")
+        require(not workspace_report.exists(), "工作区收据已存在，请显式使用 --workspace-report")
+        receipt = run_workspace(sources)
+        with workspace_report.open("x") as stream:
+            json.dump(receipt, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+    else:
+        receipt = json.loads(workspace_report.read_bytes())
     passes = workspace_results(receipt, sources)
     stage_reports = {}
     extra = {}

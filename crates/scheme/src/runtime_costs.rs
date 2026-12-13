@@ -297,21 +297,6 @@ pub(crate) fn consume_host_registry_arc_failure() -> bool {
 }
 
 #[cfg(all(feature = "std", not(feature = "test-support")))]
-pub(crate) fn consume_wake_signal_failure() -> bool {
-    false
-}
-
-#[cfg(all(feature = "std", not(feature = "test-support")))]
-pub(crate) fn consume_pending_wake_signal_failure() -> bool {
-    false
-}
-
-#[cfg(all(feature = "std", not(feature = "test-support")))]
-pub(crate) fn consume_executor_task_arc_failure() -> bool {
-    false
-}
-
-#[cfg(all(feature = "std", not(feature = "test-support")))]
 pub(crate) fn consume_host_registry_owner_failure() -> bool {
     false
 }

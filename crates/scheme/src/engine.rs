@@ -1,7 +1,7 @@
 use crate::owner_cell::{Shared, Weak};
 use crate::{
-    Cancellation, Clock, Error, ErrorKind, Evaluation, FileSystem, HostIo, Limits, NativeLibrary,
-    PendingToken, Result, RunState, Statistics, Vm,
+    Cancellation, Clock, Error, ErrorKind, Evaluation, FileSystemHandle, HostIo, Limits,
+    NativeLibrary, PendingToken, Result, RunState, Statistics, Vm,
 };
 use alloc::{string::String, sync::Arc, vec::Vec};
 use core::time::Duration;
@@ -15,7 +15,7 @@ pub struct EngineConfig {
     pub named_library_sources: Vec<(String, String)>,
     pub native_libraries: Vec<NativeLibrary>,
     pub host_io: Option<Arc<dyn HostIo>>,
-    pub filesystem: Option<Arc<dyn FileSystem>>,
+    pub filesystem: Option<FileSystemHandle>,
     pub clock: Option<Arc<dyn Clock>>,
 }
 impl Default for EngineConfig {
@@ -27,7 +27,10 @@ impl Default for EngineConfig {
             native_libraries: Vec::new(),
             host_io: None,
             #[cfg(feature = "std")]
-            filesystem: Some(Arc::new(crate::files::OsFileSystem)),
+            filesystem: Some(
+                crate::files::OsFileSystem::try_default()
+                    .expect("default filesystem allocation failed; use EngineConfig::try_default"),
+            ),
             #[cfg(not(feature = "std"))]
             filesystem: None,
             clock: None,
@@ -61,6 +64,17 @@ impl EngineConfig {
         self.filesystem = Some(crate::OsFileSystem::in_directory(directory)?);
         Ok(self)
     }
+
+    /// 以明确的绝对基准目录配置文件系统，不调用标准库获取 CWD。
+    #[cfg(feature = "std")]
+    pub fn with_working_directory_from(
+        mut self,
+        base: impl AsRef<std::path::Path>,
+        directory: impl AsRef<std::path::Path>,
+    ) -> std::io::Result<Self> {
+        self.filesystem = Some(crate::OsFileSystem::in_directory_from(base, directory)?);
+        Ok(self)
+    }
     fn vm(&self, libraries: crate::LibrarySet, instructions: u64) -> Result<Vm> {
         let separator = self
             .host_io
@@ -72,7 +86,7 @@ impl EngineConfig {
         };
         let mut vm = Vm::with_host_line_separator(limits, libraries, None, separator)?;
         vm.set_host_io(self.host_io.clone())?;
-        vm.set_filesystem(self.filesystem.clone())?;
+        vm.set_filesystem_handle(self.filesystem.clone())?;
         if let Some(clock) = &self.clock {
             vm.set_clock(clock.clone())?;
         }
@@ -419,7 +433,7 @@ impl Engine {
     pub fn evaluate(&mut self, source: &str) -> Result<Evaluation> {
         let fiber = self.start(source)?;
         while !fiber.is_terminal() {
-            if crate::ThreadInterrupt::current().is_interrupted() {
+            if crate::ThreadInterrupt::is_current_interrupted() {
                 fiber.cancel();
             }
             if fiber.run_slice(4096)? == FiberState::Waiting {
@@ -433,7 +447,7 @@ impl Engine {
     pub fn evaluate_named(&mut self, name: &str, source: &str) -> Result<Evaluation> {
         let fiber = self.start_named(name, source)?;
         while !fiber.is_terminal() {
-            if crate::ThreadInterrupt::current().is_interrupted() {
+            if crate::ThreadInterrupt::is_current_interrupted() {
                 fiber.cancel();
             }
             if fiber.run_slice(4096)? == FiberState::Waiting {
@@ -502,7 +516,7 @@ impl Engine {
             ));
         }
         let started = std::time::Instant::now();
-        let interrupt = crate::ThreadInterrupt::current();
+        let interrupt = crate::ThreadInterrupt::try_current()?;
         interrupt.subscribe(&self.wake)?;
         loop {
             let observed = self.wake.generation();
@@ -688,7 +702,7 @@ impl Interaction {
     pub fn evaluate(&self, name: &str, source: &str) -> Result<Evaluation> {
         self.start(name, source)?;
         while !self.is_terminal()? {
-            if crate::ThreadInterrupt::current().is_interrupted() {
+            if crate::ThreadInterrupt::is_current_interrupted() {
                 self.cancel()?;
             }
             if self.paused()? {

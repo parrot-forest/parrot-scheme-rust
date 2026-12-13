@@ -10,7 +10,7 @@ fn main() {
     let source = std::fs::read_to_string(&args[2]).expect("读取测试程序");
     let mut engine = Engine::new(match args[1].as_str() {
         "explicit-os" => EngineConfig {
-            filesystem: Some(Arc::new(OsFileSystem)),
+            filesystem: Some(Arc::new(OsFileSystem).into()),
             ..Default::default()
         },
         "disabled" => EngineConfig {

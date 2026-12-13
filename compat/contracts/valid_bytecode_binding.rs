@@ -2,7 +2,7 @@ fn main() {
     let function = Function {
         code: vec![Op::BindValues {
             function: 0,
-            groups: Arc::new(vec![(vec!["x".into()], Some("rest".into()))]),
+            groups: triomphe::Arc::new(vec![(vec!["x".into()], Some("rest".into()))]),
             tail: true,
         }].into(),
         ..Function::default()

@@ -510,7 +510,7 @@ pub(crate) fn invoke(
                 .and_then(|cause| cause.downcast_ref::<std::io::Error>())
                 .is_some_and(|cause| cause.kind() == std::io::ErrorKind::Interrupted);
         if interrupted {
-            crate::ThreadInterrupt::current().interrupt();
+            crate::ThreadInterrupt::interrupt_current();
             vm.cancellation.cancel();
             Error::try_message(ErrorKind::Cancelled, "Native callback interrupted")
         } else {
@@ -645,6 +645,7 @@ impl Vm {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "std")]
     use alloc::sync::Arc;
 
     #[test]

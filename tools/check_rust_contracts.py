@@ -25,10 +25,15 @@ def main():
         print(build.stderr)
         return build.returncode
     library = None
+    artifacts = {}
     for line in build.stdout.splitlines():
         message = json.loads(line)
-        if message.get('reason') == 'compiler-artifact' and message.get('target', {}).get('name') == 'parrot_scheme_rust':
-            library = next((Path(p) for p in message['filenames'] if p.endswith('.rlib')), library)
+        if message.get('reason') == 'compiler-artifact':
+            artifact = next((Path(p) for p in message['filenames'] if p.endswith('.rlib')), None)
+            if artifact is not None:
+                artifacts[message['target']['name']] = artifact
+                if message['target']['name'] == 'parrot_scheme_rust':
+                    library = artifact
     if library is None:
         raise RuntimeError('Missing successful core library build artifact')
     dependencies = library.parent / 'deps' if (library.parent / 'deps').is_dir() else library.parent
@@ -48,7 +53,7 @@ def main():
             internal_sha256 = hashlib.sha256(declaration.encode()).hexdigest()
             # 使用实现里的确切指令声明；不构造或执行宏计划，仅检查操作数字段类型。
             prelude = ('use parrot_scheme_rust::{Datum as RuntimeDatum, Error, SourceSpan};\n'
-                       'use std::{collections::BTreeMap, sync::Arc};\n'
+                       'use std::collections::BTreeMap;\n'
                        '// compiler.rs uses the crate-local one-parameter Result alias.\n'
                        '// Recreate that alias in the standalone contract crate.\n'
                        'type Result<T> = core::result::Result<T, Error>;\n'
@@ -67,6 +72,12 @@ def main():
         command = ['rustc', '--edition=2024', '--crate-name', 'contract_' + case['id'], '--emit=metadata',
                    '--error-format=json', '--out-dir', str(output), '-L', 'dependency=' + str(dependencies),
                    '--extern', 'parrot_scheme_rust=' + str(library), str(compiled_source)]
+        if case.get('internal_op') or case.get('internal_function'):
+            # 使用本次 Cargo 构建实际解析的依赖，不能选目录内任意旧 rlib。
+            shared = artifacts.get('triomphe')
+            if shared is None:
+                raise RuntimeError('Missing triomphe build artifact for compiler contracts')
+            command.extend(['--extern', 'triomphe=' + str(shared)])
         run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=60)
         diagnostics = []
         for line in run.stderr.splitlines():

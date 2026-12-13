@@ -18,7 +18,7 @@ pub(crate) struct Expansion {
     pub used: u64,
     pub output: String,
     pub error_output: String,
-    pub filesystem: Option<alloc::sync::Arc<dyn crate::files::FileSystem>>,
+    pub filesystem: Option<crate::FileSystemHandle>,
     pub cancellation: crate::Cancellation,
     pub native_functions: crate::native::Registrations,
     pub host_io: Option<crate::host_io::HostStreams>,
@@ -580,7 +580,7 @@ impl Compiler<'_> {
                         self.expansion.native_domain.clone(),
                         self.expansion.native_eol,
                     )?;
-                    vm.set_filesystem(self.expansion.filesystem.clone())?;
+                    vm.set_filesystem_handle(self.expansion.filesystem.clone())?;
                     vm.host_finished = false;
                     <Box<_> as fallible_collections::FallibleBox<_>>::try_new(vm)
                         .map_err(|_| Error::allocation_failed("Expansion VM allocation failed"))?

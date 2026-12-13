@@ -1840,6 +1840,14 @@ impl Vm {
         &mut self,
         filesystem: Option<alloc::sync::Arc<dyn crate::files::FileSystem>>,
     ) -> Result<()> {
+        self.set_filesystem_handle(filesystem.map(Into::into))
+    }
+
+    /// 接入内建或宿主文件系统句柄；None 撤销能力。替换前关闭旧文件。
+    pub fn set_filesystem_handle(
+        &mut self,
+        filesystem: Option<crate::FileSystemHandle>,
+    ) -> Result<()> {
         if self.running {
             return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
@@ -2064,7 +2072,7 @@ impl Vm {
         self.start_named(name, source)?;
         loop {
             #[cfg(feature = "std")]
-            if crate::ThreadInterrupt::current().is_interrupted() {
+            if crate::ThreadInterrupt::is_current_interrupted() {
                 self.cancel();
             }
             match self.run_slice(4096)? {

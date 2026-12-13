@@ -63,9 +63,11 @@ def rebuild(output, published_cli):
         run("rustc", ["rustc", "-vV"])
         run("cargo", ["cargo", "-V"])
         run("build", ["cargo", "build", "--offline", "--locked", "--release", "--workspace"])
-        run("full-std", ["cargo", "test", "--offline", "--locked", "--workspace", "--no-fail-fast"])
+        run("full-std", ["cargo", "test", "--offline", "--locked", "--workspace", "--no-fail-fast",
+                         "--features", "parrot-scheme-rust/test-support"])
         run("full-nostd", ["cargo", "test", "--offline", "--locked", "-p", "parrot-scheme-rust",
-                           "-p", "parrot-scheme-host-metadata", "--no-default-features", "--no-fail-fast"])
+                           "-p", "parrot-scheme-host-metadata", "--no-default-features", "--no-fail-fast",
+                           "--features", "parrot-scheme-rust/test-support"])
         cli = output / "target/release" / ("parrot-scheme-rust.exe" if os.name == "nt" else "parrot-scheme-rust")
         run("tail-sum", [str(cli), "examples/tail-sum-display.ss"])
         if (output / "tail-sum.log").read_bytes() != b"Hello World\n5000050000\n":

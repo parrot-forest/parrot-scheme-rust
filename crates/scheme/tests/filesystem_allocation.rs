@@ -21,6 +21,6 @@ fn vm_filesystem_session_failure_returns_resource_and_retry_is_clean() {
         Ok(_) => panic!("directory handle must be refused"),
         Err(error) => error,
     };
-    assert_eq!(error.kind(), std::io::ErrorKind::Other);
+    assert_eq!(error.kind(), std::io::ErrorKind::OutOfMemory);
     let _ = OsFileSystem::in_directory(".").expect("directory retry must succeed");
 }

@@ -249,13 +249,49 @@ def main():
         if include_gson:
             (main_classes / gson_notice).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / 'licenses/gson/LICENSE', main_classes / gson_notice)
+        # 与上游 Maven 打包行为对齐：坐标资源由 Maven Archiver 生成，
+        # jar CLI 不会自动生成；版本声明只取上游 POM，不改动冻结源码。
+        coordinates = {
+            key: pom.findtext('{*}' + key) or pom.findtext('{*}parent/{*}' + key)
+            for key in ('groupId', 'artifactId', 'version')
+        }
+        if any(not value or any(char in value for char in '\r\n/\\')
+               or '${' in value for value in coordinates.values()):
+            raise ValueError('CLI Maven 坐标缺失或无法直接解析')
+        metadata = ('META-INF/maven/' + coordinates['groupId'] + '/'
+                    + coordinates['artifactId'] + '/pom.properties')
+        metadata_path = main_classes / metadata
+        metadata_path.parent.mkdir(parents=True, exist_ok=True)
+        metadata_bytes = ''.join(key + '=' + coordinates[key] + '\n'
+                                 for key in ('groupId', 'artifactId', 'version')).encode('utf-8')
+        metadata_path.write_bytes(metadata_bytes)
+        shutil.copyfile(source / 'cli/pom.xml', metadata_path.with_name('pom.xml'))
+        entries = {}
+        for plugin in pom.findall('{*}build/{*}plugins/{*}plugin'):
+            if plugin.findtext('{*}artifactId') != 'maven-jar-plugin':
+                continue
+            configured = plugin.find('{*}configuration/{*}archive/{*}manifestEntries')
+            if configured is not None:
+                for entry in configured:
+                    name = entry.tag.rsplit('}', 1)[-1]
+                    value = (entry.text or '').replace('${project.version}', coordinates['version'])
+                    if not value or '${' in value or any(c in value for c in '\r\n'):
+                        raise ValueError('无法解析 CLI manifest 属性：' + name)
+                    entries[name] = value
         manifest = output / 'MANIFEST.MF'
         # java -jar 及公开 API 探针共用相同私有依赖。
         classpath = ' '.join(p.as_uri() for p in deps)
         raw = f'Manifest-Version: 1.0\nMain-Class: parrot.lang.scheme.cli.Main\nClass-Path: {classpath}\n'
+        raw += ''.join(name + ': ' + value + '\n' for name, value in entries.items())
         manifest.write_text(raw + '\n')
         if run(['jar', '--create', '--file', jar, '--manifest', manifest, '-C', main_classes, '.']):
             return 1
+        with zipfile.ZipFile(jar) as archive:
+            if archive.read(metadata) != metadata_bytes:
+                raise ValueError('CLI Maven 坐标资源与 POM 不同')
+        report['cli_maven_coordinates'] = coordinates
+        report['cli_manifest_entries'] = entries
+        report['cli_maven_metadata_sha256'] = hashlib.sha256(metadata_bytes).hexdigest()
         if include_gson:
             with zipfile.ZipFile(jar) as archive:
                 notice = archive.read(gson_notice)

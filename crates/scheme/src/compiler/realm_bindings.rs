@@ -34,7 +34,7 @@ fn reserve_record_entry(expansion: &Expansion, name: &str, rtd: &str, rcd: &str)
     let bytes = (name.len() as u64)
         .saturating_add(rtd.len() as u64)
         .saturating_add(rcd.len() as u64);
-    expansion.reserve_binding_entry(bytes, size_of::<(String, String, String)>())
+    expansion.reserve_binding_entry(bytes, size_of::<Node<String, (String, String)>>())
 }
 
 pub(super) fn reserve_region_entry(
@@ -96,14 +96,41 @@ impl Realm {
             }
         }
         reserve_record_entry(expansion, name, &record.0, &record.1)?;
-        if Arc::strong_count(&self.records) > 1 {
-            expansion
-                .reserve_binding_entry(0, size_of::<RecordBindings>() + 2 * size_of::<usize>())?;
-            for (key, (rtd, rcd)) in self.records.iter() {
-                reserve_record_entry(expansion, key, rtd, rcd)?;
+        let pair = (
+            crate::syntax::identifier_text(&record.0)?,
+            crate::syntax::identifier_text(&record.1)?,
+        );
+        if let Some(table) = Arc::get_mut(&mut self.records) {
+            if let Some(previous) = table.get_mut(name) {
+                expansion.cancellation.check()?;
+                *previous = pair;
+            } else {
+                let entry = Node::new(crate::syntax::identifier_text(name)?, pair)?;
+                expansion.cancellation.check()?;
+                table.publish(entry);
             }
+            return Ok(());
         }
-        Arc::make_mut(&mut self.records).insert(name.into(), record.clone());
+        expansion.reserve_binding_entry(0, size_of::<RecordBindings>() + size_of::<usize>())?;
+        let mut copy = RecordBindings::default();
+        for (key, (rtd, rcd)) in self.records.iter() {
+            if key == name {
+                continue;
+            }
+            reserve_record_entry(expansion, key, rtd, rcd)?;
+            copy.insert_owned(
+                crate::syntax::identifier_text(key)?,
+                (
+                    crate::syntax::identifier_text(rtd)?,
+                    crate::syntax::identifier_text(rcd)?,
+                ),
+            )?;
+        }
+        copy.publish(Node::new(crate::syntax::identifier_text(name)?, pair)?);
+        let copy = Arc::try_new(copy)
+            .map_err(|_| Error::allocation_failed("Cannot share realm record bindings"))?;
+        expansion.cancellation.check()?;
+        self.records = copy;
         Ok(())
     }
 

@@ -395,7 +395,13 @@ impl PendingToken {
     }
     pub(crate) fn wait(&self, cancellation: &crate::Cancellation) {
         let wake = &self.0.identity.wake;
-        let interrupt = crate::ThreadInterrupt::current();
+        let interrupt = match crate::ThreadInterrupt::try_current() {
+            Ok(interrupt) => interrupt,
+            Err(failure) => {
+                self.abort_host(failure);
+                return;
+            }
+        };
         if let Err(failure) = cancellation
             .subscribe(wake)
             .and_then(|()| interrupt.subscribe(wake))

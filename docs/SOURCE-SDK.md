@@ -24,6 +24,14 @@ fn read_span() -> Result<()> {
 
 `SourceRevision::ptr_eq` 判断两个句柄是否共享同一个修订对象。`==` 按源码名称和内容摘要比较，相同文本读入两次也可相等。使用 `revision.strong_count()` 获取当前强引用数。并发持有者可以随时改变该值。
 
+## 文件系统与线程中断句柄迁移
+
+`EngineConfig.filesystem` 现在保存 `Option<FileSystemHandle>`。原宿主驱动使用 `Some(driver_arc.into())`，转换和句柄克隆均不分配。`Vm::set_filesystem` 仍接受 `Option<Arc<dyn FileSystem>>`；`OsFileSystem::in_directory` 返回的内建句柄通过 `Vm::set_filesystem_handle` 传入，传入 `None` 撤销文件能力。
+
+需要内存失败恢复的宿主应先用 `EngineConfig::try_default()` 创建配置。已知绝对基准目录时，用 `with_working_directory_from(base, relative)` 或 `OsFileSystem::in_directory_from(base, relative)`：路径存储与共享块拒绝会返回 `io::ErrorKind::OutOfMemory`，不查询进程 CWD。兼容的相对路径入口仍使用标准库 `current_dir`，不承诺其内部系统分配可恢复。
+
+首次取得当前线程中断句柄使用 `ThreadInterrupt::try_current()`，独立句柄使用 `try_new()`，它们将共享状态申请失败返回为 `Resource`。旧 `current()` 和 `Default` 保留为可能 panic 的兼容入口。未导出句柄时，VM 查询及记录线程中断不需要堆空间。
+
 ## 每个 VM 的堆上限
 
 当前 `Limits::default()` 允许最多 1,100,000 个 Scheme 堆对象、512 MiB 的堆计量字节。先前默认值分别为 1,000,000 和 256 MiB。增加上限是为了让默认 VM 能在同一次求值中保存百万元素向量、由它生成的正规表及异常处理器，达到 JVM 的语言边界。VM 按需分配。两个数值都不能用来估算进程 RSS 或板上实际可用内存。
@@ -96,7 +104,7 @@ fn main() {
 }
 ```
 
-目录配置同时作用于普通求值、`eval` 和宏展开。绝对文件名仍直接访问宿主路径，`..` 和符号链接遵循操作系统的查找规则。工作目录设置不会切换进程当前目录。直接嵌入 `Vm` 时，可将 `OsFileSystem::in_directory(path)?` 返回的后端传给 `vm.set_filesystem(Some(backend))`。
+目录配置同时作用于普通求值、`eval` 和宏展开。绝对文件名仍直接访问宿主路径，`..` 和符号链接遵循操作系统的查找规则。工作目录设置不会切换进程当前目录。直接嵌入 `Vm` 时，可将 `OsFileSystem::in_directory(path)?` 返回的后端传给 `vm.set_filesystem_handle(Some(backend))`。
 
 ## 运行共享 Scheme 示例
 

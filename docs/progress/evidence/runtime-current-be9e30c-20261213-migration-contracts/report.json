@@ -1,0 +1,358 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 32,
+  "verified_task_ids": [],
+  "scope": "32 项合同中 5 项因独立编译未传 triomphe 依赖而失败；属于工具适配问题，保留原件。",
+  "stages": [
+    {
+      "name": "valid_contracts",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "60ba310f0e3f4cb0e4e9bb2fd6fa7564afbffa30f3fce0f24cfda206245d17d6",
+      "diagnostic_codes": []
+    },
+    {
+      "name": "valid_bytecode_binding",
+      "exit_code": 1,
+      "passed": false,
+      "source_sha256": "8c7a293708ab1116fd3c6062f3566d11768b18c4e05f324afc4b77b9db7f728f",
+      "diagnostic_codes": [
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0282",
+        "E0282",
+        "E0433",
+        "E0433"
+      ]
+    },
+    {
+      "name": "consumed_io_completion",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "6a34264dfdc25fac1d987a31f43787bfdcefe91ad2cd04eec512b444fcc57769",
+      "diagnostic_codes": [
+        "E0382"
+      ]
+    },
+    {
+      "name": "null_bytecode_opcode",
+      "exit_code": 1,
+      "passed": false,
+      "source_sha256": "318d9f489d8ff53d6ab1f17c91da473a2355480e36f415eaf2c0072fa8b85bb2",
+      "diagnostic_codes": [
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0282",
+        "E0282",
+        "E0308",
+        "E0433",
+        "E0433"
+      ]
+    },
+    {
+      "name": "null_bytecode_instruction",
+      "exit_code": 1,
+      "passed": false,
+      "source_sha256": "6c9a278c26304437ae5af7393be8b1e49f861102ae78af52f2798e9acaa901d7",
+      "diagnostic_codes": [
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0282",
+        "E0282",
+        "E0308",
+        "E0433",
+        "E0433"
+      ]
+    },
+    {
+      "name": "null_channel_factory",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "ee98e6c9919a212b943701c70d801ba4969f441b10ff650ca93f66335b6f79f1",
+      "diagnostic_codes": [
+        "E0277"
+      ]
+    },
+    {
+      "name": "null_channel_timeout",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "5f7a4d6eeaa8381e88bcbc825a6736df3ba5d743f99df33a476366735b68a657",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "engine_thread",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "e9fa3c2c1cd00915bf1ed2a5b7060366c8cf2f8a5cddfe450ef465d1bdeb0357",
+      "diagnostic_codes": [
+        "E0277",
+        "E0277"
+      ]
+    },
+    {
+      "name": "fiber_thread",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "45a6e78f41193fe3d635f67fb5b14e37c090ead8743eaf42b0fd53dd732f7d55",
+      "diagnostic_codes": [
+        "E0277",
+        "E0277"
+      ]
+    },
+    {
+      "name": "native_context_escape",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "d06d673614d9d07e9bdeca44e9f0a551060e746aaca9be99aa10b485c6bd9e24",
+      "diagnostic_codes": [
+        "E0521",
+        "E0521"
+      ]
+    },
+    {
+      "name": "native_context_thread",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "7d471f267f86f171cc71c58e3397098c63e581d5bfc43cf228ae45188fbf2c9c",
+      "diagnostic_codes": [
+        "E0521",
+        "E0521"
+      ]
+    },
+    {
+      "name": "null_payload",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "453a298685192be14024b059dd838ccb18c7685846cf8eec724de64800cd3654",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "null_host_result",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "a69e6e718cf2807100b86233c1124a7bfaeea261e49637909c24f3c68ed4e2e5",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "null_async_outcome",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "9bde60819bc5235e633d1b8f5965e10ebf299be6905ecc558be01ea8496c79dc",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "null_pending_value",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "1ccb85691e7ca3212d92e76e0458efbb831379cb65031a98df656813d9652399",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "null_scope",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "1e00e15cd84b0eaf32f975414a9b9edc859125d0663cf864720a48dba3f15bce",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "negative_duration",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "c2fa452d26691ac9ccbaceb256e0f1ac1e77d2a2cd756aa4b3e350c419a50401",
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "name": "negative_source_limit",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "4fd755e72ba7fbb191c274ac4caca4cb9400b886d068a6c9e521a9336434d2f7",
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "name": "negative_work_limit",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "3acbb7a9a42b784f096a4a70e0f2704b223aedaad52f4b5d25a1297fbe775748",
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "name": "negative_work_charge",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "11c3531108f6b9f040e769faed5e75b37f32ddca9b103e380011a2be33fa9372",
+      "diagnostic_codes": [
+        "E0600"
+      ]
+    },
+    {
+      "name": "immutable_native_arguments",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "8a572f00d65eebbf0569be8ba90401b0bce0ecc55ecd53742ba0b35d640820d9",
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "name": "immutable_call_trace",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "39e56745aadcc11c9a5700195f2e7bc7d8193aca7c1a3d8b05f0c73abd96b356",
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "name": "immutable_inspection_steps",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "0998a400f6b72cdf6fbf9559db5031a8d8e86d95bfa8db94da929621d59e1cb7",
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "name": "immutable_inspection_identifiers",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "5ac943a77e8b0f36bb88b6c66aeba9b63e750c11e853ae81c0211954f2bd545a",
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "name": "immutable_inspection_bytecode",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "cbaea0cc6f43d3bb97ee158fc9f1cfe95087d915247fd4efdd2091d0576d9b20",
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "name": "immutable_expansion_trace",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "f01b29882c200e3d66e436c95a898d6a3aee880f6b2fb6bc360637c6904bea13",
+      "diagnostic_codes": [
+        "E0599"
+      ]
+    },
+    {
+      "name": "null_native_bundle",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "80a8b7404be8545d47e9c45868eaeb9d9fb5248d11ca5041e0a79431c7ebaed8",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "null_datum",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "12c9331e230bb79241b5be4483dad0097e0d7db1a84122903b95e8f016dd89e1",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "foreign_object",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "b03246c9b6e18dfeeb56303afc78b168ae61d409713a4180e671723455e3b959",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "null_host_type",
+      "exit_code": 0,
+      "passed": true,
+      "source_sha256": "afa8dfafe4e550f929b57e1b71f064702d7c96f906eef8919dec02c8cfc59c32",
+      "diagnostic_codes": [
+        "E0308"
+      ]
+    },
+    {
+      "name": "raw_bytecode_constant",
+      "exit_code": 1,
+      "passed": false,
+      "source_sha256": "a211509d078df7edbc0dd9383c9954953e1091c4b73bf8cbc710263e6cd7371b",
+      "diagnostic_codes": [
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0282",
+        "E0282",
+        "E0308",
+        "E0433",
+        "E0433"
+      ]
+    },
+    {
+      "name": "invalid_lexical_address",
+      "exit_code": 1,
+      "passed": false,
+      "source_sha256": "3401232ff9cf991e150607c78f8bc4d06bb5113e1964e98978654734cfa3638c",
+      "diagnostic_codes": [
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0433",
+        "E0282",
+        "E0282",
+        "E0308",
+        "E0433",
+        "E0433"
+      ]
+    }
+  ],
+  "source_report_sha256": "2a761a7605ccad6cff67cf7165830dc19424bbc88d20501317f03d8abf59b8f8",
+  "limitations": [
+    "专项不替代最终源码的完整回归、迁移和发行验收。",
+    "原始输出保留在指定远端及仓库外；兼容 CWD 查询的标准库分配不属于显式基准接口的恢复证明。"
+  ]
+}

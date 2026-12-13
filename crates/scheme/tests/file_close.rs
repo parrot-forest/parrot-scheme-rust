@@ -188,7 +188,7 @@ fn interaction_close_propagates_file_failures_and_releases_every_handle() {
     use parrot_scheme_rust::{Engine, EngineConfig};
     let fs = Arc::new(FaultFs::default());
     let mut engine = Engine::new(EngineConfig {
-        filesystem: Some(fs.clone()),
+        filesystem: Some(fs.clone().into()),
         ..Default::default()
     });
     let interaction = engine.interaction().unwrap();
