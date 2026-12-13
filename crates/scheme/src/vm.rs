@@ -18,6 +18,7 @@ mod control_state;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
 mod printer;
+pub(crate) mod retirement;
 pub(crate) mod root_trace;
 mod snapshot;
 use core::{num::NonZeroUsize, task::Poll};
@@ -1094,10 +1095,10 @@ impl Vm {
         self.limits.instructions = previous;
         self.last_expansion_cost = self.stats.instructions;
         if nested {
-            let saved = self.control.activations.pop().unwrap();
+            let mut saved = self.control.activations.pop().unwrap();
             let inner = self.stats.clone();
-            self.replace_frames(saved.continuation.frames);
-            self.control.dynamic = saved.continuation.dynamic;
+            self.replace_frames(core::mem::take(&mut saved.continuation.frames));
+            self.control.dynamic = core::mem::take(&mut saved.continuation.dynamic);
             self.activation = saved.continuation.activation;
             self.control.pending = saved.pending;
             self.control.result = saved.result;
@@ -2675,7 +2676,7 @@ impl Vm {
         })
     }
     // 钩子也由派发循环调用；钩子中的续延跳转可以直接替换整个传递过程。
-    fn transfer(&mut self, target: Continuation, values: Bundle) -> Result<()> {
+    fn transfer(&mut self, mut target: Continuation, values: Bundle) -> Result<()> {
         let bytes = self
             .control
             .dynamic
@@ -2747,8 +2748,8 @@ impl Vm {
                 return Ok(());
             }
         }
-        self.control.dynamic = target.dynamic;
-        self.replace_frames(target.frames);
+        self.control.dynamic = core::mem::take(&mut target.dynamic);
+        self.replace_frames(core::mem::take(&mut target.frames));
         self.deliver(values)
     }
     fn raise(&mut self, condition: Value, continuable: bool) -> Result<()> {

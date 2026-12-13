@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T15:16:26.939208+00:00",
-  "scope_change": "新增4个细化小步.653～.656，其中前三项已验证、.656待执行；既有.650保持进行中。新增父任务0、移除0、父任务状态变化0。另记录已授权构建缓存清理小步T06-04.1581，已验证。",
-  "headline": "错误GC正式接入：6262项核心及4门禁通过",
+  "updated": "2026-12-13T15:46:57.038821+00:00",
+  "scope_change": "新增3个细化小步.657/.658/.659；.657已验证，.658/.659待执行，.656仍进行中。新增父任务0、移除0、父任务状态变化0。",
+  "headline": "续延退休正式接入：6279项核心与4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".653/.654/.655已验证，6文件与418项来源一致。错误即时终止，GC按片维护或在下次提交接续；GC对象释放时点变化已记录，明确资源关闭不变。新增10方法（std10/no_std8），.650仍待.656容器退休，完整计量及最终全量/制品/长稳继续。",
+  "current_detail": ".657已验证，4文件与419项来源一致。固定链块遍历、分配拒绝恢复、取消和槽位计费通过；新增9方法（std9/no_std8）。.656继续.658错误帧交接与.659原生/调试容器；最终全量、差分、制品和长稳待核心收敛合批。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,81 @@
     }
   ],
   "batches": [
+    {
+      "id": "continuation-retire-20261213-formal-r01",
+      "title": "正式419项同源，6279项核心与4门禁",
+      "detail": "四文件正式接入，419项来源同摘要；证明r02到r03仅一处测试初始化写法变化。复用默认其余3177项，按配置/目标/名称去重std3328/no_std2951共6279；正式接入未重复测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-retire-20261213-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0018f185c59200d5dde808ac5b7224cc8662ccd4a7cfce1cafbfc592e90e59e5"
+    },
+    {
+      "id": "continuation-retire-20261213-r03",
+      "title": "补测3102项及4项质量门禁通过",
+      "detail": "默认分配恢复151项、no_std核心2951项通过；std/no_std Clippy、fmt、no_std check通过。该批实际3102项，未重复默认其余3177项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-retire-20261213-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a66ad1056c9d37f513f63e735c9768565760029cfd9a6e6cf9fc6ed0ad22a853"
+    },
+    {
+      "id": "continuation-retire-20261213-r02",
+      "title": "默认3328项通过，Clippy拒绝测试初始化写法",
+      "detail": "默认核心3328项通过；新增分配拒绝夹具使用Default后再赋字段，被Clippy field_reassign_with_default拒绝。保留失败原件，修复仅该测试初始化写法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-retire-20261213-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c3573c14324bc59ac1958acf362b5dcf58883a58486b4378f834059ac12d2c5b"
+    },
+    {
+      "id": "continuation-retire-20261213-r01",
+      "title": "双配置31项退休定向验证通过",
+      "detail": "std16/no_std15项通过，覆盖嵌套与宽续延、96KiB栈、逐次单次/持续实际拒绝、拒绝期间Drop、共享所有者、槽位计量与取消恢复；尚非完整核心验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-retire-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63630f8b02db37ab7e9b92073a18f7abe522f8da60a0881181f57ab1c811764e"
+    },
+    {
+      "id": "continuation-retire-before-r01",
+      "title": "旧版宽续延在一片内全部析构",
+      "detail": "4096个符号引用在一个维护片全部释放；远端反例失败，保留原始日志与测试来源。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-retire-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d98280f8476273de0274d5930149da75364b35f492e5a21d853b97eeb044eee2"
+    },
     {
       "id": "target-cleanup-20261213-input-gc",
       "title": "旧构建缓存释放8.79GiB，来源与证据保留",
@@ -142576,6 +142651,7 @@
     }
   ],
   "limits": [
+    "当前6279项为419项来源的核心验收。Continuation同步Drop有无分配栈安全兜底，但最坏祖先重访成本可能呈二次增长；错误活动容器、语法等其余退休和累计/完整物理计量尚待完成。",
     "错误GC的6262项是当前418项来源的核心验收；完整工作区、当前JVM差分、四份发行归档与最终SDK长稳尚未覆盖当前源码。GC管理对象的物理Drop时点延后，宿主需按说明驱动维护；执行容器退休仍开放。",
     "本批1241项仅覆盖交互输入及相关回归；尚无覆盖本批源码的最终全工作区、四份制品和SDK长稳结论。原失败及原始日志保留，正式接入测试执行数为0，复用已核对的候选。",
     "统一GC正式417项来源已核对；核心6232项与4门禁是限定合批证据，不是当前版本的全工作区/差分/四包/长稳通过证据。错误出口、嵌套退休和完整计量仍开放；该批之后交互输入已由input-storage批次关闭。",
@@ -142659,13 +142735,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T15:16:26.939208+00:00",
+    "verified_at": "2026-12-13T15:46:57.038821+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；提交前基线2e62162c；6个源码/测试文件及中文记录待提交，正式418项同源验收通过。",
+        "git": "main；提交前基线26d2a1ff；4个已验收源码/测试文件和中文记录待提交。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -142686,7 +142762,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式418项来源、6262项核心与4门禁通过；回收旧候选target后可用约49.6GiB，无活动构建。",
+        "git": "正式419项来源与候选一致；6279项核心与4门禁通过，无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -142709,6 +142785,13 @@
         "role": "错误即时终止、分片维护、重试提交以及VM/Fiber/Interaction入口。",
         "git": "6文件含1个新增测试文件；418项来源已与正式逐项核对，失败原件保留。",
         "relation": "来源与验收原件保留；正式代码由权威Rust仓提交、推送和交付。"
+      },
+      {
+        "name": "嵌套续延退休验收候选（已接入正式）",
+        "path": "${SCHEME_CONTINUATION_RETIRE_CANDIDATE}",
+        "role": "固定大小工作栈、逐片续延析构与堆槽退休；正式交付前的隔离验证目录。",
+        "git": "4文件（含1份新模块）已验收接入；419项来源同摘要，6279项核心与4门禁通过。",
+        "relation": "仅该候选通过验收后接入权威Rust仓；不修改JVM或Parrot工作树。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",

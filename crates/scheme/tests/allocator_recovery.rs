@@ -8493,3 +8493,77 @@ fn deferred_gc_retries_every_allocation_without_losing_error_roots() {
         assert_eq!(vm.eval("(vector-ref kept 1023)").unwrap().values, ["42"]);
     }
 }
+
+#[test]
+fn continuation_retirement_allocator_refusal_can_resume_or_drop() {
+    use core::num::NonZeroUsize;
+    const NAME: &str = "continuation_retirement_allocator_refusal_can_resume_or_drop";
+    const CHILD: &str = "PARROT_SCHEME_RETIREMENT_STACK_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["resume", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let persistent = mode.ends_with(":persistent");
+    fn setup() -> Vm {
+        let limits = parrot_scheme_rust::Limits {
+            gc_interval: usize::MAX,
+            ..Default::default()
+        };
+        let mut vm = Vm::new(limits).unwrap();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define kept 42) (define saved #f) (define (descend n) (if (= n 0) (call/cc (lambda (k) (set! saved k) 0)) (+ 1 (descend (- n 1))))) (descend 24)").unwrap();
+        // Error returns before GC; the detached continuation is now garbage.
+        vm.eval("(set! saved #f) (error 'expected \"retire\")")
+            .unwrap_err();
+        vm
+    }
+    fn drain(vm: &mut Vm) -> parrot_scheme_rust::Result<()> {
+        for _ in 0..100_000 {
+            if vm.collect_garbage_slice(NonZeroUsize::MIN)?.is_ready() {
+                return Ok(());
+            }
+        }
+        panic!("retirement stalled");
+    }
+    let mut vm = setup();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let calibration = drain(&mut vm);
+    ACTIVE.store(false, Ordering::Relaxed);
+    calibration.unwrap();
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!((1..1024).contains(&total));
+    let mut saw_retirement = false;
+    for ordinal in 1..=total {
+        let mut vm = setup();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = drain(&mut vm);
+        if allocation_mode(&mode) == "drop" {
+            // Keep the actual allocator refusal active during owner destruction.
+            drop(vm);
+            ACTIVE.store(false, Ordering::Relaxed);
+        } else {
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert!(vm.has_deferred_collection());
+            drain(&mut vm).unwrap();
+            assert!(!vm.has_deferred_collection());
+            assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+        }
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource, "ordinal={ordinal}");
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        saw_retirement |= error.message == "Continuation retirement stack allocation failed";
+    }
+    if !persistent {
+        assert!(
+            saw_retirement,
+            "retirement link allocation was not exercised"
+        );
+    }
+}

@@ -40,18 +40,45 @@ pub(super) struct Collection {
 pub(super) struct Retired {
     slot: usize,
     object: Object,
+    continuation: Option<crate::vm::retirement::RetiredContinuation>,
 }
 
 impl Retired {
-    fn release(&mut self) -> bool {
-        match &mut self.object {
+    fn new(slot: usize, object: Object) -> Self {
+        let mut continuation = None;
+        let object = match object {
+            Object::Continuation(value) => match triomphe::Arc::try_unwrap(value) {
+                Ok(value) => {
+                    continuation = Some(crate::vm::retirement::RetiredContinuation::new(value));
+                    Object::Eof
+                }
+                Err(value) => Object::Continuation(value),
+            },
+            object => object,
+        };
+        Self {
+            slot,
+            object,
+            continuation,
+        }
+    }
+    fn workspace_bytes(&self) -> usize {
+        self.continuation
+            .as_ref()
+            .map_or(0, |c| c.workspace_bytes())
+    }
+    fn release(&mut self, workspace_limit: usize) -> Result<bool> {
+        if let Some(continuation) = &mut self.continuation {
+            return continuation.advance(64, workspace_limit);
+        }
+        Ok(match &mut self.object {
             Object::Vector(values, _)
             | Object::CaseClosure(values)
             | Object::Condition(values)
             | Object::Record(_, values) => {
                 for _ in 0..64 {
                     if values.pop().is_none() {
-                        return true;
+                        return Ok(true);
                     }
                 }
                 values.is_empty()
@@ -59,16 +86,15 @@ impl Retired {
             Object::Env { bindings, .. } => {
                 for _ in 0..64 {
                     if bindings.pop_first().is_none() {
-                        return true;
+                        return Ok(true);
                     }
                 }
                 bindings.is_empty()
             }
             Object::Hashtable(table) => table.retire_entries(),
-            // Nested continuations and shared syntax retirement still use their
-            // existing destructors. They are a separate scheduling boundary.
+            // Shared syntax retirement remains a separate scheduling boundary.
             _ => true,
-        }
+        })
     }
 }
 
@@ -171,10 +197,16 @@ impl Heap {
         Ok(self.collection.take().unwrap().live_code)
     }
 
-    fn retire_slot_step(&mut self) -> bool {
+    fn retire_slot_step(&mut self) -> Result<bool> {
         if let Some(retired) = &mut self.retiring {
-            if !retired.release() {
-                return false;
+            let before = retired.workspace_bytes();
+            let limit = before.saturating_add(self.max_bytes.saturating_sub(self.bytes));
+            let result = retired.release(limit);
+            // Even a refusal can retain already prepared links. Account for
+            // those before returning, and retain the original slot charge.
+            self.bytes = self.bytes - before + retired.workspace_bytes();
+            if !result? {
+                return Ok(false);
             }
         }
         if let Some(retired) = self.retiring.take() {
@@ -187,7 +219,7 @@ impl Heap {
             self.live -= 1;
             self.free.push(retired.slot);
         }
-        true
+        Ok(true)
     }
 }
 
@@ -279,7 +311,7 @@ impl Collection {
                 }
                 Phase::Mark => return self.mark_block(heap, functions, cancellation),
                 Phase::SweepSlots(start) => {
-                    if !heap.retire_slot_step() {
+                    if !heap.retire_slot_step()? {
                         return Ok(());
                     }
                     let mut index = start;
@@ -289,14 +321,16 @@ impl Collection {
                             return Ok(());
                         };
                         if slot.object.is_some() && slot.mark_epoch != self.epoch {
-                            heap.retiring = Some(Retired {
-                                slot: index,
-                                object: slot.object.take().unwrap(),
-                            });
+                            heap.retiring = Some(Retired::new(index, slot.object.take().unwrap()));
                             index += 1;
                             self.phase = Phase::SweepSlots(index);
+                            // Continuations always start on their own unit: at most
+                            // 64 retirement operations, regardless of tree depth.
+                            if heap.retiring.as_ref().unwrap().continuation.is_some() {
+                                return Ok(());
+                            }
                             // Wide payloads consume their own next scheduling unit.
-                            if !heap.retire_slot_step() {
+                            if !heap.retire_slot_step()? {
                                 return Ok(());
                             }
                         } else {
@@ -732,5 +766,109 @@ mod tests {
         assert_eq!(heap.mark_epoch, 1);
         heap.collect(vec![]);
         assert_eq!((heap.live, heap.bytes), (0, 0));
+    }
+}
+
+#[cfg(test)]
+mod continuation_retirement_tests {
+    use super::*;
+    use alloc::vec;
+    use triomphe::Arc;
+
+    #[test]
+    fn continuation_retirement_keeps_slot_and_workspace_charged_through_refusal() {
+        let mut heap = Heap::new(32, 8 << 20);
+        let keep = heap.alloc(Object::Eof).unwrap();
+        let symbol: Arc<str> = Arc::from("charged");
+        let dead = heap
+            .alloc(Object::Continuation(Arc::new(
+                crate::vm::retirement::fixture(32, 4096, &symbol),
+            )))
+            .unwrap();
+        let Value::Object(id) = dead else {
+            unreachable!()
+        };
+        let original = heap.bytes;
+        heap.begin_collection(vec![keep.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        for _ in 0..1000 {
+            heap.advance_collection(&[], 1, None).unwrap();
+            if heap.retiring.is_some() {
+                break;
+            }
+        }
+        assert!(heap.retiring.is_some());
+        assert_eq!(heap.bytes, original);
+        assert_eq!(heap.live, 2);
+        heap.max_bytes = original;
+        let error = heap.advance_collection(&[], 1, None).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(heap.bytes, original);
+        assert!(heap.retiring.is_some());
+        assert!(!heap.free.contains(&id));
+        heap.max_bytes = 8 << 20;
+        heap.begin_collection(vec![keep.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        for _ in 0..1000 {
+            heap.advance_collection(&[], 1, None).unwrap();
+            if heap.retiring.as_ref().unwrap().workspace_bytes() > 0 {
+                break;
+            }
+        }
+        let workspace = heap.retiring.as_ref().unwrap().workspace_bytes();
+        assert!(workspace > 0);
+        assert_eq!(heap.bytes, original + workspace);
+        let token = crate::Cancellation::default();
+        token.cancel();
+        assert_eq!(
+            heap.advance_collection(&[], 1, Some(&token))
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(heap.bytes, original + workspace);
+        let fresh = heap.alloc(Object::Eof).unwrap();
+        assert_ne!(fresh, dead);
+        heap.begin_collection(
+            vec![keep.clone(), fresh.clone()].into(),
+            Worklist::new(),
+            0,
+            None,
+        )
+        .unwrap();
+        let mut done = false;
+        for _ in 0..10000 {
+            if heap.advance_collection(&[], 1, None).unwrap() == CollectionProgress::Complete {
+                done = true;
+                break;
+            }
+        }
+        assert!(done);
+        heap.finish_collection().unwrap();
+        assert!(heap.retiring.is_none());
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        assert_eq!(heap.free.iter().filter(|&&v| v == id).count(), 1);
+        assert_eq!(heap.live, 2);
+        assert_eq!(
+            heap.bytes,
+            heap.slots.iter().map(|s| s.bytes).sum::<usize>()
+        );
+        assert!(heap.get(&keep).is_ok() && heap.get(&fresh).is_ok());
+    }
+
+    #[test]
+    fn shared_continuation_retirement_never_mutates_a_live_owner() {
+        let mut heap = Heap::new(32, 8 << 20);
+        let symbol: Arc<str> = Arc::from("shared");
+        let continuation = Arc::new(crate::vm::retirement::fixture(8, 128, &symbol));
+        let count = Arc::strong_count(&symbol);
+        heap.alloc(Object::Continuation(continuation.clone()))
+            .unwrap();
+        heap.collect(vec![]);
+        assert_eq!((heap.live, heap.bytes), (0, 0));
+        assert_eq!(Arc::strong_count(&continuation), 1);
+        assert_eq!(Arc::strong_count(&symbol), count);
+        drop(continuation);
+        assert_eq!(Arc::strong_count(&symbol), 1);
     }
 }

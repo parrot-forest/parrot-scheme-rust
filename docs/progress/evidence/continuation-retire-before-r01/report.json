@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "4096个符号引用在一个维护片全部释放；远端反例失败，保留原始日志与测试来源。",
+  "verified_task_ids": [],
+  "source_sha256": "93aae29915812ad9bef5aa3f07bc0287fd00d02b70967cc86f31fd0e43286ec8",
+  "source_digests": {},
+  "source_unchanged": false,
+  "tests_executed": 1,
+  "complete_delivery": false,
+  "source_archive_sha256": "0059d7d21170a41e8cce9db2c4117f12b973334cdbec1df0c3552d2d145c1655"
+}
