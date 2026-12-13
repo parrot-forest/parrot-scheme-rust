@@ -58,6 +58,7 @@ impl FreeCodeSlots {
 pub(super) struct RetiredFunction {
     code: alloc::vec::IntoIter<Op>,
     locations: alloc::vec::IntoIter<Option<crate::SourceSpan>>,
+    source: Option<crate::source_retirement::RetiredSource>,
     params: alloc::vec::IntoIter<String>,
     locals: <crate::name_table::NameTable<String> as IntoIterator>::IntoIter,
 }
@@ -67,6 +68,7 @@ impl From<Function> for RetiredFunction {
         Self {
             code: function.code.into_unique_ops().into_iter(),
             locations: function.locations.into_iter(),
+            source: None,
             params: function.params.into_iter(),
             locals: function.locals.into_iter(),
         }
@@ -76,23 +78,56 @@ impl From<Function> for RetiredFunction {
 impl RetiredFunction {
     const BATCH: usize = 64;
 
-    // A unit is shared across all fields and all functions visited by one
-    // sweep block. Nested operands and source chains still require their own
-    // retirement cursors; this limit bounds top-level items only.
-    fn release_step(&mut self, remaining: &mut usize) -> bool {
+    fn workspace_bytes(&self) -> usize {
+        self.source
+            .as_ref()
+            .map_or(0, crate::source_retirement::RetiredSource::workspace_bytes)
+    }
+    // The same unit budget includes source graph nodes and their work links.
+    // Nested code operands remain a separate retirement obligation.
+    fn release_step(&mut self, remaining: &mut usize, limit: usize) -> Result<bool> {
         fn release_items<I: ExactSizeIterator>(items: &mut I, remaining: &mut usize) {
             let count = items.len().min(*remaining);
             items.by_ref().take(count).for_each(drop);
             *remaining -= count;
         }
         release_items(&mut self.code, remaining);
-        release_items(&mut self.locations, remaining);
-        release_items(&mut self.params, remaining);
-        release_items(&mut self.locals, remaining);
-        self.code.len() == 0
+        while *remaining > 0 {
+            if let Some(source) = &mut self.source {
+                let done = source.advance(1, limit)?;
+                *remaining -= 1;
+                if done {
+                    self.source = None;
+                }
+            } else if let Some(location) = self.locations.next() {
+                self.source = location.and_then(|span| {
+                    if span.origin.is_none() && span.expansion.is_none() {
+                        None
+                    } else {
+                        Some(crate::source_retirement::RetiredSource::new(span))
+                    }
+                });
+                *remaining -= 1;
+            } else {
+                break;
+            }
+        }
+        if self.source.is_none() && self.locations.len() == 0 {
+            release_items(&mut self.params, remaining);
+            release_items(&mut self.locals, remaining);
+        }
+        Ok(self.code.len() == 0
             && self.locations.len() == 0
+            && self.source.is_none()
             && self.params.len() == 0
-            && self.locals.len() == 0
+            && self.locals.len() == 0)
+    }
+}
+impl Drop for RetiredFunction {
+    fn drop(&mut self) {
+        for span in self.locations.by_ref().flatten() {
+            drop(crate::source_retirement::RetiredSource::new(span));
+        }
     }
 }
 
@@ -144,6 +179,18 @@ impl Drop for CodePublication<'_> {
 }
 
 impl Vm {
+    fn retire_function_step(&mut self, remaining: &mut usize) -> Result<bool> {
+        let retired = self
+            .retiring_function
+            .as_mut()
+            .expect("detached function owner");
+        let before = retired.workspace_bytes();
+        let limit = self.heap.retirement_workspace_limit(before);
+        let result = retired.release_step(remaining, limit);
+        self.heap
+            .update_retirement_workspace(before, retired.workspace_bytes());
+        result
+    }
     pub(super) fn code_base(&self, count: usize) -> Result<usize> {
         crate::arithmetic_slice::finish(
             self.code_base_sliced(count, &mut compiler::CompileSlice::new(NonZeroUsize::MAX)),
@@ -314,8 +361,8 @@ impl Vm {
                 // Finish an object detached by a previous collection before
                 // consuming this attempt's mark table. It is never dropped on
                 // cancellation, restart or code-slot reuse.
-                if let Some(retired) = &mut self.retiring_function {
-                    if retired.release_step(&mut remaining) {
+                if self.retiring_function.is_some() {
+                    if self.retire_function_step(&mut remaining)? {
                         self.retiring_function = None;
                     }
                     return Ok(if self.retiring_function.is_none() && sweep.next == 0 {
@@ -330,8 +377,8 @@ impl Vm {
                 sweep.block_start = Some((sweep.next - 1) / 64 * 64);
             }
             loop {
-                if let Some(retired) = &mut self.retiring_function {
-                    if !retired.release_step(&mut remaining) {
+                if self.retiring_function.is_some() {
+                    if !self.retire_function_step(&mut remaining)? {
                         return Ok(CodeSweepProgress::Pending);
                     }
                     self.retiring_function = None;
@@ -1714,5 +1761,111 @@ mod cooperative_collection_contract {
         };
         assert_eq!(result.values, ["42"]);
         assert_eq!(vm.eval("(vector-ref held 8191)").unwrap().values, ["42"]);
+    }
+}
+
+#[cfg(test)]
+mod source_retirement_tests {
+    use super::*;
+    use crate::{SourceIdentity, SourceRevision, SourceSpan};
+    use triomphe::Arc;
+
+    fn chain(depth: usize, revision: &SourceRevision) -> SourceSpan {
+        let mut span = SourceSpan {
+            name: crate::SourceName::from_static("retired-location"),
+            source: Some(revision.clone()),
+            start_byte: 0,
+            end_byte: 0,
+            line: 1,
+            column: 1,
+            origin: None,
+            expansion: None,
+        };
+        for _ in 0..depth {
+            span = SourceSpan {
+                origin: Some(Arc::new(span)),
+                source: Some(revision.clone()),
+                name: crate::SourceName::from_static("retired-location"),
+                start_byte: 0,
+                end_byte: 0,
+                line: 1,
+                column: 1,
+                expansion: None,
+            };
+        }
+        span
+    }
+
+    #[test]
+    fn source_retirement_function_location_does_not_drop_whole_origin_chain() {
+        let revision = SourceRevision::try_new(SourceIdentity::text("fixture", "")).unwrap();
+        let function = Function {
+            locations: vec![Some(chain(512, &revision))],
+            ..Default::default()
+        };
+        let mut retired = RetiredFunction::from(function);
+        let mut remaining = 64;
+        assert!(
+            !retired.release_step(&mut remaining, usize::MAX).unwrap(),
+            "one source item synchronously released all nested origins"
+        );
+        assert!(revision.strong_count() > 1);
+        while !retired.release_step(&mut 64, usize::MAX).unwrap() {}
+        assert_eq!(revision.strong_count(), 1);
+    }
+    #[test]
+    fn source_retirement_code_sweep_quota_cancel_restart_preserves_owner_and_charges() {
+        let revision = SourceRevision::try_new(SourceIdentity::text("fixture", "")).unwrap();
+        let mut span = chain(0, &revision);
+        for _ in 0..128 {
+            span = SourceSpan {
+                origin: Some(Arc::new(span)),
+                expansion: Some(Arc::new(crate::SourceExpansion {
+                    keyword: String::new(),
+                    invocation: chain(0, &revision),
+                    definition: chain(0, &revision),
+                })),
+                ..chain(0, &revision)
+            };
+        }
+        let mut vm = Vm::default();
+        let base = vm.functions.len();
+        vm.insert_code(
+            base,
+            vec![Function {
+                locations: vec![Some(span)],
+                ..Default::default()
+            }],
+        );
+        let original_heap = core::mem::replace(&mut vm.heap, Heap::new(16, 1024));
+        let mut live = vec![true; vm.functions.len()];
+        live[base] = false;
+        vm.begin_code_sweep(live).unwrap();
+        assert_eq!(
+            vm.advance_code_sweep(None).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        let charged = vm.retiring_function.as_ref().unwrap().workspace_bytes();
+        assert!(charged > 0 && charged <= 1024);
+        assert_eq!(vm.heap.bytes, charged);
+        let references = revision.strong_count();
+        assert!(references > 1);
+        vm.begin_code_sweep(vec![true; vm.functions.len()]).unwrap();
+        let token = crate::Cancellation::try_new().unwrap();
+        token.cancel();
+        assert_eq!(
+            vm.advance_code_sweep(Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(revision.strong_count(), references);
+        assert_eq!(vm.heap.bytes, charged);
+        vm.heap = original_heap;
+        let base_bytes = vm.heap.bytes;
+        vm.heap.update_retirement_workspace(0, charged);
+        vm.sweep_code(vec![true; vm.functions.len()], None).unwrap();
+        assert_eq!(revision.strong_count(), 1);
+        assert_eq!(vm.heap.bytes, base_bytes);
+        assert!(vm.retiring_function.is_none());
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
     }
 }

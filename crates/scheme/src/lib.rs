@@ -112,6 +112,7 @@ pub mod test_support {
     pub use crate::compiler::SharedInstructionProbe;
     pub use crate::compiler::record_allocation_probe::RealmRecordProbe;
     pub use crate::heap::ContinuationCursorProbe;
+    pub use crate::source_retirement::SourceRetirementProbe;
 
     /// 直接调用生产导入入口；测试分配器控制真实内存拒绝。
     pub fn resolve_builtin_import(
@@ -279,6 +280,7 @@ pub mod test_support {
 mod shortest_decimal_tests;
 mod source;
 mod source_name;
+mod source_retirement;
 #[cfg(test)]
 mod specialized_numeric_tests;
 mod standard_libraries;

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T18:25:15.981830+00:00",
-  "scope_change": "新增必需小步.672/.673共2项；.672已验证、.671进行中；无移除，父状态54/3/4。",
-  "headline": "续延来源已接入：3207相关回归及4门禁通过",
+  "updated": "2026-12-13T18:40:53.408003+00:00",
+  "scope_change": "新增必需小步.674已验证，无移除；.673/.671/.668进行中，父状态54/3/4。",
+  "headline": "来源位置图已接入：3218相关回归与4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".672已验证；7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。 .673语法/字节码来源待执行，.671/.668仍进行中。",
+  "current_detail": ".674已验证；4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。 .673其余语法/字节码树、.669/.666/.625/.1241继续，非最终发行。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,94 @@
     }
   ],
   "batches": [
+    {
+      "id": "source-span-20261214-formal-r01",
+      "title": "426项同源四文件接入",
+      "detail": "独占锁核对426项来源与逐名用例，四文件白名单接入，接入执行测试0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/source-span-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "90fba6e64965bff2c33b54830d174477b9276d6999cbbcb29a6e330d951ff470"
+    },
+    {
+      "id": "source-span-20261214-r03",
+      "title": "3218相关回归及4门禁通过",
+      "detail": "4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。 核心单元/JVM运行时/普通allocator及额外test-support真实故障；非最终工作区或发行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/source-span-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "37ea132bf6861aed977a2b94b6c0cc166b6a829dfa2c4104300c22fdb38e57fd"
+    },
+    {
+      "id": "retired-target-cleanup-20261214-r01",
+      "title": "清理已验收候选编译缓存15.9GiB",
+      "detail": "4处target清理，保留源码和证据。清理后可用33.8GiB，未删除任务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/retired-target-cleanup-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7068143e3778dc7674b5f78983f55c727fc4b1913495caa7f452b8aaa6f2ca88"
+    },
+    {
+      "id": "source-span-20261214-r02",
+      "title": "17项位置链定向通过",
+      "detail": "std8单元+1真实allocator、no_std7单元+1allocator，共17项定向通过；含一个已有单元。",
+      "repository": "main",
+      "report": "docs/progress/evidence/source-span-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "301c3feb6a3eed06d8a022f1dd1f1b4284d5636976c3f22e89b1ea70935078e0"
+    },
+    {
+      "id": "source-span-20261214-r01",
+      "title": "测试夹具取消API编译失败",
+      "detail": "误用不存在的Cancellation::new，测试执行0；改用try_new().cancel()，保留全部断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/source-span-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c2920e508a8f1fa5cfa29d4d33b1be248e3c928150d79b048cd2a0af2692cf0e"
+    },
+    {
+      "id": "source-span-20261214-before-r01",
+      "title": "旧版512层位置链同步释放反例",
+      "detail": "旧版单项失败，位置列表只限制顶层项，512层origin在一次维护中全部释放。",
+      "repository": "main",
+      "report": "docs/progress/evidence/source-span-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3c6c7225f752faef586866e2470ba6272e5a3f6b46d6a2acf244626ba9a37d85"
+    },
     {
       "id": "continuation-source-20261214-formal-r01",
       "title": "425项同源七文件接入",
@@ -143371,6 +143459,7 @@
     }
   ],
   "limits": [
+    "当前426项来源：4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。 来源图其余入口、完整计量和最终发行未退出。",
     "当前425项来源：7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。 来源语法树和完整计量未退出，相关回归不等于最终发行。",
     "本批424项来源：4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。 只覆盖根队列，不覆盖共享来源树/执行重置/最终发行。",
     "当前424项来源：4文件、424项来源同摘要；std1776/no_std1402共3178项相关回归及4门禁。新增7方法，双配置各7。 本批不覆盖堆游标来源/执行重置/最终发行，后继不继承本批结论。",
@@ -143462,13 +143551,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T18:25:15.981830+00:00",
+    "verified_at": "2026-12-13T18:40:53.408003+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；本批七文件已接入，最新提交与推送见Git和本机覆盖。",
+        "git": "main；本批四文件已接入，最新提交及推送见Git和本机覆盖。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -143489,7 +143578,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "425项与最终候选同源，3207相关回归及4门禁，无活动构建。",
+        "git": "426项与最终候选同源，3218相关回归及4门禁，无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -143568,6 +143657,13 @@
         "role": "游标最后所有者交接、分片清理和真实拒绝恢复",
         "git": "7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。",
         "relation": "七文件已验收接入正式；候选和失败/成功原件保留。"
+      },
+      {
+        "name": "来源位置图退休候选（已接入正式）",
+        "path": "隔离候选/source-span",
+        "role": "origin/expansion图退休、字节码位置清理及真实分配拒绝验收",
+        "git": "4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。",
+        "relation": "四文件已验收接入，候选和失败/成功原件保留。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",

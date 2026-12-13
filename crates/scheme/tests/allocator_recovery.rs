@@ -9208,3 +9208,125 @@ fn continuation_source_failed_future_retains_owner_after_real_trace_refusals() {
         assert!(saw_future_failure);
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn source_retirement_actual_allocator_refusals_recover_or_drop_without_allocation() {
+    use parrot_scheme_rust::test_support::SourceRetirementProbe;
+    use parrot_scheme_rust::{
+        SourceExpansion, SourceIdentity, SourceName, SourceRevision, SourceSpan,
+    };
+    const NAME: &str =
+        "source_retirement_actual_allocator_refusals_recover_or_drop_without_allocation";
+    const CHILD: &str = "PARROT_SCHEME_SOURCE_RETIRE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["resume", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let discard = allocation_mode(&mode) == "drop";
+    let revision = SourceRevision::try_new(SourceIdentity::text("retire", "")).unwrap();
+    let leaf = || SourceSpan {
+        name: SourceName::from_static("retire"),
+        source: Some(revision.clone()),
+        start_byte: 0,
+        end_byte: 0,
+        line: 1,
+        column: 1,
+        origin: None,
+        expansion: None,
+    };
+    let tree = || {
+        let mut span = leaf();
+        for _ in 0..32 {
+            span = SourceSpan {
+                origin: Some(triomphe::Arc::new(span)),
+                expansion: Some(triomphe::Arc::new(SourceExpansion {
+                    keyword: String::new(),
+                    invocation: leaf(),
+                    definition: leaf(),
+                })),
+                ..leaf()
+            };
+        }
+        span
+    };
+    let span = tree();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let mut probe = SourceRetirementProbe::new(span);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(
+        PRINT_ALLOCATION.load(Ordering::Relaxed),
+        0,
+        "handoff allocated"
+    );
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let mut complete = false;
+    for _ in 0..10000 {
+        match probe.step(usize::MAX) {
+            Ok(true) => {
+                complete = true;
+                break;
+            }
+            Ok(false) => {}
+            Err(_) => break,
+        }
+    }
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(complete);
+    assert_eq!(revision.strong_count(), 1);
+    assert_eq!(probe.workspace_bytes(), 0);
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(total >= 32);
+    drop(probe);
+    for ordinal in 1..=total {
+        let mut probe = SourceRetirementProbe::new(tree());
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let mut failure = None;
+        for _ in 0..10000 {
+            match probe.step(usize::MAX) {
+                Err(error) => {
+                    failure = Some(error);
+                    break;
+                }
+                Ok(true) => break,
+                Ok(false) => {}
+            }
+        }
+        let before_drop = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        if discard {
+            drop(probe);
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(
+                PRINT_ALLOCATION.load(Ordering::Relaxed),
+                before_drop,
+                "Drop allocated"
+            );
+        } else {
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert!(revision.strong_count() > 1);
+            let mut complete = false;
+            for _ in 0..10000 {
+                if probe.step(usize::MAX).unwrap() {
+                    complete = true;
+                    break;
+                }
+            }
+            assert!(complete);
+            assert_eq!(probe.workspace_bytes(), 0);
+        }
+        assert_eq!(
+            failure.expect("calibrated allocation must refuse").kind,
+            ErrorKind::Resource
+        );
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert_eq!(revision.strong_count(), 1);
+    }
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 4,
+  "scope": "核对四候选来源与最终报告、进程、Cargo锁后仅删除target；源码/报告/归档保留。list-restart使用r02最终来源。",
+  "verified_task_ids": [],
+  "source_sha256": "e089ab1f700d1262b72ffb757217ae07b3c985ed8657cbfa3b621145c819a38c",
+  "removed": [
+    {
+      "candidate": "continuation-retire-20261213",
+      "removed": "target",
+      "bytes": 3839899401,
+      "source_items": 419,
+      "formal_sha256": "8ea07bc916d9fc94370899d8bd37ce1aa2c13f4e69dfd4cd275bef757a6dedd9"
+    },
+    {
+      "candidate": "error-retire-20261213",
+      "removed": "target",
+      "bytes": 4832652084,
+      "source_items": 420,
+      "formal_sha256": "a9028c375934a655e71b05c859f32e5db7871917498d7cf895b23708fcc0488a"
+    },
+    {
+      "candidate": "native-retire-20261214",
+      "removed": "target",
+      "bytes": 4276694759,
+      "source_items": 421,
+      "formal_sha256": "620677d203197037c02a1f6572d831d7fe4a04e41e866097622abddc110b431c"
+    },
+    {
+      "candidate": "list-restart-20261214",
+      "removed": "target",
+      "bytes": 4075830575,
+      "source_items": 422,
+      "formal_sha256": "f770822f1988c5db94a91ea2f3157f806ced71de6fc4ce4ddeff1513bd57e7b8"
+    }
+  ],
+  "bytes_reclaimed": 17025076819,
+  "free_after": 36257292288,
+  "complete_delivery": false
+}
