@@ -31,7 +31,7 @@ fn parse(name: &str, source: &str) -> Result<()> {
         },
         ..Default::default()
     };
-    DatumReader::with_resources(name, source, limits, Cancellation::default())?.read_all()?;
+    DatumReader::with_resources(name, source, limits, Cancellation::try_new()?)?.read_all()?;
     Ok(())
 }
 

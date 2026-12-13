@@ -1,5 +1,6 @@
 use parrot_scheme_rust::{
-    Cancellation, Datum, DatumReader, Limits, LocatedDatum, SourceIdentity, SourceSpan,
+    Cancellation, Datum, DatumReader, Error, ErrorKind, Limits, LocatedDatum, SourceIdentity,
+    SourceSpan,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -75,16 +76,32 @@ impl LanguageDocument {
         }
     }
     pub fn with_node_limit(uri: &str, version: i64, text: &str, limit: usize) -> Self {
-        let identity = SourceIdentity::text(uri, text);
+        // 摘要或令牌初始化失败后可能持续拒绝所有申请；先备好这一条诊断的存储。
+        // 其他文档、索引和诊断构造仍沿用工具层的分配合同。
+        let initialization_failure = Diagnostic {
+            code: ErrorKind::Resource.code().into(),
+            message: String::new(),
+            start: Position {
+                line: 0,
+                character: 0,
+            },
+            end: Position {
+                line: 0,
+                character: 0,
+            },
+            version,
+            source_sha256: None,
+            source_encoding_invalid: false,
+        };
         let mut document = Self {
             uri: uri.into(),
             version,
             text: text.into(),
-            sha256: Some(identity.sha256),
+            sha256: None,
             bytes: text.len(),
             declarations: vec![],
             references: vec![],
-            diagnostics: vec![],
+            diagnostics: vec![initialization_failure],
             indexed_nodes: 0,
             scopes: vec![],
             byte_to_utf16: vec![0; text.len() + 1],
@@ -100,9 +117,34 @@ impl LanguageDocument {
             }
         }
         document.byte_to_utf16[text.len()] = units;
-        let forms =
-            DatumReader::with_resources(uri, text, Limits::default(), Cancellation::default())
-                .and_then(|mut reader| reader.read_all());
+        match SourceIdentity::try_text_digest(text) {
+            Ok(digest) => document.sha256 = Some(digest),
+            Err(error) => {
+                document.diagnostics[0].message = error.message;
+                return document;
+            }
+        }
+        let mut diagnostic_digest = String::new();
+        if diagnostic_digest.try_reserve_exact(64).is_err() {
+            document.diagnostics[0].message = Error::try_message(
+                ErrorKind::Resource,
+                "Cannot allocate document diagnostic digest",
+            )
+            .message;
+            return document;
+        }
+        diagnostic_digest.push_str(document.sha256.as_deref().expect("computed source digest"));
+        document.diagnostics[0].source_sha256 = Some(diagnostic_digest);
+        let cancellation = match Cancellation::try_new() {
+            Ok(cancellation) => cancellation,
+            Err(error) => {
+                document.diagnostics[0].message = error.message;
+                return document;
+            }
+        };
+        document.diagnostics.clear();
+        let forms = DatumReader::with_resources(uri, text, Limits::default(), cancellation)
+            .and_then(|mut reader| reader.read_all());
         match forms {
             Err(error) => {
                 let span = error.span;

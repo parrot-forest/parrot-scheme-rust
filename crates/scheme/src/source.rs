@@ -117,6 +117,13 @@ impl SourceIdentity {
     fn try_from_hash(name: String, text: SourceContent, digest: &[u8; 32]) -> crate::Result<Self> {
         let name = crate::SourceName::try_from_owned(name)
             .ok_or_else(|| crate::Error::allocation_failed("Cannot retain source name"))?;
+        Ok(Self::from_digest(name, text, Self::digest_text(digest)?))
+    }
+    /// 只计算精确 UTF-8 原文的 SHA-256，不复制或持有原文。存储失败返回资源错误。
+    pub fn try_text_digest(text: &str) -> crate::Result<String> {
+        Self::digest_text(&Sha256::digest(text.as_bytes()).into())
+    }
+    fn digest_text(digest: &[u8; 32]) -> crate::Result<String> {
         let mut hex = String::new();
         hex.try_reserve_exact(64)
             .map_err(|_| crate::Error::allocation_failed("Cannot allocate source digest"))?;
@@ -125,7 +132,7 @@ impl SourceIdentity {
             hex.push(char::from(DIGITS[usize::from(byte >> 4)]));
             hex.push(char::from(DIGITS[usize::from(byte & 15)]));
         }
-        Ok(Self::from_digest(name, text, hex))
+        Ok(hex)
     }
     pub fn from_utf16(name: impl Into<String>, units: &[u16]) -> crate::Result<Self> {
         let name = name.into();

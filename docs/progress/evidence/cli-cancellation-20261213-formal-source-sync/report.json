@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 408,
+  "scope": "受验源码在独占锁内接入正式构建根，408项摘要与396项相关收据一致。本批为来源核对，不是再次运行396项测试。",
+  "source_sha256": "641ed1ace7c62aa4cdeac06cb5444ff663473757f4e9645d2fe11ef9a1305640",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 0
+    }
+  ]
+}

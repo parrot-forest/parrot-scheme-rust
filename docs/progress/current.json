@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T08:35:03.134970+00:00",
-  "scope_change": "T04-04.1223已验证；新增并验证.1227绑定解析及.1228引用常量存储，新增.1229记录审查发现的三条生产取消令牌初始化路径；新增T06-04.1564合批全工作区。原12处MIR已处理7处，剩余5处仍开放，未删除目标。 新增.1230，把Datum克隆项展开为44个深复制候选与1个引用计数克隆的调用者审查；仅定位，不关闭任务。 T06-04.1553按固定旧归档长稳证据验证，.1541最终SDK要求继续开放；新增合批失败原件和点尾位置修正收据。 T06-04.1564按r02全回归收据验证，未删除目标；目录清单重新核对，最新源码所在主仓明确。 T04-04.1229按1957项相关收据验证；补充动态eval与零测试失败原件，未删除目标。Datum任务按五组推进但未关闭。 新增T04-04.1231记录深复制验收实际发现的共享字节码常量、追加及补丁路径；不移除原目标。 新增T06-04.1565将取消令牌和本轮语法/字节码修改合批；记录13类旧版终止、重定位残留和测试夹具编译失败，未静默覆盖失败。 本次重新核对4类目录；新增小步T04-04.1232/.1233细化原兼容入口审查，父任务新增0、移除0。6761项测试通过但Clippy失败保留，r03重新验收中。 T04-04.1230/.1231和T06-04.1565依据r03关闭；父任务状态不变，原失败记录保留，未删除要求。 r03受验源码已在独占锁内接入正式根并核对407项来源；公开目录说明更新为已提交，任务数量与状态不变。",
-  "headline": "语法与共享字节码6761项合批通过；继续兼容入口审查",
+  "updated": "2026-12-13T08:54:28.723390+00:00",
+  "scope_change": "T04-04.1223已验证；新增并验证.1227绑定解析及.1228引用常量存储，新增.1229记录审查发现的三条生产取消令牌初始化路径；新增T06-04.1564合批全工作区。原12处MIR已处理7处，剩余5处仍开放，未删除目标。 新增.1230，把Datum克隆项展开为44个深复制候选与1个引用计数克隆的调用者审查；仅定位，不关闭任务。 T06-04.1553按固定旧归档长稳证据验证，.1541最终SDK要求继续开放；新增合批失败原件和点尾位置修正收据。 T06-04.1564按r02全回归收据验证，未删除目标；目录清单重新核对，最新源码所在主仓明确。 T04-04.1229按1957项相关收据验证；补充动态eval与零测试失败原件，未删除目标。Datum任务按五组推进但未关闭。 新增T04-04.1231记录深复制验收实际发现的共享字节码常量、追加及补丁路径；不移除原目标。 新增T06-04.1565将取消令牌和本轮语法/字节码修改合批；记录13类旧版终止、重定位残留和测试夹具编译失败，未静默覆盖失败。 本次重新核对4类目录；新增小步T04-04.1232/.1233细化原兼容入口审查，父任务新增0、移除0。6761项测试通过但Clippy失败保留，r03重新验收中。 T04-04.1230/.1231和T06-04.1565依据r03关闭；父任务状态不变，原失败记录保留，未删除要求。 r03受验源码已在独占锁内接入正式根并核对407项来源；公开目录说明更新为已提交，任务数量与状态不变。 T04-04.1232从待执行转进行中，新增两个公开入口故障测试；未删除目标。 新增T04-04.1234登记GDB确认的CLI源码副本拒绝终止；同尺寸误命中失败原件保留，不当作令牌退出证据。 CLI令牌与摘要两小步按396项证据已验证；新增合批回归.1566。保留首次误命中、原默认令牌终止和中间编译失败，无任务移除。",
+  "headline": "CLI初始化与摘要396项通过；继续REPL及兼容边界",
   "current_task_id": "T04-04",
-  "current_detail": "关闭内部语法深复制、共享字节码拒绝恢复和合批验收3个小步；407项来源与主仓一致。原12处装箱/共享入口累计处理8处、剩余4处；CLI默认令牌和REPL兼容边界已拆分。父任务仍54已验证、3进行中、4外部阻塞，最终制品尚未重建。",
+  "current_detail": "关闭T04-04.1232/.1234两个小步；CLI171、std源码115、no_std源码110及格式/Clippy通过，408项来源已与主仓和正式根一致。新增下一次合批全工作区任务.1566，当前预计3703/3062；REPL与兼容入口.1233继续，父任务54已验证/3进行中/4外部阻塞。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,85 @@
     }
   ],
   "batches": [
+    {
+      "id": "cli-cancellation-20261213-formal-source-sync",
+      "title": "正式根408项来源核对通过",
+      "detail": "受验源码在独占锁内接入正式构建根，408项摘要与396项相关收据一致。本批为来源核对，不是再次运行396项测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cli-cancellation-20261213-formal-source-sync/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "198b60658462b70ee44af629e602c59dcc15d7c992aeedf71b0d0965359276f5"
+    },
+    {
+      "id": "cli-cancellation-20261213-related",
+      "title": "CLI初始化与源码摘要396项通过",
+      "detail": "同一408项来源通过CLI171、std源码115、no_std源码110共396项，既有用例逐名保留；格式、CLI Clippy及no_std Clippy通过。新增4项测试覆盖8个拒绝场景和无冗余源码复制检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cli-cancellation-20261213-related/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f606bc5fcefb3af54ef1217b001cfd8faac8b3c1da6d3ab1e5c4eeff56ded0e4"
+    },
+    {
+      "id": "cli-cancellation-20261213-build-failure",
+      "title": "CLI初始化修复的原始失败记录",
+      "detail": "中间候选误用内部Error接口导致CLI编译失败，运行用例0；已改公开try_message，原编译日志保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cli-cancellation-20261213-build-failure/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "20aa9e436c43883e92218b5484b819acc65d5823fc7e8b054b7c7d1ace465edd"
+    },
+    {
+      "id": "cli-cancellation-20261213-before-r02",
+      "title": "CLI初始化修复的原始失败记录",
+      "detail": "改用不同长度源码后，原默认令牌的两种入口乘单次/持续拒绝共4例仍SIGABRT；GDB确认文档调用Cancellation::default，来源不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cli-cancellation-20261213-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e32052477358c8b54352d586a9249c8fa11c18ac849e0a2e0522c6d9c7d570ce"
+    },
+    {
+      "id": "cli-cancellation-20261213-document-source-collision",
+      "title": "CLI初始化修复的原始失败记录",
+      "detail": "中间候选格式化已通过，文档仍在SourceIdentity::text共享源码复制处终止；保留GDB及失败后来源快照，不宣称完整来源不变验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cli-cancellation-20261213-document-source-collision/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "56545bba668b82fd10f2480a8395237b3ae41d7b6f8f8aefc440a0109ff367f1"
+    },
+    {
+      "id": "cli-cancellation-20261213-before",
+      "title": "CLI初始化修复的原始失败记录",
+      "detail": "最初4个拒绝观测均终止；后续GDB证明文档两例先命中同尺寸源码副本，不能作为令牌反例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cli-cancellation-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0e7d7aa4e68e4e0531c6b3dbb5c3140610339477aeaff0fa47ef72966e74c038"
+    },
     {
       "id": "syntax-datum-copy-20261213-formal-source-sync",
       "title": "正式构建目录407项来源核对通过",
@@ -141148,13 +141227,13 @@
     "public-history-publication-20261213-r01：本机真实路径仅用于在线覆盖；旧历史在仓库外备份，公开历史统一身份并核对 GitHub。语言源码未改变，当前索引全部报告均已入库。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T08:35:03.134970+00:00",
+    "verified_at": "2026-12-13T08:54:28.723390+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；语法与共享字节码修复已提交并推送，std3699/no_std3062及工程检查通过。准确HEAD和工作树状态见本机目录清单；身份zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；CLI初始化与源码摘要修复已通过396项相关验收；准确HEAD和工作区状态见本机目录清单。身份zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -141175,7 +141254,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH已核对；正式根已在独占锁内接入r03受验源码，407项来源逐文件一致，进度合同无警告。最终制品等待必要修订收敛。",
+        "git": "SSH已核对；396项相关受验来源已在独占锁内接入正式根，408项摘要一致。全工作区与最终制品待其余必要修订合批验收。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],

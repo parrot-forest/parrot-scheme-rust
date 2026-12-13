@@ -322,3 +322,10 @@ fn inspect_at_pause(task: &Execution, observe: impl FnOnce()) -> Result<bool> {
 ## 宿主分片执行超大精确角度
 
 运行中的 VM 对宽精确角度按大整数运算进度让出。使用 run_slice 的宿主可在两片之间取消或执行其他工作，角度约简由同一线程在下次派发时恢复。该路径覆盖实数 sin、cos、tan、make-polar 及涉及精确复数角度的三角运算和 exp。独立 datum 读取器仍以同步方式返回结果。具体时延取决于输入、处理器、分配器和宿主调度。[测量记录](progress/evidence/jvm-wide-angle-625bafa-r01-slice-prototype/report.json)
+
+
+## 只计算源码摘要
+
+`SourceIdentity::try_text_digest(text: &str) -> Result<String>` 对原始 UTF-8 字节计算小写 SHA-256，不复制或持有整份原文；换行、空白和注释均参与摘要。结果字符串申请失败时返回 `Resource`，诊断正文在持续内存拒绝下可为空。需要完整名称、内容和切片关系的调用方继续使用源码修订接口。该方法可用于 `std` 和 `no_std`。
+
+CLI 静态文档只需要摘要的初始化阶段使用此接口，随后仍由 Reader 建立位置和语法树。摘要或初始化取消令牌失败时，返回保存原文、URI、版本和 `resource` 诊断的文档；若摘要尚未生成，摘要字段为空，但不会标记为无效编码。诊断所需存储在这些故障点之前准备。文档初始字段、索引与一般诊断的全部内存申请不在这项局部保证内。

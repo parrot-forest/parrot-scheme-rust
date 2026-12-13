@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "改用不同长度源码后，原默认令牌的两种入口乘单次/持续拒绝共4例仍SIGABRT；GDB确认文档调用Cancellation::default，来源不变。",
+  "source_sha256": "16f57d1d1685dbefc025590b5253beca87103b77805b77d66c632eda21f21bd6",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 1
+    }
+  ],
+  "token_backtrace_sha256": "fddd797719e9228d3bd1a577450b96138bc28243631ee88d9087aaa3a7720b4f"
+}

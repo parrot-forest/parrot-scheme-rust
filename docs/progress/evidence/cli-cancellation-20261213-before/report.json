@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "最初4个拒绝观测均终止；后续GDB证明文档两例先命中同尺寸源码副本，不能作为令牌反例。",
+  "source_sha256": "069e51bfb53350ac14631a79e9a98d02d4f35abfaeed7fe427275dc32381772b",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 1
+    }
+  ]
+}
