@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 5,
+  "verified_task_ids": [],
+  "kind": "repository-publication-audit",
+  "verified_at": "2026-12-13T03:36:18.086580+00:00",
+  "published": {
+    "head": "60cd1d806044554eea5bd17d10302da53646008e",
+    "remote": "60cd1d806044554eea5bd17d10302da53646008e",
+    "refs": [
+      "refs/heads/main 60cd1d806044554eea5bd17d10302da53646008e",
+      "refs/remotes/origin/HEAD 60cd1d806044554eea5bd17d10302da53646008e",
+      "refs/remotes/origin/main 60cd1d806044554eea5bd17d10302da53646008e"
+    ],
+    "bundles_verified": 2
+  },
+  "audit": {
+    "scope": "all-objects",
+    "head": "60cd1d806044554eea5bd17d10302da53646008e",
+    "object_counts": {
+      "tree": 13790,
+      "blob": 15291,
+      "commit": 587
+    },
+    "object_bytes": 9885602325,
+    "object_hits": [],
+    "worktree_hit_count": 0,
+    "identities": [
+      "zshuo336 <zshuo336@gmail.com>"
+    ],
+    "passed": true
+  },
+  "metadata_files_scanned": 40,
+  "metadata_identity_hits": 0,
+  "old_objects_removed": true,
+  "backup_location": "仓库外私有归档；两份 bundle 已通过 git bundle verify",
+  "language_source_changed": false,
+  "limitations": [
+    "本报告只裁定身份清理与仓库发布，不裁定语言全域 OOM、最新 SDK、真机或签名。",
+    "该远端 SHA 对应本收据生成前的已发布源码及进度；随后只追加本次收据文档。"
+  ]
+}
