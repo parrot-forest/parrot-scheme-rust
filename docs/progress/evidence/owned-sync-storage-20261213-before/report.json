@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "OwnedChannels同步read的112字节错误装箱真实拒绝导致SIGABRT；失败原件保留。",
+  "source_sha256": "7d50a9e5fcf623088280cd63c33f571350288ba58d5dfca27b0ebc096e6dc529",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 1
+    }
+  ]
+}

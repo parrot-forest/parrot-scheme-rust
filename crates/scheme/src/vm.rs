@@ -2615,13 +2615,15 @@ impl Vm {
                         crate::custom_ports::call(
                             self,
                             "%custom-read-result",
-                            vec![owner.clone(), token, buffer, results],
+                            return_bundle([owner.clone(), token, buffer, results])?,
                         )?;
                         let offset = self.num(Number::Exact(
                             num_rational::BigRational::from_integer(offset.into()),
                         ))?;
-                        self.pending =
-                            Some((Value::Primitive("%port-custom-peek"), vec![owner, offset]));
+                        self.pending = Some((
+                            Value::Primitive("%port-custom-peek"),
+                            return_bundle([owner, offset])?,
+                        ));
                     }
                     Frame::LibraryInitialized(library) => {
                         if self.library_states.get(&library) == Some(&true) {

@@ -180,6 +180,73 @@ fn expansion_vm_allocation_failure_preserves_interaction_and_allows_retry() {
 
 #[cfg(feature = "std")]
 #[test]
+fn owned_channels_sync_rejection_remains_an_error_under_allocation_failure() {
+    use parrot_scheme_rust::{HostIo, HostStream, OwnedChannels};
+    use std::time::Duration;
+
+    let host = OwnedChannels::new(
+        || panic!("synchronous rejection must not acquire a channel"),
+        Duration::from_secs(1),
+    )
+    .unwrap();
+    let invoke = |write: bool| {
+        if write {
+            host.write(HostStream::Output, b"x")
+        } else {
+            host.read(&mut [0]).map(|_| ())
+        }
+    };
+    for write in [false, true] {
+        ACTIVE.set(Some(Injection::default()));
+        let baseline = invoke(write);
+        let trace = ACTIVE.replace(None).unwrap();
+        let failure = baseline.unwrap_err();
+        assert_eq!(
+            failure
+                .downcast_ref::<parrot_scheme_rust::Error>()
+                .unwrap()
+                .kind,
+            ErrorKind::Io
+        );
+        assert!(trace.requests > 0);
+        for persistent in [false, true] {
+            for at in 1..=trace.requests {
+                ACTIVE.set(Some(Injection {
+                    at,
+                    persistent,
+                    ..Default::default()
+                }));
+                let outcome = invoke(write);
+                let denied = ACTIVE.replace(None).unwrap();
+                assert!(denied.denied > 0);
+                let failure = outcome.unwrap_err();
+                if let Some(typed) = failure.downcast_ref::<parrot_scheme_rust::Error>() {
+                    assert_eq!(typed.kind, ErrorKind::Io);
+                } else {
+                    assert_eq!(
+                        failure.to_string(),
+                        "Owned channel requires asynchronous dispatch"
+                    );
+                }
+                let retry = invoke(write).unwrap_err();
+                assert_eq!(
+                    retry
+                        .downcast_ref::<parrot_scheme_rust::Error>()
+                        .unwrap()
+                        .kind,
+                    ErrorKind::Io
+                );
+            }
+        }
+        eprintln!(
+            "owned_sync write={write} requests={} rejection_modes=2",
+            trace.requests
+        );
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
 fn dropping_a_vm_releases_owned_channels_without_allocating_discarded_errors() {
     use parrot_scheme_rust::{
         AsyncByteChannel, Channels, HostIoResult, IoCompletion, OwnedChannels, PendingState,
@@ -1009,6 +1076,96 @@ fn environment_result_storage_failure_preserves_binding_and_retries() {
             assert_eq!(vm.eval("(eval '42 retained)").unwrap().values, ["42"]);
         }
     }
+}
+
+fn before_reader_callback_return() -> Vm {
+    let mut vm = Vm::default();
+    vm.eval(
+        r#"
+        (define retained 'old)
+        (define source "a b ")
+        (define cursor 0)
+        (define calls 0)
+        (define (read-one buffer start count)
+          (set! calls (+ calls 1))
+          (if (= cursor (string-length source)) 0
+            (begin
+              (string-set! buffer start (string-ref source cursor))
+              (set! cursor (+ cursor 1)) 1)))
+        (define p (make-custom-textual-input-port "peek" read-one #f #f #f))
+    "#,
+    )
+    .unwrap();
+    vm.start("(set! retained (get-datum p))").unwrap();
+    for _ in 0..1000 {
+        let event = vm.debug_event();
+        if event.procedure == "read-one" && event.operation == "RETURN" {
+            return vm;
+        }
+        assert!(
+            matches!(vm.run_slice(1).unwrap(), RunState::Yielded),
+            "{event:?}"
+        );
+    }
+    panic!("custom reader callback return was not reached");
+}
+
+fn reject_reader_peek_storage(buffered: bool) {
+    let (outcome, trace) = dispatch(&mut before_reader_callback_return(), 0, false);
+    assert!(matches!(outcome, Ok(RunState::Yielded)));
+    assert!(trace.requests >= 2);
+    let at = if buffered { trace.requests } else { 1 };
+    let bytes = if buffered {
+        trace.last_size
+    } else {
+        trace.first_size
+    };
+    for persistent in [false, true] {
+        let mut vm = before_reader_callback_return();
+        let (outcome, denied) = dispatch(&mut vm, at, persistent);
+        assert_eq!(denied.first_denied_size, bytes);
+        let error = outcome.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        if !persistent {
+            assert_eq!(error.message, "Return values allocation failed");
+        }
+        assert!(!vm.is_running());
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(
+            vm.eval("(list retained cursor calls)").unwrap().values,
+            ["(old 1 1)"]
+        );
+        // The external callback has already consumed 'a'. Before publication its
+        // side effect cannot be undone. After publication the port retains 'a'.
+        vm.eval("(set! retained (get-datum p))").unwrap();
+        let expected = if buffered { "(a 2 2)" } else { "(b 4 4)" };
+        assert_eq!(
+            vm.eval("(list retained cursor calls)").unwrap().values,
+            [expected]
+        );
+        if buffered {
+            assert_eq!(vm.eval("(get-datum p)").unwrap().values, ["b"]);
+        }
+        assert_eq!(vm.eval("(list cursor calls)").unwrap().values, ["(4 4)"]);
+        assert_eq!(
+            vm.eval("(eof-object? (get-datum p))").unwrap().values,
+            ["#t"]
+        );
+    }
+    eprintln!(
+        "reader_peek bytes={bytes} request={} rejection_modes=2 buffered={buffered}",
+        at
+    );
+}
+
+#[test]
+fn reader_peek_callback_arguments_failure_preserves_cursor_and_retries() {
+    reject_reader_peek_storage(false);
+}
+
+#[test]
+fn reader_peek_continuation_arguments_failure_retains_buffer_and_retries() {
+    reject_reader_peek_storage(true);
 }
 
 #[test]

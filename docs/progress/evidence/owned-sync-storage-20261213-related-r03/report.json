@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 160,
+  "scope": "最终测试源码仅调整局部变量命名后，std97/no_std63共160项及双配置Clippy、fmt再次通过；生产源码与r02一致，源码摘要重新固定。",
+  "source_sha256": "0f428caab5688aba06e0a88cd3b63cf5a0ff6cb106b556e846be8c25de69b88d",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ]
+}

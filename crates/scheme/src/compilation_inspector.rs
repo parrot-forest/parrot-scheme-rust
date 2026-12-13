@@ -191,6 +191,10 @@ impl core::error::Error for OutputAllocationFailure {}
 #[derive(Debug)]
 pub(crate) struct OutputCancelled;
 
+// These boxed error markers must remain allocation-free under persistent OOM.
+const _: () = assert!(core::mem::size_of::<OutputAllocationFailure>() == 0);
+const _: () = assert!(core::mem::size_of::<OutputCancelled>() == 0);
+
 impl fmt::Display for OutputCancelled {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("Evaluation cancelled")

@@ -154,3 +154,18 @@ gzip -cd docs/evidence/allocation-inventory-20261203-r02-calls.jsonl.gz |
 ## 2026-12-13 模板常量共享存储
 
 当前SDK的std MIR仍包含13处不可失败装箱或共享构造，其中`syntax::matching::render`的常量分支在24字节真实分配拒绝时终止进程。独立候选改为现有`syntax::share`可失败构造；两处实际申请分别注入单次和持续拒绝，4场景均返回Resource，旧绑定、垃圾回收和同VM重试保持正常。默认配置76项、无默认特性64项以及两项工程检查通过。其余12处仍需按是否可达、是否仅供测试、宿主兼容API边界与实际故障逐项审查，不能以本次修复关闭全域OOM。证据见`syntax-template-storage-20261213-related`；最终制品覆盖由T06-04.1562跟踪。
+
+
+## 2026-12-13 ReaderPeek与剩余装箱调用
+
+ReaderPeek交付回调结果时的两个向量申请分别为96和48字节，旧版真实拒绝均导致SIGABRT。修复后返回Resource；单次/持续拒绝、旧绑定、GC、端口游标和回调计数、同VM重试在双配置148项相关回归中通过。回调外部副作用不回滚：第一次向量失败时回调已消耗的字符尚未发布；续读向量失败时字符已进入端口缓冲，重试保留该字符。证据为reader-peek-storage-20261213-before及related。
+
+原12处剩余装箱/共享构造目前完成以下6处的有限裁定：
+
+- async_io中两处同步错误装箱：旧版112字节拒绝终止，改为可失败装箱；失败时使用零大小错误标记，正常错误类型保留。
+- compilation_inspector中三处检查输出错误装箱：均为零大小标记；增加编译期大小断言避免后续增加字段破坏无分配兜底，双配置inspection故障测试通过。
+- Instructions::from的共享构造：显式加入cfg(test)，std/no_std生产库编译通过，测试构造仍由各29项code_gc测试覆盖。
+
+剩余6处（Cancellation三处、内部Datum克隆、枚举标识符、into_managed兼容入口）继续审查。枚举展开还包含三个字符串复制。不能把兼容入口、计费或仅有注释当成可恢复证明。相关验收owned-sync-storage-20261213-related-r02为std97/no_std63共160项及双配置Clippy、fmt；前轮因缺少test-support导致工厂测试执行为0已被拒绝并保留。以上尚未进入最终发行制品。
+
+最终测试源码的局部变量名称调整后，owned-sync-storage-20261213-related-r03再次执行160项相关测试及双配置Clippy、fmt，全部通过；生产代码与r02相同，旧报告继续保留。

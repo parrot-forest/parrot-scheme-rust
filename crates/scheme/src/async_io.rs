@@ -241,16 +241,34 @@ mod allocation_tests {
         session.close().expect("retry session must close cleanly");
     }
 }
+#[derive(Debug)]
+struct RequiresAsyncDispatch;
+
+const _: () = assert!(core::mem::size_of::<RequiresAsyncDispatch>() == 0);
+
+impl core::fmt::Display for RequiresAsyncDispatch {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        formatter.write_str("Owned channel requires asynchronous dispatch")
+    }
+}
+
+impl core::error::Error for RequiresAsyncDispatch {}
+
+fn reject_synchronous_dispatch<T>() -> HostIoResult<T> {
+    let error = io_error("Owned channel requires asynchronous dispatch");
+    match <Box<Error> as FallibleBox<Error>>::try_new(error) {
+        Ok(error) => Err(error),
+        // The fallback is zero-sized: boxing it does not request storage.
+        Err(_) => Err(Box::new(RequiresAsyncDispatch)),
+    }
+}
+
 impl HostIo for OwnedChannels {
     fn read(&self, _: &mut [u8]) -> HostIoResult<usize> {
-        Err(Box::new(io_error(
-            "Owned channel requires asynchronous dispatch",
-        )))
+        reject_synchronous_dispatch()
     }
     fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
-        Err(Box::new(io_error(
-            "Owned channel requires asynchronous dispatch",
-        )))
+        reject_synchronous_dispatch()
     }
     fn flush(&self, _: HostStream) -> HostIoResult<()> {
         Ok(())

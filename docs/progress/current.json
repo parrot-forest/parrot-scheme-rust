@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T06:53:05.012389+00:00",
-  "scope_change": "新增.1219与.1220复现并修复两处真实OOM终止；新增.1563合批双配置全工作区回归，承接.1562发行覆盖，未删除范围。 将父项尚未退出的软件审查明确为.1221剩余12处MIR构造、.1222 ReaderPeek向量、.1223枚举展开；修正对已移除.08/.09的过期引用，没有删除目标。",
-  "headline": "已确认权威交付目录；两项OOM修复合批std3686/no_std3050全部通过",
+  "updated": "2026-12-13T07:15:51.038235+00:00",
+  "scope_change": "T04-04.1222已验证；.1221改为进行中，新增并验证.1224同步错误、.1225测试专用构造、.1226零大小兜底。原12处逐项审查处理6处，其余维持开放；未删除范围，父项仍未退出。",
+  "headline": "ReaderPeek与宿主错误存储修复已验证，剩余MIR调用分步核验",
   "current_task_id": "T04-04",
-  "current_detail": "权威Rust主仓与GitHub已同步两项OOM修复。独立候选的std3686/no_std3050全工作区逐名通过，旧用例无缺失；正式构建根仍锁定15866440旧制品继续7200秒长稳。后续等待锁后接入和最终制品覆盖，同时继续.1221—.1223三项明确的软件审查。",
+  "current_detail": "独立候选新增ReaderPeek两处可失败向量和OwnedChannels同步错误可失败装箱，相关批次分别148项与160项通过。原12处MIR装箱/共享调用本轮处理6处：2处同步错误、3处零大小兜底、1处测试专用构造；剩余6处仍需复核。此前3686/3050全回归不包含本轮新代码，后续合批更新。两小时长稳继续使用旧基线，不打断。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "owned-sync-storage-20261213-related-r03",
+      "title": "最终源码160项相关复验",
+      "detail": "最终测试源码仅调整局部变量命名后，std97/no_std63共160项及双配置Clippy、fmt再次通过；生产源码与r02一致，源码摘要重新固定。",
+      "repository": "main",
+      "report": "docs/progress/evidence/owned-sync-storage-20261213-related-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ac4a7c9a472f02a55d811d793823c28cae49076158e52643f793ba2a3995d28"
+    },
+    {
+      "id": "owned-sync-storage-20261213-related-r02",
+      "title": "同步通道及构造边界160项通过",
+      "detail": "OwnedChannels同步read/write两处单次/持续拒绝及重试通过；正常错误类型保留。cfg(test)限制fixture构造，3处检查输出兜底保持零大小。std97/no_std63共160项测试、双配置Clippy及fmt通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/owned-sync-storage-20261213-related-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e20fba77a4d488754903ece0b927067953c4ada0393602fa2cea47a465fd3bf"
+    },
+    {
+      "id": "owned-sync-storage-20261213-related",
+      "title": "相关验收拒绝零执行测试",
+      "detail": "首轮相关验证未启用test-support，工厂测试执行数为0，验收脚本拒绝接受；保留失败并重新运行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/owned-sync-storage-20261213-related/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba8ae124b643362f342c3e0be1ffa0685f99edc41466e4e05d432162f1db89f7"
+    },
+    {
+      "id": "owned-sync-storage-20261213-before",
+      "title": "同步通道错误装箱拒绝导致终止",
+      "detail": "OwnedChannels同步read的112字节错误装箱真实拒绝导致SIGABRT；失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/owned-sync-storage-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f6a043825f4a245246a102191a5ebe276388cef6960cc8ec19998b9ef508bf4"
+    },
+    {
+      "id": "reader-peek-storage-20261213-related",
+      "title": "ReaderPeek修复与端口双配置148项通过",
+      "detail": "ReaderPeek两处参数存储修复：单次及持续真实拒绝、游标/回调次数/已缓冲字符/旧绑定/GC后重试；相关端口迁移双配置。回调外部副作用不会回滚。",
+      "repository": "main",
+      "report": "docs/progress/evidence/reader-peek-storage-20261213-related/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cefd80dad5aa112c05915fa2847d86182b2afbd97ff972e2702b3f81b40246eb"
+    },
+    {
+      "id": "reader-peek-storage-20261213-before",
+      "title": "ReaderPeek两处参数申请拒绝导致终止",
+      "detail": "ReaderPeek两处不可失败参数向量真实拒绝基线，失败为预期缺陷证据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/reader-peek-storage-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "094f0285250c42a0a4ad976b8e533181c912e50833fd46bd80b06a9e3bd2346e"
+    },
     {
       "id": "runtime-next-storage-20261213-workspace",
       "title": "两项存储修复合批全工作区3686/3050",
@@ -140837,7 +140915,7 @@
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；运行时代码含本轮模板OOM修复，最新Git HEAD及是否未提交见本机目录清单；当前发行验收仍固定15866440旧基线；身份zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；本轮新增ReaderPeek及宿主错误OOM修复，准确HEAD与工作树状态见本机目录清单；旧基线长稳和最新源码回归分开记账；身份zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {

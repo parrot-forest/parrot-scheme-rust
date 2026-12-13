@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 160,
+  "scope": "OwnedChannels同步read/write两处单次/持续拒绝及重试通过；正常错误类型保留。cfg(test)限制fixture构造，3处检查输出兜底保持零大小。std97/no_std63共160项测试、双配置Clippy及fmt通过。",
+  "source_sha256": "d15e400253a4ce547bef0ba5f685a0ddcf67aa9ea0cae86575e91faad846ecc6",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 2,
+  "scope": "ReaderPeek两处不可失败参数向量真实拒绝基线，失败为预期缺陷证据。",
+  "source_sha256": "e8130a0602b10679b0a36cb8396bdde57de469c2c1a274a549b551f626cf0d2f",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 1
+    }
+  ]
+}
