@@ -1,4 +1,9 @@
 mod collection;
+#[cfg(feature = "test-support")]
+#[path = "heap/continuation_cursor_probe.rs"]
+mod continuation_cursor_probe;
+#[cfg(feature = "test-support")]
+pub use continuation_cursor_probe::ContinuationCursorProbe;
 mod pair_pages;
 use crate::env_bindings::EnvBindings;
 use crate::gc_work::{TraceSink, Worklist};

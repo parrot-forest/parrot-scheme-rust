@@ -418,13 +418,22 @@ impl Page {
         }
     }
 }
-type Mailbox = Arc<Mutex<Option<Page>>>;
+type Mailbox = Arc<CursorStorage>;
+struct CursorStorage {
+    source: Source,
+    page: Mutex<Option<Page>>,
+    retired: Option<super::retirement::RetiredContinuation>,
+}
 enum Source {
+    Retired,
     Continuation(Arc<Continuation>),
     Control(Arc<State>),
 }
-async fn walk_owned(source: Source, mailbox: Mailbox) -> Result<()> {
-    let node = match &source {
+async fn walk_owned(mailbox: Mailbox) -> Result<()> {
+    // The shared block owns the source once. The pinned traversal only borrows
+    // it, so withdrawing the future cannot destroy the last continuation owner.
+    let node = match &mailbox.source {
+        Source::Retired => unreachable!("retired cursor cannot start tracing"),
         Source::Continuation(source) => Node::Continuation(source),
         Source::Control(source) => Node::Control(Control::from(&**source), 0),
     };
@@ -438,7 +447,7 @@ async fn walk_owned(source: Source, mailbox: Mailbox) -> Result<()> {
             }
             page.visits += 1;
         }
-        *mailbox.lock() = Some(page);
+        *mailbox.page.lock() = Some(page);
         if walk.pending.is_empty() {
             return Ok(());
         }
@@ -456,7 +465,7 @@ async fn walk_owned(source: Source, mailbox: Mailbox) -> Result<()> {
 }
 
 pub(crate) struct OwnedRoots {
-    future: Pin<Box<dyn Future<Output = Result<()>> + Send + Sync>>,
+    future: Option<Pin<Box<dyn Future<Output = Result<()>> + Send + Sync>>>,
     mailbox: Mailbox,
     failed: bool,
     complete: bool,
@@ -471,13 +480,17 @@ impl OwnedRoots {
         Self::from_source(Source::Control(source))
     }
     fn from_source(source: Source) -> Result<Self> {
-        let mailbox = Arc::try_new(Mutex::new(None))
-            .map_err(|_| Error::allocation_failed("Continuation root page allocation failed"))?;
-        let future = walk_owned(source, mailbox.clone());
+        let mailbox = Arc::try_new(CursorStorage {
+            source,
+            page: Mutex::new(None),
+            retired: None,
+        })
+        .map_err(|_| Error::allocation_failed("Continuation root page allocation failed"))?;
+        let future = walk_owned(mailbox.clone());
         let future = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(future)
             .map_err(|_| Error::allocation_failed("Continuation root cursor allocation failed"))?;
         Ok(Self {
-            future: Box::into_pin(future),
+            future: Some(Box::into_pin(future)),
             mailbox,
             failed: false,
             complete: false,
@@ -485,13 +498,48 @@ impl OwnedRoots {
             visits: 0,
         })
     }
+    pub(crate) fn retirement_workspace_bytes(&self) -> usize {
+        self.mailbox
+            .retired
+            .as_ref()
+            .map_or(0, |r| r.workspace_bytes())
+    }
+    /// Retire a withdrawn heap continuation cursor. The first slice only
+    /// releases the traversal and hands off its source in the existing block.
+    pub(crate) fn retire_slice(&mut self, workspace_limit: usize) -> Result<bool> {
+        if let Some(future) = self.future.take() {
+            drop(future);
+            self.failed = true;
+            let storage = Arc::get_mut(&mut self.mailbox)
+                .expect("only the private future shares cursor storage");
+            // At most one 64-root page; never combine it with tree traversal.
+            storage.page.get_mut().take();
+            match core::mem::replace(&mut storage.source, Source::Retired) {
+                Source::Continuation(source) => {
+                    if let Ok(value) = Arc::try_unwrap(source) {
+                        storage.retired = Some(super::retirement::RetiredContinuation::new(value));
+                    }
+                }
+                // Active control cursors always have their Storage owner.
+                Source::Control(_) | Source::Retired => {}
+            }
+            return Ok(storage.retired.is_none());
+        }
+        let storage =
+            Arc::get_mut(&mut self.mailbox).expect("retired cursor has no traversal owner");
+        match &mut storage.retired {
+            Some(retired) => retired.advance(64, workspace_limit),
+            None => Ok(true),
+        }
+    }
+
     pub(crate) fn advance(
         &mut self,
         values: &mut impl TraceSink<Value>,
         code: &mut impl TraceSink<usize>,
         cancellation: Option<&Cancellation>,
     ) -> Result<bool> {
-        if self.failed {
+        if self.failed || self.future.is_none() {
             return Err(Error::try_message(
                 ErrorKind::State,
                 "Failed continuation root cursor cannot resume",
@@ -520,6 +568,8 @@ impl OwnedRoots {
         let ready = match self
             .future
             .as_mut()
+            .expect("active cursor has a traversal")
+            .as_mut()
             .poll(&mut Context::from_waker(Waker::noop()))
         {
             Poll::Ready(result) => {
@@ -528,7 +578,7 @@ impl OwnedRoots {
             }
             Poll::Pending => false,
         };
-        let page = self.mailbox.lock().take();
+        let page = self.mailbox.page.lock().take();
         if let Some(page) = page {
             #[cfg(test)]
             {
@@ -976,5 +1026,173 @@ mod tests {
         assert!(heap.get(&keep).is_ok());
         assert!(heap.get(&discard).is_err());
         assert_eq!(Arc::strong_count(&source), 2);
+    }
+}
+
+#[cfg(test)]
+mod continuation_source_tests {
+    use super::*;
+    use crate::gc_work::Worklist;
+    struct Refuse {
+        count: usize,
+    }
+    impl TraceSink<Value> for Refuse {
+        fn push(&mut self, _: Value) {
+            self.count += 1;
+        }
+        fn check(&self) -> Result<()> {
+            if self.count >= 3 {
+                Err(Error::allocation_failed("refused test sink"))
+            } else {
+                Ok(())
+            }
+        }
+    }
+    #[test]
+    fn continuation_source_all_cursor_states_keep_unique_payload_until_retirement() {
+        for state in 0..5 {
+            let symbol = Arc::<str>::from("cursor-state-owner");
+            let mut cursor = OwnedRoots::new(Arc::new(super::super::retirement::fixture(
+                32, 4096, &symbol,
+            )))
+            .unwrap();
+            match state {
+                0 => {}
+                1 => {
+                    assert!(
+                        !cursor
+                            .advance(&mut Worklist::new(), &mut Worklist::new(), None)
+                            .unwrap()
+                    );
+                }
+                2 => {
+                    let token = Cancellation::default();
+                    token.cancel();
+                    assert_eq!(
+                        cursor
+                            .advance(&mut Worklist::new(), &mut Worklist::new(), Some(&token))
+                            .unwrap_err()
+                            .kind,
+                        ErrorKind::Cancelled
+                    );
+                }
+                3 => {
+                    let mut sink = Refuse { count: 0 };
+                    let mut refused = false;
+                    for _ in 0..1000 {
+                        match cursor.advance(&mut sink, &mut Worklist::new(), None) {
+                            Err(error) => {
+                                assert_eq!(error.kind, ErrorKind::Resource);
+                                refused = true;
+                                break;
+                            }
+                            Ok(false) => {}
+                            Ok(true) => panic!("source completed before refusing its roots"),
+                        }
+                    }
+                    assert!(refused);
+                }
+                4 => {
+                    let mut complete = false;
+                    for _ in 0..1000 {
+                        if cursor
+                            .advance(&mut Worklist::new(), &mut Worklist::new(), None)
+                            .unwrap()
+                        {
+                            complete = true;
+                            break;
+                        }
+                    }
+                    assert!(complete);
+                }
+                _ => unreachable!(),
+            }
+            let count = Arc::strong_count(&symbol);
+            assert!(count >= 4097);
+            assert!(!cursor.retire_slice(0).unwrap());
+            assert_eq!(
+                Arc::strong_count(&symbol),
+                count,
+                "source handoff released payload"
+            );
+            assert_eq!(cursor.retirement_workspace_bytes(), 0);
+            assert_eq!(
+                cursor.retire_slice(0).unwrap_err().kind,
+                ErrorKind::Resource
+            );
+            assert_eq!(Arc::strong_count(&symbol), count);
+            assert_eq!(
+                cursor
+                    .advance(&mut Worklist::new(), &mut Worklist::new(), None)
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::State
+            );
+            let mut done = false;
+            for _ in 0..10000 {
+                let before = Arc::strong_count(&symbol);
+                done = cursor.retire_slice(usize::MAX).unwrap();
+                assert!(before - Arc::strong_count(&symbol) <= 256);
+                if done {
+                    break;
+                }
+            }
+            assert!(done);
+            assert_eq!(cursor.retirement_workspace_bytes(), 0);
+            assert_eq!(Arc::strong_count(&symbol), 1);
+            assert!(cursor.retire_slice(0).unwrap());
+        }
+    }
+    #[test]
+    fn continuation_source_retirement_does_not_modify_a_shared_owner() {
+        let symbol = Arc::<str>::from("shared-cursor-owner");
+        let source = Arc::new(super::super::retirement::fixture(64, 4096, &symbol));
+        let expected = Arc::strong_count(&symbol);
+        let mut cursor = OwnedRoots::new(source.clone()).unwrap();
+        assert_eq!(Arc::strong_count(&source), 2);
+        assert!(
+            !cursor
+                .advance(&mut Worklist::new(), &mut Worklist::new(), None)
+                .unwrap()
+        );
+        assert!(cursor.retire_slice(0).unwrap());
+        assert_eq!(Arc::strong_count(&source), 1);
+        assert_eq!(Arc::strong_count(&symbol), expected);
+        let mut fresh = OwnedRoots::new(source.clone()).unwrap();
+        for _ in 0..1000 {
+            if fresh
+                .advance(&mut Worklist::new(), &mut Worklist::new(), None)
+                .unwrap()
+            {
+                break;
+            }
+        }
+        assert!(fresh.complete);
+        drop(fresh);
+        drop(source);
+        assert_eq!(Arc::strong_count(&symbol), 1);
+    }
+    #[cfg(feature = "std")]
+    #[test]
+    fn continuation_source_direct_and_interrupted_drop_are_safe_on_a_small_stack() {
+        std::thread::Builder::new()
+            .stack_size(96 << 10)
+            .spawn(|| {
+                for rounds in [0, 1, 2, 20, 100] {
+                    let symbol = Arc::<str>::from("drop-cursor-owner");
+                    let mut cursor = OwnedRoots::new(Arc::new(super::super::retirement::fixture(
+                        512, 128, &symbol,
+                    )))
+                    .unwrap();
+                    for _ in 0..rounds {
+                        cursor.retire_slice(usize::MAX).unwrap();
+                    }
+                    drop(cursor);
+                    assert_eq!(Arc::strong_count(&symbol), 1);
+                }
+            })
+            .unwrap()
+            .join()
+            .unwrap();
     }
 }

@@ -325,7 +325,7 @@ mod tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) fn fixture(depth: usize, width: usize, symbol: &triomphe::Arc<str>) -> Continuation {
     use crate::heap::Value;
     use alloc::vec;

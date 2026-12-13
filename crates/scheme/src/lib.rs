@@ -111,6 +111,7 @@ mod runtime_costs;
 pub mod test_support {
     pub use crate::compiler::SharedInstructionProbe;
     pub use crate::compiler::record_allocation_probe::RealmRecordProbe;
+    pub use crate::heap::ContinuationCursorProbe;
 
     /// 直接调用生产导入入口；测试分配器控制真实内存拒绝。
     pub fn resolve_builtin_import(

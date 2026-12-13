@@ -106,7 +106,7 @@ impl Heap {
     }
     pub(crate) fn discard_collection(&mut self) {
         if let Some(collection) = self.collection.as_mut() {
-            if collection.roots.is_empty() {
+            if collection.roots.is_empty() && collection.continuation.is_none() {
                 self.collection = None;
             } else {
                 // Reuse the old owner; repeated discard must not replace roots.
@@ -126,13 +126,32 @@ impl Heap {
         if let Some(token) = cancellation {
             token.check()?;
         }
-        if let Some(collection) = self.collection.as_mut() {
-            if matches!(collection.phase, Phase::Retired) && collection.roots.retire_slice(64) {
-                // Non-Value queues contain only indices. Shared syntax/source
-                // destruction is a separate, still-open retirement boundary.
+        let Some(collection) = self.collection.as_mut() else {
+            return Ok(());
+        };
+        if !matches!(collection.phase, Phase::Retired) {
+            return Ok(());
+        }
+        if !collection.roots.is_empty() {
+            collection.roots.retire_slice(64);
+            if collection.roots.is_empty() && collection.continuation.is_none() {
                 self.collection = None;
             }
+            return Ok(());
         }
+        if let Some(source) = &mut collection.continuation {
+            let before = source.retirement_workspace_bytes();
+            let limit = before.saturating_add(self.max_bytes.saturating_sub(self.bytes));
+            let result = source.retire_slice(limit);
+            // A partial workspace allocation can survive a later refusal.
+            self.bytes = self.bytes - before + source.retirement_workspace_bytes();
+            if !result? {
+                return Ok(());
+            }
+            collection.continuation = None;
+        }
+        // Syntax/bytecode source trees still require their own retirement path.
+        self.collection = None;
         Ok(())
     }
     pub(crate) fn supply_collection_roots(
@@ -1134,5 +1153,139 @@ mod heap_roots_retirement_tests {
             }
         }
         heap.finish_collection().unwrap();
+    }
+}
+
+#[cfg(test)]
+mod continuation_source_tests {
+    use super::*;
+    use alloc::vec;
+    use triomphe::Arc;
+    #[test]
+    fn continuation_source_last_owner_never_drops_the_whole_tree_in_one_cleanup_slice() {
+        let mut heap = Heap::new(32, 8 << 20);
+        let symbol = Arc::<str>::from("last-cursor-owner");
+        let root = heap
+            .alloc(Object::Continuation(Arc::new(
+                crate::vm::retirement::fixture(0, 4096, &symbol),
+            )))
+            .unwrap();
+        heap.begin_collection(vec![root.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        for _ in 0..100 {
+            heap.advance_collection(&[], 1, None).unwrap();
+            if heap.collection.as_ref().unwrap().continuation.is_some() {
+                break;
+            }
+        }
+        assert!(heap.collection.as_ref().unwrap().continuation.is_some());
+        heap.replace(&root, Object::Eof).unwrap();
+        let before = Arc::strong_count(&symbol);
+        heap.discard_collection();
+        assert_eq!(
+            Arc::strong_count(&symbol),
+            before,
+            "discard dropped last continuation owner"
+        );
+        for _ in 0..1000 {
+            if !heap.has_retired_collection() {
+                break;
+            }
+            let n = Arc::strong_count(&symbol);
+            heap.retire_collection_slice(None).unwrap();
+            assert!(
+                n - Arc::strong_count(&symbol) <= 64,
+                "cleanup released entire continuation source"
+            );
+        }
+        assert!(!heap.has_retired_collection());
+        assert_eq!(Arc::strong_count(&symbol), 1);
+    }
+
+    #[test]
+    fn continuation_source_workspace_remains_charged_through_cancel_refusal_and_restart() {
+        let mut heap = Heap::new(32, 8 << 20);
+        let symbol = Arc::<str>::from("charged-cursor-owner");
+        let root = heap
+            .alloc(Object::Continuation(Arc::new(
+                crate::vm::retirement::fixture(64, 4096, &symbol),
+            )))
+            .unwrap();
+        heap.begin_collection(vec![root.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        for _ in 0..100 {
+            heap.advance_collection(&[], 1, None).unwrap();
+            if heap.collection.as_ref().unwrap().continuation.is_some() {
+                break;
+            }
+        }
+        heap.replace(&root, Object::Eof).unwrap();
+        let base = heap.bytes;
+        heap.discard_collection();
+        // First drain any trace root page, then hand off without workspace.
+        for _ in 0..8 {
+            heap.retire_collection_slice(None).unwrap();
+            if heap
+                .collection
+                .as_ref()
+                .unwrap()
+                .continuation
+                .as_ref()
+                .unwrap()
+                .retirement_workspace_bytes()
+                != 0
+            {
+                break;
+            }
+        }
+        let workspace = heap
+            .collection
+            .as_ref()
+            .unwrap()
+            .continuation
+            .as_ref()
+            .unwrap()
+            .retirement_workspace_bytes();
+        assert!(workspace > 0);
+        assert_eq!(heap.bytes, base + workspace);
+        let token = crate::Cancellation::default();
+        token.cancel();
+        let count = Arc::strong_count(&symbol);
+        assert_eq!(
+            heap.retire_collection_slice(Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(Arc::strong_count(&symbol), count);
+        heap.max_bytes = heap.bytes;
+        let mut refused = false;
+        for _ in 0..100 {
+            if let Err(error) = heap.retire_collection_slice(None) {
+                assert_eq!(error.kind, ErrorKind::Resource);
+                refused = true;
+                break;
+            }
+        }
+        assert!(refused);
+        let charged = heap.bytes;
+        for _ in 0..3 {
+            heap.discard_collection();
+            assert_eq!(
+                heap.begin_empty_collection(0, None).unwrap_err().kind,
+                ErrorKind::State
+            );
+            assert_eq!(heap.bytes, charged);
+        }
+        heap.max_bytes = 8 << 20;
+        for _ in 0..10000 {
+            if !heap.has_retired_collection() {
+                break;
+            }
+            heap.retire_collection_slice(None).unwrap();
+        }
+        assert!(!heap.has_retired_collection());
+        assert_eq!(heap.bytes, base);
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        heap.collect(vec![root.clone()]);
+        assert!(heap.get(&root).is_ok());
     }
 }

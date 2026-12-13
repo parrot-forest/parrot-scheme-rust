@@ -9038,3 +9038,173 @@ fn heap_roots_retirement_wide_host_roots_recover_or_drop_at_every_gc_allocation_
         assert!(saw_marks && saw_queue);
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn continuation_source_actual_workspace_refusals_preserve_or_drop_the_last_owner() {
+    use parrot_scheme_rust::test_support::ContinuationCursorProbe;
+    const NAME: &str =
+        "continuation_source_actual_workspace_refusals_preserve_or_drop_the_last_owner";
+    const CHILD: &str = "PARROT_SCHEME_CONTINUATION_SOURCE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["resume", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let discard = allocation_mode(&mode) == "drop";
+    let mut probe = ContinuationCursorProbe::new().unwrap();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    probe.discard();
+    let first = probe.step();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(!first.unwrap());
+    assert_eq!(
+        PRINT_ALLOCATION.load(Ordering::Relaxed),
+        0,
+        "handoff/first cleanup allocated"
+    );
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let mut complete = false;
+    for _ in 0..10000 {
+        match probe.step() {
+            Ok(true) => {
+                complete = true;
+                break;
+            }
+            Ok(false) => {}
+            Err(_) => break,
+        }
+    }
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(complete);
+    assert_eq!(probe.references(), 1);
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(
+        total > 32,
+        "deep retirement must exercise growing fixed links"
+    );
+    drop(probe);
+    for ordinal in 1..=total {
+        let mut probe = ContinuationCursorProbe::new().unwrap();
+        probe.discard();
+        assert!(!probe.step().unwrap());
+        let base = probe.heap_bytes();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let mut failure = None;
+        for _ in 0..10000 {
+            match probe.step() {
+                Err(error) => {
+                    failure = Some(error);
+                    break;
+                }
+                Ok(true) => break,
+                Ok(false) => {}
+            }
+        }
+        if discard {
+            drop(probe);
+            ACTIVE.store(false, Ordering::Relaxed);
+        } else {
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert!(probe.heap_bytes() >= base);
+            probe.discard();
+            probe.recover().unwrap();
+            assert_eq!(probe.references(), 1);
+            assert_eq!(probe.heap_bytes(), base);
+        }
+        assert_eq!(
+            failure
+                .expect("each calibrated allocation must refuse")
+                .kind,
+            ErrorKind::Resource
+        );
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn continuation_source_failed_future_retains_owner_after_real_trace_refusals() {
+    use parrot_scheme_rust::test_support::ContinuationCursorProbe;
+    const NAME: &str = "continuation_source_failed_future_retains_owner_after_real_trace_refusals";
+    const CHILD: &str = "PARROT_SCHEME_CONTINUATION_SOURCE_TRACE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["resume", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let persistent = mode.ends_with(":persistent");
+    let discard = allocation_mode(&mode) == "drop";
+    let mut probe = ContinuationCursorProbe::tracing().unwrap();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let mut complete = false;
+    for _ in 0..10000 {
+        match probe.trace_slice() {
+            Ok(true) => {
+                complete = true;
+                break;
+            }
+            Ok(false) => {}
+            Err(_) => break,
+        }
+    }
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(complete);
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(total > 0);
+    drop(probe);
+    let mut saw_future_failure = false;
+    for ordinal in 1..=total {
+        let mut probe = ContinuationCursorProbe::tracing().unwrap();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let mut failure = None;
+        for _ in 0..10000 {
+            match probe.trace_slice() {
+                Err(error) => {
+                    failure = Some(error);
+                    break;
+                }
+                Ok(true) => break,
+                Ok(false) => {}
+            }
+        }
+        let detached = probe.detach_source();
+        probe.discard();
+        let count = probe.references();
+        if discard {
+            drop(probe);
+            ACTIVE.store(false, Ordering::Relaxed);
+        } else {
+            ACTIVE.store(false, Ordering::Relaxed);
+            probe.recover().unwrap();
+            assert_eq!(probe.references(), 1);
+        }
+        detached.unwrap();
+        assert!(
+            count >= 4097,
+            "failed future destroyed the source before retirement"
+        );
+        let error = failure.expect("each trace allocation must refuse");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        saw_future_failure |= error.message == "Continuation root stack allocation failed";
+    }
+    if !persistent {
+        assert!(saw_future_failure);
+    }
+}

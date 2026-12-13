@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T17:58:11.325623+00:00",
-  "scope_change": "新增必需小步.670/.671共2项；.670已验证、.668进行中；无移除、父状态仍54/3/4。",
-  "headline": "堆根队列已接入：3194相关回归及4门禁通过",
+  "updated": "2026-12-13T18:25:15.981830+00:00",
+  "scope_change": "新增必需小步.672/.673共2项；.672已验证、.671进行中；无移除，父状态54/3/4。",
+  "headline": "续延来源已接入：3207相关回归及4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".670已验证；4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。 .668保持进行中，.671共享来源树待执行。",
+  "current_detail": ".672已验证；7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。 .673语法/字节码来源待执行，.671/.668仍进行中。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,126 @@
     }
   ],
   "batches": [
+    {
+      "id": "continuation-source-20261214-formal-r01",
+      "title": "425项同源七文件接入",
+      "detail": "独占锁核对425项来源与逐名测试、七文件白名单接入，接入执行测试0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec6e56bae74cdc8be7df3b0ab5fe28ba97377a33f1404180e82b029859f9d04f"
+    },
+    {
+      "id": "continuation-source-20261214-r05",
+      "title": "3207相关回归及4门禁通过",
+      "detail": "7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。 覆盖核心单元、JVM运行时/交互、allocator及两项额外test-support真实故障；非最终完整工作区/发行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c4349aa2e49d639766ca907891be9baa0903864cb3260232f0ff8d7073135ada"
+    },
+    {
+      "id": "continuation-source-20261214-r04",
+      "title": "std1791通过，测试Clippy单分支警告",
+      "detail": "std核心1038、JVM运行时594、allocator157和额外真实拒绝2项通过；Clippy要求新测试单分支match改if let。保留全部断言，r05先门禁再同源相关回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dc9ab771dae1f9e9c7ad7c9cdc5eb45d180707f0a144f04669bedaf6d2e639bd"
+    },
+    {
+      "id": "continuation-source-20261214-r03",
+      "title": "13项定向全部通过",
+      "detail": "std5单元+2真实allocator、no_std4单元+2allocator；加入扫描future自身真实申请失败后最后所有者保留，双拒绝模式可恢复或销毁。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f0482f63a17f00b911d452b0eec17566119a7105739aa8d0466da75cfb66277"
+    },
+    {
+      "id": "continuation-source-20261214-r02",
+      "title": "11项定向通过，追加future拒绝边界",
+      "detail": "std5单元+1真实allocator、no_std4单元+1allocator，共11定向通过；小栈为std专属。后续追加扫描future自身分配失败边界，r03运行中。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8cee30ebb584bc64a3dd5d57f1551a957ba899536f5bfffe99cded17b1b2a4c5"
+    },
+    {
+      "id": "continuation-source-20261214-r01",
+      "title": "首轮4/5，拒绝输出夹具需跨页等待",
+      "detail": "最后所有者、有界退休、计费/取消、共享保留和小栈已执行；组合状态夹具误以为深树首个扫描页必输出三个根，修正为有界等待真实拒绝，不改错误与最终清理断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95222422761b4909eddd3fc635bc358a2fbcf0d4479f9f2f1422a2c45ed4f4d6"
+    },
+    {
+      "id": "continuation-source-20261214-before-r02",
+      "title": "旧版最后所有者反例确认",
+      "detail": "单项失败：根队列末片连带同步释放4096项续延；精确来源及失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8c3de65af19b2673ac9f5339e244ca1f775dff4f8f5b1c20960439959887b6b6"
+    },
+    {
+      "id": "continuation-source-20261214-before-r01",
+      "title": "旧夹具未编译：私有字段访问",
+      "detail": "测试夹具直接初始化私有续延字段，编译拒绝，测试执行0；改用既有fixture后重试，不作为产品反例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/continuation-source-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d1e0ec592680ef439e75d2ae9f93445834bab20b1ceea7095b39c44f0d760206"
+    },
     {
       "id": "heap-roots-retire-20261214-formal-r01",
       "title": "424项同源四文件接入",
@@ -143251,6 +143371,7 @@
     }
   ],
   "limits": [
+    "当前425项来源：7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。 来源语法树和完整计量未退出，相关回归不等于最终发行。",
     "本批424项来源：4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。 只覆盖根队列，不覆盖共享来源树/执行重置/最终发行。",
     "当前424项来源：4文件、424项来源同摘要；std1776/no_std1402共3178项相关回归及4门禁。新增7方法，双配置各7。 本批不覆盖堆游标来源/执行重置/最终发行，后继不继承本批结论。",
     "历史记录（上一批状态）：当前424项来源：3164项相关回归及4门禁通过，.664旧调试容器已验证；当前完整工作区、JVM/R6RS差分、四包及最终长稳尚未验收。位置子树、其它重置/发布失败与完整计量仍由.630/.625/.665/.666/.1241覆盖。",
@@ -143341,13 +143462,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T17:58:11.325623+00:00",
+    "verified_at": "2026-12-13T18:25:15.981830+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；本批四文件已接入；提交和推送状态见Git与本机目录覆盖。",
+        "git": "main；本批七文件已接入，最新提交与推送见Git和本机覆盖。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -143368,7 +143489,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "424项与最终候选同源，3194相关回归及4门禁通过，无活动构建。",
+        "git": "425项与最终候选同源，3207相关回归及4门禁，无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -143440,6 +143561,13 @@
         "role": "Collection根退休、空游标入口与原子接收",
         "git": "4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。",
         "relation": "通过后四文件白名单接入，候选与失败/成功原件保留。"
+      },
+      {
+        "name": "GC续延来源退休候选（已接入正式）",
+        "path": "隔离候选/continuation-source",
+        "role": "游标最后所有者交接、分片清理和真实拒绝恢复",
+        "git": "7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。",
+        "relation": "七文件已验收接入正式；候选和失败/成功原件保留。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",
