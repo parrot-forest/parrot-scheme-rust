@@ -1091,6 +1091,9 @@ mod syntax_gc_tests;
 #[path = "heap_sweep_tests.rs"]
 mod sweep_tests;
 
+#[cfg(feature = "test-support")]
+pub use collection::SyntaxCursorProbe;
+
 #[cfg(test)]
 mod tests {
     use super::*;

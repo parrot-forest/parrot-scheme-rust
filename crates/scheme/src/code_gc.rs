@@ -1,4 +1,5 @@
 use super::*;
+use crate::compiler::syntax_rules::retirement::RetiredSyntax;
 
 #[derive(Default, Debug, PartialEq, Eq, Clone)]
 pub(super) struct FreeCodeSlots {
@@ -58,7 +59,7 @@ impl FreeCodeSlots {
 pub(super) struct RetiredFunction {
     code: alloc::vec::IntoIter<Op>,
     locations: alloc::vec::IntoIter<Option<crate::SourceSpan>>,
-    source: Option<crate::source_retirement::RetiredSource>,
+    source: Option<RetiredSyntax>,
     params: alloc::vec::IntoIter<String>,
     locals: <crate::name_table::NameTable<String> as IntoIterator>::IntoIter,
 }
@@ -81,7 +82,7 @@ impl RetiredFunction {
     fn workspace_bytes(&self) -> usize {
         self.source
             .as_ref()
-            .map_or(0, crate::source_retirement::RetiredSource::workspace_bytes)
+            .map_or(0, RetiredSyntax::workspace_bytes)
     }
     // The same unit budget includes source graph nodes and their work links.
     // Nested code operands remain a separate retirement obligation.
@@ -91,7 +92,22 @@ impl RetiredFunction {
             items.by_ref().take(count).for_each(drop);
             *remaining -= count;
         }
-        release_items(&mut self.code, remaining);
+        while *remaining > 0 {
+            if let Some(source) = &mut self.source {
+                let done = source.advance(1, limit)?;
+                *remaining -= 1;
+                if done {
+                    self.source = None;
+                }
+            } else if let Some(op) = self.code.next() {
+                if RetiredSyntax::needs_op(&op) {
+                    self.source = Some(RetiredSyntax::op(op));
+                }
+                *remaining -= 1;
+            } else {
+                break;
+            }
+        }
         while *remaining > 0 {
             if let Some(source) = &mut self.source {
                 let done = source.advance(1, limit)?;
@@ -104,7 +120,7 @@ impl RetiredFunction {
                     if span.origin.is_none() && span.expansion.is_none() {
                         None
                     } else {
-                        Some(crate::source_retirement::RetiredSource::new(span))
+                        Some(RetiredSyntax::location(span))
                     }
                 });
                 *remaining -= 1;
@@ -125,8 +141,11 @@ impl RetiredFunction {
 }
 impl Drop for RetiredFunction {
     fn drop(&mut self) {
+        for op in self.code.by_ref() {
+            drop(RetiredSyntax::op(op));
+        }
         for span in self.locations.by_ref().flatten() {
-            drop(crate::source_retirement::RetiredSource::new(span));
+            drop(RetiredSyntax::location(span));
         }
     }
 }
@@ -1867,5 +1886,50 @@ mod source_retirement_tests {
         assert_eq!(vm.heap.bytes, base_bytes);
         assert!(vm.retiring_function.is_none());
         assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
+}
+
+#[cfg(test)]
+mod syntax_retirement_tests {
+    use super::*;
+    use crate::syntax::{Context, Plan, Template, Wrapped};
+    use triomphe::Arc;
+    #[test]
+    fn syntax_retirement_bytecode_keeps_nested_values_until_slices_retire() {
+        let marker: Arc<str> = Arc::from("syntax-retirement");
+        let function = Function {
+            code: vec![
+                Op::SyntaxPlan(Box::new(Plan::Template(Template::Constant(Box::new(
+                    Wrapped {
+                        datum: Arc::new(compiler::Datum::Vector(
+                            (0..4096)
+                                .map(|_| compiler::Datum::Embedded(Value::Symbol(marker.clone())))
+                                .collect(),
+                            None,
+                        )),
+                        context: Arc::new(Context::default()),
+                    },
+                ))))),
+                Op::Return,
+            ]
+            .into(),
+            ..Default::default()
+        };
+        let mut retired = RetiredFunction::from(function);
+        assert!(!retired.release_step(&mut 64, usize::MAX).unwrap());
+        assert!(
+            Arc::strong_count(&marker) > 1,
+            "nested syntax dropped in one unit"
+        );
+        for _ in 0..100000 {
+            let before = Arc::strong_count(&marker);
+            let done = retired.release_step(&mut 64, usize::MAX).unwrap();
+            assert!(before - Arc::strong_count(&marker) <= 64);
+            if done {
+                assert_eq!(Arc::strong_count(&marker), 1);
+                return;
+            }
+        }
+        panic!("retirement did not finish");
     }
 }

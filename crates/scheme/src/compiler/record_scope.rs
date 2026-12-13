@@ -14,6 +14,17 @@ type Bindings = OrderedBindings<String, Descriptors>;
 pub(super) struct RecordScope(Option<Arc<Bindings>>);
 
 impl RecordScope {
+    // Retirement owns this scope and may only dismantle a unique backing table.
+    pub(super) fn retire_one(&mut self) -> bool {
+        if let Some(table) = self.0.as_mut().and_then(Arc::get_mut) {
+            if table.pop_first().is_some() {
+                return false;
+            }
+        }
+        self.0 = None;
+        true
+    }
+
     pub(super) fn get(&self, name: &str) -> Option<&Descriptors> {
         self.0.as_ref()?.get(name)
     }

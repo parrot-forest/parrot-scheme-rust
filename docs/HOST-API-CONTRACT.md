@@ -300,3 +300,8 @@ GC失效后，分片维护可先返回若干Pending/Yielded清理旧Plan根队�
 字节码函数退休中的来源位置图已按节点分片，工作链配额拒绝保留所有权，取消后可
 重启清扫。默认宿主API不变；test-support新增SourceRetirementProbe。宿主直接
 Drop来源图及其它语法树仍按开放的.673/.625合同解释，不能承诺所有析构均有界。
+
+语法游标最后来源、堆语法槽与字节码复杂操作数已纳入分片维护。撤回后可能增加
+Pending/Yielded清理片，清理不执行Scheme，不计Scheme指令。工作区拒绝保留所有权，
+默认公开API不变；test-support新增SyntaxRetirementProbe/SyntaxCursorProbe。
+完整来源账本、执行重置/发布拒绝及宿主直接Drop仍按开放范围解释。

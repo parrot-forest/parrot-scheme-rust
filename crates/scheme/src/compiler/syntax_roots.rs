@@ -225,10 +225,32 @@ impl Page {
         }
     }
 }
-type Mailbox = Arc<Mutex<Option<Page>>>;
+type Mailbox = Arc<CursorStorage>;
+struct CursorStorage {
+    source: Option<Source>,
+    page: Mutex<Option<Page>>,
+    retired: Option<super::retirement::RetiredSyntax>,
+}
+impl Source {
+    fn retire(self) -> super::retirement::RetiredSyntax {
+        use super::retirement::RetiredSyntax;
+        match self {
+            Self::Datum(value) => RetiredSyntax::datum(value),
+            Self::Plan(value) => RetiredSyntax::plan(value),
+            Self::Code(value, _) => RetiredSyntax::code(value),
+        }
+    }
+}
+impl Drop for CursorStorage {
+    fn drop(&mut self) {
+        if let Some(source) = self.source.take() {
+            drop(source.retire());
+        }
+    }
+}
 
-async fn walk_owned(source: Source, mailbox: Mailbox) -> Result<()> {
-    let mut walk = Walk::new(source.root())?;
+async fn walk_owned(mailbox: Mailbox) -> Result<()> {
+    let mut walk = Walk::new(mailbox.source.as_ref().expect("live syntax source").root())?;
     loop {
         let mut page = Page::new();
         while page.visits < 64 && !walk.pending.is_empty() {
@@ -238,12 +260,12 @@ async fn walk_owned(source: Source, mailbox: Mailbox) -> Result<()> {
             }
             page.visits += 1;
         }
-        *mailbox.lock() = Some(page);
+        *mailbox.page.lock() = Some(page);
         if walk.pending.is_empty() {
             return Ok(());
         }
         // This is a manually polled traversal, not an executor task. All borrows
-        // are into source, which is owned by this pinned future across yields.
+        // are into the source held once by the shared block across yields.
         let mut yielded = false;
         poll_fn(|_| {
             if yielded {
@@ -258,7 +280,7 @@ async fn walk_owned(source: Source, mailbox: Mailbox) -> Result<()> {
 }
 
 pub(crate) struct OwnedRoots {
-    future: Pin<Box<dyn Future<Output = Result<()>> + Send + Sync>>,
+    future: Option<Pin<Box<dyn Future<Output = Result<()>> + Send + Sync>>>,
     mailbox: Mailbox,
     failed: bool,
     complete: bool,
@@ -267,13 +289,17 @@ pub(crate) struct OwnedRoots {
 }
 impl OwnedRoots {
     pub(crate) fn new(source: Source) -> Result<Self> {
-        let mailbox = Arc::try_new(Mutex::new(None))
-            .map_err(|_| Error::allocation_failed("Syntax root page allocation failed"))?;
-        let future = walk_owned(source, mailbox.clone());
+        let mailbox = Arc::try_new(CursorStorage {
+            source: Some(source),
+            page: Mutex::new(None),
+            retired: None,
+        })
+        .map_err(|_| Error::allocation_failed("Syntax root page allocation failed"))?;
+        let future = walk_owned(mailbox.clone());
         let future = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(future)
             .map_err(|_| Error::allocation_failed("Syntax root cursor allocation failed"))?;
         Ok(Self {
-            future: Box::into_pin(future),
+            future: Some(Box::into_pin(future)),
             mailbox,
             failed: false,
             complete: false,
@@ -281,12 +307,33 @@ impl OwnedRoots {
             visits: 0,
         })
     }
+    pub(crate) fn retirement_workspace_bytes(&self) -> usize {
+        self.mailbox
+            .retired
+            .as_ref()
+            .map_or(0, super::retirement::RetiredSyntax::workspace_bytes)
+    }
+    pub(crate) fn retire_slice(&mut self, limit: usize) -> Result<bool> {
+        if let Some(future) = self.future.take() {
+            drop(future);
+            self.failed = true;
+            let storage = Arc::get_mut(&mut self.mailbox).expect("private syntax cursor storage");
+            storage.page.get_mut().take();
+            storage.retired = storage.source.take().map(Source::retire);
+            return Ok(storage.retired.is_none());
+        }
+        let storage = Arc::get_mut(&mut self.mailbox).expect("retired syntax traversal");
+        match &mut storage.retired {
+            Some(retired) => retired.advance(64, limit),
+            None => Ok(true),
+        }
+    }
     pub(crate) fn advance(
         &mut self,
         out: &mut impl TraceSink<Value>,
         cancellation: Option<&Cancellation>,
     ) -> Result<bool> {
-        if self.failed {
+        if self.failed || self.future.is_none() {
             return Err(Error::try_message(
                 ErrorKind::State,
                 "Failed syntax root cursor cannot resume",
@@ -313,6 +360,8 @@ impl OwnedRoots {
         let ready = match self
             .future
             .as_mut()
+            .expect("live syntax traversal")
+            .as_mut()
             .poll(&mut Context::from_waker(Waker::noop()))
         {
             Poll::Ready(result) => {
@@ -321,7 +370,7 @@ impl OwnedRoots {
             }
             Poll::Pending => false,
         };
-        let page = self.mailbox.lock().take();
+        let page = self.mailbox.page.lock().take();
         if let Some(page) = page {
             #[cfg(test)]
             {
@@ -566,5 +615,145 @@ mod tests {
         let mut moved = Box::new(cursor);
         while !moved.advance(&mut roots, None).unwrap() {}
         assert_eq!(roots, (0..8192).map(Value::Object).collect::<Vec<_>>());
+    }
+}
+
+#[cfg(test)]
+mod syntax_retirement_tests {
+    use super::*;
+    use crate::gc_work::Worklist;
+    use crate::syntax::{Context as SyntaxContext, Wrapped};
+    use alloc::vec;
+    fn source(kind: usize, marker: &Arc<str>) -> Source {
+        let mut datum = Datum::Vector(
+            (0..4096)
+                .map(|_| Datum::Embedded(Value::Symbol(marker.clone())))
+                .collect(),
+            None,
+        );
+        for _ in 0..16 {
+            datum = Datum::List(vec![], Some(Box::new(datum)), None);
+        }
+        let datum = Arc::new(datum);
+        if kind == 0 {
+            return Source::Datum(datum);
+        }
+        let plan = Plan::Template(Template::Constant(Box::new(Wrapped {
+            datum,
+            context: Arc::new(SyntaxContext::default()),
+        })));
+        if kind == 1 {
+            Source::Plan(Arc::new(plan))
+        } else {
+            Source::Code(vec![Op::SyntaxPlan(Box::new(plan)), Op::Return].into(), 0)
+        }
+    }
+    struct Reject {
+        count: usize,
+    }
+    impl TraceSink<Value> for Reject {
+        fn push(&mut self, _: Value) {
+            self.count += 1;
+        }
+        fn check(&self) -> Result<()> {
+            if self.count >= 3 {
+                Err(Error::try_message(ErrorKind::Resource, "fixture rejection"))
+            } else {
+                Ok(())
+            }
+        }
+    }
+    #[test]
+    fn syntax_retirement_all_sources_and_cursor_states_preserve_the_last_owner() {
+        for kind in 0..3 {
+            for state in 0..5 {
+                let marker = Arc::<str>::from("cursor-last-owner");
+                let mut cursor = OwnedRoots::new(source(kind, &marker)).unwrap();
+                let mut out = Worklist::new();
+                match state {
+                    0 => {}
+                    1 => {
+                        assert!(!cursor.advance(&mut out, None).unwrap());
+                    }
+                    2 => {
+                        let token = Cancellation::try_new().unwrap();
+                        token.cancel();
+                        assert_eq!(
+                            cursor.advance(&mut out, Some(&token)).unwrap_err().kind,
+                            ErrorKind::Cancelled
+                        );
+                    }
+                    3 => {
+                        let mut sink = Reject { count: 0 };
+                        let mut failed = false;
+                        for _ in 0..1000 {
+                            if cursor.advance(&mut sink, None).is_err() {
+                                failed = true;
+                                break;
+                            }
+                        }
+                        assert!(failed);
+                    }
+                    _ => {
+                        let mut done = false;
+                        for _ in 0..1000 {
+                            if cursor.advance(&mut out, None).unwrap() {
+                                done = true;
+                                break;
+                            }
+                        }
+                        assert!(done);
+                    }
+                }
+                drop(out);
+                assert!(Arc::strong_count(&marker) >= 4097);
+                assert!(!cursor.retire_slice(0).unwrap());
+                assert_eq!(Arc::strong_count(&marker), 4097);
+                assert_eq!(
+                    cursor.advance(&mut Vec::new(), None).unwrap_err().kind,
+                    ErrorKind::State
+                );
+                assert_eq!(
+                    cursor.retire_slice(0).unwrap_err().kind,
+                    ErrorKind::Resource
+                );
+                let mut done = false;
+                for _ in 0..10000 {
+                    let before = Arc::strong_count(&marker);
+                    let end = cursor.retire_slice(usize::MAX).unwrap();
+                    assert!(before - Arc::strong_count(&marker) <= 64);
+                    if end {
+                        done = true;
+                        break;
+                    }
+                }
+                assert!(done);
+                assert_eq!(cursor.retirement_workspace_bytes(), 0);
+                assert_eq!(Arc::strong_count(&marker), 1);
+            }
+        }
+    }
+    #[test]
+    fn syntax_retirement_shared_source_is_left_intact_and_cursor_drop_is_safe() {
+        for kind in 0..3 {
+            for partial in [false, true] {
+                let marker = Arc::<str>::from("cursor-shared-owner");
+                let source = source(kind, &marker);
+                let shared = match &source {
+                    Source::Datum(v) => Source::Datum(v.clone()),
+                    Source::Plan(v) => Source::Plan(v.clone()),
+                    Source::Code(v, i) => Source::Code(v.clone(), *i),
+                };
+                let mut cursor = OwnedRoots::new(source).unwrap();
+                if partial {
+                    assert!(!cursor.retire_slice(usize::MAX).unwrap());
+                    cursor.retire_slice(usize::MAX).unwrap();
+                }
+                drop(cursor);
+                assert_eq!(Arc::strong_count(&marker), 4097);
+                drop(shared.retire());
+                assert_eq!(Arc::strong_count(&marker), 1);
+            }
+        }
     }
 }

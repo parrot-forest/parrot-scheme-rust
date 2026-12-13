@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T18:40:53.408003+00:00",
-  "scope_change": "新增必需小步.674已验证，无移除；.673/.671/.668进行中，父状态54/3/4。",
-  "headline": "来源位置图已接入：3218相关回归与4门禁通过",
+  "updated": "2026-12-13T19:15:14.649983+00:00",
+  "scope_change": "无新增或移除任务；.673/.671/.668三个小步已验证，父状态54/3/4。",
+  "headline": "统一语法树已接入：3239项相关回归与4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".674已验证；4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。 .673其余语法/字节码树、.669/.666/.625/.1241继续，非最终发行。",
+  "current_detail": "9文件（含1个新模块）、427项来源同摘要；std1808/no_std1431共3239项相关回归及4门禁。新增12方法，std12/no_std11。 .673/.671/.668已验证；执行重置、发布拒绝、完整账本和最终发行继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,171 @@
     }
   ],
   "batches": [
+    {
+      "id": "syntax-retire-20261214-formal-r01",
+      "title": "427项同源九文件接入",
+      "detail": "独占锁核对9文件白名单、427项摘要和逐名测试，接入执行测试0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b56826c4ff1afed14a66b965551c8bd8a587ddf6d8ebca7a691a6ec7a403811"
+    },
+    {
+      "id": "syntax-retire-20261214-r08",
+      "title": "3239项相关回归与4门禁通过",
+      "detail": "9文件（含1个新模块）、427项来源同摘要；std1808/no_std1431共3239项相关回归及4门禁。新增12方法，std12/no_std11。 核心单元、JVM运行时、普通allocator与3项额外真实故障；非最终工作区或发行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r08/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8c66eb19551056ee6e63989e18b8a84f1dd64bd636c99f942fce4d753974dcaf"
+    },
+    {
+      "id": "syntax-retire-20261214-r07",
+      "title": "相关回归Clippy前置门禁失败",
+      "detail": "Task/Step两个大型枚举警告及测试模块后导出位置警告，测试尚未执行；r08改用已有唯一Arc分配和内联结果，保留全部拒绝及小栈断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9de6ef7fa3b0b76972bba7d20ef4151f6b9452b00d00c174dc7a5c03374b15b0"
+    },
+    {
+      "id": "syntax-retire-20261214-r06",
+      "title": "23项定向通过",
+      "detail": "改用64层单元素vector保留扫描祖先栈；std9单元+3真实allocator、no_std8单元+3allocator全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8170c048993b249db6959bce32d55338b32b8fa3120bb2bfc0e89a668b711bf4"
+    },
+    {
+      "id": "syntax-retire-20261214-r05",
+      "title": "堆游标故障夹具未命中扫描栈申请",
+      "detail": "std9单元通过；allocator2/3，空列表尾链没有形成挂起扫描栈，夹具未触发要求的分配拒绝。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f3db23195e70b9aa64f44e6e8f71d686685c664830af13427072019661aa7c9"
+    },
+    {
+      "id": "syntax-retire-20261214-r04",
+      "title": "19项定向通过",
+      "detail": "std9单元+1真实allocator、no_std8单元+1allocator通过；96KiB栈原测试通过。后续增加来源链分叉和堆游标两项真实故障，等待复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41f8891052536cf1c484bad0c233de062cd8c7090e6637afc5e8232be7a3a1b3"
+    },
+    {
+      "id": "syntax-retire-20261214-stack-r01",
+      "title": "定位正常推进的分派栈帧",
+      "detail": "直接Drop通过，256步正常推进栈溢出；分派函数调试栈帧过大，拆分为独立节点处理函数，保持96KiB与原断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-stack-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c76b535b4058c8a8f87629369a8935f40d20c8ddade142e63fbf490359ab06ff"
+    },
+    {
+      "id": "syntax-retire-20261214-r03",
+      "title": "8项观察通过，小栈推进溢出",
+      "detail": "9项std专项中8项输出成功；96KiB栈测试推进时溢出，批次中止，不作通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "415490a2ee5b55b6807eab6b8660f30b22968893c30503b9884182d6448350a4"
+    },
+    {
+      "id": "syntax-retire-20261214-r02",
+      "title": "原4096引用反例转绿",
+      "detail": "统一树退休接入指令来源，原反例单项通过；全面边界待验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86aa439e1fde1e48b9951897319a2fe3f73c1b88686915b50209353380f9bc54"
+    },
+    {
+      "id": "syntax-retire-20261214-r01",
+      "title": "无分配Drop借用检查失败",
+      "detail": "原首版清理路径借出子节点同时改父节点，被Rust借用检查拒绝，测试0；改为先处理叶子再借子节点，未使用裸指针。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b26f75dcb3b1efe6967637017ab715745571656c7432a29573577cb9251e306"
+    },
+    {
+      "id": "syntax-retire-20261214-before-r01",
+      "title": "旧版指令子树同步析构反例",
+      "detail": "一条语法指令4096个引用一次清理全部释放，单项失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-retire-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b79edb598c63a405712994a4c7b1f023644a17ee5436b93ba04eecaffc4f086"
+    },
     {
       "id": "source-span-20261214-formal-r01",
       "title": "426项同源四文件接入",
@@ -143459,6 +143624,7 @@
     }
   ],
   "limits": [
+    "当前427项来源，9文件（含1个新模块）、427项来源同摘要；std1808/no_std1431共3239项相关回归及4门禁。新增12方法，std12/no_std11。 仍非全域OOM/固定墙钟时延或最终发行验收。",
     "当前426项来源：4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。 来源图其余入口、完整计量和最终发行未退出。",
     "当前425项来源：7文件（含1个测试支持模块）、425项来源同摘要；std1791/no_std1416共3207项相关回归及4门禁。新增7方法，std7/no_std6。 来源语法树和完整计量未退出，相关回归不等于最终发行。",
     "本批424项来源：4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。 只覆盖根队列，不覆盖共享来源树/执行重置/最终发行。",
@@ -143551,13 +143717,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T18:40:53.408003+00:00",
+    "verified_at": "2026-12-13T19:15:14.649983+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；本批四文件已接入，最新提交及推送见Git和本机覆盖。",
+        "git": "main；九文件验收接入，最新提交及推送见Git和本机覆盖。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -143578,7 +143744,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "426项与最终候选同源，3218相关回归及4门禁，无活动构建。",
+        "git": "427项与最终候选同源，3239项相关回归和4门禁；无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -143664,9 +143830,16 @@
         "role": "origin/expansion图退休、字节码位置清理及真实分配拒绝验收",
         "git": "4文件（含1个新模块）、426项来源同摘要；std1797/no_std1421共3218项相关回归及4门禁。新增8方法，std8/no_std7。",
         "relation": "四文件已验收接入，候选和失败/成功原件保留。"
+      },
+      {
+        "name": "统一语法树退休候选（已接入正式）",
+        "path": "隔离候选/syntax-retire",
+        "role": "GC游标、堆语法槽和字节码操作数共享树退休及故障恢复",
+        "git": "9文件（含1个新模块）、427项来源同摘要；std1808/no_std1431共3239项相关回归及4门禁。新增12方法，std12/no_std11。",
+        "relation": "九文件按白名单验收接入；候选与全部失败/成功原件保留。"
       }
     ],
-    "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",
+    "note": "已核对主仓、参考仓、当前会话与隔离候选。真实目录仅在本机覆盖层展示；公开版本保留逻辑路径。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

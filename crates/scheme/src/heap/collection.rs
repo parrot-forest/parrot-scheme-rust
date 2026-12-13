@@ -1,4 +1,5 @@
 use super::*;
+use crate::compiler::syntax_rules::retirement::RetiredSyntax;
 use crate::compiler::syntax_rules::root_trace::{OwnedRoots, Source};
 use crate::compiler::{Function, Op};
 
@@ -43,11 +44,13 @@ pub(super) struct Retired {
     slot: usize,
     object: Object,
     continuation: Option<crate::vm::retirement::RetiredContinuation>,
+    syntax: Option<RetiredSyntax>,
 }
 
 impl Retired {
     fn new(slot: usize, object: Object) -> Self {
         let mut continuation = None;
+        let mut syntax = None;
         let object = match object {
             Object::Continuation(value) => match triomphe::Arc::try_unwrap(value) {
                 Ok(value) => {
@@ -56,22 +59,38 @@ impl Retired {
                 }
                 Err(value) => Object::Continuation(value),
             },
+            Object::Syntax(value) => {
+                syntax = Some(RetiredSyntax::wrapped(value));
+                Object::Eof
+            }
+            Object::SyntaxPlan(value) => {
+                syntax = Some(RetiredSyntax::plan(value));
+                Object::Eof
+            }
             object => object,
         };
         Self {
             slot,
             object,
             continuation,
+            syntax,
         }
     }
     fn workspace_bytes(&self) -> usize {
         self.continuation
             .as_ref()
             .map_or(0, |c| c.workspace_bytes())
+            + self
+                .syntax
+                .as_ref()
+                .map_or(0, RetiredSyntax::workspace_bytes)
     }
     fn release(&mut self, workspace_limit: usize) -> Result<bool> {
         if let Some(continuation) = &mut self.continuation {
             return continuation.advance(64, workspace_limit);
+        }
+        if let Some(syntax) = &mut self.syntax {
+            return syntax.advance(64, workspace_limit);
         }
         Ok(match &mut self.object {
             Object::Vector(values, _)
@@ -94,7 +113,7 @@ impl Retired {
                 bindings.is_empty()
             }
             Object::Hashtable(table) => table.retire_entries(),
-            // Shared syntax retirement remains a separate scheduling boundary.
+            // Recursive syntax and continuation owners were detached above.
             _ => true,
         })
     }
@@ -106,7 +125,10 @@ impl Heap {
     }
     pub(crate) fn discard_collection(&mut self) {
         if let Some(collection) = self.collection.as_mut() {
-            if collection.roots.is_empty() && collection.continuation.is_none() {
+            if collection.roots.is_empty()
+                && collection.continuation.is_none()
+                && collection.syntax.is_none()
+            {
                 self.collection = None;
             } else {
                 // Reuse the old owner; repeated discard must not replace roots.
@@ -134,7 +156,10 @@ impl Heap {
         }
         if !collection.roots.is_empty() {
             collection.roots.retire_slice(64);
-            if collection.roots.is_empty() && collection.continuation.is_none() {
+            if collection.roots.is_empty()
+                && collection.continuation.is_none()
+                && collection.syntax.is_none()
+            {
                 self.collection = None;
             }
             return Ok(());
@@ -149,8 +174,21 @@ impl Heap {
                 return Ok(());
             }
             collection.continuation = None;
+            if collection.syntax.is_none() {
+                self.collection = None;
+            }
+            return Ok(());
         }
-        // Syntax/bytecode source trees still require their own retirement path.
+        if let Some(source) = &mut collection.syntax {
+            let before = source.retirement_workspace_bytes();
+            let limit = before.saturating_add(self.max_bytes.saturating_sub(self.bytes));
+            let result = source.retire_slice(limit);
+            self.bytes = self.bytes - before + source.retirement_workspace_bytes();
+            if !result? {
+                return Ok(());
+            }
+            collection.syntax = None;
+        }
         self.collection = None;
         Ok(())
     }
@@ -415,7 +453,9 @@ impl Collection {
                             self.phase = Phase::SweepSlots(index);
                             // Continuations always start on their own unit: at most
                             // 64 retirement operations, regardless of tree depth.
-                            if heap.retiring.as_ref().unwrap().continuation.is_some() {
+                            if heap.retiring.as_ref().unwrap().continuation.is_some()
+                                || heap.retiring.as_ref().unwrap().syntax.is_some()
+                            {
                                 return Ok(());
                             }
                             // Wide payloads consume their own next scheduling unit.
@@ -1289,3 +1329,155 @@ mod continuation_source_tests {
         assert!(heap.get(&root).is_ok());
     }
 }
+
+#[cfg(test)]
+mod syntax_retirement_tests {
+    use super::*;
+    use crate::compiler::Datum;
+    use crate::syntax::{Context, Plan, Template, Wrapped};
+    use core::num::NonZeroUsize;
+    use triomphe::Arc;
+    #[test]
+    fn syntax_retirement_heap_slots_keep_payload_and_charge_until_complete() {
+        for plan in [false, true] {
+            let mut vm = crate::Vm::default();
+            let marker = Arc::<str>::from("slot-syntax");
+            let wrapped = Wrapped {
+                datum: Arc::new(Datum::Vector(
+                    (0..4096)
+                        .map(|_| Datum::Embedded(Value::Symbol(marker.clone())))
+                        .collect(),
+                    None,
+                )),
+                context: Arc::new(Context::default()),
+            };
+            let object = if plan {
+                Object::SyntaxPlan(Arc::new(Plan::Template(Template::Constant(
+                    alloc::boxed::Box::new(wrapped),
+                ))))
+            } else {
+                Object::Syntax(Arc::new(wrapped))
+            };
+            vm.heap.alloc(object).unwrap();
+            let mut released = false;
+            for _ in 0..10000 {
+                let _ = vm.collect_garbage_slice(NonZeroUsize::MIN).unwrap();
+                if Arc::strong_count(&marker) < 4097 {
+                    assert!(Arc::strong_count(&marker) > 1);
+                    assert!(vm.heap.retiring.is_some());
+                    released = true;
+                    break;
+                }
+            }
+            assert!(released);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(Arc::strong_count(&marker), 1);
+            assert!(vm.heap.retiring.is_none());
+            assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+mod syntax_probe {
+    use super::*;
+    use triomphe::Arc;
+
+    pub struct SyntaxCursorProbe {
+        heap: Heap,
+        root: Value,
+        symbol: Arc<str>,
+    }
+    impl SyntaxCursorProbe {
+        /// 故障注入前建立夹具；之后游标是语法计划的最后所有者。
+        pub fn new() -> Result<Self> {
+            let mut probe = Self::tracing()?;
+            probe.detach_source()?;
+            Ok(probe)
+        }
+        /// 保留堆所有者，用于扫描future自身分配失败的验证。
+        pub fn tracing() -> Result<Self> {
+            let mut heap = Heap::new(32, 8 << 20);
+            let symbol = Arc::<str>::from("syntax-source-probe");
+            let source = Arc::new({
+                use crate::compiler::Datum;
+                use crate::syntax::{Context, Plan, Template, Wrapped};
+                let mut datum = Datum::Vector(
+                    (0..4096)
+                        .map(|_| Datum::Embedded(Value::Symbol(symbol.clone())))
+                        .collect(),
+                    None,
+                );
+                for _ in 0..64 {
+                    datum = Datum::Vector(alloc::vec![datum], None);
+                }
+                Plan::Template(Template::Constant(alloc::boxed::Box::new(Wrapped {
+                    datum: Arc::new(datum),
+                    context: Arc::new(Context::default()),
+                })))
+            });
+            let root = heap.alloc(Object::SyntaxPlan(source.clone()))?;
+            heap.begin_empty_collection(0, None)?;
+            let mut roots = Worklist::new();
+            roots.push(root.clone());
+            heap.supply_collection_roots(&mut roots, &mut Worklist::new())?;
+            for _ in 0..1000 {
+                heap.advance_collection(&[], 1, None)?;
+                if Arc::strong_count(&source) == 3 {
+                    break;
+                }
+            }
+            assert_eq!(
+                Arc::strong_count(&source),
+                3,
+                "fixture must suspend its source trace"
+            );
+            drop(source);
+            Ok(Self { heap, root, symbol })
+        }
+        pub fn detach_source(&mut self) -> Result<()> {
+            self.heap.replace(&self.root, Object::Eof)
+        }
+        pub fn trace_slice(&mut self) -> Result<bool> {
+            self.heap
+                .advance_collection(&[], 1, None)
+                .map(|p| p == CollectionProgress::Complete)
+        }
+        pub fn discard(&mut self) {
+            self.heap.discard_collection();
+        }
+        pub fn step(&mut self) -> Result<bool> {
+            self.heap.retire_collection_slice(None)?;
+            Ok(!self.heap.has_retired_collection())
+        }
+        pub fn references(&self) -> usize {
+            Arc::strong_count(&self.symbol)
+        }
+        pub fn heap_bytes(&self) -> usize {
+            self.heap.bytes
+        }
+        pub fn recover(&mut self) -> Result<()> {
+            for _ in 0..10000 {
+                if self.step()? {
+                    break;
+                }
+            }
+            assert!(!self.heap.has_retired_collection());
+            self.heap.begin_empty_collection(0, None)?;
+            let mut roots = Worklist::new();
+            roots.push(self.root.clone());
+            self.heap
+                .supply_collection_roots(&mut roots, &mut Worklist::new())?;
+            for _ in 0..10000 {
+                if self.heap.advance_collection(&[], 1, None)? == CollectionProgress::Complete {
+                    break;
+                }
+            }
+            self.heap.finish_collection()?;
+            self.heap.get(&self.root)?;
+            Ok(())
+        }
+    }
+}
+#[cfg(feature = "test-support")]
+pub use syntax_probe::SyntaxCursorProbe;

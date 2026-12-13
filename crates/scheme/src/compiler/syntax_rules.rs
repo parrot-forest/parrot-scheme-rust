@@ -8,6 +8,9 @@ pub(super) mod copy_work;
 #[path = "syntax_roots.rs"]
 pub(crate) mod root_trace;
 
+#[path = "syntax_retirement.rs"]
+pub(crate) mod retirement;
+
 #[derive(Debug)]
 enum Pattern {
     Any,
