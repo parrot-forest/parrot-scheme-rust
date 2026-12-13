@@ -1,7 +1,9 @@
 use super::{Action, Bundle};
+#[cfg(test)]
+use crate::gc_work::RootScan;
 use crate::{
     Result, Vm,
-    gc_work::{RootScan, TraceSink},
+    gc_work::TraceSink,
     heap::Value,
     native_work::PendingWork,
     vm::list_spine::{CHUNK, ListSpine},
@@ -36,6 +38,16 @@ impl ListApply {
         }
     }
 
+    pub(crate) fn root_page<T: TraceSink<Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        page.push(self.procedure.clone());
+        self.spine.roots(page);
+        page.slice(&self.args);
+    }
+
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         roots: &mut impl TraceSink<Value>,

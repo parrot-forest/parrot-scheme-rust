@@ -1,7 +1,9 @@
 use super::{Action, Bundle};
+#[cfg(test)]
+use crate::gc_work::RootScan;
 use crate::{
     Result, Vm,
-    gc_work::{RootScan, TraceSink},
+    gc_work::TraceSink,
     heap::{Object, Value},
     native_work::PendingWork,
     vm::list_spine::{CHUNK, ListSpine},
@@ -38,6 +40,19 @@ impl ListAppend {
         }
     }
 
+    pub(crate) fn root_page<T: TraceSink<Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        page.slice(&self.inputs);
+        if let Some(spine) = &self.spine {
+            spine.roots(page);
+        }
+        page.slice(&self.elements);
+        page.push(self.tail.clone());
+    }
+
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         roots: &mut impl TraceSink<Value>,

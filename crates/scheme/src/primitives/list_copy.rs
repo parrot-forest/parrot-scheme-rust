@@ -1,7 +1,9 @@
 use super::{Action, Bundle};
+#[cfg(test)]
+use crate::gc_work::RootScan;
 use crate::{
     Error, ErrorKind, Result, Vm,
-    gc_work::{RootScan, TraceSink},
+    gc_work::TraceSink,
     heap::{Object, Value},
     native_work::PendingWork,
     vm::list_spine::{CHUNK, ListSpine},
@@ -50,6 +52,21 @@ impl ListCopy {
         }
     }
 
+    pub(crate) fn root_page<T: TraceSink<Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        self.spine.roots(page);
+        if let Some(next) = &self.cursor {
+            page.push(next.clone());
+        }
+        match &self.target {
+            Target::Vector(elements) => page.slice(elements),
+            Target::Reverse(tail) => page.push(tail.clone()),
+        }
+    }
+
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         roots: &mut impl TraceSink<Value>,

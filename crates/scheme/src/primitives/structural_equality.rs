@@ -1,7 +1,9 @@
 use super::{Action, eqv, scalar_equality};
+#[cfg(test)]
+use crate::gc_work::RootScan;
 use crate::{
     Error, ErrorKind, Result, Vm,
-    gc_work::{RootScan, TraceSink},
+    gc_work::TraceSink,
     heap::{Object, Value},
     native_work::PendingWork,
 };
@@ -23,7 +25,8 @@ enum Item {
 
 pub(crate) struct StructuralEquality {
     todo: Vec<Item>,
-    classes: HashTable<ClassNode>,
+    class_index: HashTable<usize>,
+    classes: Vec<ClassNode>,
     cursor: Option<Cursor>,
     visited: usize,
 }
@@ -53,7 +56,8 @@ impl StructuralEquality {
         todo.push(Item::Compare(left, right));
         Ok(Self {
             todo,
-            classes: HashTable::new(),
+            class_index: HashTable::new(),
+            classes: Vec::new(),
             cursor: None,
             visited: 0,
         })
@@ -72,9 +76,11 @@ impl StructuralEquality {
     }
 
     fn node(&mut self, object: usize) -> &mut ClassNode {
-        self.classes
-            .find_mut(object_hash(object), |n| n.object == object)
-            .expect("class parent is a rooted member")
+        let index = *self
+            .class_index
+            .find(object_hash(object), |&i| self.classes[i].object == object)
+            .expect("class parent is a rooted member");
+        &mut self.classes[index]
     }
 
     fn root(&mut self, mut object: usize) -> usize {
@@ -94,33 +100,41 @@ impl StructuralEquality {
             return Ok(false);
         }
         let absent = [left, right].map(|id| {
-            self.classes
-                .find(object_hash(id), |n| n.object == id)
+            self.class_index
+                .find(object_hash(id), |&i| self.classes[i].object == id)
                 .is_none()
         });
         let needed = usize::from(absent[0]) + usize::from(absent[1]);
         if let Some(budget) = &vm.heap.budget {
             budget.allocate(64 * needed as u64)?;
         }
-        let rehash = |n: &ClassNode| object_hash(n.object);
-        if needed > self.classes.capacity() - self.classes.len() {
+        if needed > self.class_index.capacity() - self.class_index.len() {
             vm.cancellation.check()?;
             self.classes
-                .try_reserve(needed, rehash)
+                .try_reserve(needed)
+                .map_err(|_| workspace_failure())?;
+            self.class_index
+                .try_reserve(needed, |&i| object_hash(self.classes[i].object))
                 .map_err(|_| workspace_failure())?;
             vm.cancellation.check()?;
+        } else {
+            self.classes
+                .try_reserve(needed)
+                .map_err(|_| workspace_failure())?;
         }
+        // Both stores are reserved before publishing any member or union edge.
         for (id, missing) in [left, right].into_iter().zip(absent) {
             if missing {
-                self.classes.insert_unique(
-                    object_hash(id),
-                    ClassNode {
-                        object: id,
-                        parent: id,
-                        rank: 0,
-                    },
-                    rehash,
-                );
+                let index = self.classes.len();
+                self.classes.push(ClassNode {
+                    object: id,
+                    parent: id,
+                    rank: 0,
+                });
+                self.class_index
+                    .insert_unique(object_hash(id), index, |&i| {
+                        object_hash(self.classes[i].object)
+                    });
             }
         }
         let (x, y) = (self.root(left), self.root(right));
@@ -275,6 +289,21 @@ impl StructuralEquality {
         Ok(None)
     }
 
+    pub(crate) fn root_page<T: TraceSink<Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        page.indexed(self.classes.len(), |i| {
+            Some(Value::Object(self.classes[i].object))
+        });
+        // Empty Vector work items still consume positions; sparse work is bounded.
+        page.indexed(self.todo.len() * 2, |i| match &self.todo[i / 2] {
+            Item::Compare(a, b) => Some(if i % 2 == 0 { a.clone() } else { b.clone() }),
+            Item::Vector(_, _) => None,
+        });
+    }
+
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         out: &mut impl TraceSink<Value>,
@@ -308,19 +337,19 @@ mod growth_tests {
             let mut vm = Vm::default();
             let mut work = StructuralEquality::new(Value::Nil, Value::Nil).unwrap();
             let mut keys = Vec::new();
-            while work.classes.capacity() < 1024
-                || work.classes.capacity() - work.classes.len() >= 2
+            while work.class_index.capacity() < 1024
+                || work.class_index.capacity() - work.classes.len() >= 2
             {
                 let key = (keys.len(), usize::MAX - keys.len());
                 assert!(work.join(key, &vm).unwrap());
                 keys.push(key);
             }
-            let capacity = work.classes.capacity();
+            let capacity = work.class_index.capacity();
             let key = (keys.len(), usize::MAX - keys.len());
             vm.cancellation = Cancellation::after_polls(checkpoint).0;
             assert_eq!(work.join(key, &vm).unwrap_err().kind, ErrorKind::Cancelled);
             assert_eq!(work.classes.len(), keys.len() * 2);
-            assert_eq!(work.classes.capacity() > capacity, checkpoint == 2);
+            assert_eq!(work.class_index.capacity() > capacity, checkpoint == 2);
             vm.cancellation = Cancellation::default();
             for old in keys {
                 assert!(!work.join(old, &vm).unwrap());
@@ -349,7 +378,7 @@ mod growth_tests {
             loop {
                 assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
                 if let Some(PendingWork::StructuralEquality(work)) = &vm.native_work {
-                    let capacity = work.classes.capacity();
+                    let capacity = work.class_index.capacity();
                     if after {
                         if previous.is_some_and(|old| old >= 1024 && capacity > old) {
                             break;

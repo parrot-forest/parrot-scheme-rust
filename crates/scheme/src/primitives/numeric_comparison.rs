@@ -1,9 +1,7 @@
 use super::{Action, Bundle, ErrorKind, Number, Result, Value, Vm, arity, err, relation};
-use crate::{
-    gc_work::{RootScan, TraceSink},
-    native_work::PendingWork,
-    runtime_costs,
-};
+#[cfg(test)]
+use crate::gc_work::RootScan;
+use crate::{gc_work::TraceSink, native_work::PendingWork, runtime_costs};
 
 const VALIDATION_BLOCK: usize = 16;
 const CHUNK: usize = 64;
@@ -41,6 +39,14 @@ impl NumericComparison {
         self.name
     }
 
+    pub(crate) fn root_page<T: TraceSink<Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        page.slice(&self.args);
+    }
+
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         out: &mut impl TraceSink<Value>,

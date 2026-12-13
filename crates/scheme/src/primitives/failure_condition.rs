@@ -1,10 +1,8 @@
 use super::{Action, string};
+#[cfg(test)]
+use crate::gc_work::RootScan;
 use crate::{
-    Error, Result, Vm,
-    gc_work::{RootScan, TraceSink},
-    heap::Value,
-    native_work::PendingWork,
-    vm::Bundle,
+    Error, Result, Vm, gc_work::TraceSink, heap::Value, native_work::PendingWork, vm::Bundle,
 };
 use alloc::vec::Vec;
 
@@ -46,6 +44,15 @@ impl FailureCondition {
         }
     }
 
+    pub(crate) fn root_page<T: TraceSink<Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        page.push(self.irritants.clone());
+        page.slice(&self.args);
+    }
+
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         roots: &mut impl TraceSink<Value>,

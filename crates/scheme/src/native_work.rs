@@ -153,6 +153,90 @@ impl PendingWork {
         roots: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
         scan: &mut crate::gc_work::RootScan<'_>,
     ) -> Result<()> {
+        let mut offset = 0;
+        loop {
+            scan.checkpoint()?;
+            if self.roots_step(&mut offset, roots, 64, None)? {
+                return Ok(());
+            }
+        }
+    }
+
+    /// The work is frozen while its roots are enumerated. On mutation or any
+    /// failure, the VM must discard the whole root plan and restart at zero.
+    pub(crate) fn roots_step<T: crate::gc_work::TraceSink<crate::heap::Value>>(
+        &self,
+        offset: &mut usize,
+        roots: &mut T,
+        limit: usize,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<bool> {
+        roots.check()?;
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        let mut page = crate::gc_work::RootPage::new(roots, *offset, limit);
+        self.root_page(&mut page);
+        let mut next = *offset;
+        let complete = page.finish(&mut next);
+        roots.check()?;
+        *offset = next;
+        Ok(complete)
+    }
+
+    fn root_page<T: crate::gc_work::TraceSink<crate::heap::Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        use crate::gc_work::TraceSink;
+        match self {
+            Self::ChunkJoin(work) => work.roots(page),
+            Self::Container(work) => work.roots(page),
+            Self::MemoryLine(work) => page.push(work.port.clone()),
+            Self::CommandLine(work) => work.roots(page),
+            Self::SequenceList(work) => work.roots(page),
+            Self::ListIndex(work) => work.roots(page),
+            Self::ListSearch(work) => work.root_page(page),
+            Self::ListShape(work) => work.roots(page),
+            Self::ListCopy(work) => work.root_page(page),
+            Self::ListAppend(work) => work.root_page(page),
+            Self::ListApply(work) => work.root_page(page),
+            Self::NumericComparison(work) => work.root_page(page),
+            Self::Extrema(work) => page.slice(&work.args),
+            Self::StringComparison(work) => page.slice(&work.args),
+            Self::TextHash(work) => page.push(work.input.clone()),
+            Self::CharacterComparison(work) => page.slice(work.remaining.as_slice()),
+            Self::ScalarEquality(work) => page.slice(&work.args),
+            Self::StructuralEquality(work) => work.root_page(page),
+            Self::BytevectorEqual(work) => work.roots(page),
+            Self::BytevectorCopy(work) => page.push(work.source.clone()),
+            Self::StringCopy(work) => page.push(work.source.clone()),
+            Self::Failure(work) => work.root_page(page),
+            Self::Uncaught(work) => page.push(work.condition.clone()),
+            Self::SymbolText(_) => {}
+            Self::StringConstructor(work) => page.slice(work.remaining.as_slice()),
+            Self::StringAppend(work) => page.slice(&work.inputs),
+            Self::ListConversion(work) => work.roots(page),
+            Self::IntegerListBytes(work) => work.roots(page),
+            Self::Utf(work) => page.push(work.input.clone()),
+            Self::Casing(work) => page.push(work.input.clone()),
+            Self::Normalization(work) => page.push(work.input.clone()),
+            Self::Numeric(_) => {}
+            Self::RadixText(work) => page.push(work.source.clone()),
+            Self::DecimalText(work) => {
+                if let Some(source) = work.root() {
+                    page.push(source.clone());
+                }
+            }
+        }
+    }
+
+    #[cfg(test)]
+    fn reference_roots(
+        &self,
+        roots: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
         match self {
             Self::ChunkJoin(work) => work.roots(roots),
             Self::Container(work) => work.roots(roots),
@@ -765,3 +849,154 @@ mod tests {
 #[cfg(test)]
 #[path = "arithmetic_fold_tests.rs"]
 mod arithmetic_fold_tests;
+
+#[cfg(test)]
+mod paged_root_tests {
+    use super::*;
+    use crate::gc_work::{RootScan, Worklist};
+    use crate::{Cancellation, RunState};
+
+    const SETUP: &str = "(define xs (vector->list (make-vector 1024 7)))
+        (define chars (vector->list (make-vector 1024 #\\a)))
+        (define text (make-string 1024 #\\a))
+        (define texts (vector->list (make-vector 128 text)))
+        (define a (make-vector 1024 (cons 1 2)))
+        (define b (make-vector 1024 (cons 1 2)))";
+
+    fn compare(work: &PendingWork) -> usize {
+        let mut expected = Vec::new();
+        work.reference_roots(&mut expected, &mut RootScan::new(None))
+            .unwrap();
+        let mut offset = 0;
+        let mut actual = Vec::new();
+        assert_eq!(
+            work.roots_step(&mut offset, &mut actual, 0, None).unwrap(),
+            expected.is_empty()
+        );
+        assert_eq!(offset, 0);
+        assert!(actual.is_empty());
+        let token = Cancellation::after_polls(1).0;
+        assert_eq!(
+            work.roots_step(&mut offset, &mut actual, 7, Some(&token))
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(offset, 0);
+        assert!(actual.is_empty());
+        let mut steps = 0;
+        loop {
+            let previous = offset;
+            let produced = actual.len();
+            let complete = work.roots_step(&mut offset, &mut actual, 7, None).unwrap();
+            assert!(offset - previous <= 7);
+            assert!(actual.len() - produced <= 7);
+            steps += 1;
+            assert!(steps < 100_000);
+            if complete {
+                break;
+            }
+        }
+        assert_eq!(actual, expected, "{} roots", work.name());
+        let count = actual.len();
+        assert!(work.roots_step(&mut offset, &mut actual, 64, None).unwrap());
+        assert_eq!(actual.len(), count);
+        steps
+    }
+
+    #[test]
+    fn paged_native_roots_match_prior_collectors_across_wide_operations() {
+        let cases = [
+            ("append", "(append xs xs)"),
+            ("apply", "(apply list xs)"),
+            ("list->vector", "(list->vector xs)"),
+            ("reverse", "(reverse xs)"),
+            ("=", "(apply = xs)"),
+            ("max", "(apply max xs)"),
+            ("string=?", "(apply string=? texts)"),
+            ("char=?", "(apply char=? chars)"),
+            ("boolean=?", "(apply boolean=? (map (lambda (x) #t) xs))"),
+            ("equal?", "(equal? a b)"),
+            ("member", "(member a (list b))"),
+            ("error", "(guard (e (else #f)) (apply error #f text xs))"),
+            ("string", "(apply string chars)"),
+            ("string-append", "(apply string-append texts)"),
+        ];
+        let mut wide = 0;
+        for (name, program) in cases {
+            let mut vm = Vm::default();
+            vm.eval(SETUP).unwrap();
+            vm.start(program).unwrap();
+            let mut seen = 0;
+            for _ in 0..200_000 {
+                if let Some(work) = &vm.native_work {
+                    if work.name() == name {
+                        wide += usize::from(compare(work) > 1);
+                        seen += 1;
+                    }
+                }
+                match vm.run_slice(1).unwrap() {
+                    RunState::Complete(_) => break,
+                    RunState::Yielded => (),
+                    #[cfg(feature = "std")]
+                    RunState::Waiting { .. } => panic!("unexpected host wait"),
+                }
+            }
+            assert!(seen > 0, "missing native phase: {name}");
+            assert!(!vm.is_running(), "operation did not finish: {name}");
+        }
+        assert!(wide > cases.len());
+    }
+
+    #[test]
+    fn failing_root_output_does_not_publish_a_resume_position() {
+        struct Refused {
+            written: usize,
+            fail_at: usize,
+        }
+        impl crate::gc_work::TraceSink<crate::heap::Value> for Refused {
+            fn push(&mut self, _: crate::heap::Value) {
+                self.written += 1;
+            }
+            fn check(&self) -> Result<()> {
+                if self.written >= self.fail_at {
+                    Err(Error::allocation_failed("refused roots"))
+                } else {
+                    Ok(())
+                }
+            }
+        }
+        let mut vm = Vm::default();
+        vm.eval(SETUP).unwrap();
+        vm.start("(append xs xs)").unwrap();
+        for _ in 0..10_000 {
+            if let Some(work) = &vm.native_work {
+                for fail_at in [0, 3] {
+                    let mut offset = 0;
+                    let mut refused = Refused {
+                        written: 0,
+                        fail_at,
+                    };
+                    assert_eq!(
+                        work.roots_step(&mut offset, &mut refused, 64, None)
+                            .unwrap_err()
+                            .kind,
+                        ErrorKind::Resource
+                    );
+                    assert_eq!(offset, 0);
+                    assert!(refused.written <= 64);
+                }
+                let mut offset = 0;
+                let mut recovered = Worklist::new();
+                while !work
+                    .roots_step(&mut offset, &mut recovered, 64, None)
+                    .unwrap()
+                {}
+                assert!(recovered.check().is_ok());
+                return;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        panic!("native operation not reached");
+    }
+}

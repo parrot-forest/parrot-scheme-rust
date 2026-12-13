@@ -2,11 +2,9 @@ use super::{
     Action, Value, Vm, eqv, identity, pair, scalar_equality,
     structural_equality::StructuralEquality,
 };
-use crate::{
-    Error, ErrorKind, Result,
-    gc_work::{RootScan, TraceSink},
-    native_work::PendingWork,
-};
+#[cfg(test)]
+use crate::gc_work::RootScan;
+use crate::{Error, ErrorKind, Result, gc_work::TraceSink, native_work::PendingWork};
 use triomphe::Arc;
 
 enum Compare {
@@ -142,6 +140,22 @@ impl ListSearch {
         Ok(None)
     }
 
+    pub(crate) fn root_page<T: TraceSink<Value>>(
+        &self,
+        page: &mut crate::gc_work::RootPage<'_, T>,
+    ) {
+        for value in [&self.key, &self.cursor, &self.anchor] {
+            page.push(value.clone());
+        }
+        if let Some(pending) = &self.pending {
+            page.push(pending.found.clone());
+            if let Compare::Objects(walk) = &pending.comparison {
+                walk.root_page(page);
+            }
+        }
+    }
+
+    #[cfg(test)]
     pub(crate) fn roots(
         &self,
         roots: &mut impl TraceSink<Value>,

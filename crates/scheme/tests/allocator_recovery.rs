@@ -385,17 +385,34 @@ fn structural_equality_recovers_when_the_seen_table_cannot_grow() {
     const NAME: &str = "structural_equality_recovers_when_the_seen_table_cannot_grow";
     const CHILD: &str = "PARROT_SCHEME_EQUAL_GROWTH";
     let Ok(mode) = std::env::var(CHILD) else {
-        run_allocation_children(NAME, CHILD, &["seen"]);
+        run_allocation_children(NAME, CHILD, &["seen", "nodes", "index"]);
         return;
     };
-    assert_eq!(allocation_mode(&mode), "seen");
+    limit_injection_to_current_thread();
+    let exact = match allocation_mode(&mode) {
+        "seen" => None,
+        "nodes" => Some(1024 * std::mem::size_of::<(usize, usize, u8)>()),
+        "index" => {
+            // Measure this target's hash index layout, not a 64-bit constant.
+            let mut index = hashbrown::HashTable::<usize>::new();
+            RECORD_COUNT.store(0, Ordering::Relaxed);
+            RECORD_THRESHOLD.store(800 * std::mem::size_of::<usize>(), Ordering::Relaxed);
+            RECORD_ACTIVE.store(true, Ordering::Relaxed);
+            index.try_reserve(800, |&i| i as u64).unwrap();
+            RECORD_ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(RECORD_COUNT.load(Ordering::Relaxed), 1);
+            Some(RECORD_LAST.load(Ordering::Relaxed))
+        }
+        _ => panic!("unknown equality allocation target"),
+    };
     let mut vm = Vm::default();
     vm.eval("(define (copy) (vector->list (make-vector 780 #t))) (define a (copy)) (define b (copy)) (define result 'old)").unwrap();
     let program = "(set! result (equal? a b))";
     vm.start(program).unwrap();
     // A flat list keeps the pending edge stack small while its equivalence table grows.
     const TABLE_GROWTH: usize = 8 * 1024;
-    THRESHOLD.store(TABLE_GROWTH, Ordering::Relaxed);
+    EXACT_BYTES.store(exact.unwrap_or(0), Ordering::Relaxed);
+    THRESHOLD.store(exact.unwrap_or(TABLE_GROWTH), Ordering::Relaxed);
     ACTIVE.store(true, Ordering::Relaxed);
     let error = loop {
         match vm.run_slice(1) {
@@ -405,7 +422,11 @@ fn structural_equality_recovers_when_the_seen_table_cannot_grow() {
         }
     };
     ACTIVE.store(false, Ordering::Relaxed);
-    assert!(FAILED_BYTES.load(Ordering::Relaxed) >= TABLE_GROWTH);
+    if let Some(exact) = exact {
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), exact);
+    } else {
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) >= TABLE_GROWTH);
+    }
     assert_eq!(error.kind, ErrorKind::Resource);
     check_diagnostic(&error, Some("Equality workspace allocation failed"));
     vm.try_collect_garbage().unwrap();
