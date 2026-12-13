@@ -37,3 +37,6 @@ docs/progress/PROJECT_TODO_*.html
 /docs/licenses/
 /docs/evidence/
 .DS_Store
+
+# macOS 资源分叉旁文件不属于语言源码或发行输入。
+._*

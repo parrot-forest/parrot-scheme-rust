@@ -20,6 +20,21 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def owner_send_diagnostic(message):
+    """接受闭包捕获 Engine 后违反 spawn 的 Send 约束的两种诊断链。"""
+    rendered = message.get('rendered') or ''
+    return (message.get('level') == 'error'
+            and (message.get('code') or {}).get('code') == 'E0277'
+            and any(text in message.get('message', '') for text in (
+                'cannot be sent between threads safely',
+                'cannot be shared between threads safely'))
+            and 'Engine' in rendered and '`Send`' in rendered and 'spawn' in rendered
+            and any(span.get('is_primary') and span.get('file_name') == 'examples/foreign_owner.rs'
+                    and any('std::thread::spawn(move ||' in text.get('text', '')
+                            for text in span.get('text', []))
+                    for span in message.get('spans', [])))
+
+
 def check_isolation_owner(consumer, cargo, env):
     fixture = consumer / 'examples'
     fixture.mkdir(exist_ok=True)
@@ -40,9 +55,7 @@ def check_isolation_owner(consumer, cargo, env):
                                  capture_output=True, timeout=120)
         diagnostics = [entry['message'] for line in checked.stdout.splitlines()
                        for entry in [json.loads(line)] if entry.get('reason') == 'compiler-message']
-        codes = [msg for msg in diagnostics if (msg.get('code') or {}).get('code') == 'E0277'
-                 and 'cannot be sent between threads safely' in msg['message']
-                 and 'Engine' in msg['rendered']]
+        codes = [msg for msg in diagnostics if owner_send_diagnostic(msg)]
         if checked.returncode == 0 or not codes:
             raise ValueError(f'Engine 跨线程操作 {operation} 缺少 Send 所有权诊断')
         errors[operation] = [msg['message'] for msg in codes]
@@ -108,8 +121,9 @@ def verify_host_contracts(root, stage, kit, env, result):
 
 
 def main():
-    root = Path(__file__).resolve().parents[1]
-    if root != (Path.home() / 'parrot/lang/scheme') or Path.cwd() != root:
+    # 验收工具可先在仓库外的隔离候选中复验；运行目录仍必须是指定远端。
+    root = Path.cwd().resolve()
+    if root != (Path.home() / 'parrot/lang/scheme'):
         raise SystemExit('请在指定远端运行')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sdk', type=Path, required=True)
@@ -129,7 +143,8 @@ def main():
     assert sdk['shared_examples']['archive_sha256'] == snapshot['archive_sha256']
     result = dict(success=False, execution=context(), revision=snapshot['base_commit'],
                   archive_sha256=sdk['archive_sha256'], jvm_archive_sha256=snapshot['archive_sha256'],
-                  jvm_receipt_sha256=sha(receipt), sdk_receipt_sha256=sha(args.sdk), cases=[])
+                  jvm_receipt_sha256=sha(receipt), sdk_receipt_sha256=sha(args.sdk),
+                  harness_sha256=sha(Path(__file__)), cases=[])
     try:
         with tempfile.TemporaryDirectory(dir=root / '.env') as stage:
             stage = Path(stage)

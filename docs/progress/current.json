@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T05:08:33.430633+00:00",
-  "scope_change": ".1216/.1217/.1218 三个恢复小步与 .1543 新源码合批已验证；.1538 当前 JVM 全部迁移、差分及标准追踪已验证。",
-  "headline": "双配置合批通过：3673 / 3048；当前 JVM 两套 1450 项通过，继续迁移与差分",
+  "updated": "2026-12-13T05:52:03.869950+00:00",
+  "scope_change": "细化当前制品验收为 .1549 宿主、.1550分配索引、.1551 ARM64、.1552 MCU、.1553长稳，继承父项范围；无删除需求。",
+  "headline": "SDK与宿主通过；ARM64 7390项、M7两配置各1407项通过",
   "current_task_id": "T04-04",
-  "current_detail": "当前源码 std 3684、no_std 3048、JVM 4638 迁移断言、1380 共享程序和 493 R6RS 义务全部通过，逐名无旧用例缺失。准备保存、提交并进入 .1539 当前 CLI/离线 SDK 制品验收。",
+  "current_detail": "权威Rust主仓main 15866440；SDK6732、宿主41、ARM64共7390通过，RK3576离线包1380通过。M7四配置1407/1407/14/1通过；打包因公开摘要清理触发不可变性拒绝，原件保留并只复验打包。7200秒长稳继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,305 @@
     }
   ],
   "batches": [
+    {
+      "id": "runtime-storage-be9e30c-20261213-mcu-oom",
+      "title": "当前MCU真实拒绝终止策略",
+      "detail": "Cortex-M7内部堆真实1024字节申请拒绝，输出约定终止诊断并以状态1退出；按设备失败终止策略验收通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-mcu-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d00acafa8d2d89fc9ff20fc049102b8864e887724eb3c119f92975e6d3c3b813"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-mcu-base",
+      "title": "当前MCU基础配置",
+      "detail": "Cortex-M7基础配置14项通过；释放后活跃堆0字节。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-mcu-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73190be829e452a1daaccc8fc72db72e486b36ad80e99394af2a7127295a43e7"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-mcu-pack-receipt-change",
+      "title": "MCU打包期间摘要变化拒绝",
+      "detail": "M7离线包最终不可变性检查拒绝；期间公开差分摘要移除了机器身份字段。语言源码、原始差分及四配置固件保持不变。保留失败，使用固定的新公开摘要重跑打包复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-mcu-pack-receipt-change/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "162d7f45b79f87744f4ce476d2814f28b92aaf9e578410c6fd4a319b19f6448d"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-rk3576",
+      "title": "当前RK3576离线软件包",
+      "detail": "RK3576软件包独立复建与原ARM制品逐字节相同；解包入口在AArch64仿真重放1380/1380共享程序。真实板测仍缺设备。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9c27701d1357dda8777a132cbb32bb479cc2aa4d68edbddbd8607b99cb6f7e90"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-mcu-full",
+      "title": "当前Cortex-M7内部堆固件",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fd35dbb44ccbe804308454b483cc49767948a3e5e8e09ffb91ee973475fd13c2"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-mcu-external",
+      "title": "当前Cortex-M7外部堆固件",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-mcu-external/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55c767886aafcfab46b6dfbbe51810980022bd9bf29d7261b7eec7f304621dbf"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-arm",
+      "title": "当前AArch64语言与共享程序",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "076f4ac3a04325f2a1fcfd07937004632edf55c4b6415e707acf4a32a9e7bbde"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-latency",
+      "title": "当前源码取消恢复与时延采样",
+      "detail": "远端Linux release候选公开API的取消及恢复、64指令时间片和万对存活/退休GC测量；请求前后时间与样本完整保留。通过仅表示这些功能及采样执行成功，没有最大时延合格阈值，不证明编译阶段独立分片、原生调用可抢占、MCU/RK3576或硬实时。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "27af9a871756ca35a3ff775e057e7972a04ae531590df7711c5c20c8cd126fa7"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-allocation-map",
+      "title": "当前SDK双配置分配索引",
+      "detail": "当前SDK两配置150项源码位置检查和112项实际调用匹配通过；保留原51个调用定位并新增8个。SourceExpansion改用triomphe及一个闭包行号移动已逐项说明。索引不代表全域OOM恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c16df74a34087943d392264d37f1b3186b7b2d7e1d6a7df93a23ff8b99b63db"
+    },
+    {
+      "id": "runtime-storage-host-diagnostic-20261213",
+      "title": "跨线程诊断匹配与错误归因拒绝",
+      "detail": "从真实独立编译诊断复核匹配，五种错误归因反例均拒绝；完整包外宿主复验另有批次。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-host-diagnostic-20261213/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "652ad571b17f9b9fe6b8bd487100646e7caf139e3fc4537b3cb40889cdecf357"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-host-r02",
+      "title": "当前SDK包外宿主合同复验",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-host-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f8b7e6c6ddf21408a5d6cbcafab8b58758dada0ef46dd3951d291e17430de12"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-host",
+      "title": "宿主跨线程负例检查器误判",
+      "detail": "前三个嵌入示例对照通过；Engine跨线程负例正确编译失败，但旧检查器仅匹配cannot be sent措辞，未识别Sync到Send的诊断链。保留失败，修正工具后新批次复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "890d2614398f846f9d792dfbcded49bb11141c3bc27af216236f52234b476742"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-sdk",
+      "title": "当前源码 SDK 空缓存重放",
+      "detail": "两次9,549,792字节归档逐字节相同。空缓存 std3684/no_std3048 逐名全部通过；20个共享示例、语言手册、包外README与M7消费者通过，重建CLI与发布CLI逐字节一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b775c0234e3eb5724fb97aa75e8dec08f57465979fb2609c963845c0b143f870"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-clean-differential",
+      "title": "洁净源码当前 JVM 共享程序差分",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-clean-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "53cab6544d13bfbb718f0beb8212180c99c312d899768f0e5ce9bb436c46712a"
+    },
+    {
+      "id": "runtime-clean-20261213-quality",
+      "title": "洁净源码工程质量",
+      "detail": "no_std Clippy、Cortex-M7交叉编译和两个脚本语法检查共4项通过；目标固件运行另行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-clean-20261213-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5960f230b058cc43428cd1cf76a0ce70e31e010ca4aa94cf0b9002cc103d92eb"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-install-r02",
+      "title": "当前 CLI 安装升级回滚",
+      "detail": "32/32 项通过，含确定性打包、真实升级回滚、权限与路径拒绝、并发安装及进程中止恢复；不代表物理掉电或生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-install-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b26b9c8f6cbc26ae3c3b0f399e46bf501dbb3b274c7b8b0c13aaa52a3b51f476"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-install-preflight",
+      "title": "安装验收保存点预检拒绝",
+      "detail": "安装预检拒绝，安装场景未开始；不是产品运行失败。 原始工具结果已记录；补齐保存点后以新批次重跑。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-install-preflight/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "099109fd4c5e0183749becd4e32d5f1a15ea5db0e7f7768fd42fbb063f8b6b4d"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-clean-standard",
+      "title": "洁净源码 R6RS 标准义务",
+      "detail": "493项标准义务全部关联当前JVM原版JUnit与本次洁净Rust迁移记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-clean-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f34c6ccb773a82fe0f477169484468b30a74bfac4b6dae7c00935c95bfba7a5b"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-clean-migration",
+      "title": "洁净源码当前 JVM 断言迁移",
+      "detail": "洁净输入中 1450 个方法的4638个断言全部通过，未迁移为0，完整std收据被复用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-clean-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "423c90b24346af72bad05025b38f38c7f23e2c3cd8b75485c55caf20d4845e62"
+    },
+    {
+      "id": "runtime-current-be9e30c-20261213-clean-workspace",
+      "title": "洁净源码双配置逐名全量",
+      "detail": "隔离元数据后 std 3684/no_std 3048 全部通过，逐名对照无旧用例缺失；当前真实输入与本地主仓全部摘要一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-current-be9e30c-20261213-clean-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b31c1bb57863338b4665f96f8dcc70eee2b9b42f9a8fc5d1b930f9dadd87f6c6"
+    },
+    {
+      "id": "runtime-storage-20261213-metadata-quarantine",
+      "title": "隔离非源码 AppleDouble 旁文件",
+      "detail": "归档并移出 5 个已核对魔数和摘要的 AppleDouble 旁文件，共 815 字节；所有真实源码逐字节不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-20261213-metadata-quarantine/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70d998c72a854bd27b890fa340b241ff4783b288d6af3a6aae1347e59fd29481"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-linux-repeat",
+      "title": "当前 Linux CLI 独立双复建",
+      "detail": "两个全新 target 的 CLI 与两个 rlib 逐字节一致；两份 CLI 均可从仓库外执行得到 42。共 5 项通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7f44c7a39b08104a831380d844094c7318f1e0909cd358b6f30cdc25401572fa"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-license",
+      "title": "当前源码语言许可与 SBOM",
+      "detail": "56/56 个锁定依赖都有许可正文，72 项许可、来源与 Unicode 校验通过，无缺失。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1cccdff2ed421d6c6d5416fcb92b41f78763eae3f875b71c43aed5a97c9f9d9f"
+    },
     {
       "id": "runtime-current-be9e30c-20261213-storage-differential",
       "title": "当前 JVM 共享程序差分",
@@ -140219,13 +140518,13 @@
     "public-history-publication-20261213-r01：本机真实路径仅用于在线覆盖；旧历史在仓库外备份，公开历史统一身份并核对 GitHub。语言源码未改变，当前索引全部报告均已入库。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T04:45:14.653882+00:00",
+    "verified_at": "2026-12-13T05:30:04.892754+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；已提交 HEAD 95ea5565，与 GitHub main 一致；当前 31 项未提交变更，包含线程中断修复及验收工具、测试与中文记录；身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；HEAD 15866440，与 GitHub main 一致；本地尚有洁净发行输入、制品证据和进度文档未提交；身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -140246,7 +140545,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 已复核可访问；构建目录存在且不是 Git 工作树；根分区约 88 GiB 可用，使用率 95%。",
+        "git": "SSH 已复核可访问；构建目录存在且不是 Git 工作树；根分区约 83 GiB 可用，使用率 96%。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 1380,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "differential",
+  "metrics": {
+    "total": 1380,
+    "passed": 1380,
+    "failed": 0,
+    "unchanged_during_verification": true,
+    "baseline_sha256": "f4753c9944b7d750c9fbe0a7e7b669236be8905f4bc523c911ea21aa3893a116"
+  },
+  "scope": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+  "source_report": "docs/evidence/runtime-current-be9e30c-20261213-clean-differential.json",
+  "source_sha256": "d739158fd7bfb1ae66a2b7eaa7cb6808413b7091cfee943e850c43da083d57d1",
+  "raw_report": "raw.json",
+  "verified_task_ids": [],
+  "provenance": "公开摘要隐藏机器身份；原始报告保持不变并由source_sha256固定。"
+}

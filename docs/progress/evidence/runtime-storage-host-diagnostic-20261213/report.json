@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 6,
+  "scope": "从真实独立编译诊断复核匹配，五种错误归因反例均拒绝；完整包外宿主复验另有批次。",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "source_sha256": "063988e604601e8ac297c4a5deff9f4df6e6ffb45a0f83f2b637b4586b38615d",
+  "metrics": {
+    "harness_sha256": "a1e8b5857c670027079b527e76b8b38f1b51827cacf3cb9490ff465884da0138",
+    "checks": {
+      "真实Sync导致Engine非Send诊断接受": true,
+      "其他错误码拒绝": true,
+      "缺少Engine拒绝": true,
+      "非spawn拒绝": true,
+      "非Send拒绝": true,
+      "错误源码位置拒绝": true
+    }
+  }
+}

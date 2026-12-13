@@ -57,7 +57,8 @@ doc=json.loads(Path(sys.argv[1]).read_bytes())
 kit=Path(sys.argv[2])
 actual=source_digests(kit)
 assert actual==doc["source_digests"]==source_digests(), "源码与验收批次不符"
-assert not any(p.is_symlink() for p in kit.rglob("*")), "归档中含符号链接"' "$receipt" "$kit"
+assert not any(p.is_symlink() for p in kit.rglob("*")), "归档中含符号链接"
+assert not any(p.name.startswith("._") or p.name == ".DS_Store" for p in kit.rglob("*")), "归档中含宿主元数据"' "$receipt" "$kit"
 python3 -c '
 import hashlib,json,sys
 from pathlib import Path

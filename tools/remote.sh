@@ -15,7 +15,7 @@ case "${1:-}" in
     printf -v SCHEME_SYNC_CHECK '%q' "${SCHEME_REMOTE_ROOT%/}/.env/check-progress-sync.py"
     [[ $SCHEME_PROGRESS_SHA == missing || $SCHEME_PROGRESS_SHA =~ ^[0-9a-f]{64}$ ]]
     # Cargo默认按mtime判断输入新旧；内容变化的接收文件必须使用远端当前时间。
-    rsync -a --checksum --no-times --exclude target --exclude .env --exclude .git --exclude docs/evidence --exclude docs/progress/evidence --exclude docs/progress/checkpoints --exclude .runtime/test-catalog --exclude '**/classes/' --exclude '*.class' --exclude .DS_Store \
+    rsync -a --checksum --no-times --exclude target --exclude .env --exclude .git --exclude docs/evidence --exclude docs/progress/evidence --exclude docs/progress/checkpoints --exclude .runtime/test-catalog --exclude '**/classes/' --exclude '*.class' --exclude .DS_Store --exclude '._*' \
       --rsync-path="flock --exclusive $SCHEME_LOCK_FILE python3 $SCHEME_SYNC_CHECK --receive $SCHEME_PROGRESS_SHA" \
       -e "ssh -S $SCHEME_SOCKET -p 1922 -o UserKnownHostsFile=/private/tmp/parrot-scheme-build-known-hosts -o StrictHostKeyChecking=accept-new" \
       "$SCHEME_ROOT/" "$SCHEME_HOST:$SCHEME_REMOTE_ROOT/"
