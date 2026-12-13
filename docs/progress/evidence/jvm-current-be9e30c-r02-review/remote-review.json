@@ -1,0 +1,138 @@
+{
+  "schema_version": 2,
+  "success": true,
+  "previous": {
+    "upstream": "../languages/parrot-scheme-jvm",
+    "base_commit": "4944df6f1a80d9f2128f71a15affd0feaba9e1bf",
+    "archive_sha256": "079073ba50ec0927bc103d2a4b9aa2c1276985a2fe3d67c7b17e361a6416ec08",
+    "status": [],
+    "manifest_sha256": "037e546dd1b9975e94fb5fb803c2acf34978c38621689b55a11b6020365da0e1",
+    "file_count": 602
+  },
+  "current": {
+    "upstream": "../languages/parrot-scheme-jvm",
+    "base_commit": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+    "archive_sha256": "33f82e7b112288ecffa2f0d0a14239d9ae4644c3a2e3903d682e67751da71d3b",
+    "status": [],
+    "manifest_sha256": "f4753c9944b7d750c9fbe0a7e7b669236be8905f4bc523c911ea21aa3893a116",
+    "file_count": 602
+  },
+  "tests": 602,
+  "total_changes": 14,
+  "changes": [
+    {
+      "path": "README.md",
+      "kind": "修改",
+      "before_sha256": "34b88796df0b633f3d88d110a7f919a8ce45c26774b4f8f3a06ce48ec2cdef25",
+      "before_mode": 420,
+      "after_sha256": "2d6a10ac71e23befa065a9abffef635b7e8c32753183f8bfc8d1eed0ca79be68",
+      "after_mode": 420
+    },
+    {
+      "path": "bin/parrot-scheme",
+      "kind": "修改",
+      "before_sha256": "2342d05ad78f21a987905fb8275933d77a5c77072c2f280dd1073822ea443bea",
+      "before_mode": 493,
+      "after_sha256": "b8cb5eb41a75a2a77cad3786e98dbc51be955acb0aae5e3f08ec8a9784a880cd",
+      "after_mode": 493
+    },
+    {
+      "path": "cli/pom.xml",
+      "kind": "修改",
+      "before_sha256": "c573e3424407b7907548b5692630d1e9504374098e540f3cb6167862176fdcb4",
+      "before_mode": 420,
+      "after_sha256": "a32089be6b564d2ad9ca5e86eaa16bdadbbb99e49f210bd77c23f606245be8f8",
+      "after_mode": 420
+    },
+    {
+      "path": "cli/src/main/java/parrot/lang/scheme/cli/LanguageServer.java",
+      "kind": "修改",
+      "before_sha256": "56e0e15875f5f6bd478c5d6b7e95ea9078ae550d252d22db017b455b8d69018e",
+      "before_mode": 420,
+      "after_sha256": "ff06c6a208cd5cebaad64c6d660efe65b231a674818900d58aef48743cb8f08b",
+      "after_mode": 420
+    },
+    {
+      "path": "cli/src/test/java/parrot/lang/scheme/cli/LanguageToolsIT.java",
+      "kind": "修改",
+      "before_sha256": "f3b75b716f0c7842d689979ba4aecc89aaedccd91baa411652a2a6ee64346f18",
+      "before_mode": 420,
+      "after_sha256": "08e5e4f1742ac8fe7a98032e125621e63fe703075db1e634ca886f35c9afd423",
+      "after_mode": 420
+    },
+    {
+      "path": "core/pom.xml",
+      "kind": "修改",
+      "before_sha256": "2d4e2b7195c81c7a3fa54a1e77263b186b3a4d28dd8dd2d5f39bf3d84f4a3709",
+      "before_mode": 420,
+      "after_sha256": "13f1330f4fb9d23cfb9ef64f31e858381607c37dc1db0e163e9f7823ff037f48",
+      "after_mode": 420
+    },
+    {
+      "path": "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java",
+      "kind": "修改",
+      "before_sha256": "4a2ee9e2763126f96a3a0b79958cbd0de0af97a831946c12aeece5464e5f3930",
+      "before_mode": 420,
+      "after_sha256": "7678caa8d0a52d90bc986588332b51ecb144f4758b564a9765150e749e7a2690",
+      "after_mode": 420
+    },
+    {
+      "path": "core/src/main/java/parrot/lang/scheme/ExactComplexTrig.java",
+      "kind": "修改",
+      "before_sha256": "e52549244825c4f53fb773d6e9469f88d46cf5cef3d7cf62be415e8491cd3005",
+      "before_mode": 420,
+      "after_sha256": "58d1633bc8cae28c94906ee96a8a02d207b45593e6d39eec16f0afb3d9c1cad3",
+      "after_mode": 420
+    },
+    {
+      "path": "core/src/main/java/parrot/lang/scheme/NumericLibrary.java",
+      "kind": "修改",
+      "before_sha256": "5235d1bd003322ebbb1ddde577c616506c0538849653c33c428b9e7e398b7f2a",
+      "before_mode": 420,
+      "after_sha256": "b3ecfb300ceec27128fae796effe074944601dfc06be00025dee31fe93e3e970",
+      "after_mode": 420
+    },
+    {
+      "path": "core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java",
+      "kind": "修改",
+      "before_sha256": "9ff0d6e8620900a98525bf7b569154ad52d8440df5aa6dc226c36595c3b6cd4c",
+      "before_mode": 420,
+      "after_sha256": "5b14a384a8badc09ee5bc5350151edb34db8a4449f64203207a42fad6711f778",
+      "after_mode": 420
+    },
+    {
+      "path": "docs/JAVA-SDK.md",
+      "kind": "修改",
+      "before_sha256": "e7ce2048930dc155a3822a4c5c3902790d023f3ef49f28196a9026277cd53be4",
+      "before_mode": 420,
+      "after_sha256": "4bb404ffb249909823d5e21dff15ca523edb1546b7336316f288fa45de58945d",
+      "after_mode": 420
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "kind": "修改",
+      "before_sha256": "6bd3f2a4e6e7a3b54edcd9d5bc8d58ce15e7ba8ba0785ca0b0badca550d4ca75",
+      "before_mode": 420,
+      "after_sha256": "8a01e80fc7af15c0eef0ea33f62ca0ddd58a8f6bf8ac04e6d01c5dd690826ac6",
+      "after_mode": 420
+    },
+    {
+      "path": "examples/embedding/pom.xml",
+      "kind": "修改",
+      "before_sha256": "ed9c7dffb25617878c822e4304df1c369c8b74ea8f10375983abc1a1efdd0a0e",
+      "before_mode": 420,
+      "after_sha256": "473d89025e17b0add445253eaaf641f448355fd2c9f0e8b985e3ebad20ce46ff",
+      "after_mode": 420
+    },
+    {
+      "path": "pom.xml",
+      "kind": "修改",
+      "before_sha256": "31fdf55eeaabfac446cefebb314b36877043530ff24d1e239bd1268acf36c1b5",
+      "before_mode": 420,
+      "after_sha256": "5db250c527a8728304b8f643ec671f2c482485490c3668f6f0f56e0c2f87a260",
+      "after_mode": 420
+    }
+  ],
+  "scope": "逐文件核对 JVM 归档、内容和执行权限。语言兼容性由对应执行报告验收。",
+  "previous_snapshot": ".runtime/jvm-model-all-4944df6-r01/input.json"
+}

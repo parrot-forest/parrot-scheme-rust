@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T10:36:54+08:00",
-  "scope_change": "目录核对提交后复核完成；PROJECT_TODO 已更新为当前 Rust 主仓 HEAD。T04-04/T04-03/T06-04 仍保留外部门禁。",
-  "headline": "权威 Rust 目录已更新为提交后最新 HEAD；软件回归保持通过，剩余仅外部设备与签名退出条件。",
+  "updated": "2026-12-13T10:57:56+08:00",
+  "scope_change": "完成当前 JVM be9e30cb 相对 4944df6 的逐文件审查，并在指定远端复验四个最新复数幂迁移测试；设备与发布签名门禁继续保留。",
+  "headline": "最新 JVM 14 文件变更已审查，Rust 对应复数幂测试远端 4/4 通过；软件回归保持通过，剩余外部门禁未伪造关闭。",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，HEAD 5873ecfb 与 origin/main 同步且工作树清洁；默认与无默认特性各 3628 项全工作区回归通过。JVM 对标 be9e30cb 清洁；远端构建目录固定；继续保留 MCU/RK3576 真机、物理长稳和发布签名门禁。",
-  "boundary": "本批只更新提交后实际目录与 HEAD 展示，不替代 MCU/RK3576 真机、物理长期运行或生产签名验收。",
+  "current_detail": "最新 JVM 主线 be9e30cb 与 4944df6 逐文件核对 602/602，14 个文件变化、0 个新增/删除；Rust 已包含 java_1572 至 java_1575 四个对应测试，指定远端 4/4 通过。MCU/RK3576 真机、物理长稳和发布签名仍按原退出条件保留。",
+  "boundary": "本批只覆盖最新 JVM 增量清单和四个对应 Rust 复数幂测试，不替代完整工作区回归、全域 OOM、真实设备、物理长稳或生产签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139544,6 +139544,25 @@
       "check_count": 5,
       "report_sha256": "8364d733f09088b654f47efe1a47496bf085d56383ad2905cb17fc3a9dc6b387",
       "report_updated_at": "2026-12-13T10:36:54+08:00"
+    },
+    {
+      "id": "jvm-current-be9e30c-r02-review",
+      "title": "最新 JVM 增量与 Rust 复数幂迁移复验",
+      "detail": "当前 JVM be9e30cb 与 4944df6 逐文件核对 602 个文件、14 个变化；Rust 对应 java_1572 至 java_1575 在指定远端 4/4 通过。本批不关闭设备、全域 OOM 或签名门禁。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r02-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02",
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ece68c984d05cab63dbf0b43026064c82759d1ec71aa3f95836ca8d36aea4a3",
+      "report_exists": true,
+      "passed": true,
+      "check_count": 3,
+      "report_sha256": "2ece68c984d05cab63dbf0b43026064c82759d1ec71aa3f95836ca8d36aea4a3",
+      "report_updated_at": "2026-12-13T10:57:56+08:00"
     }
   ],
   "limits": [
@@ -139613,7 +139632,8 @@
     "本批 code-directory-20261213-r60：define-enumeration 修复提交 ec1870dc 已推送；权威 Rust 主仓工作树清洁；本批只更新目录展示，不改变功能任务验收状态。",
     "本批 workspace-regression-20261213-r03：默认与无默认特性各3628项全工作区回归通过；设备、物理长稳与生产签名仍未关闭。",
     "本批 code-directory-20261213-r61：最新工作区回归登记后 Rust 主仓 b422cb9a 与 origin/main 同步且清洁；本批只更新目录展示。",
-    "本批 code-directory-20261213-r62：目录记录提交后 Rust 主仓 5873ecfb 与 origin/main 同步且清洁；本批只更新目录展示。"
+    "本批 code-directory-20261213-r62：目录记录提交后 Rust 主仓 5873ecfb 与 origin/main 同步且清洁；本批只更新目录展示。",
+    "本批 jvm-current-be9e30c-r02-review：最新 JVM 602 文件逐项核对 14 个变化，Rust 复数幂迁移测试远端 4/4；设备、全域 OOM、物理长稳和发布签名仍未关闭。"
   ],
   "code_layout": {
     "verified_at": "2026-12-13T10:36:54+08:00",
