@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T08:03:48+08:00",
-  "scope_change": "完成 T04-04.1203 VM 文件系统会话与目录文件系统共享句柄可失败发布并登记 filesystem-session-publication-20261213-r01；T04-04 继续进行中。",
-  "headline": "T04-04 新增 VM 文件系统会话 Resource 恢复证据；当前权威 Rust 主仓为 947dc022，目录边界已由 r51 固化。",
+  "updated": "2026-12-13T08:11:51+08:00",
+  "scope_change": "完成 T04-04.1204 EngineConfig/Engine 默认文件系统句柄可失败入口并登记 engine-default-publication-20261213-r01；T04-04 继续进行中。",
+  "headline": "T04-04 新增 Engine 默认文件系统 Resource 恢复证据；下一步继续审查兼容默认入口及剩余 VM 初始化容器。",
   "current_task_id": "T04-04",
-  "current_detail": "Session::try_default 与 OsFileSystem::in_directory 改用可失败装箱；受控拒绝不发布半成品，解除拒绝后同一 VM 求值 42、目录入口重试成功。接下来继续处理 EngineConfig 兼容默认入口及其他 VM 初始化容器。",
-  "boundary": "本批覆盖 VM 文件系统会话与目录文件系统共享句柄入口及定点回归，不扩大为 EngineConfig 全部默认构造、全域持续拒绝、真机或签名验收。",
+  "current_detail": "EngineConfig::try_default 与 Engine::try_default 已提供可失败默认构造；受控拒绝不创建半成品，解除拒绝后同一 Engine 求值 42 并关闭。兼容 Default 仍保留，需继续按清单审查其可失败替代和其他 VM 初始化容器。",
+  "boundary": "本批覆盖 EngineConfig/Engine 默认文件系统句柄的可失败替代入口及相关专项回归，不扩大为兼容 Default 全域替换、全域持续拒绝、真机或签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139269,6 +139269,25 @@
       "check_count": 5,
       "report_sha256": "fa7dc87615ad2f6c5f36e7286ee941987503a256828d139bb7cb42fface4e19d",
       "report_updated_at": "2026-12-13T08:03:48+08:00"
+    },
+    {
+      "id": "engine-default-publication-20261213-r01",
+      "title": "Engine 默认文件系统句柄可失败入口",
+      "detail": "新增 EngineConfig::try_default 与 Engine::try_default；engine/filesystem/executor 合批5/5、no_std check、fmt通过，拒绝返回 Resource，重试求值42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/engine-default-publication-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b814c2c3de74e39ea8380843fb4796a905d42d9ad708654c7b21bc075537a5cd",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 3,
+      "report_sha256": "b814c2c3de74e39ea8380843fb4796a905d42d9ad708654c7b21bc075537a5cd",
+      "report_updated_at": "2026-12-13T08:11:51+08:00"
     }
   ],
   "limits": [
