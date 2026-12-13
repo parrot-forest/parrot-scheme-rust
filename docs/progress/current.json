@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T10:25:06+08:00",
-  "scope_change": "完成 T04-04.1208：define-enumeration 修复后的双配置全工作区回归登记；软件回归继续保持通过，T04-04仍等待设备门禁。",
-  "headline": "define-enumeration 修复后的双配置全工作区回归通过；剩余 T04-04/T04-03/T06-04 门禁为设备或签名条件。",
+  "updated": "2026-12-13T10:26:46+08:00",
+  "scope_change": "最新双配置全工作区回归已登记；提交后权威目录复核为工作树清洁并与 GitHub 同步。T04-04/T04-03/T06-04 仍保留外部门禁。",
+  "headline": "最新双配置全工作区回归通过；权威 Rust 目录已更新为提交后清洁状态，剩余仅外部设备与签名退出条件。",
   "current_task_id": "T04-04",
-  "current_detail": "最新代码在远端默认特性与无默认特性工作区各 54 个结果块、3628 项通过，失败、忽略、过滤均为 0；define-enumeration Resource 恢复与同 VM 重试证据已固定。软件范围继续审查，剩余退出条件是 MCU/RK3576 真机、物理长期运行和发布方签名。",
-  "boundary": "本批只覆盖枚举修复后的两配置全工作区回归，不替代 MCU/RK3576 真机、物理长稳或生产签名验收。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，HEAD b422cb9a 与 origin/main 同步且工作树清洁；默认与无默认特性各 3628 项全工作区回归通过。JVM 对标 be9e30cb 清洁；远端构建目录固定；继续保留 MCU/RK3576 真机、物理长稳和发布签名门禁。",
+  "boundary": "本批只更新最新回归后的目录状态，不替代 MCU/RK3576 真机、物理长期运行或生产签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139508,6 +139508,24 @@
       "check_count": 2,
       "report_sha256": "52ef5c90e60b2531e5017b39fa0ed129047ab5e149d956692f470c44f2cc6493",
       "report_updated_at": "2026-12-13T10:25:06+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r61",
+      "title": "最新全工作区回归后的权威 Rust/JVM/远端目录核对",
+      "detail": "Rust 主仓 HEAD b422cb9a 与 origin/main 同步且工作树清洁；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端构建目录可访问。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r61/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "34dbcfbe1f6bdfa91964557c7c9ebcbf1ff878c51a25a964c5defff02aa61077",
+      "report_exists": true,
+      "passed": true,
+      "check_count": 5,
+      "report_sha256": "34dbcfbe1f6bdfa91964557c7c9ebcbf1ff878c51a25a964c5defff02aa61077",
+      "report_updated_at": "2026-12-13T10:26:46+08:00"
     }
   ],
   "limits": [
@@ -139575,16 +139593,17 @@
     "本批 code-directory-20261213-r59：权威 Rust 主仓 HEAD 6dfed379 与 origin/main 同步；当前 4 项 define-enumeration 编译器源码/测试未提交，远端定点验证尚待执行；JVM 与会话 worktree 隔离保持不变。",
     "本批 compiler-enumeration-context-20261213-r01：只关闭 define-enumeration Transformer 共享定义上下文入口；全域 OOM、设备和生产签名退出条件仍开放。",
     "本批 code-directory-20261213-r60：define-enumeration 修复提交 ec1870dc 已推送；权威 Rust 主仓工作树清洁；本批只更新目录展示，不改变功能任务验收状态。",
-    "本批 workspace-regression-20261213-r03：默认与无默认特性各3628项全工作区回归通过；设备、物理长稳与生产签名仍未关闭。"
+    "本批 workspace-regression-20261213-r03：默认与无默认特性各3628项全工作区回归通过；设备、物理长稳与生产签名仍未关闭。",
+    "本批 code-directory-20261213-r61：最新工作区回归登记后 Rust 主仓 b422cb9a 与 origin/main 同步且清洁；本批只更新目录展示。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T10:25:06+08:00",
+    "verified_at": "2026-12-13T10:26:46+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；HEAD ec1870dc8032846b9aeb0e87da74c23eb6f5f022；与 origin/main 同步；核对时源码工作树清洁；语言源码最近提交 ec1870dc8032846b9aeb0e87da74c23eb6f5f022；提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；HEAD b422cb9a2f522f639f6739b57da64c6868860804；与 origin/main 同步；核对时源码工作树清洁；语言源码最近提交 ec1870dc8032846b9aeb0e87da74c23eb6f5f022；提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
       },
       {
@@ -139609,7 +139628,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r60；最新双配置回归证据为 workspace-regression-20261213-r03，Rust 主仓当前代码提交仍为 9b3a2ff6；所有构建测试继续在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r61 实际文件系统和 Git/SSH 核对；最新双配置回归已登记，Rust 主仓 b422cb9a 清洁；所有构建测试仍在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }
