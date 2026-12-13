@@ -76,3 +76,5 @@ bash tools/remote.sh run python3 tools/progress_evidence.py --kind regression \
 
 
 GC可恢复调度的当前实现、根来源、写入屏障与剩余验收见[实施记录](GC-SCHEDULING.md)，进度页文档菜单也可直接打开。
+
+交互命令输入的前缀保留、取消信号、端口位置和换流合同见[交互输入恢复](INTERACTION-INPUT.md)，对应T04-04.1242。

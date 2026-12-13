@@ -8239,3 +8239,163 @@ fn memory_line_result_allocation_failure_preserves_the_cursor() {
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("(list (port-position p) (string-length (get-line p)) (get-line p) (eof-object? (get-line p)))").unwrap().values,[r#"(0 4099 "last" #t)"#]);
 }
+
+#[test]
+fn interaction_input_allocation_failures_preserve_prefix_and_vm() {
+    use parrot_scheme_rust::{Cancellation, HostIo, HostIoResult, HostStream};
+    use std::sync::Arc;
+    const NAME: &str = "interaction_input_allocation_failures_preserve_prefix_and_vm";
+    const CHILD: &str = "PARROT_SCHEME_INTERACTION_INPUT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["token", "buffer"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let kind = allocation_mode(&mode);
+    struct Input {
+        data: Vec<u8>,
+        position: AtomicUsize,
+    }
+    impl HostIo for Input {
+        fn read(&self, output: &mut [u8]) -> HostIoResult<usize> {
+            let index = self.position.load(Ordering::Relaxed);
+            if index == self.data.len() {
+                return Ok(0);
+            }
+            output[0] = self.data[index];
+            self.position.store(index + 1, Ordering::Relaxed);
+            Ok(1)
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, _: HostStream) -> HostIoResult<()> {
+            Ok(())
+        }
+    }
+    let text = "x".repeat(700);
+    let input = Arc::new(Input {
+        data: format!("{text}\n次行\n").into_bytes(),
+        position: AtomicUsize::new(0),
+    });
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define kept 42)").unwrap();
+    vm.set_host_io(Some(input.clone())).unwrap();
+    let cancellation = Cancellation::try_new().unwrap();
+    vm.set_cancellation(cancellation.clone()).unwrap();
+    cancellation.cancel();
+    if kind == "token" {
+        THRESHOLD.store(1, Ordering::Relaxed);
+    } else {
+        EXACT_BYTES.store(512, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    }
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm.interaction_read_line();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.expect_err("input allocation must be refused");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    if kind == "token" {
+        assert_eq!(input.position.load(Ordering::Relaxed), 0);
+    } else {
+        assert!(input.position.load(Ordering::Relaxed) >= 256);
+    }
+    assert!(cancellation.is_cancelled());
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.interaction_read_line().unwrap().as_deref(),
+        Some(text.as_str())
+    );
+    assert_eq!(input.position.load(Ordering::Relaxed), text.len() + 1);
+    assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("次行"));
+    assert_eq!(vm.interaction_read_line().unwrap(), None);
+    assert_eq!(input.position.load(Ordering::Relaxed), input.data.len());
+    assert_eq!(vm.start("kept").unwrap_err().kind, ErrorKind::Cancelled);
+    vm.set_cancellation(Cancellation::try_new().unwrap())
+        .unwrap();
+    assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+}
+
+#[test]
+fn interaction_input_recovers_at_every_allocation_and_keeps_unicode_scalars() {
+    use parrot_scheme_rust::{HostIo, HostIoResult, HostStream};
+    use std::sync::Arc;
+    const NAME: &str = "interaction_input_recovers_at_every_allocation_and_keeps_unicode_scalars";
+    const CHILD: &str = "PARROT_SCHEME_INTERACTION_ORDINAL_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["all"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "all");
+    limit_injection_to_current_thread();
+    const LINE: &str = "ab😀çab😀çab😀ç";
+    struct Input(AtomicUsize);
+    impl HostIo for Input {
+        fn read(&self, out: &mut [u8]) -> HostIoResult<usize> {
+            let bytes = concat!("ab😀çab😀çab😀ç", "\nnext\n").as_bytes();
+            let index = self.0.load(Ordering::Relaxed);
+            if index == bytes.len() {
+                return Ok(0);
+            }
+            out[0] = bytes[index];
+            self.0.store(index + 1, Ordering::Relaxed);
+            Ok(1)
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, _: HostStream) -> HostIoResult<()> {
+            Ok(())
+        }
+    }
+    fn setup() -> (Vm, Arc<Input>) {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define kept 42)").unwrap();
+        let input = Arc::new(Input(AtomicUsize::new(0)));
+        vm.set_host_io(Some(input.clone())).unwrap();
+        (vm, input)
+    }
+    let (mut vm, _) = setup();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let calibration = vm.interaction_read_line();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(calibration.unwrap().as_deref(), Some(LINE));
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!((10..1024).contains(&total));
+    for ordinal in 1..=total {
+        let (mut vm, input) = setup();
+        let instructions = vm.statistics().instructions;
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.interaction_read_line();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(
+            FAILED_BYTES.load(Ordering::Relaxed) > 0,
+            "ordinal {ordinal}"
+        );
+        assert_eq!(
+            result.unwrap_err().kind,
+            ErrorKind::Resource,
+            "ordinal {ordinal}"
+        );
+        assert_eq!(vm.statistics().instructions, instructions);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+        assert_eq!(
+            vm.interaction_read_line().unwrap().as_deref(),
+            Some(LINE),
+            "ordinal {ordinal}"
+        );
+        assert_eq!(input.0.load(Ordering::Relaxed), LINE.len() + 1);
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("next"));
+        assert_eq!(vm.interaction_read_line().unwrap(), None);
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "Cancellation路径缺前缀且调用不存在的Heap::get_mut；未运行测试，修正为可失败构造与既有端口游标入口。",
+  "verified_task_ids": [],
+  "source_sha256": "e729e58116c243c6c109dd7595cb848cce437247a99becc66a9a71212e134c4e",
+  "source_digests": {},
+  "source_unchanged": false,
+  "tests_executed": 0,
+  "full_oom_delivery": false
+}

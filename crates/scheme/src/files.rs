@@ -597,6 +597,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             return Err(assertion("Invalid current port"));
         }
         vm.invalidate_vm_collection();
+        if index == 0 && vm.current_ports[index] != args[1] {
+            vm.interaction_input = None;
+        }
         vm.current_ports[index] = args[1].clone();
         return Action::return_values([Value::Unspecified]);
     }

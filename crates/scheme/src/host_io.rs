@@ -134,6 +134,7 @@ impl Vm {
         };
         if !same {
             self.host_input = HostInput::default();
+            self.interaction_input = None;
         }
         self.host_io = host;
     }

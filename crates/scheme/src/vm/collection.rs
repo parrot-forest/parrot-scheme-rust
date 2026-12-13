@@ -56,6 +56,9 @@ impl Plan {
                 page.push(vm.standard.clone());
                 page.push(vm.eof.clone());
                 page.push(vm.native_transcoder.clone());
+                if let Some(input) = &vm.interaction_input {
+                    page.push(input.port.clone());
+                }
                 page.slice(&vm.codecs);
                 page.slice(&vm.current_ports);
                 page.slice(&vm.standard_ports);

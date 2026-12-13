@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T14:28:50.381880+00:00",
-  "scope_change": "本批新增2个细化小步.651/.652并已验证，既有.648/.649转已验证；新增9个测试方法。新增父任务0、移除0、父任务状态变化0。",
-  "headline": "统一GC正式接入；6232项核心及4门禁通过",
+  "updated": "2026-12-13T14:51:29.915808+00:00",
+  "scope_change": "本批既有小步.1242由进行中转已验证；新增6个测试方法。新增父任务0、移除0、父任务状态变化0。",
+  "headline": "交互输入正式接入：1241项相关测试和4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".648/.649/.651/.652已验证，自动与正常完成GC逐片调度；显式GC同一计划，完成后观察保留到返回，宿主每片显式收集也能完成。正式417项来源与候选相同，std3303/no_std2929核心及4门禁通过。错误出口.650、交互输入.1242、嵌套退休与最终全量/四包/长稳继续，父任务不晋级。",
+  "current_detail": "T04-04.1242已验证，6文件与417项远端来源一致；真实拒绝四种SIGABRT转绿，逐次拒绝、Unicode前缀恢复、GC根和输入归属通过。新增6测试方法，下一步错误出口GC、嵌套退休和完整计量；最终全量/四包/长稳等核心收敛后合批执行。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,141 @@
     }
   ],
   "batches": [
+    {
+      "id": "input-storage-20261213-formal-r01",
+      "title": "正式同源：1241项相关回归和4门禁",
+      "detail": "6文件已在独占锁内接入正式，417项来源与候选完全一致；逐字核对r06到r07仅新增一项测试与接口注释。去重std764/no_std477共1241项，复用未受影响的r06结果，正式接入不重复运行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e33d08b332b98a5a2cb0bcddf2d8f4c493176680d0dc2379cf476f1a74171e9"
+    },
+    {
+      "id": "input-storage-20261213-r07",
+      "title": "真实宿主读取失败与切换补充通过",
+      "detail": "双配置4+4项输入单元及4门禁通过。同宿主重试保留前缀，新宿主开始新命令，GC后原绑定继续求值。相对r06仅新增一个测试与接口注释，生产逻辑未变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9c59289999840857d82ad250e9c1b4f8277c4b095571d99e8a10daa506da0db2"
+    },
+    {
+      "id": "input-storage-20261213-r06",
+      "title": "双配置1239项和4门禁通过",
+      "detail": "std763/no_std476，含逐次单次/持续分配拒绝、Unicode边界、GC根、其他读取者及端口替换；完整运行时迁移、分配恢复和文件关闭通过，双Clippy/fmt/no_std check通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6fa51cff01605e48c182e6e6471ddf9796b4b29d384ba45e9c14f4a296e9d23c"
+    },
+    {
+      "id": "input-storage-20261213-r05",
+      "title": "字符打印断言与既有格式不符",
+      "detail": "3项中2通过1失败；读取字符正确，打印为十六进制形式，改为char->integer判断字符语义。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "27ec1e0abe44ae972b99cf39349f789419da7a5df5588b13198c7ee0e762dfe3"
+    },
+    {
+      "id": "input-storage-20261213-r04",
+      "title": "其他读取者夹具未声明变量",
+      "detail": "3项中2通过1失败，直接写环境未登记编译器绑定；改为通过公开current-input-port读取。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b84c2fe15a85ec2395c64c6b85a9eb0398586538dbdbc20e1b84167045b3f66"
+    },
+    {
+      "id": "input-storage-20261213-r03",
+      "title": "输入夹具未初始化端口",
+      "detail": "3个单元均因测试夹具未初始化端口而失败；补齐交互初始化，原失败保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6d98b7123a5d2b449820f0a91a09ff88cbf7672b6387ce1e98f309b475be801a"
+    },
+    {
+      "id": "input-storage-20261213-after-r02",
+      "title": "四种定点拒绝转绿",
+      "detail": "一个测试方法覆盖两处申请的单次/持续拒绝；700字符整行、下一UTF-8行、EOF、原取消令牌、GC和原绑定恢复通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-after-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5695fb590b60dcb0a31d06db2306646f7b8e34e63b17a54e87703a5cc695d6d"
+    },
+    {
+      "id": "input-storage-20261213-after-r01",
+      "title": "初次修复编译失败",
+      "detail": "Cancellation路径缺前缀且调用不存在的Heap::get_mut；未运行测试，修正为可失败构造与既有端口游标入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-after-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b112a3fb6bdf509db956ce71b02a844e856a5b8b51087dc4bd0c1fd3a2f5da72"
+    },
+    {
+      "id": "input-storage-20261213-before-r01",
+      "title": "旧版四种实际分配拒绝均终止",
+      "detail": "取消信号24字节和行缓冲512字节分别执行单次/持续拒绝，四个子进程均SIGABRT。原始归档与日志在仓外保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/input-storage-20261213-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fad27a30f88152ddd2310415849a9cd704663e2764f33c0a6c69d0595d98897a"
+    },
     {
       "id": "gc-plan-20261213-formal-r01",
       "title": "正式417项同源，6232项核心与4门禁通过",
@@ -142338,7 +142473,8 @@
     }
   ],
   "limits": [
-    "统一GC正式417项来源已核对；核心6232项与4门禁是限定合批证据，不是当前版本的全工作区/差分/四包/长稳通过证据。错误出口、交互输入、嵌套退休和完整计量仍开放。",
+    "本批1241项仅覆盖交互输入及相关回归；尚无覆盖本批源码的最终全工作区、四份制品和SDK长稳结论。原失败及原始日志保留，正式接入测试执行数为0，复用已核对的候选。",
+    "统一GC正式417项来源已核对；核心6232项与4门禁是限定合批证据，不是当前版本的全工作区/差分/四包/长稳通过证据。错误出口、嵌套退休和完整计量仍开放；该批之后交互输入已由input-storage批次关闭。",
     "最新表根正式416项来源一致，按配置/目标/名称去重2592项及4门禁通过；旧批次1346、1258、17为执行计数，有重叠。整体GC、交互输入静态低内存发现、嵌套退休、最终全量/四包/长稳仍开放。",
     "活动VM状态修订已验证2760项及4门禁，正式416项来源一致；外层GC仍同步，表根、联合失效、嵌套退休与最终全回归/四包/长稳尚未结束。",
     "当前控制根修订：1191项功能测试、最终14项及4门禁、正式48项及4门禁分别通过；415项来源。当前VM活动状态仍同步借用，表根、完整调度、嵌套复制/计量/退休仍开放；旧全回归与四包不覆盖新来源。",
@@ -142419,13 +142555,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T14:28:50.381880+00:00",
+    "verified_at": "2026-12-13T14:51:29.915808+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；提交前基线2a72b68d；本轮21个源码/测试文件和中文记录待提交，正式417项同源验收通过。",
+        "git": "main；提交前基线9250ab77；6个已验收源码/测试文件及中文记录待提交。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -142439,22 +142575,29 @@
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
-        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；工作树有 205 项本地改动；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；有205项Parrot改动，与Scheme交付隔离。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式417项来源与候选相同；6232项核心和4门禁通过，验收进程已结束。",
+        "git": "正式417项来源与交互输入候选一致；去重1241项相关测试、4门禁通过，构建进程已结束。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
         "name": "统一GC验收候选（已接入正式）",
         "path": "${SCHEME_CANDIDATE}",
         "role": "21个源码/测试文件的隔离验收目录；来源摘要已与正式仓库逐项核对。",
-        "git": "以2a72b68d为基底，本批417项来源已正式接入；候选原件保留用于复核。",
+        "git": "正式9250ab77的统一GC验收候选；417项来源、6232项核心和4门禁证据保留。",
         "relation": "正式交付仍以主仓为准，候选只保留批次证据，不单独推送。"
+      },
+      {
+        "name": "交互输入验收候选（已接入正式）",
+        "path": "${SCHEME_INPUT_CANDIDATE}",
+        "role": "取消信号与命令行前缀的可失败分配、恢复和输入位置合同。",
+        "git": "以9250ab77为基底；6文件已验收并接入正式，417项来源同摘要。",
+        "relation": "仅保留验收来源及失败原件；正式源码由权威主仓提交推送。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",

@@ -398,6 +398,7 @@ pub(crate) fn result_data(vm: &mut Vm, data: &[u32], textual: bool) -> Result<Va
 }
 pub(crate) fn reset(vm: &mut Vm) -> Result<()> {
     vm.invalidate_vm_collection();
+    vm.interaction_input = None;
     #[cfg(feature = "std")]
     vm.acquire_owned_channels()?;
     let mut ports = Vec::new();
@@ -415,6 +416,34 @@ pub(crate) fn reset(vm: &mut Vm) -> Result<()> {
     vm.standard_ports = binary;
     Ok(())
 }
+/// An already delivered command prefix survives fallible buffer/port work.
+/// A changed port or revision means another reader took ownership of the stream.
+pub(crate) struct InteractionInput {
+    pub(crate) port: Value,
+    prefix: String,
+    revision: u64,
+}
+
+fn commit_command_position(vm: &mut Vm, value: &Value, position: usize) -> Result<u64> {
+    let Object::Port(current) = vm.heap.get(value)? else {
+        return Err(fail("Expected port"));
+    };
+    let revision = current
+        .revision
+        .checked_add(1)
+        .ok_or_else(|| Error::try_message(ErrorKind::Resource, "Port revision limit exceeded"))?;
+    if position > current.data.len() {
+        return Err(Error::try_message(
+            ErrorKind::State,
+            "Invalid command input position",
+        ));
+    }
+    // Position/revision alone change: no snapshot, allocation or byte accounting.
+    let exhausted = current.exhausted;
+    vm.heap.set_port_cursor(value, position, exhausted)?;
+    Ok(revision)
+}
+
 pub(crate) fn interaction_line(vm: &mut Vm) -> Result<Option<String>> {
     if vm.current_ports.is_empty() {
         reset(vm)?;
@@ -425,35 +454,79 @@ pub(crate) fn interaction_line(vm: &mut Vm) -> Result<Option<String>> {
     if callbacks(vm, &p)? {
         return Err(fail("Interactive command input must be a host stream"));
     }
-    let mut line = String::new();
-    loop {
-        fill(vm, &value, &mut p, 1)?;
-        let Some(c) = p.data.get(p.position).copied() else {
-            store(vm, &value, p)?;
-            return Ok(if line.is_empty() { None } else { Some(line) });
-        };
-        p.position += 1;
-        if c == crate::codecs::BAD {
-            store(vm, &value, p)?;
-            return Err(Error::try_message(
-                ErrorKind::Io,
-                "Invalid UTF-8 command input",
-            ));
+    let mut input = vm
+        .interaction_input
+        .take()
+        .filter(|input| input.port == value && input.revision == p.revision)
+        .unwrap_or_else(|| InteractionInput {
+            port: value.clone(),
+            prefix: String::new(),
+            revision: p.revision,
+        });
+    let mut retry = true;
+    let result = (|| {
+        loop {
+            fill(vm, &value, &mut p, 1)?;
+            let Some(c) = p.data.get(p.position).copied() else {
+                return Ok(if input.prefix.is_empty() {
+                    None
+                } else {
+                    Some(core::mem::take(&mut input.prefix))
+                });
+            };
+            if c == crate::codecs::BAD {
+                commit_command_position(vm, &value, p.position + 1)?;
+                retry = false;
+                return Err(Error::try_message(
+                    ErrorKind::Io,
+                    "Invalid UTF-8 command input",
+                ));
+            }
+            if c == 10 {
+                commit_command_position(vm, &value, p.position + 1)?;
+                return Ok(Some(core::mem::take(&mut input.prefix)));
+            }
+            let ch = char::from_u32(c).ok_or_else(|| fail("Invalid input scalar"))?;
+            let required = input.prefix.len().saturating_add(ch.len_utf8());
+            if required > vm.limits.source_bytes {
+                commit_command_position(vm, &value, p.position + 1)?;
+                retry = false;
+                return Err(Error::try_message(
+                    ErrorKind::Resource,
+                    "Input line exceeds source limit",
+                ));
+            }
+            if required > input.prefix.capacity() {
+                let capacity = input
+                    .prefix
+                    .capacity()
+                    .saturating_mul(2)
+                    .max(8)
+                    .max(required)
+                    .min(vm.limits.source_bytes);
+                input
+                    .prefix
+                    .try_reserve_exact(capacity - input.prefix.len())
+                    .map_err(|_| {
+                        Error::allocation_failed("Interactive command buffer allocation failed")
+                    })?;
+            }
+            // Reserve the complete scalar before committing its input position.
+            input.revision = commit_command_position(vm, &value, p.position + 1)?;
+            p.position += 1;
+            input.prefix.push(ch);
         }
-        if c == 10 {
-            store(vm, &value, p)?;
-            return Ok(Some(line));
-        }
-        line.push(char::from_u32(c).ok_or_else(|| fail("Invalid input scalar"))?);
-        if line.len() > vm.limits.source_bytes {
-            store(vm, &value, p)?;
-            return Err(Error::try_message(
-                ErrorKind::Resource,
-                "Input line exceeds source limit",
-            ));
+    })();
+    if result.is_err() && retry {
+        // fill may have durably buffered the next scalar without consuming it.
+        if let Ok(Object::Port(current)) = vm.heap.get(&value) {
+            input.revision = current.revision;
+            vm.interaction_input = Some(input);
         }
     }
+    result
 }
+
 fn standard(vm: &mut Vm, index: usize) -> Result<Value> {
     let mut p = Port::new(Vec::new(), false, index == 0, index != 0);
     p.standard = true;
@@ -2548,5 +2621,170 @@ mod memory_line_tests {
         assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
         vm.try_collect_garbage().unwrap();
         assert_eq!(vm.eval("(list (port-position p) (string-length (get-line p)) (get-line p) (eof-object? (get-line p)))").unwrap().values,[r#"(1 4099 "z" #t)"#]);
+    }
+}
+
+#[cfg(test)]
+mod interaction_input_tests {
+    use super::*;
+
+    fn input_vm(text: &str) -> (Vm, Value) {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("0").unwrap();
+        let p = vm
+            .heap
+            .alloc(Object::Port(Port::new(
+                text.chars().map(u32::from).collect(),
+                true,
+                true,
+                false,
+            )))
+            .unwrap();
+        vm.current_ports[0] = p.clone();
+        (vm, p)
+    }
+    fn partial(vm: &mut Vm, value: &Value, prefix: &str, position: usize) {
+        let revision = commit_command_position(vm, value, position).unwrap();
+        vm.interaction_input = Some(InteractionInput {
+            port: value.clone(),
+            prefix: prefix.into(),
+            revision,
+        });
+    }
+
+    #[test]
+    fn another_reader_retires_the_old_command_prefix() {
+        let (mut vm, p) = input_vm("abcd\nnext");
+        partial(&mut vm, &p, "ab", 2);
+        assert_eq!(
+            vm.eval("(char->integer (get-char (current-input-port)))")
+                .unwrap()
+                .values,
+            ["99"]
+        );
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("d"));
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("next"));
+        assert_eq!(vm.interaction_read_line().unwrap(), None);
+    }
+
+    #[test]
+    fn pending_command_roots_survive_collection_and_port_switch_discards_prefix() {
+        let (mut vm, p) = input_vm("abcd\n");
+        partial(&mut vm, &p, "ab", 2);
+        vm.current_ports[0] = vm.standard_ports[0].clone();
+        vm.try_collect_garbage().unwrap();
+        assert!(vm.heap.get(&p).is_ok());
+        let other = vm
+            .heap
+            .alloc(Object::Port(Port::new(
+                "next\n".chars().map(u32::from).collect(),
+                true,
+                true,
+                false,
+            )))
+            .unwrap();
+        let zero = vm.num(Number::integer(0)).unwrap();
+        crate::files::call(&mut vm, "%current-port-set!", vec![zero, other]).unwrap();
+        assert!(vm.interaction_input.is_none());
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("next"));
+        vm.try_collect_garbage().unwrap();
+        assert!(vm.heap.get(&p).is_err());
+    }
+
+    #[test]
+    fn host_read_failure_retries_prefix_but_replacement_starts_a_new_command() {
+        use crate::{HostIo, HostIoResult, HostStream};
+        use alloc::{boxed::Box, sync::Arc};
+        use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        struct Input {
+            bytes: &'static [u8],
+            offset: AtomicUsize,
+            fail: AtomicBool,
+        }
+        impl HostIo for Input {
+            fn read(&self, out: &mut [u8]) -> HostIoResult<usize> {
+                let offset = self.offset.load(Ordering::Relaxed);
+                if offset == 2 && self.fail.swap(false, Ordering::Relaxed) {
+                    return Err(Box::new(Error::try_message(
+                        ErrorKind::Io,
+                        "Temporary input error",
+                    )));
+                }
+                let Some(byte) = self.bytes.get(offset) else {
+                    return Ok(0);
+                };
+                out[0] = *byte;
+                self.offset.store(offset + 1, Ordering::Relaxed);
+                Ok(1)
+            }
+            fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+                Ok(())
+            }
+            fn flush(&self, _: HostStream) -> HostIoResult<()> {
+                Ok(())
+            }
+        }
+        for replace in [false, true] {
+            let mut vm = Vm::default();
+            vm.enable_interaction().unwrap();
+            vm.eval("(define kept 42)").unwrap();
+            let original = Arc::new(Input {
+                bytes: b"abcd\n",
+                offset: AtomicUsize::new(0),
+                fail: AtomicBool::new(true),
+            });
+            vm.set_host_io(Some(original.clone())).unwrap();
+            assert_eq!(vm.interaction_read_line().unwrap_err().kind, ErrorKind::Io);
+            assert_eq!(original.offset.load(Ordering::Relaxed), 2);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+            if replace {
+                vm.set_host_io(Some(Arc::new(Input {
+                    bytes: b"new\n",
+                    offset: AtomicUsize::new(0),
+                    fail: AtomicBool::new(false),
+                })))
+                .unwrap();
+            } else {
+                vm.set_host_io(Some(original)).unwrap();
+            }
+            assert_eq!(
+                vm.interaction_read_line().unwrap().as_deref(),
+                Some(if replace { "new" } else { "abcd" })
+            );
+            assert_eq!(vm.interaction_read_line().unwrap(), None);
+        }
+    }
+
+    #[test]
+    fn empty_eof_utf8_limit_and_invalid_scalar_keep_command_boundaries() {
+        let (mut vm, _) = input_vm("\n😀\nlast");
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some(""));
+        vm.limits.source_bytes = 4;
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("😀"));
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("last"));
+        assert_eq!(vm.interaction_read_line().unwrap(), None);
+        let (mut vm, _) = input_vm("abcd\nnext");
+        vm.limits.source_bytes = 2;
+        assert_eq!(
+            vm.interaction_read_line().unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert!(vm.interaction_input.is_none());
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("d"));
+        let p = vm
+            .heap
+            .alloc(Object::Port(Port::new(
+                vec![b'a' as u32, crate::codecs::BAD, b'b' as u32, 10],
+                true,
+                true,
+                false,
+            )))
+            .unwrap();
+        vm.current_ports[0] = p;
+        assert_eq!(vm.interaction_read_line().unwrap_err().kind, ErrorKind::Io);
+        assert!(vm.interaction_input.is_none());
+        assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("b"));
     }
 }

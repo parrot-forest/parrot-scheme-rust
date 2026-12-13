@@ -180,6 +180,11 @@
       "name": "GC可恢复调度实施记录",
       "repository": "main",
       "path": "docs/GC-SCHEDULING.md"
+    },
+    "interaction-input": {
+      "name": "交互命令输入故障恢复",
+      "repository": "main",
+      "path": "docs/INTERACTION-INPUT.md"
     }
   }
 }

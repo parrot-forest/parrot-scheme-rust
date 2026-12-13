@@ -509,6 +509,7 @@ pub struct Vm {
     pub(crate) cleanup_failure_count: usize,
     pub(crate) host_io: Option<crate::host_io::HostStreams>,
     pub(crate) host_input: crate::host_io::HostInput,
+    pub(crate) interaction_input: Option<crate::ports::InteractionInput>,
     pub(crate) capture_bytes: [crate::host_io::CaptureTail; 2],
     pub(crate) error_output: String,
     library_locations: Vec<crate::LocatedDatum>,
@@ -1232,6 +1233,7 @@ impl Vm {
             cleanup_failure_count: 0,
             host_io: None,
             host_input: crate::host_io::HostInput::default(),
+            interaction_input: None,
             capture_bytes: Default::default(),
             error_output: String::new(),
             library_locations: Vec::new(),
@@ -1452,12 +1454,17 @@ impl Vm {
     pub fn syntax_bindings(&self) -> Vec<String> {
         self.realm.syntax_bindings()
     }
+    /// 读取交互命令，保留原执行的取消信号、指令预算和计数。
+    /// 缓冲分配或宿主读取失败时保留已提交前缀；恢复资源后可重试。
+    /// 更换宿主/当前输入端口或其他读取者改变端口位置会放弃旧前缀。
+    /// 非法 UTF-8 和超出 source_bytes 的字符仍被消费，并结束本次前缀。
     pub fn interaction_read_line(&mut self) -> Result<Option<String>> {
         self.invalidate_vm_collection();
         if !self.interactive {
             return Err(Error::try_message(ErrorKind::State, "Not an interaction"));
         }
-        let cancellation = core::mem::take(&mut self.cancellation);
+        let fresh = crate::Cancellation::try_new()?;
+        let cancellation = core::mem::replace(&mut self.cancellation, fresh);
         let cancelled = core::mem::replace(&mut self.cancelled, false);
         let budget = core::mem::replace(&mut self.limits.instructions, u64::MAX);
         let instructions = core::mem::replace(&mut self.stats.instructions, 0);
@@ -1469,6 +1476,7 @@ impl Vm {
         result
     }
     pub fn close_interaction(&mut self) -> Result<()> {
+        self.interaction_input = None;
         let termination = if self.running {
             self.cancel();
             match self.run_slice(1) {
