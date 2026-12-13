@@ -786,7 +786,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                 name == "list-ref",
             );
         }
-        "vector" => vm.heap.alloc(Object::Vector(core::mem::take(a), true))?,
+        "vector" => vm.heap.alloc_vector(a, true)?,
         "make-vector" => {
             arity(a, 1, 2)?;
             let n = bounded_length(vm, &a[0])?;

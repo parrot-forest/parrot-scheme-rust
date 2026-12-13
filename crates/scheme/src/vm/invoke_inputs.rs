@@ -122,6 +122,57 @@ impl InvokeInputProbe {
         probe.proc = Value::Primitive(name);
         Ok(probe)
     }
+    pub fn vector_publication(kind: u8, width: usize) -> Result<Self> {
+        let mut probe = Self::primitive(
+            match kind {
+                0 => "vector",
+                1 => "make-vector",
+                2 => "list->vector",
+                _ => panic!("unknown vector publication kind"),
+            },
+            width,
+        )?;
+        if kind == 1 {
+            let length = probe.vm.num(crate::Number::integer(width as i64))?;
+            probe.input = Some(vec![length, Value::Symbol(probe.marker.clone())]);
+        } else if kind == 2 {
+            let list = probe
+                .vm
+                .list(probe.input.as_ref().unwrap(), Value::Nil, true)?;
+            probe.input = Some(vec![list]);
+        }
+        let chunk = if kind == 1 { 256 } else { 64 };
+        if kind != 0 && width > chunk {
+            probe.perform()?;
+            probe.vm.drain_execution_retirement(None)?;
+            let wanted = if kind == 1 {
+                2 + (width - 1) / chunk * chunk
+            } else {
+                width + 1 + (width - 1) / chunk * chunk
+            };
+            for _ in 0..100000 {
+                if probe.references() == wanted {
+                    break;
+                }
+                assert!(
+                    probe.references() < wanted,
+                    "missed final publication slice"
+                );
+                assert!(probe.vm.native_work.is_some());
+                probe.vm.step(&mut None)?;
+            }
+            assert_eq!(probe.references(), wanted);
+        }
+        probe.vm.heap.prepare_vector_allocation_probe()?;
+        Ok(probe)
+    }
+    pub fn publish_vector(&mut self) -> Result<()> {
+        if self.input.is_some() {
+            self.perform()
+        } else {
+            self.vm.step(&mut None)
+        }
+    }
     pub fn perform(&mut self) -> Result<()> {
         self.vm.invoke(
             self.proc.clone(),
@@ -150,6 +201,99 @@ impl InvokeInputProbe {
 mod tests {
     use super::*;
     use crate::RunState;
+    #[test]
+    fn managed_vector_actual_producers_retain_outputs_and_drain_bounded_slices() {
+        for kind in 0..3 {
+            let mut probe = InvokeInputProbe::vector_publication(kind, 4096).unwrap();
+            let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                allocation_bytes: 1,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                ..Default::default()
+            })
+            .unwrap();
+            budget.allocate(1).unwrap();
+            probe.vm.attach_budget(Some(budget.clone()));
+            let usage = budget.usage();
+            let instructions = probe.vm.stats.instructions;
+            assert_eq!(
+                probe.publish_vector().unwrap_err().kind,
+                ErrorKind::Resource
+            );
+            let retained = match kind {
+                0 => 4097,
+                1 => 4098,
+                _ => 8193,
+            };
+            assert_eq!(probe.references(), retained, "producer {kind}");
+            assert_eq!(budget.usage().allocation_bytes, usage.allocation_bytes);
+            let mut done = false;
+            for _ in 0..1000 {
+                let before = probe.references();
+                done = probe.advance().unwrap();
+                // Vector entries are paged; ContainerFill's single fill value
+                // is fixed metadata released with the final empty work item.
+                assert!(before - probe.references() <= 65);
+                assert_eq!(probe.vm.stats.instructions, instructions);
+                if done {
+                    break;
+                }
+            }
+            assert!(done);
+            probe.recover().unwrap();
+        }
+    }
+
+    #[test]
+    fn managed_vector_success_keeps_result_and_last_child_alive_through_gc() {
+        for kind in 0..3 {
+            let mut probe = InvokeInputProbe::vector_publication(kind, 4096).unwrap();
+            probe.publish_vector().unwrap();
+            probe.vm.drain_execution_retirement(None).unwrap();
+            probe.vm.try_collect_garbage().unwrap();
+            let value = probe.vm.control.result.as_ref().unwrap()[0].clone();
+            let Object::Vector(values, mutable) = probe.vm.heap.get(&value).unwrap() else {
+                panic!()
+            };
+            assert!(*mutable);
+            assert_eq!(values.len(), 4096);
+            assert_eq!(values[4095], Value::Symbol(probe.marker.clone()));
+            probe.recover().unwrap();
+        }
+    }
+
+    #[test]
+    fn managed_vector_invocation_rejection_retains_arguments_until_maintenance() {
+        let mut probe = InvokeInputProbe::primitive("vector", 4096).unwrap();
+        let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: 1,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            ..Default::default()
+        })
+        .unwrap();
+        budget.allocate(1).unwrap();
+        probe.vm.attach_budget(Some(budget.clone()));
+        let before = probe.references();
+        let usage = budget.usage();
+        assert_eq!(probe.perform().unwrap_err().kind, ErrorKind::Resource);
+        assert_eq!(
+            probe.references(),
+            before,
+            "heap rejection dropped arguments"
+        );
+        assert_eq!(budget.usage().allocation_bytes, usage.allocation_bytes);
+        for _ in 0..1000 {
+            let before = probe.references();
+            let done = probe.advance().unwrap();
+            assert!(before - probe.references() <= 64);
+            if done {
+                break;
+            }
+        }
+        assert_eq!(probe.references(), 1);
+        probe.recover().unwrap();
+    }
     fn primitive_rejection_keeps_inputs(name: &'static str, kind: ErrorKind) {
         let mut probe = InvokeInputProbe::new(0, 4096).unwrap();
         probe.proc = Value::Primitive(name);

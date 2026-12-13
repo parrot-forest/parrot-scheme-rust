@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T22:50:35.592226+00:00",
-  "scope_change": "原.685细分新增.687/.688，无需求移除；.686及.687本轮已验证，.684计划滞后已修正。父任务仍54已验证/3进行中/4外部阻塞。",
-  "headline": "48文件已接入正式，6678项限定回归通过",
+  "updated": "2026-12-13T23:15:18.074466+00:00",
+  "scope_change": "本轮新增.689细分.666并验收通过；没有删除需求，父任务仍54已验证/3进行中/4外部阻塞。",
+  "headline": "三条向量发布路径已验收，6694项合批通过",
   "current_task_id": "T04-03",
-  "current_detail": "48文件（含3个新模块/测试文件）、441项来源同摘要；std3530/no_std3148共6678项相关与语言回归，4门禁通过。旧相关用例逐名保留；只关闭.686/.687，.688及.666仍待完成。",
+  "current_detail": "6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。 .689已验证；.666其它对象及.688临时容器仍开放。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,139 @@
     }
   ],
   "batches": [
+    {
+      "id": "managed-vector-20261214-formal-r01",
+      "title": "三条向量发布路径六文件验收接入",
+      "detail": "6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9a3ac904a3f936c98c85d35a174ffcfbc537f36167771b665742c8e90c2b039d"
+    },
+    {
+      "id": "managed-vector-cache-cleanup-20261214-r01",
+      "title": "回收18.15GB旧编译增量缓存",
+      "detail": "确认活动Cargo使用独立候选target后，删除752项旧增量缓存。释放18,150,531,072字节，可用空间由11.63GB升至29.78GB；不删除源码、制品或报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-cache-cleanup-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "368671292e291ac39f59672ed89c719da959f01ed588d4c4ed447769e11a94fe"
+    },
+    {
+      "id": "managed-vector-20261214-r05",
+      "title": "双配置3298项语言回归通过",
+      "detail": "std/no_std各1577项Java语言与72项语言测试，共3298项通过；与r04保持同一441项源码清单。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d67626de4c661e548c8e44063cf5dffb9dd8f0601048800e5f47c489b897c391"
+    },
+    {
+      "id": "managed-vector-20261214-r04",
+      "title": "双配置3396项相关回归和4门禁通过",
+      "detail": "std1889/no_std1507共3396项相关回归通过，含原有逐次拒绝与两套指令成本；std/no_std Clippy、格式和no_std check共4门禁通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "765c1dc2d9cc12a8d8c46ae83c842ac2361a28700ff2f57237cf656a9791d52b"
+    },
+    {
+      "id": "managed-vector-20261214-r03",
+      "title": "三路径七尺寸双配置16项定向通过",
+      "detail": "std/no_std各7单元与1真实拒绝方法通过；三条路径乘0/1/64/65/256/257/4096七尺寸，逐申请单次/持续拒绝、恢复与无分配销毁。待合批回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2cdbc499e575ccdef0b0b88d9e8072ca02e766d22bdf5349a7cb0401ef180702"
+    },
+    {
+      "id": "managed-vector-20261214-r02",
+      "title": "扩展边界测试误判单参数固定释放",
+      "detail": "7项单元通过；真实拒绝测试将单个调用参数的固定释放判作无界负载丢失。仅调整kind0/width1的单引用断言，4096元素保留断言不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e2d6373328c9bd4dfe542740e05012a4d0f77c75878a0d8d5d81fdc5f2adebaa"
+    },
+    {
+      "id": "managed-vector-20261214-r01",
+      "title": "向量接纳双配置14项定向通过",
+      "detail": "std/no_std各6单元与1真实拒绝方法通过；三条4096元素路径，单次/持续拒绝、恢复和无分配销毁通过。小尺寸边界继续扩展。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe6c1becb636f5dcf376c721b61ef786bf37826d857624f0c19cfbd72dd10116"
+    },
+    {
+      "id": "managed-vector-20261214-before-r02",
+      "title": "三条向量发布路径复现同步释放",
+      "detail": "3项全部失败：vector和list->vector从4097引用降到1，make-vector从4098降到2；各同步释放4096元素。441项失败源码已归档。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cce128820a98e56a2500e0dcc6c3f744c49fe2872c54b3494db07f8450ee7cce"
+    },
+    {
+      "id": "managed-vector-20261214-before-r01",
+      "title": "反例测试的累计预算配置无效",
+      "detail": "3项因source/snapshot默认上限高于1字节预算而失败，未执行目标拒绝；调整测试预算字段，失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/managed-vector-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "feb4d9e9ad95701dfcea1d295532663b30b2490cf76dbddc26e9325f9337b9af"
+    },
     {
       "id": "primitive-receiver-20261214-formal-r01",
       "title": "后继与原始参数48文件验收接入",
@@ -144807,6 +144940,7 @@
     }
   ],
   "limits": [
+    "当前441项来源：6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。 只覆盖.689三条活跃VM向量发布路径；其它堆对象、同步内部调用、内部临时容器、完整账本和最终发行仍待完成。",
     "当前437项来源。12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。 原生后继、完整账本和最终发行保持开放。",
     "当前434项来源。6文件（含2个测试支持模块）、434项来源同摘要；std3505/no_std3124共6629项相关与语言回归及4门禁通过。新增10方法，双配置各10。 最终完整工作区、当前JVM差分及发行仍待合批。",
     "当前432项来源。6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。 属相关回归，最终完整工作区、全语言及发行仍待合批。",
@@ -144906,13 +145040,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T22:50:35.592226+00:00",
+    "verified_at": "2026-12-13T23:15:18.074466+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；48文件已通过限定验收接入，441项来源与远端一致。",
+        "git": "main；6文件已通过限定验收接入；精确HEAD、推送和工作树状态由本机覆盖展示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -144933,7 +145067,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "48文件（含3个新模块/测试文件）、441项来源同摘要；std3530/no_std3148共6678项相关与语言回归，4门禁通过。旧相关用例逐名保留；只关闭.686/.687，.688及.666仍待完成。",
+        "git": "6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -145082,6 +145216,13 @@
         "role": "T04-03.686与.687限定验收来源；.688临时容器和.666堆发布不在本批完成范围。",
         "git": "48文件（含3个新模块/测试文件）、441项来源同摘要；std3530/no_std3148共6678项相关与语言回归，4门禁通过。旧相关用例逐名保留；只关闭.686/.687，.688及.666仍待完成。",
         "relation": "正式交付以主仓为准，候选与失败/成功归档保留以复核来源。"
+      },
+      {
+        "name": "向量发布失败隔离候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/managed-vector-candidate",
+        "role": "T04-03.689：三条向量发布路径的失败所有权、分片退休和恢复。",
+        "git": "6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。",
+        "relation": "六文件已按白名单接入权威主仓，候选只保留本批来源及原始证据。"
       }
     ],
     "note": "已实地核对主仓Git根、分支、HEAD、工作树与GitHub；9e6fa613为本次目录核对基线。JVM be9e30cb；实际路径由仓外覆盖层显示。独立候选的新修改不等同于正式交付来源。",

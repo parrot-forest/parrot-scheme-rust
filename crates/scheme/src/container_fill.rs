@@ -24,10 +24,10 @@ impl<T: Clone> Fill<T> {
         Ok(Self { values, len, fill })
     }
 
-    fn advance(&mut self) -> Option<Vec<T>> {
+    fn advance(&mut self) -> bool {
         let end = self.values.len().saturating_add(CHUNK).min(self.len);
         self.values.resize(end, self.fill.clone());
-        (end == self.len).then(|| core::mem::take(&mut self.values))
+        end == self.len
     }
 }
 
@@ -61,15 +61,11 @@ impl ContainerFill {
         Self::Bytevector(Fill::new(vm, len, fill)?).start(vm, len)
     }
 
-    fn start(mut self, vm: &mut Vm, len: usize) -> Result<Action> {
+    fn start(self, vm: &mut Vm, len: usize) -> Result<Action> {
         if len > CHUNK && vm.is_running() {
             return Ok(Action::Work(PendingWork::Container(self)));
         }
-        loop {
-            if let Some(value) = self.advance(vm)? {
-                return Action::return_values([value]);
-            }
-        }
+        vm.start_native_work(PendingWork::Container(self), false)
     }
 
     pub(crate) fn name(&self) -> &'static str {
@@ -90,9 +86,19 @@ impl ContainerFill {
     pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<Value>> {
         vm.charge_work(0)?;
         let object = match self {
-            Self::Vector(work) => work.advance().map(|v| Object::Vector(v, true)),
-            Self::String(work) => work.advance().map(|v| Object::String(v, true)),
-            Self::Bytevector(work) => work.advance().map(|v| Object::Bytevector(v, true)),
+            Self::Vector(work) => {
+                return if work.advance() {
+                    vm.heap.alloc_vector(&mut work.values, true).map(Some)
+                } else {
+                    Ok(None)
+                };
+            }
+            Self::String(work) => work
+                .advance()
+                .then(|| Object::String(core::mem::take(&mut work.values), true)),
+            Self::Bytevector(work) => work
+                .advance()
+                .then(|| Object::Bytevector(core::mem::take(&mut work.values), true)),
         };
         object.map(|value| vm.heap.alloc(value)).transpose()
     }
@@ -100,7 +106,40 @@ impl ContainerFill {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::{ErrorKind, RunState, Vm};
+    #[test]
+    fn managed_vector_fill_rejection_keeps_completed_output_for_retirement() {
+        let mut vm = Vm::default();
+        let marker = triomphe::Arc::<str>::from("retained-fill");
+        let mut work =
+            ContainerFill::Vector(Fill::new(&vm, 4096, Value::Symbol(marker.clone())).unwrap());
+        for _ in 0..15 {
+            assert!(work.advance(&mut vm).unwrap().is_none());
+        }
+        let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: 1,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            ..Default::default()
+        })
+        .unwrap();
+        budget.allocate(1).unwrap();
+        vm.attach_budget(Some(budget));
+        for _ in 0..2 {
+            assert_eq!(work.advance(&mut vm).unwrap_err().kind, ErrorKind::Resource);
+            assert_eq!(
+                triomphe::Arc::strong_count(&marker),
+                4098,
+                "heap rejection dropped fill output"
+            );
+        }
+        while !work.retire_step() {}
+        assert_eq!(triomphe::Arc::strong_count(&marker), 2);
+        drop(work);
+        vm.attach_budget(None);
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
 
     fn reach_fill(vm: &mut Vm, source: &str, name: &str) {
         vm.start(source).unwrap();

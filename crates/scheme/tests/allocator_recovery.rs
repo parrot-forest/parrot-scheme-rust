@@ -2,6 +2,87 @@ include!("fixtures/heap_allocation_probe.rs");
 
 #[cfg(feature = "test-support")]
 #[test]
+fn managed_vector_real_allocator_rejections_preserve_payloads_recovery_and_drop() {
+    use parrot_scheme_rust::test_support::InvokeInputProbe;
+    const NAME: &str =
+        "managed_vector_real_allocator_rejections_preserve_payloads_recovery_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_VECTOR_PUBLICATION_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for (kind, width) in
+        (0..3).flat_map(|kind| [0, 1, 64, 65, 256, 257, 4096].map(|width| (kind, width)))
+    {
+        let mut probe = InvokeInputProbe::vector_publication(kind, width).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let baseline = probe.publish_vector();
+        ACTIVE.store(false, Ordering::Relaxed);
+        baseline.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!(
+            (2..32).contains(&requests),
+            "kind {kind}, width {width}, requests {requests}"
+        );
+        probe.recover().unwrap();
+        for ordinal in 1..=requests {
+            eprintln!(
+                "vector publication: kind {kind}, width {width}, request {ordinal}/{requests}"
+            );
+            let mut probe = InvokeInputProbe::vector_publication(kind, width).unwrap();
+            let before = probe.references();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.publish_vector();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            // Invocation retirement releases a single argument as fixed-size
+            // metadata. Wider inputs and all produced vectors remain retained.
+            let fixed_argument = usize::from(kind == 0 && width == 1);
+            assert!(
+                probe.references() + fixed_argument >= before,
+                "producer {kind} lost payload"
+            );
+            if allocation_mode(&mode) == "drop" {
+                reset(1);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                reset(1);
+                ACTIVE.store(true, Ordering::Relaxed);
+                let mut done = false;
+                for _ in 0..1000 {
+                    let before = probe.references();
+                    done = probe.advance().unwrap();
+                    assert!(before - probe.references() <= 65);
+                    if done {
+                        break;
+                    }
+                }
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert!(done);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+                probe.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn invocation_successor_real_allocator_rejections_preserve_recovery_and_drop() {
     use parrot_scheme_rust::test_support::InvocationSuccessorProbe;
     const NAME: &str = "invocation_successor_real_allocator_rejections_preserve_recovery_and_drop";

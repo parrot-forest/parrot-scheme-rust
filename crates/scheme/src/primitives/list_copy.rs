@@ -39,20 +39,13 @@ impl ListCopy {
     }
 
     fn start(vm: &mut Vm, input: Value, target: Target) -> Result<Action> {
-        let mut work = Self {
+        let work = Self {
             spine: ListSpine::new(input),
             cursor: None,
             restarting: false,
             target,
         };
-        loop {
-            if let Some(value) = work.advance(vm)? {
-                return Action::return_values([value]);
-            }
-            if vm.is_running() {
-                return Ok(Action::Work(PendingWork::ListCopy(work)));
-            }
-        }
+        vm.start_native_work(PendingWork::ListCopy(work), true)
     }
 
     pub(crate) fn name(&self) -> &'static str {
@@ -155,10 +148,7 @@ impl ListCopy {
             return Ok(None);
         }
         match &mut self.target {
-            Target::Vector(elements) => vm
-                .heap
-                .alloc(Object::Vector(core::mem::take(elements), true))
-                .map(Some),
+            Target::Vector(elements) => vm.heap.alloc_vector(elements, true).map(Some),
             Target::Reverse(tail) => Ok(Some(tail.clone())),
         }
     }
@@ -169,6 +159,45 @@ mod list_restart_tests {
     use super::*;
     use crate::ErrorKind;
     use triomphe::Arc;
+    #[test]
+    fn managed_vector_list_rejection_keeps_completed_output_for_retirement() {
+        let mut vm = Vm::default();
+        let marker = Arc::<str>::from("retained-list-copy");
+        let mut work = ListCopy {
+            spine: ListSpine::new(Value::Nil),
+            cursor: Some(Value::Nil),
+            restarting: false,
+            target: Target::Vector(alloc::vec![Value::Symbol(marker.clone()); 4096]),
+        };
+        let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: 1,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            ..Default::default()
+        })
+        .unwrap();
+        budget.allocate(1).unwrap();
+        vm.attach_budget(Some(budget));
+        for _ in 0..2 {
+            assert_eq!(work.advance(&mut vm).unwrap_err().kind, ErrorKind::Resource);
+            assert_eq!(
+                Arc::strong_count(&marker),
+                4097,
+                "heap rejection dropped list output"
+            );
+        }
+        loop {
+            let before = Arc::strong_count(&marker);
+            let done = work.retire_step();
+            assert!(before - Arc::strong_count(&marker) <= 64);
+            if done {
+                break;
+            }
+        }
+        assert_eq!(Arc::strong_count(&marker), 1);
+        vm.attach_budget(None);
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
     #[test]
     fn restart_retains_wide_payload_and_drains_bounded_pages_after_cancellation_retry() {
         for width in [65, 4096] {

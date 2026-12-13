@@ -315,7 +315,13 @@ impl Heap {
         charge_work((pending_work / 64) as u64)
     }
 
-    pub fn alloc(&mut self, object: Object) -> Result<Value> {
+    pub fn alloc(&mut self, mut object: Object) -> Result<Value> {
+        self.alloc_retained(&mut object)
+    }
+
+    /// Reject without consuming the caller's object; transfer only after all
+    /// fallible checks, reservations and ledger updates have succeeded.
+    pub(crate) fn alloc_retained(&mut self, object: &mut Object) -> Result<Value> {
         self.collection_dirty = true;
         let bytes = object.bytes();
         let logical_bytes = object.logical_bytes();
@@ -336,7 +342,7 @@ impl Heap {
             budget.allocate(logical_bytes as u64)?;
         }
         let slot = Slot {
-            object: Some(object),
+            object: Some(core::mem::replace(object, Object::Eof)),
             source: None,
             bytes,
             logical_bytes,
@@ -352,6 +358,29 @@ impl Heap {
         self.live += 1;
         self.bytes += bytes;
         Ok(Value::Object(id))
+    }
+
+    pub(crate) fn alloc_vector(&mut self, values: &mut Vec<Value>, mutable: bool) -> Result<Value> {
+        let mut object = Object::Vector(core::mem::take(values), mutable);
+        let result = self.alloc_retained(&mut object);
+        if result.is_err() {
+            let Object::Vector(retained, _) = object else {
+                unreachable!("rejected vector must remain owned by its caller");
+            };
+            *values = retained;
+        }
+        result
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) fn prepare_vector_allocation_probe(&mut self) -> Result<()> {
+        while !self.free.is_empty() || self.slots.len() < self.slots.capacity() {
+            self.alloc(Object::Eof)?;
+        }
+        // Force both slot and free-list reservations in the next publication.
+        // Only called before enabling the test allocator's rejection window.
+        self.free.shrink_to_fit();
+        Ok(())
     }
     pub fn get(&self, value: &Value) -> Result<&Object> {
         self.get_optional(value)
@@ -1339,6 +1368,93 @@ mod tests {
         heap.collect(Vec::new());
         assert_eq!(heap.free.capacity(), capacity);
         assert_eq!(heap.live, 0);
+    }
+
+    #[test]
+    fn managed_vector_success_transfers_last_object_edge_without_copying() {
+        let mut heap = Heap::new(16, 1 << 20);
+        let child = heap
+            .alloc(Object::Pair(Value::Boolean(true), Value::Nil, true))
+            .unwrap();
+        let mut values = vec![Value::Nil; 4096];
+        values[4095] = child.clone();
+        let pointer = values.as_ptr();
+        let vector = heap.alloc_vector(&mut values, true).unwrap();
+        heap.collect(vec![vector.clone()]);
+        assert!(heap.get(&child).is_ok());
+        let Object::Vector(stored, true) = heap.get(&vector).unwrap() else {
+            panic!()
+        };
+        assert_eq!(stored.as_ptr(), pointer);
+        assert_eq!(stored[4095], child);
+        heap.collect(Vec::new());
+        assert_eq!((heap.live, heap.bytes), (0, 0));
+    }
+
+    #[test]
+    fn managed_vector_rejection_is_atomic_for_limits_budget_and_reused_slots() {
+        for reused in [false, true] {
+            for failure in 0..3 {
+                let mut heap = Heap::new(8, 1 << 20);
+                let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                    allocation_bytes: 1,
+                    source_bytes: 0,
+                    snapshot_bytes: 0,
+                    ..Default::default()
+                })
+                .unwrap();
+                budget.allocate(1).unwrap();
+                if reused {
+                    heap.alloc(Object::Eof).unwrap();
+                    heap.collect(Vec::new());
+                }
+                let marker = triomphe::Arc::<str>::from("atomic-vector");
+                let mut values = vec![Value::Symbol(marker.clone()); 4096];
+                let pointer = values.as_ptr();
+                let capacity = values.capacity();
+                match failure {
+                    0 => heap.max_objects = 0,
+                    1 => heap.max_bytes = 0,
+                    _ => heap.budget = Some(budget.clone()),
+                }
+                let before = (heap.live, heap.bytes, heap.free.clone(), heap.slots.len());
+                let usage = budget.usage();
+                for _ in 0..2 {
+                    assert_eq!(
+                        heap.alloc_vector(&mut values, true).unwrap_err().kind,
+                        ErrorKind::Resource
+                    );
+                    assert_eq!(values.as_ptr(), pointer);
+                    assert_eq!(values.capacity(), capacity);
+                    assert_eq!(values.len(), 4096);
+                    assert_eq!(triomphe::Arc::strong_count(&marker), 4097);
+                    assert_eq!(
+                        (heap.live, heap.bytes, heap.free.clone(), heap.slots.len()),
+                        before
+                    );
+                    assert_eq!(budget.usage(), usage);
+                }
+                heap.max_objects = 8;
+                heap.max_bytes = 1 << 20;
+                heap.budget = None;
+                let value = heap.alloc_vector(&mut values, false).unwrap();
+                assert!(values.is_empty());
+                let Object::Vector(stored, mutable) = heap.get(&value).unwrap() else {
+                    panic!()
+                };
+                assert!(!mutable);
+                assert_eq!(
+                    stored.as_ptr(),
+                    pointer,
+                    "publication must not clone the payload"
+                );
+                heap.collect(vec![value]);
+                assert_eq!(triomphe::Arc::strong_count(&marker), 4097);
+                heap.collect(Vec::new());
+                assert_eq!(triomphe::Arc::strong_count(&marker), 1);
+                assert_eq!((heap.live, heap.bytes), (0, 0));
+            }
+        }
     }
 
     #[test]
