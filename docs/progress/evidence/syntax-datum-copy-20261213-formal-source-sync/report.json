@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 407,
+  "scope": "独占锁内接入已通过6761项的语法与字节码源码；正式根407项来源与r03成功原件逐文件一致，进度合同无警告。本次为接入核对，不是再次运行6761项测试。",
+  "source_sha256": "b3bcaec0b202625b3487d583647b83b0967ab547d7f9e05bb9ee1a9c90e748f7",
+  "verified_task_ids": [],
+  "source_files": 407,
+  "receipt_sha256": "5346de5b78d3b1e86bd38a404455355afea6b49acf83da26ecb09ee15d567778",
+  "stages": [
+    {
+      "name": "来源与进度合同核对",
+      "exit_code": 0
+    }
+  ]
+}
