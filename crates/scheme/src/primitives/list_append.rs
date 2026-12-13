@@ -14,6 +14,7 @@ pub(crate) struct ListAppend {
     next_input: usize,
     spine: Option<ListSpine>,
     elements: Bundle,
+    restarting: bool,
     tail: Value,
 }
 
@@ -37,6 +38,7 @@ impl ListAppend {
             next_input: 0,
             spine: None,
             elements: Bundle::new(),
+            restarting: false,
             tail,
         };
         loop {
@@ -79,7 +81,7 @@ impl ListAppend {
     pub(crate) fn restart(&mut self) {
         self.next_input = 0;
         self.spine = None;
-        self.elements.clear();
+        self.restarting = !self.elements.is_empty();
         self.tail = self
             .inputs
             .last()
@@ -88,6 +90,13 @@ impl ListAppend {
     }
 
     pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<Value>> {
+        if self.restarting {
+            vm.charge_work(0)?;
+            self.elements
+                .truncate(self.elements.len().saturating_sub(CHUNK));
+            self.restarting = !self.elements.is_empty();
+            return Ok(None);
+        }
         let mut remaining = CHUNK;
         let prefix_count = self.inputs.len() - 1;
         while remaining > 0 {
@@ -116,5 +125,59 @@ impl ListAppend {
             (self.spine.is_none() && self.next_input == prefix_count && self.elements.is_empty())
                 .then(|| self.tail.clone()),
         )
+    }
+}
+
+#[cfg(test)]
+mod list_restart_tests {
+    use super::*;
+    use crate::ErrorKind;
+    use triomphe::Arc;
+    #[test]
+    fn restart_retains_wide_payload_and_drains_bounded_pages_after_cancellation_retry() {
+        for width in [65, 4096] {
+            let mut vm = Vm::default();
+            let symbol = Arc::<str>::from("restart-owned-value");
+            let value = || Value::Symbol(symbol.clone());
+            let mut work = ListAppend {
+                inputs: alloc::vec![Value::Nil, Value::Nil],
+                next_input: 0,
+                spine: None,
+                elements: alloc::vec![value(); width],
+                restarting: false,
+                tail: Value::Nil,
+            };
+            let before = Arc::strong_count(&symbol);
+            for _ in 0..3 {
+                work.restart();
+            }
+            assert_eq!(
+                Arc::strong_count(&symbol),
+                before,
+                "restart synchronously dropped old payload"
+            );
+            vm.cancellation.cancel();
+            assert_eq!(
+                work.advance(&mut vm).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            assert_eq!(Arc::strong_count(&symbol), before);
+            vm.cancellation = crate::Cancellation::default();
+            let mut rounds = 0;
+            while Arc::strong_count(&symbol) > 1 {
+                let count = Arc::strong_count(&symbol);
+                assert!(work.advance(&mut vm).unwrap().is_none());
+                assert!((1..=64).contains(&(count - Arc::strong_count(&symbol))));
+                if rounds == 0 {
+                    work.restart();
+                    work.restart();
+                }
+                rounds += 1;
+                assert!(rounds < 100);
+            }
+            assert_eq!(rounds, width.div_ceil(64));
+            drop(work);
+            assert_eq!(Arc::strong_count(&symbol), 1);
+        }
     }
 }

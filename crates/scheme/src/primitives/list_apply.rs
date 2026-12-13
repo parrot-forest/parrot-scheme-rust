@@ -14,6 +14,7 @@ pub(crate) struct ListApply {
     args: Bundle,
     prefix_len: usize,
     prefix_cursor: Option<usize>,
+    restarting: bool,
     spine: ListSpine,
 }
 
@@ -29,6 +30,7 @@ impl ListApply {
             procedure,
             prefix_len: args.len() - 1,
             prefix_cursor: Some(0),
+            restarting: false,
             args,
             spine: ListSpine::new(tail),
         };
@@ -63,13 +65,20 @@ impl ListApply {
     }
 
     pub(crate) fn restart(&mut self) {
-        if self.prefix_cursor.is_none() {
-            self.args.truncate(self.prefix_len);
-        }
+        self.restarting = self.prefix_cursor.is_none() && self.args.len() > self.prefix_len;
         self.spine.restart_after_cdr_write();
     }
 
     pub(crate) fn advance(&mut self, vm: &Vm) -> Result<Option<(Value, Bundle)>> {
+        if self.restarting {
+            vm.charge_work(0)?;
+            // The fixed arguments have already been rotated into order. Only
+            // the gathered list suffix is invalidated by a host list write.
+            let keep = self.args.len().saturating_sub(CHUNK).max(self.prefix_len);
+            self.args.truncate(keep);
+            self.restarting = self.args.len() > self.prefix_len;
+            return Ok(None);
+        }
         let mut remaining = CHUNK;
         if let Some(start) = self.prefix_cursor {
             // Move the vacant procedure slot to the end without shifting every fixed argument at once.
@@ -93,5 +102,56 @@ impl ListApply {
             self.procedure.clone(),
             core::mem::take(&mut self.args),
         )))
+    }
+}
+
+#[cfg(test)]
+mod list_restart_tests {
+    use super::*;
+    use crate::ErrorKind;
+    use triomphe::Arc;
+    #[test]
+    fn restart_retains_wide_payload_and_drains_bounded_pages_after_cancellation_retry() {
+        for width in [65, 4096] {
+            let mut vm = Vm::default();
+            let symbol = Arc::<str>::from("restart-owned-value");
+            let value = || Value::Symbol(symbol.clone());
+            let mut work = ListApply {
+                procedure: Value::Primitive("list"),
+                args: alloc::vec![value(); width+2],
+                prefix_len: 2,
+                prefix_cursor: None,
+                restarting: false,
+                spine: ListSpine::new(Value::Nil),
+            };
+            let before = Arc::strong_count(&symbol);
+            for _ in 0..3 {
+                work.restart();
+            }
+            assert_eq!(
+                Arc::strong_count(&symbol),
+                before,
+                "restart synchronously dropped old payload"
+            );
+            vm.cancellation.cancel();
+            assert_eq!(work.advance(&vm).unwrap_err().kind, ErrorKind::Cancelled);
+            assert_eq!(Arc::strong_count(&symbol), before);
+            vm.cancellation = crate::Cancellation::default();
+            let mut rounds = 0;
+            while Arc::strong_count(&symbol) > 3 {
+                let count = Arc::strong_count(&symbol);
+                assert!(work.advance(&vm).unwrap().is_none());
+                assert!((1..=64).contains(&(count - Arc::strong_count(&symbol))));
+                if rounds == 0 {
+                    work.restart();
+                    work.restart();
+                }
+                rounds += 1;
+                assert!(rounds < 100);
+            }
+            assert_eq!(rounds, width.div_ceil(64));
+            drop(work);
+            assert_eq!(Arc::strong_count(&symbol), 1);
+        }
     }
 }

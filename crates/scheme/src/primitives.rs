@@ -1195,3 +1195,6 @@ pub(crate) fn check_procedure(vm: &Vm, value: &Value) -> Result<()> {
         Err(err(ErrorKind::Type, "Expected procedure"))
     }
 }
+
+#[cfg(test)]
+mod list_restart_tests;

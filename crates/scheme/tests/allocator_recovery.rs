@@ -8712,3 +8712,87 @@ fn native_retirement_cancellation_and_drop_survive_actual_allocator_refusal() {
     assert_eq!(result.unwrap_err().kind, ErrorKind::Cancelled);
     assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
 }
+
+#[test]
+fn list_restart_host_writes_and_cleanup_allocate_nothing_during_refusal_then_recover() {
+    const NAME: &str =
+        "list_restart_host_writes_and_cleanup_allocate_nothing_during_refusal_then_recover";
+    const CHILD: &str = "PARROT_SCHEME_LIST_RESTART_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["copy", "append", "apply"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let (name, expression, target) = match allocation_mode(&mode) {
+        "copy" => ("list->vector", "(list->vector xs)", 96),
+        "append" => ("append", "(append xs '())", 32),
+        "apply" => ("apply", "(apply list 'fixed xs)", 32),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define xs (vector->list (make-vector 4096 'payload))) (define result 'old)")
+        .unwrap();
+    let head = vm.eval("xs").unwrap().objects.remove(0);
+    let marker = vm.eval("'changed").unwrap().objects.remove(0);
+    let nil = vm.eval("'()").unwrap().objects.remove(0);
+    let same = vm.pair_car(&head).unwrap();
+    // Prepare the pair-page edit entry before refusing allocations. Its
+    // allocation belongs to host heap mutation, not native restart cleanup.
+    vm.set_pair_car(&head, &same).unwrap();
+    drop(same);
+    vm.start(&format!("(set! result {expression})")).unwrap();
+    let mut seen = 0;
+    for _ in 0..20_000 {
+        let before = vm.statistics().instructions;
+        vm.run_slice(1).unwrap();
+        if vm.statistics().instructions > before && vm.debug_event().procedure == name {
+            seen += 1;
+            if seen == target {
+                break;
+            }
+        }
+    }
+    assert_eq!(seen, target);
+    vm.try_collect_garbage().unwrap();
+    let probe = Datum::Bytevector(vec![0; 4096]);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    THRESHOLD.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = (|| -> parrot_scheme_rust::Result<()> {
+        vm.set_pair_car(&head, &marker)?;
+        vm.set_pair_cdr(&head, &nil)?;
+        vm.set_pair_car(&head, &marker)?;
+        for _ in 0..8 {
+            vm.run_slice(1)?;
+        }
+        Ok(())
+    })();
+    let cleanup_allocations = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    // Prove the allocator is armed with a real rejected request while the
+    // same partially restarted operation remains owned by the VM.
+    let rejected = vm.import_value(&probe, true);
+    ACTIVE.store(false, Ordering::Relaxed);
+    result.unwrap();
+    assert_eq!(cleanup_allocations, 0);
+    assert_eq!(rejected.unwrap_err().kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    assert!(vm.is_running());
+    for _ in 0..20_000 {
+        if let parrot_scheme_rust::RunState::Complete(_) = vm.run_slice(1).unwrap() {
+            break;
+        }
+    }
+    assert!(!vm.is_running());
+    assert_eq!(
+        vm.eval("result").unwrap().values,
+        [match name {
+            "list->vector" => "#(changed)",
+            "append" => "(changed)",
+            _ => "(fixed changed)",
+        }]
+    );
+}

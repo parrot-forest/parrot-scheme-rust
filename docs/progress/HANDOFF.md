@@ -1,32 +1,40 @@
-# 原生状态退休续接（2026-12-14）
+# 列表重启退休续接（2026-12-14）
 
-.660/.661已验证：14文件、421项同源，std3345/no_std2968共6313核心与4门禁通过。
-新9方法，两配置各9。正式接入未重复测试。34种PendingWork与9种NativeWork盘点及
-完整边界见GC-SCHEDULING.md。所有编译、格式化、测试均在指定远端执行。
+.663已验证：6文件、422项同源，std1779/no_std1768共3547相关回归及4门禁通过。
+新6方法，两配置各6。正式接入不重复测试；本批不是完整核心/工作区验收。
 
-native_work/retirement.rs穷尽enum；15类可变长所有权逐项释放，其余固定/POD或限深
-余项最后释放。Angle内部精度栈最多25层单独说明。ListSearch内部相等比较失败先标记
-rejected，再与普通遍历共享64步预算，避免直接析构残留todo。
-control_state预留5个completed-native槽，错误执行槽另外接纳尚active的工作；step的
-Ok(Some)/Err先交接后传播，Ok(None)才恢复active。run_inner优先退休，不增加指令数。
-后继工作与完成槽可共存；嵌套错误保留外层与两个深度槽，反复展开先drain旧负载。
-交接和原生排空不分配；真实单次/持续拒绝和VM销毁通过。VM本体未增加按值字段。
+ListCopy/ListAppend/ListApply增加restarting标记；宿主改列表仅记录清理意图，原Vec
+保有旧项。advance先charge_work(0)检查取消，再truncate至多64项，返回None后下片
+才继续列表验证/复制。重复写入不替换旧所有权，apply只清理列表后缀、保留固定前缀。
+ListCopy清空后释放Vec容量，与旧重启容量行为一致；append/apply保持既有容量策略。
+原root_page继续保活中间项，取消与失败仍由原生退休接纳。普通清理片计入VM指令片。
 
-原始失败保留：r01测试Number构造API写错；r02两个夹具路径错误（原42帧、短apply）；
-r03默认单元6项通过但DebugEvent.procedure类型误用导致拒绝夹具编译失败；r04双配置
-16项定向通过；r05加嵌套后6313核心与4门禁全部通过。
+before-r01/r02：三条65项旧版直接释放反例成立，公开夹具有GC片定位/pair页共享car
+基线问题；before-r03修正定位后四项全部复现目标反例。r01两配置各5通过；r02加旧容量
+释放后列表39/退休8/语言1577/allocator154或143，共3545及4门禁通过。分配拒绝测试先
+预热pair页编辑，再证明重启和8个清理片申请0；实际拒绝导入后，正在运行的原操作恢复。
+不能声称首次pair页编辑无分配，或把这些结果当全域OOM/最终发行完成。
 
-下一步.663宿主列表修改触发ListCopy/ListAppend/ListApply.restart：当前clear/truncate
-会同步丢弃积累值，需保留待清理段并在advance预算内排空，重复重启/GC根/取消/拒绝验证。
-.664旧debugger.failure/debug_failure_frames；.665Plan/Worklist与clear_frames/transfer/exit；
-.666Container/ListCopy等把大结果Vec交给heap.alloc后被拒绝及发布前构造入口仍直接析构。
-这些不得用本批只保证PendingWork尚持有余项的交接测试代替。其余.630/.625/.1241及
-最终完整工作区/JVM/R6RS/四包/7200秒且至少36000轮长稳继续。真机与生产签名外部阻塞。
-无活动构建。不做Actor独占VM专项。
+接入前复审capacity-r01新增一项公开宿主容量回归，4/5：单项结果保留4096槽。
+初实现仅len非0触发退休，漏掉预留后未填充阶段；改为capacity非0。r03最终相关列表各40、
+退休各8、语言各1577、allocator154/143，合3547与4门禁通过。formal-r02追加两文件修正，
+整体六文件422项与最终候选同源；新6方法各配置6。原报告/保存点R43保留，新保存点R44
+为本批最终状态；本机还未开始664实现。
+
+下一步.664：旧debugger.failure（DebugSnapshot.frames/env maps/operands/globals等）
+和debug_failure_frames。可在原控制堆块按深度接纳旧快照/索引，逐项释放；处理submitted
+与新错误入口，保持当前失败快照可见性。注意新提交捕获旧快照后很快再次错误时，槽可能
+仍占用但此时当前failure/indices为空，应避免无负载覆盖；重复嵌套错误需要深度槽证明。
+本批仅做此方向只读分析，尚未创建664候选或修改相关代码。
+
+.665丢弃GC Plan.roots/Worklist<Value>以及clear_frames/transfer/exit/reset；.666原生
+大结果Vec交给heap.alloc被拒绝及发布前/同步构造入口。其余.630/.625/.1241与最终
+完整工作区/JVM/R6RS/四包/7200秒且至少36000轮长稳仍开放。真机和生产签名外部阻塞。
+无活动构建；不做Actor独占VM专项。JVM HEAD be9e30c仍清洁。
 
 权威Rust交付仓为`${SCHEME_PROJECT}`，main，GitHub为`zshuo336/parrot-scheme-rust`。JVM只读参考为`../languages/parrot-scheme-jvm`，HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9，清洁。真实目录从仓外本机配置展示；会话Parrot worktree不是交付仓。所有编译、测试和格式化只在指定远端隔离环境执行，正式同步用--source-update独占锁，完整验收用--release共享锁。
 
-此前Root注册表64槽与发布失效、环境AVL定位、堆状态机与写入失效、代码清扫/退休、原生根分页及语法根暂停扫描均有固定组件证据。上轮syntax-roots正式22项和4门禁对应414项来源；更早完整6821项对应代码清扫/原生/语法/续延修改之前的413项来源，不能覆盖新代码。此后累计新增86个测试方法（std86/no_std83）；下一全量预期6990项，最终以逐目标逐名实际清单为准。
+此前Root注册表64槽与发布失效、环境AVL定位、堆状态机与写入失效、代码清扫/退休、原生根分页及语法根暂停扫描均有固定组件证据。上轮syntax-roots正式22项和4门禁对应414项来源；更早完整6821项对应代码清扫/原生/语法/续延修改之前的413项来源，不能覆盖新代码。此后累计新增92个测试方法（std92/no_std89）；下一全量预期7002项，最终以逐目标逐名实际清单为准。
 
 当前所有测试进程已结束，无活动长稳。核心收敛后合批全工作区、当前JVM迁移/差分/标准、四包、最终7200秒且至少36000轮SDK长稳。旧四包绑定更早412项来源，不继承给新代码。
 

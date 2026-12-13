@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T16:39:43.922053+00:00",
-  "scope_change": ".660/.661由进行中转已验证，.662进行中；本批累计新增小步7、移除0、父任务状态变化0。",
-  "headline": "原生交接退休正式接入：6313项核心与4门禁通过",
+  "updated": "2026-12-13T17:02:53.159894+00:00",
+  "scope_change": ".663经容量边界复审后恢复已验证；新增任务0、移除0、父任务状态变化0。",
+  "headline": "列表重启最终接入：3547项相关回归与4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".660/.661已验证；14文件与421项来源一致，新9方法双配置各9。.662继续，细分列表重启、调试容器、游标/重置和发布失败四步；整体未完成。",
+  "current_detail": ".663含空容量边界已验证；6文件、422项同源，6新方法双配置各6。重复重启/GC/取消/拒绝恢复及单项结果不持有4096槽通过；继续.664/.665/.666。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,141 @@
     }
   ],
   "batches": [
+    {
+      "id": "list-restart-20261214-formal-r02",
+      "title": "容量修正版422项同源接入",
+      "detail": "在原六文件批次上追加两文件修正；独占锁内核对422项来源与3547逐名测试、4门禁，正式接入执行测试0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-formal-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8d949631efcf06c551c8c93a92134a1c465482e877c9adadf055c68939cdb67"
+    },
+    {
+      "id": "list-restart-20261214-r03",
+      "title": "容量修正版3547项相关回归与4门禁通过",
+      "detail": "新增已预留但未填充时缩短列表的容量回归；std1779/no_std1768全通过。列表各40、退休各8、语言各1577、allocator154/143及4门禁；本批最终6新方法，两配置各6。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e05646114348ce4b8966f0b474042efe0c3f76ee7803347a4d1cfd81d36765ed"
+    },
+    {
+      "id": "list-restart-20261214-capacity-r01",
+      "title": "新增空容量边界：单项结果仍占4096槽",
+      "detail": "新增宿主阶段回归4/5：验证已预留4096槽但尚未填充时缩短列表，单项结果仍保留4096槽。改为按capacity判断是否需退休；已恢复663进行中并启动新合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-capacity-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5cf52b3b38567cc6e38f676e4136f921051e7e4b7c481c298e61a45e8ab284a1"
+    },
+    {
+      "id": "list-restart-20261214-formal-r01",
+      "title": "正式422项同源，六文件接入",
+      "detail": "六文件独占锁接入，422项来源同摘要；逐名核对3545相关回归及4门禁，正式接入未重复执行测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f78611db1e31b3b42bd496593d0b965833690ae7ebdb903cabc7d4148ef893b9"
+    },
+    {
+      "id": "list-restart-20261214-r02",
+      "title": "双配置3545项相关回归与4门禁通过",
+      "detail": "std1778/no_std1767；列表39、退休8、完整语言1577及分配拒绝各154/143，另4门禁。ListCopy旧容量排空后释放，三种路径结果/GC/取消/真实拒绝恢复通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8732ba24fd4824a8a1393096e3fd3ecf59ac21a37bc050742d62367708153172"
+    },
+    {
+      "id": "list-restart-20261214-r01",
+      "title": "双配置10项列表重启定向通过",
+      "detail": "std5/no_std5；65/4096宽负载、重复重启、每片至多64值、取消重试、公开宿主改写/GC/最终结果，以及真实单次/持续拒绝恢复通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ed3c5ed6078958b5282237cd98195f28029e95527e4a9d613aef12a7337ec72a"
+    },
+    {
+      "id": "list-restart-20261214-before-r03",
+      "title": "旧版公开宿主入口也复现立即释放",
+      "detail": "三条原生restart反例及公开set_pair_car触发的list->vector大缓冲即时析构均复现，4项全部按目标合同失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-before-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f21908d09b3bb324f2e6c0194ffc3568fc0731ce85c008ac454f77c74eecd66f"
+    },
+    {
+      "id": "list-restart-20261214-before-r02",
+      "title": "确认三个反例，公开入口夹具仍需按页计数",
+      "detail": "三条直接反例保持；宿主夹具已按指令定位，但固定4097基线未考虑pair页共享car，需按实际GC后引用基线判断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e40d58105195e471b043599574dc5a386e1bbf123f08dfa7e901db1a122af14"
+    },
+    {
+      "id": "list-restart-20261214-before-r01",
+      "title": "旧版三条重启即时释放反例",
+      "detail": "三种原生状态都在restart时立即释放65个旧项。公开入口夹具过早按GC等待片定位且把pair页视作每元素一个Arc，未到目标状态；该夹具失败不作为产品反例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/list-restart-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "332985c0dd3f2c895a0a6a4595366c7cc876a97dff0912b54e96e108398ee51c"
+    },
     {
       "id": "native-retire-20261214-formal-r01",
       "title": "正式421项同源，14文件接入",
@@ -142861,7 +142996,8 @@
     }
   ],
   "limits": [
-    "原生余项交接和按片排空已验证；仍需.663列表重启、.664调试、.665GC游标/其他重置、.666发布失败。6313核心不是最终全量，完整计量和发行/长稳继续开放。",
+    "本批3547项为相关回归，历史6313核心不直接继承为当前全量；.664/.665/.666与全域计量、最终工作区/JVM/制品/长稳仍未完成。",
+    "原生余项交接和按片排空已验证；仍需.664调试、.665GC游标/其他重置、.666发布失败。6313核心不是最终全量，完整计量和发行/长稳继续开放。",
     "错误帧交接已完成，整个错误路径尚含原生/调试/GC游标清理的同步边界。.659仍开放；固定槽放在原控制堆块，控制负载完整物理/累计账本仍由.1241核验。6295核心不替代当前完整发行验收。",
     "当前6279项为419项来源的核心验收。Continuation同步Drop有无分配栈安全兜底，但最坏祖先重访成本可能呈二次增长；错误活动容器、语法等其余退休和累计/完整物理计量尚待完成。",
     "错误GC的6262项是当前418项来源的核心验收；完整工作区、当前JVM差分、四份发行归档与最终SDK长稳尚未覆盖当前源码。GC管理对象的物理Drop时点延后，宿主需按说明驱动维护；执行容器退休仍开放。",
@@ -142947,13 +143083,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T16:39:43.922053+00:00",
+    "verified_at": "2026-12-13T17:02:53.159894+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；14文件已验收接入，提交标识以Git历史和本机目录覆盖为准。",
+        "git": "main；6文件已验收接入，最新提交以Git历史和本机覆盖为准。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -142974,7 +143110,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式421项与候选同源，6313核心及4门禁通过，当前无活动构建。",
+        "git": "正式422项与最终候选同源，3547相关回归与4门禁通过，当前无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -143018,6 +143154,13 @@
         "role": "34种原生状态的释放、完成与失败交接实现和验收。",
         "git": "14文件已验收接入正式；421项同源、6313核心与4门禁，失败原件保留。",
         "relation": "仅验收通过后按白名单接入正式主仓。"
+      },
+      {
+        "name": "列表重启清理验收候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/list-restart-candidate",
+        "role": "宿主修改列表后的原生中间值重启清理与恢复验收。",
+        "git": "整体6文件含容量追加修正均已接入；422项同源、3547相关回归与4门禁。",
+        "relation": "通过后按文件白名单接入正式主仓。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",
