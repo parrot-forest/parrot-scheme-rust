@@ -2,6 +2,74 @@ include!("fixtures/heap_allocation_probe.rs");
 
 #[cfg(feature = "test-support")]
 #[test]
+fn return_locals_real_allocator_failures_preserve_owners_and_recover() {
+    use parrot_scheme_rust::test_support::ReturnLocalsProbe;
+    const NAME: &str = "return_locals_real_allocator_failures_preserve_owners_and_recover";
+    const CHILD: &str = "PARROT_SCHEME_RETURN_LOCALS_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    for kind in 0..5 {
+        let mut p = ReturnLocalsProbe::new(kind).unwrap();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        let before = p.references();
+        ACTIVE.store(true, Ordering::Relaxed);
+        let original = p.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(p.references() >= before);
+        assert_eq!(original.is_err(), kind < 2);
+        let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!(
+            (1..32).contains(&total),
+            "kind {kind} allocated {total} times"
+        );
+        p.recover().unwrap();
+        for ordinal in 1..=total {
+            let mut p = ReturnLocalsProbe::new(kind).unwrap();
+            PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+            DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+            FAILED_BYTES.store(0, Ordering::Relaxed);
+            let before = p.references();
+            ACTIVE.store(true, Ordering::Relaxed);
+            let failed = p.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert!(failed.is_err(), "kind {kind}, ordinal {ordinal}");
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert!(
+                p.references() >= before,
+                "kind {kind}, ordinal {ordinal} lost input ownership"
+            );
+            if allocation_mode(&mode) == "drop" {
+                PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+                DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+                FAILED_BYTES.store(0, Ordering::Relaxed);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(p);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                for round in 0..100000 {
+                    let before = p.references();
+                    let done = p.advance().unwrap();
+                    assert!(before - p.references() <= 64);
+                    if done {
+                        break;
+                    }
+                    assert!(round < 99999);
+                }
+                p.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn admission_real_allocator_rejection_retention_recovery_and_drop() {
     use parrot_scheme_rust::test_support::AdmissionRetirementProbe;
     const NAME: &str = "admission_real_allocator_rejection_retention_recovery_and_drop";

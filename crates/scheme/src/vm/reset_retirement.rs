@@ -19,6 +19,10 @@ pub(super) struct RetiredReset {
     result: Option<Bundle>,
     update_handlers: Option<Vec<Dynamic>>,
     removed: Option<Dynamic>,
+    return_frame: Option<Frame>,
+    transfer_target: Option<Continuation>,
+    transfer_values: Option<Bundle>,
+    transfer_entering: Option<Dynamic>,
     active: Option<RetiredContinuation>,
 }
 impl RetiredReset {
@@ -60,6 +64,14 @@ impl RetiredReset {
             }))
         } else if let Some(context) = self.removed.take() {
             Some(RetiredContinuation::dynamic(context))
+        } else if let Some(frame) = self.return_frame.take() {
+            Some(RetiredContinuation::frame(frame))
+        } else if let Some(target) = self.transfer_target.take() {
+            Some(RetiredContinuation::new(target))
+        } else if let Some(context) = self.transfer_entering.take() {
+            Some(RetiredContinuation::dynamic(context))
+        } else if let Some(values) = self.transfer_values.take() {
+            Some(RetiredContinuation::values(values))
         } else if let Some((_, values)) = self.pending.take() {
             Some(RetiredContinuation::values(values))
         } else {
@@ -70,6 +82,12 @@ impl RetiredReset {
 }
 impl Drop for RetiredReset {
     fn drop(&mut self) {
+        if let Some(frame) = self.return_frame.take() {
+            drop(RetiredContinuation::frame(frame));
+        }
+        if let Some(context) = self.transfer_entering.take() {
+            drop(RetiredContinuation::dynamic(context));
+        }
         if let Some(context) = self.removed.take() {
             drop(RetiredContinuation::dynamic(context));
         }
@@ -184,6 +202,38 @@ impl Vm {
         let slot = self.reset_slot();
         assert!(slot.result.is_none(), "one old result per return dispatch");
         slot.result = Some(values);
+    }
+    pub(super) fn retire_return_frame(&mut self, frame: Frame) {
+        let slot = self.reset_slot();
+        assert!(
+            slot.return_frame.is_none(),
+            "one unconsumed return frame per dispatch"
+        );
+        slot.return_frame = Some(frame);
+    }
+    pub(super) fn retire_transfer_inputs(
+        &mut self,
+        target: Option<Continuation>,
+        values: Option<Bundle>,
+        entering: Option<Dynamic>,
+    ) {
+        let values = values.filter(|v| v.len() > 1);
+        if target.is_none() && values.is_none() && entering.is_none() {
+            return;
+        }
+        // transfer finishes by deferring delivery or scheduling a hook; it does
+        // not call transfer again. A failed dispatch propagates before reuse.
+        // Its saved arguments are distinct from an ignored incoming hook result.
+        let slot = self.reset_slot();
+        assert!(
+            slot.transfer_target.is_none()
+                && slot.transfer_values.is_none()
+                && slot.transfer_entering.is_none(),
+            "one transfer attempt per dispatch"
+        );
+        slot.transfer_target = target;
+        slot.transfer_values = values;
+        slot.transfer_entering = entering;
     }
     pub(super) fn has_reset_retirement(&self) -> bool {
         self.control.retired_reset.iter().any(Option::is_some)

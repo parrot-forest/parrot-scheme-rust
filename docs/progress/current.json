@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T20:42:45.405995+00:00",
-  "scope_change": "新增四项必需小步.680至.683细分.679；无移除。.680已验证，.681进行中；父状态54/3/4。",
-  "headline": "栈接纳拒绝已验收，继续返回局部所有权",
+  "updated": "2026-12-13T21:03:47.757764+00:00",
+  "scope_change": "无新增或移除；.681已验证，.682进行中，.683待执行；父状态54/3/4。",
+  "headline": "返回与跳转局部所有权已验收，继续错误优先级",
   "current_task_id": "T04-03",
-  "current_detail": "6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。 .681返回/跳转局部所有权、.682主错误优先级、.683原生后继调用与最终发行继续。",
+  "current_detail": "返回局部六文件已验收接入，434项来源6629项相关与语言回归及四门禁通过。.682已复现Work错误被Frame错误覆盖；原8e2d678f同一反例三组通过，正在实现后继帧延后接纳。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,141 @@
     }
   ],
   "batches": [
+    {
+      "id": "dynamic-successor-20261214-original-r01",
+      "title": "原同步参考通过同一反例",
+      "detail": "8e2d678f隔离参考用同一方法执行三组工作配额、分配配额、帧上限组合，具体错误与同VM恢复全部通过；不修改上游或当前来源。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-original-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e3ffea78786d8e3daf40e411d9e023d30a43e8f73a5f6f57dac75b0089d1754"
+    },
+    {
+      "id": "dynamic-successor-20261214-before-r01",
+      "title": "主错误优先级反例已复现",
+      "detail": "当前候选在同时耗尽工作配额和帧上限时先返回Frame limit exceeded；原顺序应为Work budget exhausted。首组断言失败，其余两组未执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/dynamic-successor-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "21d7449a9c1b82c7b5c4bc40208dc7011e3f579a5b39d9e9d5a9f5304a7907d8"
+    },
+    {
+      "id": "return-locals-20261214-formal-r01",
+      "title": "六文件返回局部修复接入",
+      "detail": "6文件（含2个测试支持模块）、434项来源同摘要；std3505/no_std3124共6629项相关与语言回归及4门禁通过。新增10方法，双配置各10。",
+      "repository": "main",
+      "report": "docs/progress/evidence/return-locals-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e782d40e4add8b46add81fd7fdc78a012c08404e4552cee8625c4eeb3a4594a4"
+    },
+    {
+      "id": "return-locals-20261214-r05",
+      "title": "旧清理探针组合通过",
+      "detail": "Reset、Delivery、Dynamic、Admission四种旧真实拒绝探针双配置共8项通过；434项来源与此前相关及语言回归一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/return-locals-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dd4d57245d0b213c84145b89cbeb71c3812d0957f9dd43e812e3dba88a3afd5b"
+    },
+    {
+      "id": "return-locals-20261214-r04",
+      "title": "同源语言回归通过",
+      "detail": "双配置各1649项语言用例共3298项通过，434项来源与相关回归完全一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/return-locals-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4b847105ae43c3472e1b9825dbc98a9ecb5ef10b0053ce9fb379fb18e3846205"
+    },
+    {
+      "id": "return-locals-20261214-r03",
+      "title": "返回与跳转相关回归通过",
+      "detail": "434项来源同摘要，std1852/no_std1471共3323项相关回归及四门禁通过；继续同源语言回归和旧清理探针组合验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/return-locals-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f5cef170f892caacd865603ea7d2446fa85253ee2f7de1ba5aebeb131717bb6"
+    },
+    {
+      "id": "return-locals-20261214-r02",
+      "title": "局部所有权定向通过",
+      "detail": "std7项及no_std7项通过，含五条真实入口的逐申请拒绝、持续拒绝、无分配销毁和同VM恢复；追加异常捕获及再次raise的运行路径验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/return-locals-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee8306e139083041b5bdcc0d7f320f74aee027f3e2f09600a255c3ebe0e935e6"
+    },
+    {
+      "id": "return-locals-20261214-r01",
+      "title": "首轮恢复测试入口修正",
+      "detail": "六项所有权及分片检查走到恢复阶段；内部调用尚未结束运行会话，直接eval收到VM already running。测试改由真实取消出口终止再恢复，首轮原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/return-locals-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f3b6bfbd380ebb62b9fc2a3d393c65aa40a9005f851549046f047a6c9169530"
+    },
+    {
+      "id": "return-locals-20261214-before-r01",
+      "title": "旧跳转返回值反例",
+      "detail": "旧来源丢弃跳转钩子结果时一次释放4096引用，反例原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/return-locals-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3151725b64e1fd84c0e936e7fd9a1fc48167e5ca19080e0ad882226b8c84335d"
+    },
     {
       "id": "admission-retire-20261214-formal-r01",
       "title": "六文件栈接纳修复接入",
@@ -144029,6 +144164,7 @@
     }
   ],
   "limits": [
+    "当前434项来源。6文件（含2个测试支持模块）、434项来源同摘要；std3505/no_std3124共6629项相关与语言回归及4门禁通过。新增10方法，双配置各10。 最终完整工作区、当前JVM差分及发行仍待合批。",
     "当前432项来源。6文件（含1个新模块）、432项来源同摘要；std1843/no_std1462共3305项相关回归及4门禁通过。新增11方法，std11/no_std10。 属相关回归，最终完整工作区、全语言及发行仍待合批。",
     "当前431项来源。9文件（含1个新模块）、431项来源同摘要；std3484/no_std3104共6588项相关与语言回归及4门禁通过。新增11方法，std11/no_std10。 仅同源相关与语言回归；其它失败优先级、完整工作区、全域OOM/时延与当前最终制品待验收。",
     "当前430项来源。5文件（含1个新模块）、430项来源同摘要；std3473/no_std3094共6567项相关与语言回归及4门禁通过。新增8方法，std8/no_std7。 仅覆盖同源相关与语言回归；完整工作区、全域OOM/时延及当前最终制品待验收。",
@@ -144126,13 +144262,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T20:42:45.405995+00:00",
+    "verified_at": "2026-12-13T20:59:30.680850+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；栈接纳六文件已验收接入；精确HEAD和推送状态由本机覆盖显示。",
+        "git": "main；返回局部六文件已验收接入；精确HEAD和推送由本机覆盖显示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -144153,7 +144289,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "432项来源同源；3305项相关回归及四门禁；新返回局部候选待验证。",
+        "git": "434项来源同源；6629项相关与语言回归及四门禁；动态更新主错误优先级仍待修正。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -144276,11 +144412,25 @@
         "relation": "六文件已按白名单验收接入；候选与全部原件保留。"
       },
       {
-        "name": "返回局部所有权候选",
+        "name": "返回局部所有权候选（已接入正式）",
         "path": "${SCHEME_CANDIDATES}/return-locals-candidate",
         "role": "WindEnter、Raised、Transfer成功丢弃及失败返回的局部负载退休",
-        "git": "基于已验收432项来源实现；尚未编译测试。",
-        "relation": "隔离开发；验收后按白名单接入。"
+        "git": "6文件（含2个测试支持模块）、434项来源同摘要；std3505/no_std3124共6629项相关与语言回归及4门禁通过。新增10方法，双配置各10。",
+        "relation": "六文件已按白名单验收接入，原件与源码归档保留。"
+      },
+      {
+        "name": "动态更新后继接纳候选",
+        "path": "${SCHEME_CANDIDATES}/dynamic-successor-candidate",
+        "role": "同时失败时的主错误优先级与延后帧接纳",
+        "git": "当前错误优先级反例失败；原同步参考同一方法三组通过。两份源码归档及报告保留，修正尚未完成。",
+        "relation": "隔离开发，验收后再接入权威主仓。"
+      },
+      {
+        "name": "动态更新错误优先级历史参考",
+        "path": "${SCHEME_CANDIDATES}/dynamic-priority-reference-8e2d",
+        "role": "8e2d678f同步处理器更新顺序的只读隔离参考",
+        "git": "430项来源；一个方法三组优先级与同VM恢复通过。",
+        "relation": "仅用于核对历史错误合同；不替代权威主仓或当前JVM来源。"
       }
     ],
     "note": "本次重新核对权威Rust主仓、JVM参考仓、会话工作树与远端构建目录。Rust基线eed8bdd7，JVM基线be9e30cb；实际绝对路径仅由仓外本机覆盖层显示。目录核对不改变任务验收状态。",

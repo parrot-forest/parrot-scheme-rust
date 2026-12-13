@@ -1,5 +1,9 @@
 pub(crate) mod admission_retirement;
 pub(crate) mod dynamic_update;
+#[cfg(feature = "test-support")]
+pub(crate) mod return_locals_probe;
+#[cfg(test)]
+mod return_locals_tests;
 #[cfg(test)]
 mod admission_baseline {
     use super::*;
@@ -2597,106 +2601,137 @@ impl Vm {
         self.deliver(values)
     }
     fn deliver(&mut self, values: Bundle) -> Result<()> {
-        match self.control.frames.last() {
-            Some(Frame::Code { .. }) => {
-                self.push_bundle(values)?;
-            }
-            Some(Frame::Receiver(_)) => {
-                let Some(Frame::Receiver(consumer)) = self.pop_frame() else {
-                    unreachable!()
-                };
-                self.control.pending = Some((consumer, values));
-            }
-            Some(_) => match self.pop_frame().unwrap() {
-                Frame::WindEnter(context, thunk) => {
-                    primitives::check_procedure(self, &thunk)?;
-                    let mut copied = self.copy_dynamic(core::slice::from_ref(&context))?;
-                    self.push_dynamic(copied.pop().unwrap())?;
-                    self.push_frame(Frame::WindExit(context))?;
-                    self.control.pending = Some((thunk, Vec::new()));
-                }
-                Frame::WindExit(context) => {
-                    self.remove_dynamic(context.id);
-                    let DynamicKind::Wind {
-                        after, handlers, ..
-                    } = context.kind
-                    else {
+        // Keep every unconsumed local owned until the outcome is known. Only
+        // leaf metadata may fall out of scope on an error; large inputs retire.
+        let mut values = Some(values);
+        let mut frame = None;
+        let outcome = (|| {
+            match self.control.frames.last() {
+                Some(Frame::Code { .. }) => self.push_bundle(values.take().unwrap())?,
+                Some(Frame::Receiver(_)) => {
+                    let Some(Frame::Receiver(consumer)) = self.pop_frame() else {
                         unreachable!()
                     };
-                    self.set_handlers(handlers);
-                    self.push_frame(Frame::Preserve(values))?;
-                    self.control.pending = Some((after, Vec::new()));
+                    self.control.pending = Some((consumer, values.take().unwrap()));
                 }
-                Frame::Preserve(saved) => {
-                    self.retire_delivery_values(values);
-                    self.defer_delivery(saved);
-                }
-                Frame::ReaderPeek {
-                    owner,
-                    offset,
-                    token,
-                    buffer,
-                } => {
-                    let results = self.list(&values, Value::Nil, true)?;
-                    crate::custom_ports::call(
-                        self,
-                        "%custom-read-result",
-                        return_bundle([owner.clone(), token, buffer, results])?,
-                    )?;
-                    let offset = self.num(Number::Exact(
-                        num_rational::BigRational::from_integer(offset.into()),
-                    ))?;
-                    self.control.pending = Some((
-                        Value::Primitive("%port-custom-peek"),
-                        return_bundle([owner, offset])?,
-                    ));
-                }
-                Frame::LibraryInitialized(library) => {
-                    if self.library_states.get(&library) == Some(&true) {
-                        return Err(Error::try_message(
-                            ErrorKind::Assertion,
-                            "Library initialization continuation reentered",
-                        ));
+                Some(_) => {
+                    frame = self.pop_frame();
+                    match frame.as_mut().unwrap() {
+                        Frame::WindEnter(context, thunk) => {
+                            primitives::check_procedure(self, thunk)?;
+                            let mut copied = self.copy_dynamic(core::slice::from_ref(context))?;
+                            self.push_dynamic(copied.pop().unwrap())?;
+                            let Frame::WindEnter(context, thunk) = frame.take().unwrap() else {
+                                unreachable!()
+                            };
+                            self.push_frame(Frame::WindExit(context))?;
+                            self.control.pending = Some((thunk, Vec::new()));
+                        }
+                        Frame::WindExit(_) => {
+                            let Frame::WindExit(context) = frame.take().unwrap() else {
+                                unreachable!()
+                            };
+                            self.remove_dynamic(context.id);
+                            let DynamicKind::Wind {
+                                after, handlers, ..
+                            } = context.kind
+                            else {
+                                unreachable!()
+                            };
+                            self.set_handlers(handlers);
+                            self.push_frame(Frame::Preserve(values.take().unwrap()))?;
+                            self.control.pending = Some((after, Vec::new()));
+                        }
+                        Frame::Preserve(_) => {
+                            let Frame::Preserve(saved) = frame.take().unwrap() else {
+                                unreachable!()
+                            };
+                            self.defer_delivery(saved);
+                        }
+                        Frame::ReaderPeek { .. } => {
+                            let Frame::ReaderPeek {
+                                owner,
+                                offset,
+                                token,
+                                buffer,
+                            } = frame.take().unwrap()
+                            else {
+                                unreachable!()
+                            };
+                            let results = self.list(values.as_ref().unwrap(), Value::Nil, true)?;
+                            crate::custom_ports::call(
+                                self,
+                                "%custom-read-result",
+                                return_bundle([owner.clone(), token, buffer, results])?,
+                            )?;
+                            let offset = self.num(Number::Exact(
+                                num_rational::BigRational::from_integer(offset.into()),
+                            ))?;
+                            self.control.pending = Some((
+                                Value::Primitive("%port-custom-peek"),
+                                return_bundle([owner, offset])?,
+                            ));
+                        }
+                        Frame::LibraryInitialized(_) => {
+                            let Frame::LibraryInitialized(library) = frame.take().unwrap() else {
+                                unreachable!()
+                            };
+                            if self.library_states.get(&library) == Some(&true) {
+                                return Err(Error::try_message(
+                                    ErrorKind::Assertion,
+                                    "Library initialization continuation reentered",
+                                ));
+                            }
+                            self.library_states.insert(library, true);
+                        }
+                        Frame::HandlerExit(_) => {
+                            let Frame::HandlerExit(id) = frame.take().unwrap() else {
+                                unreachable!()
+                            };
+                            self.remove_dynamic(id);
+                            self.defer_delivery(values.take().unwrap());
+                        }
+                        Frame::Raised { continuable, .. } => {
+                            if *continuable {
+                                let Frame::Raised { dynamic, .. } = frame.take().unwrap() else {
+                                    unreachable!()
+                                };
+                                self.replace_reset_dynamic(dynamic);
+                                self.defer_delivery(values.take().unwrap());
+                            } else {
+                                let condition = self.failure_condition(
+                                    "&non-continuable",
+                                    "Non-continuable exception handler returned",
+                                    None,
+                                    values.as_ref().unwrap(),
+                                )?;
+                                self.raise(condition, false)?;
+                            }
+                        }
+                        Frame::Transfer { entering, .. } => {
+                            if let Some(context) = entering.take() {
+                                self.push_dynamic(context)?;
+                            }
+                            let Frame::Transfer { target, values, .. } = frame.take().unwrap()
+                            else {
+                                unreachable!()
+                            };
+                            self.transfer(*target, values)?;
+                        }
+                        _ => unreachable!(),
                     }
-                    self.library_states.insert(library, true);
-                    return Ok(());
                 }
-                Frame::HandlerExit(id) => {
-                    self.remove_dynamic(id);
-                    self.defer_delivery(values);
-                }
-                Frame::Raised {
-                    dynamic,
-                    continuable,
-                } => {
-                    if continuable {
-                        self.replace_reset_dynamic(dynamic);
-                        self.defer_delivery(values);
-                        return Ok(());
-                    }
-                    let condition = self.failure_condition(
-                        "&non-continuable",
-                        "Non-continuable exception handler returned",
-                        None,
-                        &values,
-                    )?;
-                    return self.raise(condition, false);
-                }
-                Frame::Transfer {
-                    target,
-                    values,
-                    entering,
-                } => {
-                    if let Some(context) = entering {
-                        self.push_dynamic(context)?;
-                    }
-                    return self.transfer(*target, values);
-                }
-                _ => unreachable!(),
-            },
-            None => self.control.result = Some(values),
+                None => self.control.result = values.take(),
+            }
+            Ok(())
+        })();
+        if let Some(frame) = frame {
+            self.retire_return_frame(frame);
         }
-        Ok(())
+        if let Some(values) = values {
+            self.retire_delivery_values(values);
+        }
+        outcome
     }
     fn handlers(&self) -> Result<Vec<Dynamic>> {
         self.charge_work(self.control.dynamic.len() as u64)?;
@@ -2732,85 +2767,106 @@ impl Vm {
         })
     }
     // 钩子也由派发循环调用；钩子中的续延跳转可以直接替换整个传递过程。
-    fn transfer(&mut self, mut target: Continuation, values: Bundle) -> Result<()> {
-        let bytes = self
-            .control
-            .dynamic
-            .iter()
-            .chain(&target.dynamic)
-            .fold(48usize, |bytes, context| {
-                bytes.saturating_add(context.logical_bytes())
-            });
-        self.charge_work((bytes as u64).div_ceil(48))?;
-        let winds = self
-            .control
-            .dynamic
-            .iter()
-            .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }));
-        let destination = target
-            .dynamic
-            .iter()
-            .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }));
-        let current_count = winds.clone().count();
-        let destination_count = destination.clone().count();
-        let common = winds
-            .zip(destination)
-            .take_while(|(a, b)| a.id == b.id)
-            .count();
-        self.clear_frames();
-        if current_count > common {
-            let index = self
+    fn transfer(&mut self, target: Continuation, values: Bundle) -> Result<()> {
+        let mut target = Some(target);
+        let mut values = Some(values);
+        let mut entering = None;
+        let outcome = (|| {
+            let destination = target.as_ref().unwrap();
+            let bytes = self
                 .control
                 .dynamic
                 .iter()
-                .rposition(|context| matches!(context.kind, DynamicKind::Wind { .. }))
-                .unwrap();
-            let context = self.take_dynamic(index);
-            if let DynamicKind::Wind {
-                after, handlers, ..
-            } = context.kind
-            {
-                self.set_handlers(handlers);
-                self.push_frame(Frame::Transfer {
-                    target: snapshot::boxed(target)?,
-                    values,
-                    entering: None,
-                })?;
-                self.control.pending = Some((after, Vec::new()));
-                return Ok(());
-            }
-        }
-        if current_count < destination_count {
-            let context = target
+                .chain(&destination.dynamic)
+                .fold(48usize, |bytes, context| {
+                    bytes.saturating_add(context.logical_bytes())
+                });
+            self.charge_work((bytes as u64).div_ceil(48))?;
+            let winds = self
+                .control
                 .dynamic
                 .iter()
-                .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }))
-                .nth(current_count)
-                .unwrap();
-            let mut copied = self.copy_dynamic(core::slice::from_ref(context))?;
-            let context = copied.pop().unwrap();
-            if let DynamicKind::Wind {
-                before, handlers, ..
-            } = &context.kind
-            {
-                self.set_handlers(self.copy_dynamic(handlers)?);
-                let before = before.clone();
-                self.push_frame(Frame::Transfer {
-                    target: snapshot::boxed(target)?,
-                    values,
-                    entering: Some(context),
-                })?;
-                self.control.pending = Some((before, Vec::new()));
-                return Ok(());
+                .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }));
+            let destination = destination
+                .dynamic
+                .iter()
+                .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }));
+            let current_count = winds.clone().count();
+            let destination_count = destination.clone().count();
+            let common = winds
+                .zip(destination)
+                .take_while(|(a, b)| a.id == b.id)
+                .count();
+            self.clear_frames();
+            if current_count > common {
+                let index = self
+                    .control
+                    .dynamic
+                    .iter()
+                    .rposition(|context| matches!(context.kind, DynamicKind::Wind { .. }))
+                    .unwrap();
+                let context = self.take_dynamic(index);
+                if let DynamicKind::Wind {
+                    after, handlers, ..
+                } = context.kind
+                {
+                    self.set_handlers(handlers);
+                    let boxed = Self::box_transfer_input(&mut target)?;
+                    self.push_frame(Frame::Transfer {
+                        target: boxed,
+                        values: values.take().unwrap(),
+                        entering: None,
+                    })?;
+                    self.control.pending = Some((after, Vec::new()));
+                    return Ok(());
+                }
             }
-        }
-        self.replace_reset_dynamic(core::mem::take(&mut target.dynamic));
-        self.replace_frames(core::mem::take(&mut target.frames));
-        // Finish delivery on a later dispatch unit, after old ownership retires.
-        // This also prevents nested Transfer frames from recursively resetting
-        // the same retirement slot. Result storage is already a traced root.
-        self.defer_delivery(values);
-        Ok(())
+            if current_count < destination_count {
+                let context = target
+                    .as_ref()
+                    .unwrap()
+                    .dynamic
+                    .iter()
+                    .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }))
+                    .nth(current_count)
+                    .unwrap();
+                let mut copied = self.copy_dynamic(core::slice::from_ref(context))?;
+                entering = copied.pop();
+                if let DynamicKind::Wind {
+                    before, handlers, ..
+                } = &entering.as_ref().unwrap().kind
+                {
+                    self.set_handlers(self.copy_dynamic(handlers)?);
+                    let before = before.clone();
+                    let boxed = Self::box_transfer_input(&mut target)?;
+                    self.push_frame(Frame::Transfer {
+                        target: boxed,
+                        values: values.take().unwrap(),
+                        entering: entering.take(),
+                    })?;
+                    self.control.pending = Some((before, Vec::new()));
+                    return Ok(());
+                }
+            }
+            let mut destination = target.take().unwrap();
+            self.replace_reset_dynamic(core::mem::take(&mut destination.dynamic));
+            self.replace_frames(core::mem::take(&mut destination.frames));
+            self.defer_delivery(values.take().unwrap());
+            Ok(())
+        })();
+        self.retire_transfer_inputs(target, values, entering);
+        outcome
+    }
+    fn box_transfer_input(target: &mut Option<Continuation>) -> Result<Box<Continuation>> {
+        // Allocate an empty destination first: FallibleBox consumes its input
+        // on refusal, so passing the real continuation would drop it inline.
+        let mut boxed = snapshot::boxed(Continuation {
+            frames: Vec::new(),
+            dynamic: Vec::new(),
+            activation: 0,
+        })?;
+        *boxed = target.take().expect("owned transfer target");
+        Ok(boxed)
     }
     fn raise(&mut self, condition: Value, continuable: bool) -> Result<()> {
         self.raise_from(condition, continuable, ErrorKind::Uncaught, None)

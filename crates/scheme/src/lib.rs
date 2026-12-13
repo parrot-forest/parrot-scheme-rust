@@ -118,6 +118,7 @@ pub mod test_support {
     pub use crate::vm::admission_retirement::AdmissionRetirementProbe;
     pub use crate::vm::dynamic_update::DynamicUpdateProbe;
     pub use crate::vm::reset_retirement::{DeliveryRetirementProbe, ResetRetirementProbe};
+    pub use crate::vm::return_locals_probe::ReturnLocalsProbe;
 
     /// 直接调用生产导入入口；测试分配器控制真实内存拒绝。
     pub fn resolve_builtin_import(
