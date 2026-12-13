@@ -101,10 +101,8 @@ impl Plan {
             }
             Phase::Control => {
                 if vm.control.advance(&mut self.roots, &mut self.code, token)? {
-                    vm.heap.supply_collection_roots(
-                        core::mem::replace(&mut self.roots, Worklist::new()),
-                        core::mem::replace(&mut self.code, Worklist::new()),
-                    )?;
+                    vm.heap
+                        .supply_collection_roots(&mut self.roots, &mut self.code)?;
                     self.phase = Phase::Heap;
                 }
             }
@@ -161,7 +159,7 @@ impl Vm {
             if let Some(token) = token {
                 token.check()?;
             }
-            if self.collection.is_some() {
+            if self.collection.is_some() || self.heap.has_retired_collection() {
                 return Ok(());
             }
             let host = self.roots.trace_cursor();
@@ -169,12 +167,8 @@ impl Vm {
             self.files.begin_root_trace();
             // Start observing heap writes before any root page is read. The
             // root queues are supplied only once; marking must not reset dirty.
-            self.heap.begin_collection(
-                Worklist::new(),
-                Worklist::new(),
-                self.functions.len(),
-                token,
-            )?;
+            self.heap
+                .begin_empty_collection(self.functions.len(), token)?;
             self.free_functions.reserve(self.functions.len())?;
             self.collection_dirty = false;
             self.code_sweep_dirty = false;
@@ -256,6 +250,11 @@ impl Vm {
                 self.collection = None;
             }
             // Finishing a cleanup page does not start another trace this slice.
+            return Ok(false);
+        }
+        if self.heap.has_retired_collection() {
+            self.heap.retire_collection_slice(token)?;
+            // A cleanup slice never starts the next scan or executes Scheme.
             return Ok(false);
         }
         if self.collection.is_none() {
@@ -976,5 +975,136 @@ mod plan_retirement_tests {
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod heap_roots_retirement_tests {
+    use super::*;
+    use crate::{RunState, heap::Value};
+    use core::num::NonZeroUsize;
+    use triomphe::Arc;
+    fn fill_heap(vm: &mut Vm, symbol: &Arc<str>) -> usize {
+        vm.control.record_uids = alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096];
+        vm.begin_vm_collection(None).unwrap();
+        for _ in 0..100_000 {
+            if vm.collection.as_ref().unwrap().phase == Phase::Heap {
+                let queued = Arc::strong_count(symbol) - 8193;
+                assert!(queued >= 4096);
+                assert!(vm.collection.as_ref().unwrap().roots.is_empty());
+                return queued;
+            }
+            assert_eq!(
+                vm.advance_vm_collection(None).unwrap(),
+                CollectionProgress::Pending
+            );
+        }
+        panic!("VM did not transfer roots to heap");
+    }
+    fn drain(vm: &mut Vm) {
+        for _ in 0..100_000 {
+            if vm
+                .collect_garbage_slice(NonZeroUsize::MIN)
+                .unwrap()
+                .is_ready()
+            {
+                return;
+            }
+        }
+        panic!("collection stalled");
+    }
+    #[test]
+    fn heap_roots_retirement_real_transfer_then_invalidation_keeps_every_root_and_retries() {
+        let mut vm = Vm::default();
+        let symbol = Arc::<str>::from("transferred-heap-root");
+        let queued = fill_heap(&mut vm, &symbol);
+        let instructions = vm.statistics().instructions;
+        vm.invalidate_vm_collection();
+        assert!(!vm.poll_vm_collection(None).unwrap());
+        assert!(vm.collection.is_none() && vm.heap.has_retired_collection());
+        for _ in 0..3 {
+            vm.begin_vm_collection(None).unwrap();
+        }
+        assert_eq!(Arc::strong_count(&symbol), 8193 + queued);
+        let token = Cancellation::default();
+        token.cancel();
+        assert_eq!(
+            vm.poll_vm_collection(Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(Arc::strong_count(&symbol), 8193 + queued);
+        for _ in 0..1000 {
+            if !vm.heap.has_retired_collection() {
+                break;
+            }
+            let before = Arc::strong_count(&symbol);
+            assert!(!vm.poll_vm_collection(None).unwrap());
+            assert!(before - Arc::strong_count(&symbol) <= 64);
+            assert!(vm.collection.is_none());
+        }
+        assert!(!vm.heap.has_retired_collection());
+        assert_eq!(Arc::strong_count(&symbol), 8193);
+        assert_eq!(vm.statistics().instructions, instructions);
+        vm.control.record_uids.clear();
+        drain(&mut vm);
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn heap_roots_retirement_rejected_supply_keeps_plan_owner_until_cleanup() {
+        let mut vm = Vm::default();
+        vm.begin_vm_collection(None).unwrap();
+        let symbol = Arc::<str>::from("refused-plan-roots");
+        let plan = vm.collection.as_mut().unwrap();
+        plan.phase = Phase::Control;
+        for _ in 0..4096 {
+            plan.roots.push(Value::Symbol(symbol.clone()));
+        }
+        // Removing the receiver exercises refusal after control enumeration,
+        // without invoking a VM invalidation shortcut before the supply call.
+        vm.heap.discard_collection();
+        let mut rejected = false;
+        for _ in 0..1000 {
+            match vm.advance_vm_collection(None) {
+                Ok(CollectionProgress::Pending) => {}
+                Err(error) => {
+                    assert_eq!(error.kind, ErrorKind::State);
+                    rejected = true;
+                    break;
+                }
+                other => panic!("unexpected result {other:?}"),
+            }
+        }
+        assert!(rejected);
+        assert_eq!(Arc::strong_count(&symbol), 4097);
+        assert_eq!(vm.collection.as_ref().unwrap().phase, Phase::Retired);
+        drain(&mut vm);
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn heap_roots_retirement_automatic_slices_do_not_execute_scheme() {
+        let mut vm = Vm::default();
+        vm.start("42").unwrap();
+        let symbol = Arc::<str>::from("automatic-heap-roots");
+        fill_heap(&mut vm, &symbol);
+        vm.discard_vm_collection();
+        vm.deferred_collection = true;
+        let instructions = vm.statistics().instructions;
+        for _ in 0..8 {
+            let before = Arc::strong_count(&symbol);
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!((1..=64).contains(&(before - Arc::strong_count(&symbol))));
+            assert_eq!(vm.statistics().instructions, instructions);
+        }
+        vm.control.record_uids.clear();
+        for _ in 0..100_000 {
+            if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+                assert_eq!(result.values, ["42"]);
+                assert_eq!(Arc::strong_count(&symbol), 1);
+                return;
+            }
+        }
+        panic!("execution stalled");
     }
 }

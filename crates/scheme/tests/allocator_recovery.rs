@@ -8954,3 +8954,87 @@ fn plan_retirement_invalidation_and_cleanup_allocate_nothing_and_recover_after_r
     assert_eq!(failure.kind, ErrorKind::Resource);
     assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
 }
+
+#[test]
+fn heap_roots_retirement_wide_host_roots_recover_or_drop_at_every_gc_allocation_refusal() {
+    const NAME: &str =
+        "heap_roots_retirement_wide_host_roots_recover_or_drop_at_every_gc_allocation_refusal";
+    const CHILD: &str = "PARROT_SCHEME_HEAP_ROOTS_RETIRE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["resume", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let persistent = mode.ends_with(":persistent");
+    let discard = allocation_mode(&mode) == "drop";
+    fn setup() -> (Vm, Vec<Root>) {
+        let mut vm = Vm::default();
+        vm.eval("(define kept 42)").unwrap();
+        let mut roots = Vec::new();
+        for i in 0..4096 {
+            roots.push(
+                vm.import_value(&Datum::symbol(format!("wide-host-root-{i}")), true)
+                    .unwrap(),
+            );
+        }
+        (vm, roots)
+    }
+    let (mut vm, roots) = setup();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let calibration = vm.try_collect_garbage();
+    ACTIVE.store(false, Ordering::Relaxed);
+    calibration.unwrap();
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(total >= 5);
+    drop(vm);
+    drop(roots);
+    let mut saw_marks = false;
+    let mut saw_queue = false;
+    for ordinal in 1..=total {
+        let (mut vm, roots) = setup();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let mut failure = None;
+        for _ in 0..100_000 {
+            match vm.collect_garbage_slice(core::num::NonZeroUsize::MIN) {
+                Err(error) => {
+                    failure = Some(error);
+                    break;
+                }
+                Ok(core::task::Poll::Ready(())) => break,
+                Ok(core::task::Poll::Pending) => {}
+            }
+        }
+        // Retrying while failure remains active may only retain or advance
+        // cleanup. Source/root admission must not consume a queue on refusal.
+        for _ in 0..8 {
+            let _ = vm.collect_garbage_slice(core::num::NonZeroUsize::MIN);
+        }
+        if discard {
+            drop(vm);
+            ACTIVE.store(false, Ordering::Relaxed);
+        } else {
+            ACTIVE.store(false, Ordering::Relaxed);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(
+                vm.export_value(roots.last().unwrap()).unwrap(),
+                Datum::symbol("wide-host-root-4095")
+            );
+            assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+        }
+        let error =
+            failure.expect("every calibrated GC allocation must return a recoverable error");
+        assert_eq!(error.kind, ErrorKind::Resource, "ordinal {ordinal}");
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        saw_marks |= error.message == "GC code marks allocation failed";
+        saw_queue |= error.message == "GC trace workspace allocation failed";
+    }
+    if !persistent {
+        assert!(saw_marks && saw_queue);
+    }
+}

@@ -1067,9 +1067,12 @@ impl Heap {
             }
         })();
         if result.is_err() {
-            // Synchronous callers cannot resume this cursor. Release scratch
-            // queues now; detached payload retirement remains owned by the heap.
-            self.collection = None;
+            // This test-only synchronous caller drains the same retirement
+            // pages; detached slot payloads remain owned by the heap.
+            self.discard_collection();
+            while self.has_retired_collection() {
+                self.retire_collection_slice(None)?;
+            }
         }
         result
     }

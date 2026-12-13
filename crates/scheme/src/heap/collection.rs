@@ -10,6 +10,7 @@ pub(crate) enum CollectionProgress {
 }
 
 enum Phase {
+    Retired,
     CodeMarks,
     ResetPages(usize),
     ResetSlots(usize),
@@ -33,6 +34,7 @@ pub(super) struct Collection {
     syntax: Option<OwnedRoots>,
     continuation: Option<crate::vm::root_trace::OwnedRoots>,
     failed: bool,
+    roots_supplied: bool,
 }
 
 /// A detached slot stays charged and unavailable until its payload has retired.
@@ -103,12 +105,40 @@ impl Heap {
         !self.collection_dirty
     }
     pub(crate) fn discard_collection(&mut self) {
-        self.collection = None;
+        if let Some(collection) = self.collection.as_mut() {
+            if collection.roots.is_empty() {
+                self.collection = None;
+            } else {
+                // Reuse the old owner; repeated discard must not replace roots.
+                collection.phase = Phase::Retired;
+            }
+        }
+    }
+    pub(crate) fn has_retired_collection(&self) -> bool {
+        self.collection
+            .as_ref()
+            .is_some_and(|c| matches!(c.phase, Phase::Retired))
+    }
+    pub(crate) fn retire_collection_slice(
+        &mut self,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        if let Some(collection) = self.collection.as_mut() {
+            if matches!(collection.phase, Phase::Retired) && collection.roots.retire_slice(64) {
+                // Non-Value queues contain only indices. Shared syntax/source
+                // destruction is a separate, still-open retirement boundary.
+                self.collection = None;
+            }
+        }
+        Ok(())
     }
     pub(crate) fn supply_collection_roots(
         &mut self,
-        roots: Worklist<Value>,
-        code_roots: Worklist<usize>,
+        roots: &mut Worklist<Value>,
+        code_roots: &mut Worklist<usize>,
     ) -> Result<()> {
         roots.check()?;
         code_roots.check()?;
@@ -121,6 +151,9 @@ impl Heap {
         if !matches!(collection.phase, Phase::CodeMarks)
             || !collection.live_code.is_empty()
             || collection.failed
+            || collection.roots_supplied
+            || !collection.roots.is_empty()
+            || !collection.code_roots.is_empty()
             || self.collection_dirty
         {
             return Err(Error::try_message(
@@ -128,22 +161,27 @@ impl Heap {
                 "Heap roots cannot replace an active mark",
             ));
         }
-        collection.roots = roots;
-        collection.code_roots = code_roots;
+        // Validate both inputs and the receiver before moving either queue.
+        // On refusal the caller retains every root for its own retirement path.
+        collection.roots = core::mem::replace(roots, Worklist::new());
+        collection.code_roots = core::mem::replace(code_roots, Worklist::new());
+        collection.roots_supplied = true;
         Ok(())
     }
-    pub(crate) fn begin_collection(
+    pub(crate) fn begin_empty_collection(
         &mut self,
-        roots: Worklist<Value>,
-        code_roots: Worklist<usize>,
         functions: usize,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
         if let Some(token) = cancellation {
             token.check()?;
         }
-        roots.check()?;
-        code_roots.check()?;
+        if self.collection.is_some() {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Old heap collection must be discarded and retired first",
+            ));
+        }
         let mut live_code = Vec::new();
         live_code
             .try_reserve_exact(functions)
@@ -154,15 +192,41 @@ impl Heap {
             phase: Phase::CodeMarks,
             functions,
             live_code,
-            roots,
-            code_roots,
+            roots: Worklist::new(),
+            code_roots: Worklist::new(),
             children: Worklist::new(),
             code: None,
             syntax: None,
             continuation: None,
             failed: false,
+            roots_supplied: false,
         });
         Ok(())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn begin_collection(
+        &mut self,
+        mut roots: Worklist<Value>,
+        mut code_roots: Worklist<usize>,
+        functions: usize,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        // Synchronous test fixture: production creates an empty cursor and
+        // supplies borrowed queues only after enumerating the VM's roots.
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        roots.check()?;
+        code_roots.check()?;
+        self.discard_collection();
+        while self.has_retired_collection() {
+            self.retire_collection_slice(cancellation)?;
+        }
+        // The synchronous fixture already checked cancellation above. Avoid
+        // consuming an extra poll before the first epoch-reset page.
+        self.begin_empty_collection(functions, None)?;
+        self.supply_collection_roots(&mut roots, &mut code_roots)
     }
 
     pub(crate) fn advance_collection(
@@ -234,7 +298,7 @@ impl Collection {
         budget: usize,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<CollectionProgress> {
-        if self.failed {
+        if self.failed || matches!(self.phase, Phase::Retired) {
             return Err(Error::try_message(
                 ErrorKind::State,
                 "Failed heap collection cannot resume",
@@ -271,6 +335,12 @@ impl Collection {
     ) -> Result<()> {
         loop {
             match self.phase {
+                Phase::Retired => {
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "No heap collection is active",
+                    ));
+                }
                 Phase::CodeMarks => {
                     if self.live_code.len() < self.functions {
                         self.live_code
@@ -870,5 +940,199 @@ mod continuation_retirement_tests {
         assert_eq!(Arc::strong_count(&symbol), count);
         drop(continuation);
         assert_eq!(Arc::strong_count(&symbol), 1);
+    }
+}
+
+#[cfg(test)]
+mod heap_roots_retirement_tests {
+    use super::*;
+    use alloc::vec;
+    use triomphe::Arc;
+    #[test]
+    fn discarded_heap_cursor_keeps_wide_roots_until_maintenance() {
+        let mut heap = Heap::new(32, 1 << 20);
+        let symbol = Arc::<str>::from("old-heap-root");
+        heap.begin_collection(
+            vec![Value::Symbol(symbol.clone()); 4096].into(),
+            Worklist::new(),
+            0,
+            None,
+        )
+        .unwrap();
+        heap.discard_collection();
+        assert_eq!(
+            Arc::strong_count(&symbol),
+            4097,
+            "discard synchronously released old heap roots"
+        );
+    }
+
+    #[test]
+    fn heap_roots_retirement_preserves_retries_and_releases_at_most_64_without_marking() {
+        for width in [65_usize, 4096] {
+            let mut heap = Heap::new(32, 1 << 20);
+            let symbol = Arc::<str>::from("bounded-heap-root");
+            heap.begin_collection(
+                vec![Value::Symbol(symbol.clone()); width].into(),
+                Worklist::new(),
+                0,
+                None,
+            )
+            .unwrap();
+            // Failed marking does not prevent cleanup, and stale object IDs
+            // must never be interpreted during retirement.
+            heap.collection.as_mut().unwrap().failed = true;
+            heap.collection
+                .as_mut()
+                .unwrap()
+                .roots
+                .push(Value::Object(usize::MAX));
+            let before = (heap.collections, heap.live, heap.bytes, heap.mark_epoch);
+            for _ in 0..3 {
+                heap.discard_collection();
+                assert_eq!(
+                    heap.begin_empty_collection(0, None).unwrap_err().kind,
+                    ErrorKind::State
+                );
+                assert_eq!(
+                    heap.advance_collection(&[], 1, None).unwrap_err().kind,
+                    ErrorKind::State
+                );
+                assert_eq!(heap.finish_collection().unwrap_err().kind, ErrorKind::State);
+            }
+            let token = crate::Cancellation::default();
+            token.cancel();
+            assert_eq!(
+                heap.retire_collection_slice(Some(&token)).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            assert_eq!(Arc::strong_count(&symbol), width + 1);
+            let mut slices = 0;
+            while heap.has_retired_collection() {
+                let n = Arc::strong_count(&symbol);
+                heap.retire_collection_slice(None).unwrap();
+                assert!(n - Arc::strong_count(&symbol) <= 64);
+                slices += 1;
+                assert!(slices < 100);
+            }
+            assert_eq!(slices, (width + 1).div_ceil(64));
+            assert_eq!(Arc::strong_count(&symbol), 1);
+            assert_eq!(
+                (heap.collections, heap.live, heap.bytes, heap.mark_epoch),
+                before
+            );
+            heap.begin_empty_collection(0, None).unwrap();
+            for _ in 0..16 {
+                if heap.advance_collection(&[], 1, None).unwrap() == CollectionProgress::Complete {
+                    break;
+                }
+            }
+            assert!(heap.finish_collection().unwrap().is_empty());
+        }
+    }
+    #[test]
+    fn heap_roots_retirement_supply_refusals_preserve_both_queues_and_old_receiver() {
+        for state in 0..8 {
+            let mut heap = Heap::new(32, 1 << 20);
+            let symbol = Arc::<str>::from("unaccepted-roots");
+            let old_symbol = Arc::<str>::from("existing-roots");
+            let mut roots: Worklist<Value> = vec![Value::Symbol(symbol.clone()); 4096].into();
+            let mut code: Worklist<usize> = vec![17; 4096].into();
+            if state != 0 {
+                heap.begin_empty_collection(1, None).unwrap();
+            }
+            match state {
+                0 => {}
+                1 => heap.collection_dirty = true,
+                2 => heap.collection.as_mut().unwrap().failed = true,
+                3 => heap.collection.as_mut().unwrap().live_code.push(false),
+                4 => heap.collection.as_mut().unwrap().phase = Phase::Mark,
+                5 => heap
+                    .supply_collection_roots(&mut Worklist::new(), &mut Worklist::new())
+                    .unwrap(),
+                6 => heap
+                    .collection
+                    .as_mut()
+                    .unwrap()
+                    .roots
+                    .push(Value::Symbol(old_symbol.clone())),
+                7 => heap.collection.as_mut().unwrap().code_roots.push(19),
+                _ => unreachable!(),
+            }
+            for _ in 0..3 {
+                assert_eq!(
+                    heap.supply_collection_roots(&mut roots, &mut code)
+                        .unwrap_err()
+                        .kind,
+                    ErrorKind::State
+                );
+                assert_eq!(Arc::strong_count(&symbol), 4097);
+                assert!(!roots.is_empty() && !code.is_empty());
+                assert_eq!(
+                    Arc::strong_count(&old_symbol),
+                    if state == 6 { 2 } else { 1 }
+                );
+            }
+            if state == 7 {
+                assert_eq!(heap.collection.as_mut().unwrap().code_roots.pop(), Some(19));
+            }
+            heap.discard_collection();
+            while heap.has_retired_collection() {
+                heap.retire_collection_slice(None).unwrap();
+            }
+            heap.begin_empty_collection(1, None).unwrap();
+            heap.supply_collection_roots(&mut roots, &mut code).unwrap();
+            assert!(roots.is_empty() && code.is_empty());
+            assert_eq!(Arc::strong_count(&symbol), 4097);
+            heap.discard_collection();
+            while heap.has_retired_collection() {
+                heap.retire_collection_slice(None).unwrap();
+            }
+            assert_eq!(Arc::strong_count(&symbol), 1);
+        }
+    }
+    #[test]
+    fn heap_roots_retirement_empty_start_never_overwrites_active_or_retired_owner() {
+        let mut heap = Heap::new(32, 1 << 20);
+        let symbol = Arc::<str>::from("start-refusal");
+        heap.begin_collection(
+            vec![Value::Symbol(symbol.clone()); 4096].into(),
+            Worklist::new(),
+            0,
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            heap.begin_empty_collection(0, None).unwrap_err().kind,
+            ErrorKind::State
+        );
+        assert_eq!(Arc::strong_count(&symbol), 4097);
+        heap.discard_collection();
+        let token = crate::Cancellation::default();
+        token.cancel();
+        assert_eq!(
+            heap.begin_empty_collection(0, Some(&token))
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(Arc::strong_count(&symbol), 4097);
+        while heap.has_retired_collection() {
+            heap.retire_collection_slice(None).unwrap();
+        }
+        assert_eq!(
+            heap.begin_empty_collection(usize::MAX, None)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Resource
+        );
+        assert!(heap.collection.is_none());
+        heap.begin_empty_collection(0, None).unwrap();
+        for _ in 0..16 {
+            if heap.advance_collection(&[], 1, None).unwrap() == CollectionProgress::Complete {
+                break;
+            }
+        }
+        heap.finish_collection().unwrap();
     }
 }

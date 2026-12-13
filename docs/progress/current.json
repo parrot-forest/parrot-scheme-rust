@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T17:36:23.196619+00:00",
-  "scope_change": "新增必需小步.667/.668/.669共3项；.667已验证、.665进行中；无移除、父状态不变。",
-  "headline": "GC计划根队列已接入：3178相关回归及4门禁通过",
+  "updated": "2026-12-13T17:58:11.325623+00:00",
+  "scope_change": "新增必需小步.670/.671共2项；.670已验证、.668进行中；无移除、父状态仍54/3/4。",
+  "headline": "堆根队列已接入：3194相关回归及4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".667已验证；4文件、424项来源同摘要；std1776/no_std1402共3178项相关回归及4门禁。新增7方法，双配置各7。 .668/.669待执行，.665不晋级。",
+  "current_detail": ".670已验证；4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。 .668保持进行中，.671共享来源树待执行。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,96 @@
     }
   ],
   "batches": [
+    {
+      "id": "heap-roots-retire-20261214-formal-r01",
+      "title": "424项同源四文件接入",
+      "detail": "独占锁内核对424项来源与逐名测试；四文件白名单接入，接入执行测试0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-roots-retire-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "49da1e31384defaeaf5b2e6e5df7dceb4b320fe1d64473bab3dd9b5e46943594"
+    },
+    {
+      "id": "heap-roots-retire-20261214-r04",
+      "title": "3194相关回归及4门禁通过",
+      "detail": "4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。 完整核心单元、JVM运行时/交互、allocator；非最终完整工作区或发行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-roots-retire-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3450ad39b1140cd7fd6d5f32a1308498d85e8c941ea14c4d650248d7790ee736"
+    },
+    {
+      "id": "heap-roots-retire-20261214-r03",
+      "title": "1032/1033：同步辅助重复取消检查",
+      "detail": "1032/1033核心单元通过；同步测试辅助入口重复检查取消，导致既有epoch部分重置夹具提前结束。去除辅助入口重复poll，保留旧测试全部断言；r04重验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-roots-retire-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e64cc67a40e6322071aff28273b896a4a681892cda3636a26c843012ba82424"
+    },
+    {
+      "id": "heap-roots-retire-20261214-r02",
+      "title": "双配置16项定向通过",
+      "detail": "std/no_std各7单元及1实际allocator集成通过；逐次单次/持续拒绝后恢复或销毁；尚未正式接入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-roots-retire-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01e15ea116c098647d59baed26a895ee23be4b1036732705516f15e4846f1c09"
+    },
+    {
+      "id": "heap-roots-retire-20261214-r01",
+      "title": "首轮4/7，三处新夹具预期修正",
+      "detail": "空堆也需多阶段收集；混合根页的目标符号数可小于64。修正夹具，不放宽64条目上限和最终回收检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-roots-retire-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7a8b0c2084bb7657f8152407fe63638ea2197cb7d577b4a9f7aeb08df9b02778"
+    },
+    {
+      "id": "heap-roots-retire-20261214-before-r01",
+      "title": "旧版丢弃4096根反例",
+      "detail": "旧版单项失败，4096引用同步释放；原报告及来源归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-roots-retire-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ba06074381764c3e166adb335ff5f06dc5114f14aee7ffb56432c67bed236cf"
+    },
     {
       "id": "gc-plan-retire-20261214-formal-r01",
       "title": "424项同源四文件接入",
@@ -143161,6 +143251,7 @@
     }
   ],
   "limits": [
+    "本批424项来源：4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。 只覆盖根队列，不覆盖共享来源树/执行重置/最终发行。",
     "当前424项来源：4文件、424项来源同摘要；std1776/no_std1402共3178项相关回归及4门禁。新增7方法，双配置各7。 本批不覆盖堆游标来源/执行重置/最终发行，后继不继承本批结论。",
     "历史记录（上一批状态）：当前424项来源：3164项相关回归及4门禁通过，.664旧调试容器已验证；当前完整工作区、JVM/R6RS差分、四包及最终长稳尚未验收。位置子树、其它重置/发布失败与完整计量仍由.630/.625/.665/.666/.1241覆盖。",
     "历史记录（仅描述该批当时状态）：本批3547项为相关回归，历史6313核心不直接继承为当前全量；.664/.665/.666与全域计量、最终工作区/JVM/制品/长稳仍未完成。",
@@ -143250,13 +143341,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T17:36:23.196619+00:00",
+    "verified_at": "2026-12-13T17:58:11.325623+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；四文件已接入，最新提交/推送状态见Git和本机覆盖。",
+        "git": "main；本批四文件已接入；提交和推送状态见Git与本机目录覆盖。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -143270,14 +143361,14 @@
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
-        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；有205项Parrot改动，与Scheme交付隔离。",
+        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；有205项改动，与Scheme交付隔离。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "424项与最终候选同源，3178相关回归及4门禁，无活动构建。",
+        "git": "424项与最终候选同源，3194相关回归及4门禁通过，无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -143342,6 +143433,13 @@
         "role": "失效/错误时保留Plan根值队列并分片清理",
         "git": "4文件、424项来源同摘要；std1776/no_std1402共3178项相关回归及4门禁。新增7方法，双配置各7。",
         "relation": "四文件已验收接入，候选和证据保留。"
+      },
+      {
+        "name": "堆根队列退休候选（已接入正式）",
+        "path": "隔离候选/heap-roots-retire",
+        "role": "Collection根退休、空游标入口与原子接收",
+        "git": "4文件、424项来源同摘要；std1784/no_std1410共3194项相关回归及4门禁。新增8方法，双配置各8。",
+        "relation": "通过后四文件白名单接入，候选与失败/成功原件保留。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",
