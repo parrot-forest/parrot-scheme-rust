@@ -207,7 +207,14 @@ impl Roots {
         }
         Ok(values)
     }
-    pub(crate) fn keep_many(&mut self, values: Vec<Value>) -> Result<Vec<Root>> {
+    pub(crate) fn keep_many<I>(&mut self, values: I) -> Result<Vec<Root>>
+    where
+        I: IntoIterator<Item = Value>,
+        I::IntoIter: ExactSizeIterator,
+    {
+        // A borrowed/cloned iterator lets an invocation retain its source on
+        // root admission failure, without allocating a second input vector.
+        let values = values.into_iter();
         let mut roots = Vec::new();
         roots
             .try_reserve_exact(values.len())

@@ -89,9 +89,9 @@ impl Native {
             }
         }
     }
-    pub fn call(&self, vm: &mut Vm, args: Bundle) -> Result<Action> {
+    pub fn call(&self, vm: &mut Vm, args: &[Value]) -> Result<Action> {
         count(
-            &args,
+            args,
             if matches!(self, Self::Mutator(..)) {
                 2
             } else {

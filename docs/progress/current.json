@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T21:38:09.598701+00:00",
-  "scope_change": "无新增或移除；.682已验证，.683进行中；父状态54/3/4。",
-  "headline": "动态后继与诊断已验收，继续调用参数所有权",
+  "updated": "2026-12-13T22:01:39.229236+00:00",
+  "scope_change": "新增三个执行小步后，.684已验证；.685/.686仍开放。父任务54/3/4，无需求移除。",
+  "headline": "调用入口八文件已验收，继续原语接收方",
   "current_task_id": "T04-03",
-  "current_detail": "12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。 .683非法调用反例初步修正双配置各1项通过，独立候选未接入；整体与最终发行仍未完成。",
+  "current_detail": "8文件（含1个新模块）、438项来源已接入正式；std1865/no_std1483共3348项相关回归及4门禁通过。新增6方法，双配置各6；完整语言与发行待后续合批。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,124 @@
     }
   ],
   "batches": [
+    {
+      "id": "directory-invoke-20261214-r01",
+      "title": "代码目录与在线页面六项核对通过",
+      "detail": "主仓、JVM、会话及候选职责分离；当时GitHub main一致，正式437项来源零差异；页面/API返回200，25条目录及54/3/4状态正确。本核对先于调用入口八文件接入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/directory-invoke-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "68c411689a4676b077c170fc13ce2bae9187f5362ae9f6a391880074934cc089"
+    },
+    {
+      "id": "invoke-inputs-20261214-formal-r01",
+      "title": "调用入口八文件限定验收接入",
+      "detail": "8文件（含1个新模块）、438项来源已接入正式；std1865/no_std1483共3348项相关回归及4门禁通过。新增6方法，双配置各6；完整语言与发行待后续合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-inputs-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8762713b4c89664bc3fce36a8af113f9017414b504c37a0d52eefc009dfb02a4"
+    },
+    {
+      "id": "invoke-successor-20261214-r07",
+      "title": "调用入口3348项相关回归通过",
+      "detail": "std1865/no_std1483共3348项相关回归与4工程门禁通过。逐名保留原基线所有相关用例；语言差分和完整发行留待后续合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2e6de55f99cc419940deb65e228055fcf5a8e1a5a59a8fb54e20aa8ee968cd3"
+    },
+    {
+      "id": "invoke-successor-20261214-r06",
+      "title": "调用入口双配置12项定向通过",
+      "detail": "std/no_std各5项单元与1项真实逐申请拒绝通过；每配置覆盖单次/持续拒绝、恢复/无分配销毁四种子进程。保留14类调用分支。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2775210c7959bd3b0b4abdf869845ed077df9dd8d4b785db59bd9e4fecb90d4"
+    },
+    {
+      "id": "invoke-successor-20261214-r05",
+      "title": "真实拒绝定位到测试回调",
+      "detail": "第10类宿主成功回调的第3次申请为探针自身vec!，16字节不可恢复分配触发中止；14类入口未删减，后续将探针改为可失败预留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c3d4b2e3de8327a3cb73aed70d12d005f08c3ce7c02b9654725af3fb965cc669"
+    },
+    {
+      "id": "invoke-successor-20261214-r04",
+      "title": "调用入口真实拒绝暴露进程中止",
+      "detail": "std定向5项通过；逐申请拒绝测试1项失败，恢复/销毁与单次/持续拒绝四子进程均SIGABRT，报告16字节分配失败。no_std拒绝阶段未执行；原因待定位，不能宣称全域OOM通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "39df6e7fd8a729607d70c747ee409db9229be89e099fb32a4e08ffd5ff683323"
+    },
+    {
+      "id": "invoke-successor-20261214-r03",
+      "title": "调用入口双配置定向10项通过",
+      "detail": "std/no_std各5项；14类调用分支、4096参数保留与分片退休、闭包绑定对象GC保活、取消和异常处理器恢复通过。候选未接入正式。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "04aa99a7b524a1156e69249be75c2cd55a5deba8e6b73a4785c9531659fbc17e"
+    },
+    {
+      "id": "invoke-successor-20261214-r02",
+      "title": "调用探针首轮编译失败",
+      "detail": "测试探针误用不存在的NativeContext.boolean；零测试执行。已改用公开import接口，失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/invoke-successor-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd958f1832eb27f48a69332d489a2324b6ceb8cfe5d0d8c77dfc67d53e9e455d"
+    },
     {
       "id": "dynamic-successor-20261214-formal-r01",
       "title": "动态后继与诊断修复十二文件接入",
@@ -144488,13 +144606,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T21:38:09.598701+00:00",
+    "verified_at": "2026-12-13T22:01:39.229236+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；动态后继12文件已验收接入；精确HEAD、工作树和推送状态由本机覆盖展示。",
+        "git": "main；调用入口8文件限定验收已接入；当前提交与推送状态由仓外覆盖展示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -144508,14 +144626,14 @@
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
-        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；有205项改动，与Scheme交付隔离。",
+        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；205项独立改动，未纳入Scheme交付。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "437项最终来源；按编译特性复用与最终探针核对6646项回归及4门禁通过；调用后继仍待完成。",
+        "git": "8文件（含1个新模块）、438项来源已接入正式；std1865/no_std1483共3348项相关回归及4门禁通过。新增6方法，双配置各6；完整语言与发行待后续合批。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -144661,12 +144779,12 @@
       {
         "name": "原生后继调用所有权候选",
         "path": "${SCHEME_CANDIDATES}/invoke-successor-candidate",
-        "role": "T04-03.683：调用局部参数、WorkResult及Apply循环的所有权复核",
-        "git": "4096参数反例已复现；最终局部Option保留修正std/no_std各1项通过，未全面验收或接入。",
-        "relation": "只在隔离候选修改，验收前不进入正式交付来源。"
+        "role": "T04-03.684已验收接入；.685原语接收方、.686 Apply后继的隔离续接目录。",
+        "git": "8文件（含1个新模块）、438项来源已接入正式；std1865/no_std1483共3348项相关回归及4门禁通过。新增6方法，双配置各6；完整语言与发行待后续合批。",
+        "relation": "当前438项来源与正式相同；后续修改只在候选验证，通过后按文件白名单接入。"
       }
     ],
-    "note": "本次重新核对权威Rust主仓、JVM参考仓、会话工作树与远端构建目录。Rust基线eed8bdd7，JVM基线be9e30cb；实际绝对路径仅由仓外本机覆盖层显示。目录核对不改变任务验收状态。",
+    "note": "已实地核对主仓Git根、分支、HEAD、工作树与GitHub；9e6fa613为本次目录核对基线。JVM be9e30cb；实际路径由仓外覆盖层显示。独立候选的新修改不等同于正式交付来源。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

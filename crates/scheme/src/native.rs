@@ -432,7 +432,7 @@ fn name_native_error(failure: &mut Error, prefix: &str, library: &str, name: &st
 pub(crate) fn invoke(
     vm: &mut Vm,
     index: usize,
-    arguments: Vec<crate::heap::Value>,
+    arguments: &[crate::heap::Value],
 ) -> Result<Option<Vec<crate::heap::Value>>> {
     let registration = vm
         .native_functions
@@ -456,7 +456,7 @@ pub(crate) fn invoke(
         return Err(Error::try_message(kind, "Host argument count mismatch"));
     }
     vm.cancellation.check()?;
-    let arguments = vm.roots.keep_many(arguments)?;
+    let arguments = vm.roots.keep_many(arguments.iter().cloned())?;
     #[cfg(feature = "std")]
     let operation = if function.async_body.is_some() || function.registry.is_some() {
         vm.operation_serial = vm.operation_serial.checked_add(1).ok_or_else(|| {

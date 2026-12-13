@@ -21,6 +21,7 @@ pub(super) struct RetiredReset {
     removed: Option<Dynamic>,
     return_frame: Option<Frame>,
     diagnostic: Option<Frame>,
+    invocation_args: Option<Bundle>,
     transfer_target: Option<Continuation>,
     transfer_values: Option<Bundle>,
     transfer_entering: Option<Dynamic>,
@@ -81,6 +82,8 @@ impl RetiredReset {
             Some(RetiredContinuation::new(target))
         } else if let Some(context) = self.transfer_entering.take() {
             Some(RetiredContinuation::dynamic(context))
+        } else if let Some(values) = self.invocation_args.take() {
+            Some(RetiredContinuation::values(values))
         } else if let Some(values) = self.transfer_values.take() {
             Some(RetiredContinuation::values(values))
         } else if let Some((_, values)) = self.pending.take() {
@@ -148,6 +151,21 @@ impl Vm {
             );
             slot.diagnostic = Some(frame);
         }
+    }
+    pub(super) fn retire_invocation_arguments(&mut self, values: Bundle) {
+        if values.len() <= 1 {
+            return;
+        }
+        // This is the one still-owned input at invoke's final exit, not a slot
+        // per Apply iteration. Inputs moved to callees are their responsibility.
+        // No same-depth invoke occurs before the next maintenance boundary;
+        // expansion callbacks have a separate activation depth.
+        let slot = self.reset_slot();
+        assert!(
+            slot.invocation_args.is_none(),
+            "one final invocation input per dispatch"
+        );
+        slot.invocation_args = Some(values);
     }
     pub(super) fn retire_reset_frames(&mut self) {
         let frames = core::mem::take(&mut self.control.frames);

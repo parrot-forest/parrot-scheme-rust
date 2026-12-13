@@ -2,6 +2,78 @@ include!("fixtures/heap_allocation_probe.rs");
 
 #[cfg(feature = "test-support")]
 #[test]
+fn invoke_inputs_real_allocator_rejections_keep_arguments_and_recover() {
+    use parrot_scheme_rust::test_support::InvokeInputProbe;
+    const NAME: &str = "invoke_inputs_real_allocator_rejections_keep_arguments_and_recover";
+    const CHILD: &str = "PARROT_SCHEME_INVOKE_INPUT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for kind in 0..14 {
+        let mut p = InvokeInputProbe::new(kind, 16).unwrap();
+        let before = p.references();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let original = p.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let original_kind = original.err().map(|e| e.kind);
+        assert!(p.references() >= before);
+        let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..256).contains(&total), "kind {kind}: {total} requests");
+        p.recover().unwrap();
+        for ordinal in 1..=total {
+            eprintln!("invoke allocation probe: kind {kind}, request {ordinal}/{total}");
+            let mut p = InvokeInputProbe::new(kind, 16).unwrap();
+            let before = p.references();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = p.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            let error = result.expect_err("refused invocation must report failure");
+            assert!(
+                error.kind == ErrorKind::Resource || Some(error.kind) == original_kind,
+                "kind {kind}, request {ordinal}: {:?}",
+                error.kind
+            );
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert!(
+                p.references() >= before,
+                "kind {kind}, request {ordinal} lost input"
+            );
+            if allocation_mode(&mode) == "drop" {
+                reset(1);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(p);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                for round in 0..100000 {
+                    let before = p.references();
+                    let done = p.advance().unwrap();
+                    assert!(before - p.references() <= 64);
+                    if done {
+                        break;
+                    }
+                    assert!(round < 99999);
+                }
+                p.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn dynamic_successor_real_allocator_priority_roots_retirement_and_drop() {
     use parrot_scheme_rust::test_support::DynamicSuccessorProbe;
     const NAME: &str = "dynamic_successor_real_allocator_priority_roots_retirement_and_drop";
