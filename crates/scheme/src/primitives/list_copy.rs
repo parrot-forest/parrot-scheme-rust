@@ -21,6 +21,14 @@ pub(crate) struct ListCopy {
 }
 
 impl ListCopy {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        if let Target::Vector(values) = &mut self.target {
+            crate::native_work::retire_vector(values)
+        } else {
+            true
+        }
+    }
+
     pub(super) fn vector(vm: &mut Vm, input: Value) -> Result<Action> {
         Self::start(vm, input, Target::Vector(Bundle::new()))
     }

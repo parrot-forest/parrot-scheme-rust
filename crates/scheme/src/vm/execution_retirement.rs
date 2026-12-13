@@ -7,6 +7,7 @@ pub(super) type Slots = [Option<RetiredExecution>; MAX_EXPANSION_DEPTH + 1];
 
 #[derive(Default)]
 pub(super) struct RetiredExecution {
+    native: Option<crate::native_work::PendingWork>,
     diagnostic: Option<Frame>,
     continuation: Option<Continuation>,
     pending: Option<(Value, Bundle)>,
@@ -16,6 +17,7 @@ pub(super) struct RetiredExecution {
 impl RetiredExecution {
     pub(super) fn diagnostic(frame: Option<Frame>) -> Self {
         Self {
+            native: None,
             diagnostic: frame,
             continuation: None,
             pending: None,
@@ -38,6 +40,12 @@ impl RetiredExecution {
             .map_or(0, RetiredContinuation::workspace_bytes)
     }
     fn advance(&mut self, limit: usize) -> Result<bool> {
+        if let Some(work) = &mut self.native {
+            if work.retire_slice(64) {
+                self.native = None;
+            }
+            return Ok(false);
+        }
         if let Some(active) = &mut self.active {
             if active.advance(64, limit)? {
                 self.active = None;
@@ -69,7 +77,26 @@ impl Drop for RetiredExecution {
 
 impl Vm {
     pub(super) fn has_execution_retirement(&self) -> bool {
-        self.control.retired_execution.iter().any(Option::is_some)
+        self.control.retired_execution.iter().any(Option::is_some) || self.has_native_retirement()
+    }
+    pub(super) fn has_native_retirement(&self) -> bool {
+        self.control.retired_native.iter().any(Option::is_some)
+    }
+    pub(super) fn retire_completed_native(&mut self, work: crate::native_work::PendingWork) {
+        let depth = self.control.activations.len();
+        let slot = &mut self.control.retired_native[depth];
+        assert!(
+            slot.is_none(),
+            "native retirement admission was not drained"
+        );
+        *slot = Some(work);
+    }
+    pub(super) fn advance_native_retirement(&mut self) {
+        if let Some(slot) = self.control.retired_native.iter_mut().find(|s| s.is_some()) {
+            if slot.as_mut().unwrap().retire_slice(64) {
+                *slot = None;
+            }
+        }
     }
     pub(super) fn retire_error_execution(&mut self, mut retired: RetiredExecution) {
         let depth = self.control.activations.len();
@@ -81,7 +108,7 @@ impl Vm {
         );
         self.discard_vm_collection();
         self.finishing = false;
-        self.native_work = None; // Native work retirement is tracked separately.
+        retired.native = self.native_work.take();
         retired.capture(&mut self.control);
         self.operand_values = 0;
         self.control.retired_execution[depth] = Some(retired);
@@ -94,6 +121,10 @@ impl Vm {
     ) -> Result<bool> {
         if let Some(token) = token {
             token.check()?;
+        }
+        if self.has_native_retirement() {
+            self.advance_native_retirement();
+            return Ok(!self.has_execution_retirement());
         }
         let Some(index) = self
             .control
@@ -424,5 +455,252 @@ mod admission_tests {
         assert_eq!(vm.control.frames.as_ptr(), frames);
         assert!(vm.running && vm.control.activations.is_empty());
         assert_eq!(vm.activation, 0);
+    }
+}
+
+#[cfg(test)]
+mod native_retirement_tests {
+    use super::*;
+    use crate::{ErrorKind, RunState, native_work::PendingWork, primitives::Action};
+    use alloc::vec;
+    use core::num::NonZeroUsize;
+    use triomphe::Arc;
+
+    fn running() -> Vm {
+        let mut vm = Vm::new(crate::Limits {
+            heap_bytes: 16 << 20,
+            ..Default::default()
+        })
+        .unwrap();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define kept 42)").unwrap();
+        vm.start("42").unwrap();
+        vm
+    }
+    fn wide(vm: &mut Vm, name: &'static str, symbol: &Arc<str>) {
+        let Action::Work(work) =
+            crate::primitives::call(vm, name, vec![Value::Symbol(symbol.clone()); 4096]).unwrap()
+        else {
+            panic!("missing work");
+        };
+        vm.native_work = Some(work);
+    }
+    fn maintain(vm: &mut Vm) {
+        for _ in 0..100_000 {
+            if vm
+                .collect_garbage_slice(NonZeroUsize::MIN)
+                .unwrap()
+                .is_ready()
+            {
+                return;
+            }
+        }
+        panic!("retirement stalled");
+    }
+    #[test]
+    fn native_nested_failures_preserve_outer_frames_and_both_retirement_depths() {
+        let mut vm = running();
+        let frames = vm.control.frames.as_ptr();
+        let symbol = Arc::<str>::from("nested-native");
+        for _ in 0..3 {
+            let error = vm
+                .call_expansion(
+                    Value::Primitive("="),
+                    vec![Value::Symbol(symbol.clone()); 4096],
+                    10000,
+                )
+                .unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Assertion);
+            assert!(vm.is_running() && vm.control.activations.is_empty());
+            assert_eq!(vm.control.frames.as_ptr(), frames);
+            assert!(vm.control.retired_native[1].is_some());
+            assert_eq!(Arc::strong_count(&symbol), 4097);
+        }
+        vm.cancel();
+        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert!(vm.control.retired_execution[0].is_some());
+        assert!(vm.control.retired_execution[1].is_some());
+        assert!(vm.control.retired_native[1].is_some());
+        maintain(&mut vm);
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn native_cancel_and_advance_error_keep_wide_ownership_until_maintenance() {
+        for cancelled in [false, true] {
+            let mut vm = running();
+            let symbol = Arc::<str>::from("retired-native");
+            wide(&mut vm, "=", &symbol);
+            if cancelled {
+                vm.cancel();
+            }
+            let error = vm.run_slice(1).unwrap_err();
+            assert_eq!(
+                error.kind,
+                if cancelled {
+                    ErrorKind::Cancelled
+                } else {
+                    ErrorKind::Assertion
+                }
+            );
+            assert_eq!(Arc::strong_count(&symbol), 4097);
+            assert!(vm.native_work.is_none() && !vm.is_running());
+            let instructions = vm.statistics().instructions;
+            let mut released = 0;
+            while vm.has_execution_retirement() {
+                let before = Arc::strong_count(&symbol);
+                assert!(
+                    vm.collect_garbage_slice(NonZeroUsize::MIN)
+                        .unwrap()
+                        .is_pending()
+                );
+                let delta = before - Arc::strong_count(&symbol);
+                assert!(
+                    delta <= 64,
+                    "released {delta} references in one maintenance unit"
+                );
+                released += delta;
+            }
+            assert_eq!(released, 4096);
+            assert_eq!(instructions, vm.statistics().instructions);
+            maintain(&mut vm);
+            assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+        }
+    }
+    #[test]
+    fn native_success_retires_leftover_arguments_before_delivering_completion() {
+        let mut vm = running();
+        let symbol = Arc::<str>::from("same-symbol");
+        wide(&mut vm, "symbol=?", &symbol);
+        vm.replace_frames(vec![]);
+        for _ in 0..20_000 {
+            vm.run_slice(1).unwrap();
+            if vm.has_native_retirement() {
+                break;
+            }
+        }
+        assert!(vm.has_native_retirement());
+        assert_eq!(Arc::strong_count(&symbol), 4097);
+        let instructions = vm.statistics().instructions;
+        let mut slices = 0;
+        while vm.has_native_retirement() {
+            let before = Arc::strong_count(&symbol);
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(before - Arc::strong_count(&symbol) <= 64);
+            slices += 1;
+        }
+        assert!(slices >= 64);
+        assert_eq!(Arc::strong_count(&symbol), 1);
+        assert_eq!(vm.statistics().instructions, instructions);
+        loop {
+            if let RunState::Complete(result) = vm.run_slice(1000).unwrap() {
+                assert_eq!(result.values, ["#t"]);
+                break;
+            }
+        }
+    }
+    #[test]
+    fn native_successor_and_completed_work_survive_cancellation_together() {
+        let mut vm = running();
+        vm.cancel();
+        vm.run_slice(1).unwrap_err();
+        vm.start("(apply string (vector->list (make-vector 4096 #\\a)))")
+            .unwrap();
+        for _ in 0..20_000 {
+            vm.run_slice(1).unwrap();
+            if vm.has_native_retirement()
+                && matches!(vm.native_work, Some(PendingWork::StringConstructor(_)))
+            {
+                break;
+            }
+        }
+        assert!(vm.has_native_retirement());
+        assert!(matches!(
+            vm.native_work,
+            Some(PendingWork::StringConstructor(_))
+        ));
+        vm.cancel();
+        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert!(vm.control.retired_native[0].is_some());
+        assert!(
+            vm.control.retired_execution[0]
+                .as_ref()
+                .unwrap()
+                .native
+                .is_some()
+        );
+        maintain(&mut vm);
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn native_catchable_error_drains_before_handler_without_reexecuting_work() {
+        let mut vm = Vm::default();
+        vm.eval("(define seen 0) (define xs (vector->list (make-vector 1024 'wrong)))")
+            .unwrap();
+        vm.start("(guard (e (else (set! seen (+ seen 1)) 42)) (apply = xs))")
+            .unwrap();
+        let mut saw_retirement = false;
+        for _ in 0..50_000 {
+            match vm.run_slice(1).unwrap() {
+                RunState::Complete(result) => {
+                    assert_eq!(result.values, ["42"]);
+                    break;
+                }
+                RunState::Yielded => saw_retirement |= vm.has_native_retirement(),
+                #[cfg(feature = "std")]
+                _ => panic!("unexpected host wait"),
+            }
+        }
+        assert!(saw_retirement && !vm.is_running());
+        assert_eq!(vm.eval("seen").unwrap().values, ["1"]);
+    }
+    #[test]
+    fn native_wide_operations_cancel_and_recover_at_multiple_resume_positions() {
+        let setup = "(define xs (vector->list (make-vector 1024 7)))
+            (define chars (vector->list (make-vector 1024 #\\a)))
+            (define text (make-string 1024 #\\a))
+            (define texts (vector->list (make-vector 128 text)))
+            (define a (make-vector 1024 (cons 1 2)))
+            (define b (make-vector 1024 (cons 1 2)))";
+        let cases = [
+            ("append", "(append xs xs)"),
+            ("apply", "(apply list xs)"),
+            ("list->vector", "(list->vector xs)"),
+            ("=", "(apply = xs)"),
+            ("max", "(apply max xs)"),
+            ("string=?", "(apply string=? texts)"),
+            ("char=?", "(apply char=? chars)"),
+            ("boolean=?", "(apply boolean=? (map (lambda (x) #t) xs))"),
+            ("equal?", "(equal? a b)"),
+            ("member", "(member a (list b))"),
+            ("error", "(apply error #f text xs)"),
+            ("string", "(apply string chars)"),
+            ("string-append", "(apply string-append texts)"),
+            ("make-vector", "(make-vector 4096 'x)"),
+        ];
+        for (name, program) in cases {
+            for advances in [0, 1] {
+                let mut vm = Vm::default();
+                vm.eval(setup).unwrap();
+                vm.start(program).unwrap();
+                for _ in 0..200_000 {
+                    if vm.native_work.as_ref().is_some_and(|w| w.name() == name) {
+                        break;
+                    }
+                    vm.run_slice(1).unwrap();
+                }
+                assert!(
+                    vm.native_work.as_ref().is_some_and(|w| w.name() == name),
+                    "{name}"
+                );
+                for _ in 0..advances {
+                    vm.run_slice(1).unwrap();
+                }
+                vm.cancel();
+                assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+                maintain(&mut vm);
+                assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+            }
+        }
     }
 }

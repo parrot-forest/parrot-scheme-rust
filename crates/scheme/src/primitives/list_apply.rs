@@ -18,6 +18,10 @@ pub(crate) struct ListApply {
 }
 
 impl ListApply {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        crate::native_work::retire_vector(&mut self.args)
+    }
+
     pub(super) fn start(vm: &Vm, mut args: Bundle) -> Result<Action> {
         let tail = args.pop().expect("checked apply arity");
         let procedure = core::mem::replace(&mut args[0], Value::Unspecified);

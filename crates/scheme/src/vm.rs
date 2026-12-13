@@ -2165,6 +2165,10 @@ impl Vm {
                 self.poll_vm_collection(Some(&cancellation))?;
                 continue;
             }
+            if self.has_native_retirement() {
+                self.advance_native_retirement();
+                continue;
+            }
             if self.control.result.is_some() {
                 if !self.finishing {
                     self.prepare_finish()?;
@@ -2834,7 +2838,15 @@ impl Vm {
     fn step(&mut self, prepared_failure: &mut Option<String>) -> Result<()> {
         self.invalidate_vm_collection();
         if let Some(mut work) = self.native_work.take() {
-            if let Some(result) = work.advance(self, prepared_failure)? {
+            let result = work.advance(self, prepared_failure);
+            if matches!(result, Ok(None)) {
+                self.native_work = Some(work);
+                return Ok(());
+            }
+            // Preserve ownership before propagating an error or invoking a
+            // successor, which may itself install native work or fail.
+            self.retire_completed_native(work);
+            if let Some(result) = result? {
                 use crate::native_work::WorkResult;
                 match result {
                     WorkResult::Value(value) => self.deliver(return_bundle([value])?)?,
@@ -2845,8 +2857,6 @@ impl Vm {
                 if self.native_work.is_none() {
                     self.control.diagnostic_frame = None;
                 }
-            } else {
-                self.native_work = Some(work);
             }
             return Ok(());
         }

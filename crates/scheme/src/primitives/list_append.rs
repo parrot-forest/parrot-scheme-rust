@@ -18,6 +18,15 @@ pub(crate) struct ListAppend {
 }
 
 impl ListAppend {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        if !self.inputs.is_empty() {
+            self.inputs.pop();
+            false
+        } else {
+            crate::native_work::retire_vector(&mut self.elements)
+        }
+    }
+
     pub(super) fn start(vm: &mut Vm, inputs: Bundle) -> Result<Action> {
         let tail = inputs.last().cloned().unwrap_or(Value::Nil);
         if inputs.len() < 2 {

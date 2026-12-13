@@ -14,6 +14,10 @@ pub(crate) struct FailureCondition {
 }
 
 impl FailureCondition {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        crate::native_work::retire_vector(&mut self.args)
+    }
+
     const CHARS: usize = 256;
     const PAIRS: usize = 32;
 

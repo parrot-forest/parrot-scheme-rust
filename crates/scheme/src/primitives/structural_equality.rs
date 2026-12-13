@@ -50,6 +50,10 @@ fn workspace_failure() -> Error {
 }
 
 impl StructuralEquality {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        self.todo.pop().is_none()
+    }
+
     pub(super) fn new(left: Value, right: Value) -> Result<Self> {
         let mut todo = Vec::new();
         todo.try_reserve(1).map_err(|_| workspace_failure())?;
@@ -403,5 +407,29 @@ mod growth_tests {
                 ["#f"]
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod native_retirement_tests {
+    use super::*;
+    #[test]
+    fn equality_pending_pairs_release_two_references_per_retirement_step() {
+        let symbol = Arc::<str>::from("equality-retirement");
+        let value = || Value::Symbol(symbol.clone());
+        let mut work = StructuralEquality::new(value(), value()).unwrap();
+        for _ in 0..4095 {
+            work.todo.push(Item::Compare(value(), value()));
+        }
+        let mut work = PendingWork::StructuralEquality(work);
+        assert_eq!(Arc::strong_count(&symbol), 8193);
+        for _ in 0..64 {
+            let before = Arc::strong_count(&symbol);
+            assert!(!work.retire_slice(64));
+            assert_eq!(before - Arc::strong_count(&symbol), 128);
+        }
+        assert!(work.retire_slice(1));
+        drop(work);
+        assert_eq!(Arc::strong_count(&symbol), 1);
     }
 }

@@ -13,6 +13,7 @@ enum Compare {
 }
 
 struct PendingMatch {
+    rejected: bool,
     comparison: Compare,
     found: Value,
 }
@@ -28,6 +29,16 @@ pub(crate) struct ListSearch {
 }
 
 impl ListSearch {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        match &mut self.pending {
+            Some(PendingMatch {
+                comparison: Compare::Objects(work),
+                ..
+            }) => work.retire_step(),
+            _ => true,
+        }
+    }
+
     pub(super) fn start(vm: &Vm, name: &str, key: Value, cursor: Value) -> Result<Action> {
         let name = match name {
             "memq" => "memq",
@@ -79,6 +90,16 @@ impl ListSearch {
         while remaining > 0 {
             remaining -= 1;
             if let Some(pending) = &mut self.pending {
+                if pending.rejected {
+                    if let Compare::Objects(walk) = &mut pending.comparison {
+                        if !walk.retire_step() {
+                            continue;
+                        }
+                    }
+                    self.pending = None;
+                    self.next(vm)?;
+                    continue;
+                }
                 let result = match &mut pending.comparison {
                     Compare::Symbols(a, b, offset) => {
                         scalar_equality::symbol_step(vm, a, b, offset)?
@@ -91,8 +112,7 @@ impl ListSearch {
                     Some(true) => return Ok(Some(pending.found.clone())),
                     None => return Ok(None),
                     Some(false) => {
-                        self.pending = None;
-                        self.next(vm)?;
+                        pending.rejected = true;
                         continue;
                     }
                 }
@@ -114,6 +134,7 @@ impl ListSearch {
                         Some(matches) => matches,
                         None => {
                             self.pending = Some(PendingMatch {
+                                rejected: false,
                                 comparison: Compare::Symbols(a.clone(), b.clone(), offset),
                                 found,
                             });
@@ -124,6 +145,7 @@ impl ListSearch {
                 (Value::Object(_), Value::Object(_)) if matches!(self.name, "member" | "assoc") => {
                     let walk = StructuralEquality::new(self.key.clone(), test)?;
                     self.pending = Some(PendingMatch {
+                        rejected: false,
                         comparison: Compare::Objects(walk),
                         found,
                     });

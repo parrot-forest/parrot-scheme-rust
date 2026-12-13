@@ -10,6 +10,8 @@ pub(crate) struct State {
     // Reserve error ownership slots in this existing heap block, not in the
     // by-value Vm carried through nested compiler/expansion stack frames.
     pub(super) retired_execution: super::execution_retirement::Slots,
+    pub(super) retired_native: [Option<crate::native_work::PendingWork>;
+        super::execution_retirement::MAX_EXPANSION_DEPTH + 1],
     pub(super) library_initializers: BTreeMap<usize, Value>,
     pub(crate) record_uids: Vec<(Arc<str>, Value)>,
     pub(crate) condition_types: BTreeMap<String, Value>,

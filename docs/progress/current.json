@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T16:15:18.176477+00:00",
-  "scope_change": ".658由进行中转已验证；新增/移除父任务0、父任务状态变化0。.659补充GC游标丢弃及正常重置边界，不移除既有工作。",
-  "headline": "错误帧退休正式接入：6295项核心与4门禁通过",
+  "updated": "2026-12-13T16:39:43.922053+00:00",
+  "scope_change": ".660/.661由进行中转已验证，.662进行中；本批累计新增小步7、移除0、父任务状态变化0。",
+  "headline": "原生交接退休正式接入：6313项核心与4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": ".658已验证，7文件与420项来源一致；新增8方法，双配置各8。五槽无分配交接、嵌套双槽、连续拒绝恢复和原栈深层编译回归通过。.656仍待.659原生/调试等清理，全域计量与最终发行继续。",
+  "current_detail": ".660/.661已验证；14文件与421项来源一致，新9方法双配置各9。.662继续，细分列表重启、调试容器、游标/重置和发布失败四步；整体未完成。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,96 @@
     }
   ],
   "batches": [
+    {
+      "id": "native-retire-20261214-formal-r01",
+      "title": "正式421项同源，14文件接入",
+      "detail": "独占锁内按14文件白名单接入；421项来源同摘要，逐名核对6313项核心与4门禁；正式接入执行测试0，不重复不变候选。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-retire-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4dbc78465c072fe2b15865b5e8a4865ca0bc5347d473be53d6806a572097699d"
+    },
+    {
+      "id": "native-retire-20261214-r05",
+      "title": "双配置6313项核心与4门禁通过",
+      "detail": "std3345/no_std2968；新增9方法，双配置各9。加入嵌套失败/重试及双深度保留测试，所有相关核心和工程门禁通过，来源未变化。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-retire-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b25c086af301467ae23ae876d5d64e77b9d1fa8d0cb902f2546392e10b3501f"
+    },
+    {
+      "id": "native-retire-20261214-r04",
+      "title": "双配置16项定向通过",
+      "detail": "std8/no_std8；4096引用每片释放、结构比较每项至多两引用、成功残留、后继与取消共存、可捕获错误不重放、14类宽操作两位置恢复、实际单次/持续分配拒绝及销毁通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-retire-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa80ba3ff39556f454447846c7d5819a2fc293f9f4e68a9a03e6b5749a5e2e70"
+    },
+    {
+      "id": "native-retire-20261214-r03",
+      "title": "7项计划中的6项单元先通过，拒绝夹具编译失败",
+      "detail": "默认6项单元通过；拒绝夹具把DebugEvent.procedure字符串误作Option，修正直接字符串比较。未把该批记为完整成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-retire-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b031621ef2c17487beb513f87bc80bc0139a6f6cce613a0e63eae47f09ae29d2"
+    },
+    {
+      "id": "native-retire-20261214-r02",
+      "title": "6项中4项通过，两项夹具需修正",
+      "detail": "成功夹具仍保留原程序42执行帧；后继夹具参数过短未进入分片。改为移除原帧及长apply→string，释放与后继合同不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-retire-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "12ed14d398a3dd159933608efbd56b177b005b5dec3c821b79215f07ca84998b"
+    },
+    {
+      "id": "native-retire-20261214-r01",
+      "title": "初版定向测试编译拒绝",
+      "detail": "新数值夹具使用不存在的Number::from(i64)，改用已有Number::integer；原源码及失败保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-retire-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a5bf5a52130f98afed5eedd1741ed1ae6e18b0045af966e3ca88ccea903ceff"
+    },
     {
       "id": "error-retire-20261213-formal-r01",
       "title": "正式420项同源，七文件接入",
@@ -142771,6 +142861,7 @@
     }
   ],
   "limits": [
+    "原生余项交接和按片排空已验证；仍需.663列表重启、.664调试、.665GC游标/其他重置、.666发布失败。6313核心不是最终全量，完整计量和发行/长稳继续开放。",
     "错误帧交接已完成，整个错误路径尚含原生/调试/GC游标清理的同步边界。.659仍开放；固定槽放在原控制堆块，控制负载完整物理/累计账本仍由.1241核验。6295核心不替代当前完整发行验收。",
     "当前6279项为419项来源的核心验收。Continuation同步Drop有无分配栈安全兜底，但最坏祖先重访成本可能呈二次增长；错误活动容器、语法等其余退休和累计/完整物理计量尚待完成。",
     "错误GC的6262项是当前418项来源的核心验收；完整工作区、当前JVM差分、四份发行归档与最终SDK长稳尚未覆盖当前源码。GC管理对象的物理Drop时点延后，宿主需按说明驱动维护；执行容器退休仍开放。",
@@ -142856,13 +142947,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T16:15:18.176477+00:00",
+    "verified_at": "2026-12-13T16:39:43.922053+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；本批7文件已验收接入，提交标识以Git历史及本机实时目录为准。",
+        "git": "main；14文件已验收接入，提交标识以Git历史和本机目录覆盖为准。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -142883,7 +142974,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式420项来源与候选一致；6295项核心及4门禁通过，本批无活动构建。",
+        "git": "正式421项与候选同源，6313核心及4门禁通过，当前无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -142920,6 +143011,13 @@
         "role": "错误帧/动态上下文/诊断帧与参数结果的无分配交接，隔离实现与验收。",
         "git": "7文件（含1份新模块）验收接入，420项同源；6295项核心与4门禁通过，失败原件保留。",
         "relation": "保留正式源码与已验收证据；候选通过后再按文件白名单接入。"
+      },
+      {
+        "name": "原生状态退休验收候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/native-retire-candidate",
+        "role": "34种原生状态的释放、完成与失败交接实现和验收。",
+        "git": "14文件已验收接入正式；421项同源、6313核心与4门禁，失败原件保留。",
+        "relation": "仅验收通过后按白名单接入正式主仓。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",

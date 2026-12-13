@@ -38,6 +38,14 @@ pub(crate) enum ContainerFill {
 }
 
 impl ContainerFill {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        if let Self::Vector(work) = self {
+            crate::native_work::retire_vector(&mut work.values)
+        } else {
+            true
+        }
+    }
+
     pub(crate) fn vector(vm: &mut Vm, len: usize, fill: Value) -> Result<Action> {
         vm.check_vector_allocation(len)?;
         Self::Vector(Fill::new(vm, len, fill)?).start(vm, len)

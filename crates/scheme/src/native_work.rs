@@ -1,3 +1,6 @@
+mod retirement;
+pub(crate) use retirement::vector as retire_vector;
+
 use crate::{Error, ErrorKind, Number, Result, Vm};
 use alloc::{vec::IntoIter, vec::Vec};
 use num_bigint::{BigInt, BigUint, Sign};

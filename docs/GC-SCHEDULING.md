@@ -439,3 +439,89 @@ pending参数、结果；切换容器组本身占用一个调度单元。所有�
 验收：error-retire-20261213-formal-r01，420项同源、6295项核心与4门禁。新增8方法，
 双配置各8。r02旧维护夹具1000/1001；r03完成2578项后运行时深层编译栈溢出；移槽至原
 控制状态堆块后原用例与完整相关核心通过，失败原件及源归档均保留。
+
+
+## 原生中间状态退休（2026-12-14）
+
+本批对34种PendingWork和内部9种NativeWork逐项核对所有权。原生运行状态与退休状态分开：
+active只表示仍可执行的工作；每个展开深度有一个完成/失败工作槽，终止时尚未执行完的
+active交给同深度RetiredExecution。五个深度槽均在既有control_state堆块中，未扩展按值Vm。
+
+### 交接与调度
+
+step取得active后，只有Ok(None)重新放回执行状态。Ok(Some)和Err都先把工作移动到预留
+退休槽，然后才交付返回值、调用后继过程、raise或传播错误。这样advance中的?不会先
+析构工作，Scheme可捕获错误也不会让失败操作再次执行。一个完成操作可以安装后继原生
+操作；若此时取消，前者留在完成槽，后者留在错误执行槽，不覆盖任何一方。
+
+run_inner在下一指令、完成处理和调试事件之前先推进完成槽。每调度片至多64个可变长
+负载步骤；维护入口和同步admission共用原退休前置。停止后先退休原生状态，再释放帧等
+负载，最后进入GC。退休不解引用Value堆句柄、不执行Scheme回调、不申请存储、不增加
+语言指令数。Value仅含标量、句柄和符号Arc；最多每个结构比较Item释放两个符号引用。
+固定余项在容器排空后释放；并不把底层allocator的dealloc、任意宿主Drop或整个入口的
+墙钟耗时声称为常数。VM销毁仍可同步清理全部余项，不承诺分片时延。
+
+### 逐变体所有权清单
+
+可变长负载采用逐项释放，共15种PendingWork：
+
+- Container：Vector的Fill.values；char/u8结果是POD，fill是固定Value。
+- ListCopy：Target::Vector；spine/cursor/reverse尾是固定Value。
+- ListAppend：先inputs，后elements；spine与tail固定。
+- ListApply：args；procedure与spine固定。
+- ListSearch：pending中的StructuralEquality.todo，元素最多含两个Value；其它字段固定。
+- NumericComparison：args。
+- Extrema：args；比较进度和选中位置固定。
+- StringComparison：args；文本通过堆句柄引用。
+- CharacterComparison：remaining迭代器。
+- ScalarEquality：args。
+- StructuralEquality：todo；classes和class_index只含整数，cursor最多两个符号引用。
+- Failure：args；message是Vec<char>，irritants为固定Value。
+- StringConstructor：remaining；result是Vec<char>。
+- StringAppend：inputs；结果字符缓冲是POD。
+- Numeric：ArithmeticFold和IntegerFold的inputs逐Number释放；其余7种见下。
+
+固定字段、限深状态或POD缓冲共19种PendingWork，完成交接后释放：
+
+- ChunkJoin：固定head/cursor/slow与字符或字节缓冲。
+- DecimalText：limbs/bytes/result为POD；AfterDigits最多一个Value。
+- RadixText：固定source和进度，output为Vec<char>。
+- MemoryLine：固定port和行读取进度/字符缓冲。
+- CommandLine：固定tail和下标；当前参数的chars为POD。
+- SequenceList：固定来源与输出链句柄。
+- ListIndex：固定spine/游标与数值规约状态。
+- ListShape：固定spine及模式。
+- TextHash：固定input与hash/offset。
+- StringCopy：固定source与字符缓冲。
+- Uncaught：固定condition/source、两份字符串和SourceSpan；SourceRevision是共享文本引用，不是递归语法树。
+- SymbolText：符号Arc和字符缓冲。
+- BytevectorEqual：恰好两个Value及offset。
+- BytevectorCopy：固定source及字节缓冲。
+- ListConversion：固定spine/cursor和字符或字节缓冲。
+- IntegerListBytes：固定spine/游标/整数状态和字节缓冲。
+- Utf：固定input、编码与POD结果缓冲。
+- Casing：固定input/上下文，写出阶段字符缓冲。
+- Normalization：固定input/进度，最多两份字符缓冲。
+
+NativeWork九种：ArithmeticFold、IntegerFold逐inputs处理；Power、ExactRounding、
+ReverseField、BitCount、FirstBit、Rationalize只含固定数量的标准数值/大整数状态。
+Angle不能只根据dyn Future断言限深：已追踪AngleWork→ReducedAngle::reduce→Precision，
+其partial_sum持有Vec<Pending>，由checked_bits限制working低于2^30、count=2*(working/92+2)，
+因此最多1+ilog2(count)=25个Pending，每个Combine含三个BigUint。其余await状态为
+固定大整数及POD乘除工作区，没有递归boxed future。此固定上界不同于逐项64预算；
+本合同限于语言构造的规范Number，不承诺宿主任意手造嵌套Number::Complex的析构上界。
+
+### 内部短路与待继续边界
+
+ListSearch发现不相等时将pending标记rejected，随后与列表遍历共享64步预算，逐项退休
+内部equal?工作，再推进下一列表项；不再立即丢弃残留todo。pending仍是活跃状态的一部分，
+根扫描继续保活其余所需句柄，后续捕获错误与取消仍走统一交接。
+
+本批没有完成整个.659：旧调试快照/索引、clear_frames/transfer/exit/reset及GC游标
+丢弃仍属于.662。运行内宿主修改列表引起的ListCopy/ListAppend/ListApply.restart，
+以及原生状态发布前的构造失败/同步调用入口，也必须继续审查，不能由本批完成/错误
+交接证据代替。完整物理/累计配额属于.1241，最终发行、R6RS/JVM差分与长稳另行合批。
+
+特别保留：Container/ListCopy完成时把Vec<Value>交给heap.alloc，若堆接纳失败，负载可能在advance内部已经被直接释放；本批保证的是交接时仍由PendingWork拥有的余项。此类接收失败和发布前构造清理没有被16项定向或本批核心证据覆盖为有界，后续单独处理。
+
+验收：native-retire-20261214-formal-r01，421项同源、6313项核心与4门禁。9个新方法、双配置各9；r01/r03新夹具编译错误、r02两条夹具路径修正原件保留，正式接入不重复测试。

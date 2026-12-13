@@ -35,6 +35,10 @@ pub(super) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action>
 }
 
 impl NumericComparison {
+    pub(crate) fn retire_step(&mut self) -> bool {
+        crate::native_work::retire_vector(&mut self.args)
+    }
+
     pub(crate) fn name(&self) -> &'static str {
         self.name
     }

@@ -8660,3 +8660,55 @@ fn error_execution_retirement_survives_allocator_refusal_and_owner_drop() {
         assert!(saw_retirement);
     }
 }
+
+#[test]
+fn native_retirement_cancellation_and_drop_survive_actual_allocator_refusal() {
+    const NAME: &str = "native_retirement_cancellation_and_drop_survive_actual_allocator_refusal";
+    const CHILD: &str = "PARROT_SCHEME_NATIVE_RETIRE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["handoff", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define kept 42)").unwrap();
+    vm.start("(make-vector 8192 'retirement)").unwrap();
+    for _ in 0..20_000 {
+        if vm.debug_event().procedure == "make-vector" {
+            break;
+        }
+        vm.run_slice(1).unwrap();
+    }
+    assert_eq!(vm.debug_event().procedure, "make-vector");
+    // Fill several native pages so cancellation owns a substantial payload.
+    for _ in 0..8 {
+        vm.run_slice(1).unwrap();
+    }
+    assert_eq!(vm.debug_event().procedure, "make-vector");
+    vm.cancel();
+    THRESHOLD.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm.run_slice(1);
+    if allocation_mode(&mode) == "drop" {
+        drop(vm);
+        ACTIVE.store(false, Ordering::Relaxed);
+    } else {
+        // Native retirement itself requires no allocation. Later frame/GC
+        // preparation may refuse; retain all remaining ownership and retry.
+        for _ in 0..512 {
+            if vm
+                .collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                .is_err()
+            {
+                break;
+            }
+        }
+        ACTIVE.store(false, Ordering::Relaxed);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    assert_eq!(result.unwrap_err().kind, ErrorKind::Cancelled);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+}
