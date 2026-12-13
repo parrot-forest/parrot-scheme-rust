@@ -202,7 +202,10 @@ impl Debugger {
             || !self.breakpoints.is_empty()
     }
     pub(super) fn submitted(&mut self) {
-        self.failure = None;
+        debug_assert!(
+            self.failure.is_none(),
+            "VM must retire the old failure before submission"
+        );
         self.origin = None;
         self.last_stop = None;
         self.breakpoint_location = None;

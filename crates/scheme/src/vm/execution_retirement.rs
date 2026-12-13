@@ -77,7 +77,9 @@ impl Drop for RetiredExecution {
 
 impl Vm {
     pub(super) fn has_execution_retirement(&self) -> bool {
-        self.control.retired_execution.iter().any(Option::is_some) || self.has_native_retirement()
+        self.control.retired_execution.iter().any(Option::is_some)
+            || self.has_native_retirement()
+            || self.has_debug_retirement()
     }
     pub(super) fn has_native_retirement(&self) -> bool {
         self.control.retired_native.iter().any(Option::is_some)
@@ -121,6 +123,10 @@ impl Vm {
     ) -> Result<bool> {
         if let Some(token) = token {
             token.check()?;
+        }
+        if self.has_debug_retirement() {
+            self.advance_debug_retirement();
+            return Ok(!self.has_execution_retirement());
         }
         if self.has_native_retirement() {
             self.advance_native_retirement();

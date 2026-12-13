@@ -8796,3 +8796,84 @@ fn list_restart_host_writes_and_cleanup_allocate_nothing_during_refusal_then_rec
         }]
     );
 }
+
+#[test]
+fn debug_retirement_maintenance_cancel_and_drop_survive_allocator_refusal() {
+    const NAME: &str = "debug_retirement_maintenance_cancel_and_drop_survive_allocator_refusal";
+    const CHILD: &str = "PARROT_SCHEME_DEBUG_RETIRE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["resume", "cancel", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    let mut source = String::from("(define kept 42)");
+    for i in 0..1024 {
+        source.push_str(&format!(" (define debug-global-{i} {i})"));
+    }
+    vm.eval(&source).unwrap();
+    vm.eval("((lambda (local) (+ 1 (car local))) 42)")
+        .unwrap_err();
+    assert!(vm.debug_snapshot(None).globals.len() >= 1024);
+    vm.start("kept").unwrap();
+    let instructions = vm.statistics().instructions;
+    THRESHOLD.store(1, Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let mut yielded = true;
+    for _ in 0..8 {
+        yielded &= matches!(vm.run_slice(1), Ok(parrot_scheme_rust::RunState::Yielded));
+    }
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(yielded);
+    assert_eq!(vm.statistics().instructions, instructions);
+    assert_eq!(
+        PRINT_ALLOCATION.load(Ordering::Relaxed),
+        0,
+        "old debug cleanup allocated"
+    );
+    COUNT_PRINT_ALLOCATIONS.store(false, Ordering::Relaxed);
+    let input = Datum::String("refused-import".repeat(1024));
+    ACTIVE.store(true, Ordering::Relaxed);
+    let failure = vm.import_value(&input, true).unwrap_err();
+    let mut cancellation = None;
+    if allocation_mode(&mode) == "cancel" {
+        vm.cancel();
+        cancellation = Some(vm.run_slice(1).unwrap_err());
+    }
+    if allocation_mode(&mode) == "drop" {
+        drop(vm);
+        ACTIVE.store(false, Ordering::Relaxed);
+    } else {
+        // Persistent refusal is still in effect here. Ordinary debug pages do
+        // not allocate; later frame/GC storage may refuse and retain ownership.
+        for _ in 0..64 {
+            if vm
+                .collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                .is_err()
+            {
+                break;
+            }
+        }
+        ACTIVE.store(false, Ordering::Relaxed);
+        if let Some(error) = cancellation {
+            assert_eq!(error.kind, ErrorKind::Cancelled);
+        } else {
+            loop {
+                if let parrot_scheme_rust::RunState::Complete(result) = vm.run_slice(1000).unwrap()
+                {
+                    assert_eq!(result.values, ["42"]);
+                    break;
+                }
+            }
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+}

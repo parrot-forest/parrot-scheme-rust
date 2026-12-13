@@ -15,6 +15,7 @@ mod export_datum;
 pub(crate) use export_datum::UncaughtMessage;
 mod collection;
 mod control_state;
+mod debug_retirement;
 mod execution_retirement;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
@@ -1767,8 +1768,8 @@ impl Vm {
         }
         self.stats = Statistics::default();
         self.stats.instructions = self.expansion.used;
+        self.retire_debug_failure();
         self.debugger.submitted();
-        self.control.debug_failure_frames.clear();
         self.running = true;
         Ok(())
     }
@@ -2078,8 +2079,7 @@ impl Vm {
             if !failure.diagnostic_allocation_failed && failure.calls.is_none() {
                 self.attach_call_trace(&mut failure);
             }
-            self.debugger.failure = None;
-            self.control.debug_failure_frames.clear();
+            self.retire_debug_failure();
             if !failure.diagnostic_allocation_failed {
                 let snapshot = if let Some(mut text) = prepared_failure {
                     // 错误位置在返回时确定。正文和位置所需空间已按片预留。
@@ -2163,6 +2163,10 @@ impl Vm {
             }
             if self.deferred_collection {
                 self.poll_vm_collection(Some(&cancellation))?;
+                continue;
+            }
+            if self.has_debug_retirement() {
+                self.advance_debug_retirement();
                 continue;
             }
             if self.has_native_retirement() {
