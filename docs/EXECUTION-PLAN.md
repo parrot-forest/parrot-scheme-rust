@@ -1,6 +1,6 @@
-## 最新代码目录核对（2026-12-13，code-directory-20261213-r52）
+## 最新代码目录核对（2026-12-13，code-directory-20261213-r53）
 
-权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `5db47c0b`，工作树清洁；语言源码最近提交为 `99101e39`。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录存在、不是 Git 工作树，根分区可用约 92.7 GiB。证据：`code-directory-20261213-r52`。
+权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `ec873169`，本次核对时源码工作树清洁；语言源码最近提交为 `99101e39`。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录存在、不是 Git 工作树，根分区可用约 92.7 GiB。证据：`code-directory-20261213-r53`。
 
 ## T04-04.1202 验证记录（2026-12-13）
 
@@ -798,6 +798,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 验证补充（T04-04.1203）：`Session::try_default` 及 `OsFileSystem::in_directory` 的共享句柄发布改用可失败装箱；受控拒绝返回 `Resource`/文件系统错误，不发布 VM 或目录半成品，解除拒绝后同一 VM 求值 42、目录入口重试成功。指定远端 filesystem 定点 1/1，filesystem、executor、engine 合批 4/4，no_std `cargo check` 与 fmt 均通过。兼容 `Session::default` 仍保留，后续继续审查 `EngineConfig::default` 及 T04-04 全域 OOM。证据：`filesystem-session-publication-20261213-r01`。
 
 验证补充（T04-04.1204）：新增 `EngineConfig::try_default` 与 `Engine::try_default`，默认文件系统共享句柄拒绝返回 `Resource`，不创建 Engine 半成品；解除拒绝后同一 Engine 重试求值 42 并关闭。指定远端 engine/filesystem/executor 合批 5/5，no_std `cargo check` 与 fmt 通过。兼容 `Default` 保留，后续继续审查其旧入口边界。证据：`engine-default-publication-20261213-r01`。
+
+验证补充（T04-04.1205）：`compiler::Realm::try_default` 将启动库表和记录表共享控制块改用可失败装箱；受控拒绝返回 `Resource`，不创建 VM 半成品，解除拒绝后同一 VM 求值 42。指定远端 realm 定点 1/1，engine/filesystem/executor 合批 6/6，no_std `cargo check` 与 fmt 通过。兼容 `Realm::default` 保留，后续继续审查 Realm 后续导入和其他初始化容器。证据：`compiler-realm-publication-20261213-r01`。
 
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
