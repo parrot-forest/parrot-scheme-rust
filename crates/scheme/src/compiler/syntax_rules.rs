@@ -332,7 +332,7 @@ fn matches<'a>(
             };
             c.remember_expansion_use(datum)?;
             Ok(datum.as_symbol().is_some()
-                && c.identifier_binding(datum) == c.identifier_binding(binding))
+                && c.identifier_binding_ref(datum) == c.identifier_binding_ref(binding))
         }
         Pattern::Constant(expected) => {
             let list;
@@ -868,7 +868,7 @@ impl Transformer {
                 }
                 copy_work::text(c, name)?;
                 copy_work::reserve_slots(c, &mut members, 1)?;
-                members.push(crate::Datum::symbol(name));
+                members.push(crate::Datum::Symbol(crate::syntax::identifier_text(name)?));
             }
             return if let Some(slot) = runtime {
                 copy_work::text(c, slot)?;
@@ -877,14 +877,14 @@ impl Transformer {
                 let mut call = Vec::new();
                 copy_work::reserve_slots(c, &mut call, 3)?;
                 call.push(Datum::Builtin("%enum-create"));
-                call.push(Datum::Identifier(Box::new(Identifier {
-                    name: slot.clone(),
+                call.push(Datum::Identifier(crate::syntax::syntax_box(Identifier {
+                    name: crate::syntax::identifier_text(slot)?,
                     key: c.fresh_syntax_key()?,
-                    binding: IdentifierBinding::Runtime(slot.clone()),
+                    binding: IdentifierBinding::Runtime(crate::syntax::identifier_text(slot)?),
                     reference: None,
                     definition: None,
                     source: None,
-                })));
+                })?));
                 call.push(Datum::Constant(crate::Datum::list(members)));
                 Ok(Datum::list(call))
             } else {

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 6749,
+  "scope": "ReaderPeek、宿主错误、枚举展开、绑定解析及引用数据存储合批；双配置全工作区逐名核对，源码全程不变。",
+  "source_sha256": "25b04fdfb0dd335251933bfbdc26e63d3366fdd0141c9ed3a4f18791fc0e3d5e",
+  "verified_task_ids": [],
+  "counts": {
+    "full-std": 3693,
+    "full-nostd": 3056
+  },
+  "missing": {
+    "full-std": {},
+    "full-nostd": {}
+  },
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "双配置全工作区逐名复验",
+      "exit_code": 0
+    }
+  ]
+}

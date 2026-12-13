@@ -598,14 +598,12 @@ impl Datum {
         Ok(match self {
             Self::Unspecified => RuntimeDatum::Unspecified,
             Self::Boolean(b, _) => RuntimeDatum::Boolean(*b),
-            Self::Symbol(s, _) => RuntimeDatum::Symbol(s.clone()),
-            Self::Identifier(id) => RuntimeDatum::Symbol(id.name.clone()),
-            Self::Vector(xs, _) => {
-                RuntimeDatum::Vector(xs.iter().map(Self::runtime).collect::<Result<Vec<_>>>()?)
-            }
-            Self::Literal(d, _) | Self::Constant(d) => d.clone(),
+            Self::Symbol(s, _) => RuntimeDatum::Symbol(crate::syntax::identifier_text(s)?),
+            Self::Identifier(id) => RuntimeDatum::Symbol(crate::syntax::identifier_text(&id.name)?),
+            Self::Vector(xs, _) => RuntimeDatum::Vector(Self::runtime_items(xs)?),
+            Self::Literal(d, _) | Self::Constant(d) => d.copy_for_location(None)?,
             Self::List(xs, tail, _) => {
-                let values = xs.iter().map(Self::runtime).collect::<Result<Vec<_>>>()?;
+                let values = Self::runtime_items(xs)?;
                 let tail = tail
                     .as_deref()
                     .map(Self::runtime)
@@ -627,6 +625,16 @@ impl Datum {
                 return Err(error("Internal syntax cannot be quoted"));
             }
         })
+    }
+    fn runtime_items(items: &[Self]) -> Result<Vec<RuntimeDatum>> {
+        let mut values = Vec::new();
+        values
+            .try_reserve_exact(items.len())
+            .map_err(|_| Error::allocation_failed("Cannot allocate runtime datum elements"))?;
+        for item in items {
+            values.push(item.runtime()?);
+        }
+        Ok(values)
     }
     fn symbol(n: &str) -> Self {
         Self::Symbol(n.into(), None)
@@ -2654,9 +2662,8 @@ impl Compiler<'_> {
             }
         }
     }
-    fn identifier_binding(&self, d: &Datum) -> IdentifierBinding {
-        self.identifier_binding_ref(d)
-            .map_name(|name| String::from(*name))
+    fn identifier_binding(&self, d: &Datum) -> Result<IdentifierBinding> {
+        crate::syntax::copy_binding(self.identifier_binding_ref(d))
     }
     fn identifier_binding_ref<'a>(&'a self, d: &'a Datum) -> ResolvedBinding<&'a str> {
         if let Datum::Core(name) = d {
@@ -4358,7 +4365,7 @@ impl Compiler<'_> {
                     plan.try_copy(&self.expansion.cancellation)?,
                 )?),
                 Datum::Symbol(n, _) => self.reference(n)?,
-                Datum::Identifier(_) => match &self.identifier_binding(d) {
+                Datum::Identifier(_) => match self.identifier_binding(d)? {
                     IdentifierBinding::Runtime(slot) if slot.starts_with("\0native:") => {
                         Op::NativeHost(
                             slot[8..]
@@ -4366,11 +4373,9 @@ impl Compiler<'_> {
                                 .map_err(|_| error("Invalid native binding"))?,
                         )
                     }
-                    IdentifierBinding::Runtime(slot) => Op::Load(slot.clone()),
-                    IdentifierBinding::Standard(name) => Op::Standard(name.clone()),
-                    IdentifierBinding::Unbound(name) if self.imports.is_none() => {
-                        Op::Load(name.clone())
-                    }
+                    IdentifierBinding::Runtime(slot) => Op::Load(slot),
+                    IdentifierBinding::Standard(name) => Op::Standard(name),
+                    IdentifierBinding::Unbound(name) if self.imports.is_none() => Op::Load(name),
                     _ => return Err(error("Identifier is not a runtime binding")),
                 },
                 _ => Op::Constant(d.runtime()?),
@@ -4574,7 +4579,7 @@ impl Compiler<'_> {
                 if self.pattern_dimension(&name).is_some() {
                     return Err(error("Cannot assign a pattern variable"));
                 }
-                let binding = self.identifier_binding(&args[0]);
+                let binding = self.identifier_binding(&args[0])?;
                 let imported = match &binding {
                     IdentifierBinding::Standard(_) | IdentifierBinding::Syntax(_) => true,
                     IdentifierBinding::Runtime(slot) => {

@@ -16,6 +16,7 @@ struct Injection {
     skip_watched: usize,
     first_match: usize,
     last_match: usize,
+    matches: usize,
 }
 
 thread_local! {
@@ -33,6 +34,7 @@ fn deny(size: usize) -> bool {
             state.first_size = size;
         }
         if size == state.watch_size {
+            state.matches += 1;
             if state.first_match == 0 {
                 state.first_match = state.requests;
             }
@@ -1013,6 +1015,176 @@ fn before_numeric_call(program: &str, operation: &str) -> Vm {
         assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
     }
     panic!("{operation} dispatch was not reached");
+}
+
+#[test]
+fn enumeration_member_text_failure_preserves_bindings_and_retries() {
+    let member = "m".repeat(257);
+    let setup = format!("(define retained 'old) (define-enumeration shade ({member}) shades)");
+    let source = format!("(set! retained (shade {member}))");
+    let ready = || {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval(&setup).unwrap();
+        vm
+    };
+    let mut vm = ready();
+    ACTIVE.set(Some(Injection {
+        watch_size: member.len(),
+        ..Default::default()
+    }));
+    let outcome = vm.start(&source);
+    let trace = ACTIVE.replace(None).unwrap();
+    outcome.unwrap();
+    assert!(trace.matches > 0);
+    eprintln!("enumeration member_copies={}", trace.matches);
+    for persistent in [false, true] {
+        for skip_watched in 0..trace.matches {
+            let mut vm = ready();
+            eprintln!("enum_reject skip={skip_watched} persistent={persistent}");
+            ACTIVE.set(Some(Injection {
+                watch_size: member.len(),
+                reject_watched_size: true,
+                skip_watched,
+                persistent,
+                ..Default::default()
+            }));
+            let outcome = vm.start(&source);
+            let denied = ACTIVE.replace(None).unwrap();
+            assert_eq!(denied.first_denied_size, member.len());
+            assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            vm.eval(&source).unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, [member.as_str()]);
+            assert_eq!(
+                vm.eval(&format!("(enum-set-member? '{member} (shades {member}))"))
+                    .unwrap()
+                    .values,
+                ["#t"]
+            );
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+fn reject_enumeration_constructor_storage(bytes: usize) {
+    const SOURCE: &str = "(set! retained (shades))";
+    let ready = || {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define retained 'old) (define-enumeration shade (red green) shades)")
+            .unwrap();
+        vm
+    };
+    let mut vm = ready();
+    ACTIVE.set(Some(Injection {
+        watch_size: bytes,
+        ..Default::default()
+    }));
+    let outcome = vm.start(SOURCE);
+    let trace = ACTIVE.replace(None).unwrap();
+    outcome.unwrap();
+    assert!(trace.matches > 0);
+    eprintln!("enum_constructor bytes={bytes} matches={}", trace.matches);
+    for persistent in [false, true] {
+        for skip_watched in 0..trace.matches {
+            let mut vm = ready();
+            eprintln!("enum_constructor_reject skip={skip_watched} persistent={persistent}");
+            ACTIVE.set(Some(Injection {
+                watch_size: bytes,
+                reject_watched_size: true,
+                skip_watched,
+                persistent,
+                ..Default::default()
+            }));
+            let outcome = vm.start(SOURCE);
+            let denied = ACTIVE.replace(None).unwrap();
+            assert_eq!(denied.first_denied_size, bytes);
+            assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            vm.eval(SOURCE).unwrap();
+            assert_eq!(vm.eval("(enum-set->list retained)").unwrap().values, ["()"]);
+            assert_eq!(
+                vm.eval("(list (shade red) (enum-set->list (shades green red)))")
+                    .unwrap()
+                    .values,
+                ["(red (red green))"]
+            );
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn enumeration_constructor_slot_text_failure_preserves_bindings_and_retries() {
+    // This fixture's first generated runtime slot is the internal name ending in /0.
+    reject_enumeration_constructor_storage("\0generated/0".len());
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn enumeration_constructor_identifier_failure_preserves_bindings_and_retries() {
+    reject_enumeration_constructor_storage(
+        parrot_scheme_rust::test_support::syntax_identifier_storage_bytes(),
+    );
+}
+
+#[test]
+fn quoted_sequence_storage_failure_preserves_binding_and_retries() {
+    const WIDTH: usize = 37;
+    let bytes = WIDTH * size_of::<Datum>();
+    let elements = "#f ".repeat(WIDTH);
+    for (literal, check, expected) in [
+        (format!("'({elements})"), "(length retained)", "37"),
+        (format!("'#({elements})"), "(vector-length retained)", "37"),
+        (
+            format!("'({elements}. tail)"),
+            "(list-tail retained 37)",
+            "tail",
+        ),
+    ] {
+        let source = format!("(set! retained {literal})");
+        let ready = || {
+            let mut vm = Vm::default();
+            vm.eval("(define retained 'old)").unwrap();
+            vm
+        };
+        let mut vm = ready();
+        ACTIVE.set(Some(Injection {
+            watch_size: bytes,
+            ..Default::default()
+        }));
+        let outcome = vm.start(&source);
+        let trace = ACTIVE.replace(None).unwrap();
+        outcome.unwrap();
+        assert!(trace.matches > 0);
+        for persistent in [false, true] {
+            for skip_watched in 0..trace.matches {
+                let mut vm = ready();
+                ACTIVE.set(Some(Injection {
+                    watch_size: bytes,
+                    reject_watched_size: true,
+                    skip_watched,
+                    persistent,
+                    ..Default::default()
+                }));
+                let outcome = vm.start(&source);
+                let denied = ACTIVE.replace(None).unwrap();
+                assert_eq!(denied.first_denied_size, bytes);
+                assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+                vm.try_collect_garbage().unwrap();
+                assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+                vm.eval(&source).unwrap();
+                assert_eq!(vm.eval(check).unwrap().values, [expected]);
+            }
+        }
+        eprintln!(
+            "quoted_sequence check={check} bytes={bytes} sites={} rejection_modes=2",
+            trace.matches
+        );
+    }
 }
 
 #[test]

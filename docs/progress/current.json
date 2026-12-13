@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T07:15:51.038235+00:00",
-  "scope_change": "T04-04.1222已验证；.1221改为进行中，新增并验证.1224同步错误、.1225测试专用构造、.1226零大小兜底。原12处逐项审查处理6处，其余维持开放；未删除范围，父项仍未退出。",
-  "headline": "ReaderPeek与宿主错误存储修复已验证，剩余MIR调用分步核验",
+  "updated": "2026-12-13T07:41:36.379750+00:00",
+  "scope_change": "T04-04.1223已验证；新增并验证.1227绑定解析及.1228引用常量存储，新增.1229记录审查发现的三条生产取消令牌初始化路径；新增T06-04.1564合批全工作区。原12处MIR已处理7处，剩余5处仍开放，未删除目标。 新增.1230，把Datum克隆项展开为44个深复制候选与1个引用计数克隆的调用者审查；仅定位，不关闭任务。 T06-04.1553按固定旧归档长稳证据验证，.1541最终SDK要求继续开放；新增合批失败原件和点尾位置修正收据。 T06-04.1564按r02全回归收据验证，未删除目标；目录清单重新核对，最新源码所在主仓明确。",
+  "headline": "新运行时合批6749项全回归通过；继续取消令牌与内部语法复制审查",
   "current_task_id": "T04-04",
-  "current_detail": "独立候选新增ReaderPeek两处可失败向量和OwnedChannels同步错误可失败装箱，相关批次分别148项与160项通过。原12处MIR装箱/共享调用本轮处理6处：2处同步错误、3处零大小兜底、1处测试专用构造；剩余6处仍需复核。此前3686/3050全回归不包含本轮新代码，后续合批更新。两小时长稳继续使用旧基线，不打断。",
+  "current_detail": "ReaderPeek、宿主错误和枚举/引用数据修复std3693、no_std3056全部通过，逐名缺失0、407项来源不变且与本机一致。旧SDK两小时长稳已通过，最终SDK长稳仍待全部必要修订。生产取消令牌与内部语法克隆继续开放。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,125 @@
     }
   ],
   "batches": [
+    {
+      "id": "runtime-reader-enum-20261213-workspace-r02",
+      "title": "新运行时合批6749项全回归通过",
+      "detail": "ReaderPeek、宿主错误、枚举展开、绑定解析及引用数据存储合批；双配置全工作区逐名核对，源码全程不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-reader-enum-20261213-workspace-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57368ceae8223942ad8e4ab94cc03538319004e52c576f7425bf95099e314cde"
+    },
+    {
+      "id": "enumeration-storage-20261213-tail-index",
+      "title": "点尾注入位置双配置修正通过",
+      "detail": "运行时序列精确预留增加一个同尺寸申请；点尾故障序号std21/no_std20，精确点尾诊断和单次/持续拒绝恢复保持验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/enumeration-storage-20261213-tail-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bb904f80e8b6b94c7b4386c8601a19528a435d4e2ee8536f3244d3ba2e227ddd"
+    },
+    {
+      "id": "runtime-reader-enum-20261213-workspace",
+      "title": "合批std全回归发现点尾注入位置偏移",
+      "detail": "合批std全工作区只有点尾注入测试失败：新元素预留使旧固定序号命中另一申请，返回Resource但诊断不等于点尾。其余目标完成；no_std尚未运行。失败日志完整保留，不能作为通过收据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-reader-enum-20261213-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e803c8f0137d8e9d7958e667a36d400c83365ef986cc0849538d90e31282a266"
+    },
+    {
+      "id": "runtime-storage-be9e30c-20261213-soak",
+      "title": "旧基线SDK两小时长稳通过",
+      "detail": "15866440旧运行时SDK归档实际长稳7200.056秒，62422轮、1137901次求值；采样活跃堆1700字节、线程1、FD4，来源全程不变。该结果不覆盖本轮新源码。",
+      "repository": "main",
+      "report": "docs/progress/evidence/runtime-storage-be9e30c-20261213-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "720f742976da62d60df77056cdeaec2b849dd99980e16f9d258540257a53ac36"
+    },
+    {
+      "id": "syntax-datum-clone-callers-20261213",
+      "title": "语法Datum深复制调用者定位",
+      "detail": "冻结SDK std MIR定位42个直接语法Datum克隆、2个容器克隆和1个Arc引用计数克隆；44个深复制候选继续按调用者核验，不等于44个已触达故障。",
+      "repository": "main",
+      "report": "docs/progress/evidence/syntax-datum-clone-callers-20261213/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "72e1d425812af8c483580e04490e131f0d776d4eb7fd9878c8c2403d102af67a"
+    },
+    {
+      "id": "enumeration-storage-20261213-related",
+      "title": "枚举及引用常量双配置130项通过",
+      "detail": "枚举展开成员/槽名/标识符、通用绑定解析和运行时datum复制：逐次单次/持续真实拒绝、旧绑定、GC及同VM重试；枚举/宏卫生/identifier-syntax迁移双配置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/enumeration-storage-20261213-related/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "531cf227f498c99edb60a8c6120415722bdf6e550052ae87011094c7b98d2b01"
+    },
+    {
+      "id": "enumeration-storage-20261213-runtime-before",
+      "title": "后续运行时常量克隆仍终止",
+      "detail": "成员复制修复后，第7次257字节申请仍终止；GDB定位到Datum::runtime对常量的不可失败克隆，保留失败原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/enumeration-storage-20261213-runtime-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4ec4e7272d41f74e40bbcefb3772315af6fcb0934ca3d551328aa9e3000d6f9b"
+    },
+    {
+      "id": "enumeration-storage-20261213-binding-before",
+      "title": "后续绑定名称复制仍终止",
+      "detail": "枚举局部修复后，第5次12字节运行时槽复制仍终止；GDB定位到通用identifier_binding的不可失败String复制，原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/enumeration-storage-20261213-binding-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ffe381e1920fd15e1587c101e9c0ce9bd1eedd81c47cc98fb216c4683e62a1a9"
+    },
+    {
+      "id": "enumeration-storage-20261213-before",
+      "title": "枚举三类存储拒绝均导致终止",
+      "detail": "枚举成员、运行时槽字符串、标识符装箱真实拒绝旧版终止；逐项保留原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/enumeration-storage-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eaef0d39903aab243d73d12e492aa56231e9afabaedc0d4a8797c28a89bb6585"
+    },
     {
       "id": "owned-sync-storage-20261213-related-r03",
       "title": "最终源码160项相关复验",
@@ -140909,13 +141028,13 @@
     "public-history-publication-20261213-r01：本机真实路径仅用于在线覆盖；旧历史在仓库外备份，公开历史统一身份并核对 GitHub。语言源码未改变，当前索引全部报告均已入库。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T06:16:23.541350+00:00",
+    "verified_at": "2026-12-13T07:41:36.379750+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；本轮新增ReaderPeek及宿主错误OOM修复，准确HEAD与工作树状态见本机目录清单；旧基线长稳和最新源码回归分开记账；身份zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；本轮枚举展开、绑定解析与引用数据存储源码及测试未提交；准确HEAD与工作树状态见本机目录清单。身份zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -140936,7 +141055,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 已复核可访问；构建目录存在且不是 Git 工作树；根分区约 79 GiB 可用，使用率 96%。",
+        "git": "SSH已复核；构建根不是Git工作树，根分区67 GiB可用；15866440旧SDK两小时长稳已通过，验收锁已释放。本轮新源码在独立候选runtime-reader-enum-20261213复验，正式根等待已验源码独占同步。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],

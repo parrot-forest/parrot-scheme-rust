@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 2,
+  "scope": "运行时序列精确预留增加一个同尺寸申请；点尾故障序号std21/no_std20，精确点尾诊断和单次/持续拒绝恢复保持验证。",
+  "source_sha256": "12fa1a2dac29eec7af6af97930ed16bf32b00e350639f953959055293a524609",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ]
+}

@@ -282,10 +282,12 @@ fn compiler_runtime_dotted_tail_failure_keeps_the_session_usable() {
     const NAME: &str = "compiler_runtime_dotted_tail_failure_keeps_the_session_usable";
     const CHILD: &str = "PARROT_SCHEME_COMPILER_RUNTIME_TAIL";
     let Ok(mode) = std::env::var(CHILD) else {
+        // Exact sequence reservation adds one Datum-sized buffer before the
+        // dotted-tail box. Keep the precise diagnostic below to detect drift.
         let modes = if cfg!(feature = "std") {
-            ["tail:20", "tail-persistent:20"]
+            ["tail:21", "tail-persistent:21"]
         } else {
-            ["tail:19", "tail-persistent:19"]
+            ["tail:20", "tail-persistent:20"]
         };
         run_container_children(NAME, CHILD, &modes);
         return;
