@@ -351,10 +351,32 @@ def export(root, output):
     return destination
 
 
-def make_server(root, port=None, strict_port=False):
+def load_live_state(root, local_layout=None):
+    """本机目录只覆盖在线展示，不进入公开任务、离线导出或保存点。"""
+    state = load_state(root)
+    if local_layout is not None:
+        layout = read_json(Path(local_layout))
+        entries = layout.get("entries")
+        if (not isinstance(layout.get("verified_at"), str)
+                or not layout["verified_at"].strip()
+                or not isinstance(entries, list) or not entries
+                or any(not isinstance(entry, dict) or any(
+                    not isinstance(entry.get(key), str) or not entry[key].strip()
+                    for key in ("name", "path", "role", "git", "relation")) for entry in entries)):
+            raise ValueError("本机目录清单必须包含核对时间和完整目录条目")
+        state["notes"]["code_layout"] = {
+            "verified_at": layout["verified_at"], "entries": entries,
+            "note": "本机显示的实际路径；公开仓库、离线导出与保存点使用逻辑路径。",
+        }
+    return state
+
+
+def make_server(root, port=None, strict_port=False, local_layout=None):
     root = Path(root).resolve()
+    if local_layout is not None and Path(local_layout).resolve().is_relative_to(root):
+        raise ValueError("本机目录清单必须保存在仓库外，避免路径进入提交")
     config, _, documents = settings(root)
-    load_state(root)
+    load_live_state(root, local_layout)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -370,7 +392,7 @@ def make_server(root, port=None, strict_port=False):
                     body = read_text(within(root, "docs/progress/PROJECT_TODO.html")).encode("utf-8")
                     kind = "text/html; charset=utf-8"
                 elif route == "/api/status":
-                    body = json.dumps(load_state(root), ensure_ascii=False).encode("utf-8")
+                    body = json.dumps(load_live_state(root, local_layout), ensure_ascii=False).encode("utf-8")
                     kind = "application/json; charset=utf-8"
                 elif route.startswith("/documents/") and route[11:] in documents:
                     _, _, live_documents = settings(root)
@@ -420,6 +442,7 @@ def main():
     serve = commands.add_parser("serve")
     serve.add_argument("--port", type=int)
     serve.add_argument("--strict-port", action="store_true")
+    serve.add_argument("--local-layout", type=Path, help="仓库外的本机目录清单，仅用于在线展示")
     saved = commands.add_parser("checkpoint")
     saved.add_argument("--note", required=True)
     offline = commands.add_parser("export")
@@ -427,7 +450,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "serve":
-            with make_server(args.root, args.port, args.strict_port) as server:
+            with make_server(args.root, args.port, args.strict_port, args.local_layout) as server:
                 print(json.dumps(dict(url="http://127.0.0.1:" + str(server.server_port) + "/PROJECT_TODO.html"), ensure_ascii=False), flush=True)
                 try:
                     server.serve_forever()

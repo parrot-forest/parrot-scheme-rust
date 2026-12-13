@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "kind": "targeted-remote-validation",
+  "checks": 0,
+  "scope": "独立进程System代理分配器在原生import_reference窗口拒绝一次大分配；要求heap slot Resource、失败账本不变、guard不可吞掉、GC后原Root/宿主引用存活及同VM求值恢复。仅覆盖受管堆槽数组扩容，不覆盖任意持续OOM或全部宿主分配。",
+  "verified_task_ids": [],
+  "tests": 0,
+  "passed_count": 0,
+  "failed": null,
+  "ignored": null,
+  "filtered": null,
+  "cases": [],
+  "source_unchanged": true,
+  "provenance": {
+    "source_report_sha256": "8f3386918ffbbc36709a8647a2d6e94f27ec5314c7a0608175d719a677516f08",
+    "type": "公开摘要；完整运行原件保存在指定验收环境"
+  },
+  "stages": [
+    {
+      "name": "cargo generate-lockfile",
+      "exit_code": 0
+    },
+    {
+      "name": "cargo build",
+      "exit_code": 101
+    }
+  ],
+  "failure_reason": "包外 Cargo 未加载数值依赖补丁；编译退出 101，实际探针运行 0 项。后续修复不覆盖此失败记录。",
+  "source_binding": {
+    "local_tracked_inputs_match": true,
+    "matched_file_count": 400,
+    "metadata_files_not_compiled": [
+      "crates/scheme/src/._code_gc.rs",
+      "crates/scheme/src/compiler/._capture_workspace_tests.rs",
+      "crates/scheme/src/compiler/._tests.rs",
+      "crates/scheme/src/compiler/._verifier.rs"
+    ],
+    "manifest_sha256": "ccbd9274c76d28c5dae5321c0f00590c837bd11a82db8089fcaa1912506205b4"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "kind": "targeted-remote-validation",
+  "checks": 3,
+  "scope": "独立进程System代理分配器在原生import_reference窗口拒绝一次大分配；要求heap slot Resource、失败账本不变、guard不可吞掉、GC后原Root/宿主引用存活及同VM求值恢复。仅覆盖受管堆槽数组扩容，不覆盖任意持续OOM或全部宿主分配。",
+  "verified_task_ids": [],
+  "tests": 3,
+  "passed_count": 3,
+  "failed": null,
+  "ignored": null,
+  "filtered": null,
+  "cases": [
+    {
+      "threshold": 16384,
+      "passed": true,
+      "failed_bytes": 151552,
+      "imports_before_failure": 73
+    },
+    {
+      "threshold": 65536,
+      "passed": true,
+      "failed_bytes": 151552,
+      "imports_before_failure": 73
+    },
+    {
+      "threshold": 262144,
+      "passed": true,
+      "failed_bytes": 303104,
+      "imports_before_failure": 329
+    }
+  ],
+  "source_unchanged": true,
+  "provenance": {
+    "source_report_sha256": "6de16ee22cbd01fda19e5c3fabee08cc66bad2ac47f65795e63a5d2b53d7df73",
+    "type": "公开摘要；完整运行原件保存在指定验收环境"
+  },
+  "stages": [
+    {
+      "name": "cargo generate-lockfile",
+      "exit_code": 0
+    },
+    {
+      "name": "cargo metadata",
+      "exit_code": 0
+    },
+    {
+      "name": "cargo build",
+      "exit_code": 0
+    },
+    {
+      "name": "${SCHEME_REMOTE_ROOT}/.env/target/release/scheme-heap-allocation-review 16384",
+      "exit_code": 0
+    },
+    {
+      "name": "${SCHEME_REMOTE_ROOT}/.env/target/release/scheme-heap-allocation-review 65536",
+      "exit_code": 0
+    },
+    {
+      "name": "${SCHEME_REMOTE_ROOT}/.env/target/release/scheme-heap-allocation-review 262144",
+      "exit_code": 0
+    }
+  ],
+  "dependency_receipt": {
+    "num-bigint": "third_party/num-bigint-0.4.8/Cargo.toml",
+    "parrot-scheme-rust": "crates/scheme/Cargo.toml"
+  },
+  "dependency_metadata_verified": true,
+  "source_binding": {
+    "local_tracked_inputs_match": true,
+    "matched_file_count": 400,
+    "metadata_files_not_compiled": [
+      "crates/scheme/src/._code_gc.rs",
+      "crates/scheme/src/compiler/._capture_workspace_tests.rs",
+      "crates/scheme/src/compiler/._tests.rs",
+      "crates/scheme/src/compiler/._verifier.rs"
+    ],
+    "manifest_sha256": "ccbd9274c76d28c5dae5321c0f00590c837bd11a82db8089fcaa1912506205b4"
+  }
+}

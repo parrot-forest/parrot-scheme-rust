@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T10:57:56+08:00",
-  "scope_change": "完成当前 JVM be9e30cb 相对 4944df6 的逐文件审查，并在指定远端复验四个最新复数幂迁移测试；设备与发布签名门禁继续保留。",
-  "headline": "最新 JVM 14 文件变更已审查，Rust 对应复数幂测试远端 4/4 通过；软件回归保持通过，剩余外部门禁未伪造关闭。",
+  "updated": "2026-12-13T03:10:18.574809+00:00",
+  "scope_change": "新增包外堆探针依赖修复、真实失败记录和最新复数专项原件；纠正过滤计数；新增公开身份与历史清理小步，父任务未晋级。",
+  "headline": "堆探针 3/3、预算恢复 5/5、复数专项两配置各 24/24；全域 OOM、最新制品整合与外部门禁继续开放。",
   "current_task_id": "T04-04",
-  "current_detail": "最新 JVM 主线 be9e30cb 与 4944df6 逐文件核对 602/602，14 个文件变化、0 个新增/删除；Rust 已包含 java_1572 至 java_1575 四个对应测试，指定远端 4/4 通过。MCU/RK3576 真机、物理长稳和发布签名仍按原退出条件保留。",
-  "boundary": "本批只覆盖最新 JVM 增量清单和四个对应 Rust 复数幂测试，不替代完整工作区回归、全域 OOM、真实设备、物理长稳或生产签名验收。",
+  "current_detail": "包外探针已接入 SDK 依赖补丁并核对 Cargo metadata。首次编译失败原件保留。复数专项两配置各 24 项通过、1553 项过滤；400 个实际源码/依赖输入与主仓相符，另有 4 个不参与编译的文件系统元数据。正在清理公开材料中的旧用户路径及历史，实际绝对路径只在本机在线页显示。",
+  "boundary": "本批为工具修复与专项验收；不宣称全域 OOM、当前发行包、物理板、长期时延或生产签名已完成。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139563,6 +139563,71 @@
       "check_count": 3,
       "report_sha256": "2ece68c984d05cab63dbf0b43026064c82759d1ec71aa3f95836ca8d36aea4a3",
       "report_updated_at": "2026-12-13T10:57:56+08:00"
+    },
+    {
+      "id": "failure-recovery-20261213-r01",
+      "title": "五类资源预算失败后同 VM 恢复",
+      "detail": "远端实际执行 5 项；通过 5 项。依赖解析已核对语言库与数值补丁的实际位置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/failure-recovery-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "188fb456b21a68648863ffa831636e84362446a0961d923a5271e0a63abb3fe1"
+    },
+    {
+      "id": "heap-allocation-20261213-r01",
+      "title": "堆探针首次构建失败（缺少依赖补丁配置）",
+      "detail": "远端实际执行 0 项；通过 0 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-allocation-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe736ad8c58b5c0a803895beb8e8f6c10b0117026297445ac5a9ea2cc28d73d3"
+    },
+    {
+      "id": "heap-allocation-20261213-r03",
+      "title": "包外堆扩容探针及依赖来源复验",
+      "detail": "远端实际执行 3 项；通过 3 项。依赖解析已核对语言库与数值补丁的实际位置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/heap-allocation-20261213-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eee2ccb6ddbeb8837f2af0cefc9059b64920b146d526acc7e7969e7d1da2dc60"
+    },
+    {
+      "id": "complex-parity-20261213-r01-std",
+      "title": "复数幂迁移默认配置专项复验",
+      "detail": "远端实际执行 24 项；通过 24 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/complex-parity-20261213-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6287ed0966c9614a905c43d730369963dad013db3fb67e9299f98f1d6f528692"
+    },
+    {
+      "id": "complex-parity-20261213-r01-core",
+      "title": "复数幂迁移无默认特性专项复验",
+      "detail": "远端实际执行 24 项；通过 24 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/complex-parity-20261213-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a92b99b24012669f129820dd7c09d965d2f913fba5499fb057275785ad7f1f0e"
     }
   ],
   "limits": [
@@ -139633,7 +139698,8 @@
     "本批 workspace-regression-20261213-r03：默认与无默认特性各3628项全工作区回归通过；设备、物理长稳与生产签名仍未关闭。",
     "本批 code-directory-20261213-r61：最新工作区回归登记后 Rust 主仓 b422cb9a 与 origin/main 同步且清洁；本批只更新目录展示。",
     "本批 code-directory-20261213-r62：目录记录提交后 Rust 主仓 5873ecfb 与 origin/main 同步且清洁；本批只更新目录展示。",
-    "本批 jvm-current-be9e30c-r02-review：最新 JVM 602 文件逐项核对 14 个变化，Rust 复数幂迁移测试远端 4/4；设备、全域 OOM、物理长稳和发布签名仍未关闭。"
+    "本批 jvm-current-be9e30c-r02-review：最新 JVM 602 文件逐项核对 14 个变化，Rust 复数幂迁移测试远端 4/4；设备、全域 OOM、物理长稳和发布签名仍未关闭。",
+    "2026-12-13：此前 JVM 4 个定向用例摘要的过滤 0 更正为每次 1576；新的复数类专项每配置 24 通过、1553 过滤。初次堆探针缺补丁构建失败与修复后结果分别保留。"
   ],
   "code_layout": {
     "verified_at": "2026-12-13T10:36:54+08:00",

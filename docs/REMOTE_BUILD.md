@@ -64,3 +64,14 @@ Rust 1.85 首次官方下载缓慢，安装时临时使用 RUSTUP_DIST_SERVER=ht
 ## 独立仓库配置
 
 设置 SCHEME_REMOTE_HOST 和 SCHEME_REMOTE_ROOT 后使用 tools/remote.sh。自托管工作流通过仓库变量 SCHEME_PROJECT、SCHEME_BUILD_USER 和 SCHEME_BUILD_ADDRESS 绑定专用运行器。JVM 路径相对 Rust 仓库根目录解析。原始运行日志与主机资料由验收环境保管，进度摘要提供原报告 SHA-256。
+
+## 本机目录展示与公开材料
+
+真实代码目录在进度服务的本机覆盖文件中记录。公开 `current.json`、保存点和离线导出使用 `${SCHEME_PROJECT}`、`${SCHEME_SESSION_WORKTREE}` 与相对 JVM 路径；本机覆盖文件必须保存在仓库外。
+
+```sh
+python3 tools/progress_tracker.py --root . serve --port 8784 --strict-port \
+  --local-layout /path/to/progress-local.json
+```
+
+覆盖文件包含 `verified_at` 和 `entries`；每条目录提供 `name`、`path`、`role`、`git`、`relation`。覆盖只影响在线页面的“当前代码目录”，不会改变任务、验收结论或公开导出的内容。更改提交时无需反复创建“提交后再记录提交”的批次；目录核对保留核对时间和当时的提交身份。
