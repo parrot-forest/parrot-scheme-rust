@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "compiler-realm-publication-20261213-r01",
-  "verified_at": "2026-12-13T08:34:29+08:00",
+  "verified_at": "2026-12-13T08:39:50+08:00",
   "passed": true,
   "purpose": "验证 VM 编译器 Realm 默认库表与记录表共享控制块的可失败发布：拒绝返回 Resource，不发布半成品；解除拒绝后同一 VM 构造和求值 42。",
   "repository": "main",
@@ -64,12 +64,19 @@
       "exit_code": 0,
       "result": "通过",
       "summary": "无格式差异"
+    },
+    {
+      "name": "allocator_recovery",
+      "command": "cargo test --offline --locked -p parrot-scheme-rust --test allocator_recovery --features test-support",
+      "exit_code": 0,
+      "result": "通过",
+      "summary": "144 passed, 0 failed"
     }
   ],
   "results": {
     "failure_path": "受控拒绝返回 ErrorKind::Resource，消息为 Compiler realm allocation failed；VM 构造不发布半成品。",
     "retry_path": "解除拒绝后同一 VM 构造并求值 42 成功。",
-    "regression": "既有 Engine、文件系统和 executor 相关专项保持通过。"
+    "regression": "allocator_recovery 144/144、Engine、文件系统和 executor 相关专项均保持通过。"
   },
   "limitations": [
     "本批覆盖 Realm 启动库表/记录表共享控制块入口，不裁定 Realm 后续库导入、兼容 Default 或 T04-04 全域 OOM。",

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T08:34:29+08:00",
+  "updated": "2026-12-13T08:39:50+08:00",
   "scope_change": "完成 T04-04.1205 VM 编译器 Realm 启动共享表可失败发布并登记 compiler-realm-publication-20261213-r01；T04-04 继续进行中。",
   "headline": "T04-04 新增 VM 编译器 Realm Resource 恢复证据；下一步继续审查 Realm 后续初始化和其他共享对象。",
   "current_task_id": "T04-04",
-  "current_detail": "Realm::try_default 已让启动库表与记录表共享句柄可失败发布；受控拒绝不创建 VM 半成品，解除拒绝后同一 VM 求值 42。Engine、文件系统、executor 相关入口已保持回归通过，继续处理剩余 VM 初始化容器。",
+  "current_detail": "Realm::try_default 已让启动库表与记录表共享句柄可失败发布；定点 1/1、相关合批 6/6、allocator_recovery 144/144、no_std check 与 fmt 均通过。受控拒绝不创建 VM 半成品，解除拒绝后同一 VM 求值 42；继续处理剩余 VM 初始化容器。",
   "boundary": "本批覆盖 Realm 启动库表/记录表共享控制块及相关专项回归，不扩大为 Realm 后续库导入、全域持续拒绝、真机或签名验收。",
   "queue": [
     "T04-04",
@@ -139338,13 +139338,32 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "b68bd16fb59de862720af763f6ba70a5d8fd569a98a361c5d725ef8bc83ff90f",
+      "sha256": "52a22b0af857ace79e4c61f5756bb42ea30969920630afa4664870a26dfb553d",
       "report_exists": true,
       "passed": true,
       "failed_stages": [],
-      "check_count": 4,
-      "report_sha256": "b68bd16fb59de862720af763f6ba70a5d8fd569a98a361c5d725ef8bc83ff90f",
-      "report_updated_at": "2026-12-13T08:34:29+08:00"
+      "check_count": 5,
+      "report_sha256": "52a22b0af857ace79e4c61f5756bb42ea30969920630afa4664870a26dfb553d",
+      "report_updated_at": "2026-12-13T08:39:50+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r54",
+      "title": "Realm 修复提交后的权威 Rust/JVM/会话/远端代码目录核对",
+      "detail": "Rust主仓 46d5c86a 与 origin/main 同步，源码工作树在核对时清洁，语言源码最近提交 dca802c1；JVM 对标 be9e30cb 清洁；会话 worktree 205项改动排除；远端构建目录存在且为非Git工作区、可用约92.7 GiB。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r54/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8633637a70c0cae0203f192aaab6ecb555a7d7a67a0edb38c5a32e7b5463fb1",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 5,
+      "report_sha256": "f8633637a70c0cae0203f192aaab6ecb555a7d7a67a0edb38c5a32e7b5463fb1",
+      "report_updated_at": "2026-12-13T08:36:59+08:00"
     }
   ],
   "limits": [
@@ -139411,13 +139430,13 @@
     "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T08:19:12+08:00",
+    "verified_at": "2026-12-13T08:36:59+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main; HEAD ec87316999eee535681dd9c6823bf8d5fcb38835；与 origin/main 同步；源码工作树清洁，后续仅新增进度元数据/证据；语言源码最近提交 99101e395defc7ced7e74d5794de83fb98c0aed4，提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main; HEAD 46d5c86a5d6c8d8aa3601fe78147724570cfbeb9；与 origin/main 同步；源码工作树清洁，语言源码最近提交 dca802c10627fe61bc82446baa76358e1d9b45c6；提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
       },
       {
@@ -139442,7 +139461,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r53 的实际文件系统和 Git/SSH 核对；Engine 默认可失败入口代码提交为 99101e39，进度记录提交为 ec873169，所有构建测试仍在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r54 的实际文件系统和 Git/SSH 核对；Realm 修复代码提交为 dca802c1，进度记录提交为 46d5c86a，所有构建测试仍在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准."
   }
 }
