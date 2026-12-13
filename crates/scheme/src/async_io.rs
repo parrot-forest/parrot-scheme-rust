@@ -582,7 +582,7 @@ impl Vm {
         };
         if count.is_none() || count == Some(0) {
             self.owned_requested = Some(operation.requested);
-            self.pending = Some((
+            self.control.pending = Some((
                 Value::Primitive(if operation.read {
                     "%owned-read"
                 } else {

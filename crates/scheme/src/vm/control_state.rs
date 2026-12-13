@@ -1,0 +1,275 @@
+//! Own execution roots once, freezing only while an incremental trace exists.
+use super::{Activation, Bundle, Continuation, Dynamic, Frame, root_trace::OwnedRoots};
+use crate::{Cancellation, Error, ErrorKind, Result, gc_work::TraceSink, heap::Value};
+use alloc::vec::Vec;
+use core::ops::{Deref, DerefMut};
+use triomphe::Arc;
+
+#[derive(Default)]
+pub(crate) struct State {
+    pub(super) frames: Vec<Frame>,
+    pub(super) dynamic: Vec<Dynamic>,
+    pub(super) activations: Vec<Activation>,
+    pub(super) expansion_escape: Option<(Continuation, Bundle, Vec<Dynamic>)>,
+    pub(super) result: Option<Bundle>,
+    pub(crate) pending: Option<(Value, Bundle)>,
+    pub(super) debug_failure_frames: Vec<(usize, Value)>,
+    pub(super) last_code: Option<usize>,
+    pub(super) diagnostic_frame: Option<Frame>,
+}
+
+// The only second owner is our private trace future. A mutable borrow drops
+// that future before exposing State. Readers (including the debugger) always
+// see the same state, without copying frames or moving them out of the VM.
+pub(crate) struct Storage {
+    state: Arc<State>,
+    trace: Option<OwnedRoots>,
+    valid: bool,
+}
+impl Storage {
+    pub(super) fn new() -> Result<Self> {
+        Ok(Self {
+            state: Arc::try_new(State::default())
+                .map_err(|_| Error::allocation_failed("VM control state allocation failed"))?,
+            trace: None,
+            valid: false,
+        })
+    }
+    pub(super) fn begin(&mut self) -> Result<()> {
+        self.discard();
+        self.trace = Some(OwnedRoots::control(self.state.clone())?);
+        self.valid = true;
+        Ok(())
+    }
+    pub(super) fn advance(
+        &mut self,
+        values: &mut impl TraceSink<Value>,
+        code: &mut impl TraceSink<usize>,
+        cancellation: Option<&Cancellation>,
+    ) -> Result<bool> {
+        if !self.valid {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "VM control trace invalidated",
+            ));
+        }
+        self.trace
+            .as_mut()
+            .expect("valid control trace")
+            .advance(values, code, cancellation)
+    }
+    pub(super) fn discard(&mut self) {
+        self.trace = None;
+        self.valid = false;
+    }
+    pub(super) fn trace(
+        &mut self,
+        values: &mut impl TraceSink<Value>,
+        code: &mut impl TraceSink<usize>,
+        cancellation: Option<&Cancellation>,
+    ) -> Result<()> {
+        self.begin()?;
+        let result = (|| {
+            while !self.advance(values, code, cancellation)? {}
+            Ok(())
+        })();
+        self.discard();
+        result
+    }
+}
+impl Deref for Storage {
+    type Target = State;
+    fn deref(&self) -> &State {
+        &self.state
+    }
+}
+impl DerefMut for Storage {
+    fn deref_mut(&mut self) -> &mut State {
+        self.discard();
+        Arc::get_mut(&mut self.state).expect("only the private root cursor shares VM control state")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Vm;
+    use super::*;
+    use alloc::{format, vec};
+
+    #[test]
+    fn wide_control_roots_pause_without_copying_or_hiding_live_frames() {
+        let mut state = Storage::new().unwrap();
+        state
+            .frames
+            .push(Frame::Preserve((0..8192).map(Value::Object).collect()));
+        let frames = state.frames.as_ptr();
+        let Frame::Preserve(values) = &state.frames[0] else {
+            unreachable!()
+        };
+        let operands = values.as_ptr();
+        state.begin().unwrap();
+        assert_eq!(Arc::strong_count(&state.state), 2);
+        let mut out = Vec::new();
+        let mut code = Vec::new();
+        let mut rounds = 0;
+        loop {
+            let before = out.len();
+            let done = state.advance(&mut out, &mut code, None).unwrap();
+            rounds += 1;
+            assert!(out.len() - before <= 64);
+            assert_eq!(frames, state.frames.as_ptr());
+            let Frame::Preserve(values) = &state.frames[0] else {
+                unreachable!()
+            };
+            assert_eq!(operands, values.as_ptr());
+            if done {
+                break;
+            }
+        }
+        assert!(rounds > 128);
+        assert_eq!(out, (0..8192).map(Value::Object).collect::<Vec<_>>());
+        assert!(code.is_empty());
+        state.discard();
+        assert_eq!(Arc::strong_count(&state.state), 1);
+    }
+
+    #[test]
+    fn same_length_control_writes_invalidate_before_exposing_mutability() {
+        for field in 0..9 {
+            let mut state = Storage::new().unwrap();
+            state.frames = vec![Frame::Receiver(Value::Object(1)); 256];
+            state.pending = Some((Value::Object(2), vec![]));
+            state.result = Some(vec![Value::Object(3)]);
+            state.begin().unwrap();
+            assert!(
+                !state
+                    .advance(&mut Vec::new(), &mut Vec::new(), None)
+                    .unwrap()
+            );
+            match field {
+                0 => state.frames[0] = Frame::Receiver(Value::Object(10)),
+                1 => state.dynamic.clear(),
+                2 => state.activations.clear(),
+                3 => state.expansion_escape = None,
+                4 => state.pending = Some((Value::Object(20), vec![])),
+                5 => state.result = Some(vec![Value::Object(30)]),
+                6 => state.debug_failure_frames.push((0, Value::Object(40))),
+                7 => state.last_code = Some(42),
+                8 => state.diagnostic_frame = Some(Frame::Receiver(Value::Object(50))),
+                _ => unreachable!(),
+            }
+            assert_eq!(Arc::strong_count(&state.state), 1);
+            assert_eq!(
+                state
+                    .advance(&mut Vec::new(), &mut Vec::new(), None)
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::State
+            );
+            let mut values = Vec::new();
+            let mut functions = Vec::new();
+            state.trace(&mut values, &mut functions, None).unwrap();
+            match field {
+                0 => assert!(values.contains(&Value::Object(10))),
+                4 => assert!(values.contains(&Value::Object(20))),
+                5 => assert!(values.contains(&Value::Object(30))),
+                6 => assert!(values.contains(&Value::Object(40))),
+                7 => assert!(functions.contains(&42)),
+                8 => assert!(values.contains(&Value::Object(50))),
+                _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn completed_control_trace_is_still_invalidated_by_a_later_write() {
+        let mut state = Storage::new().unwrap();
+        state.result = Some(vec![Value::Object(1)]);
+        state.begin().unwrap();
+        while !state
+            .advance(&mut Vec::new(), &mut Vec::new(), None)
+            .unwrap()
+        {}
+        state.result = Some(vec![Value::Object(2)]);
+        assert_eq!(
+            state
+                .advance(&mut Vec::new(), &mut Vec::new(), None)
+                .unwrap_err()
+                .kind,
+            ErrorKind::State
+        );
+        state.begin().unwrap();
+        let mut values = Vec::new();
+        while !state.advance(&mut values, &mut Vec::new(), None).unwrap() {}
+        assert_eq!(values, [Value::Object(2)]);
+    }
+
+    #[test]
+    fn debugger_reads_are_unchanged_and_vm_resume_abandons_paused_control_trace() {
+        let mut vm = Vm::new(Default::default()).unwrap();
+        vm.enable_interaction().unwrap();
+        vm.start("(+ 20 22)").unwrap();
+        let event = format!("{:?}", vm.debug_event());
+        let snapshot = format!("{:?}", vm.debug_snapshot(None));
+        let instructions = vm.stats.instructions;
+        vm.control.begin().unwrap();
+        vm.control
+            .advance(&mut Vec::new(), &mut Vec::new(), None)
+            .unwrap();
+        assert_eq!(event, format!("{:?}", vm.debug_event()));
+        assert_eq!(snapshot, format!("{:?}", vm.debug_snapshot(None)));
+        assert_eq!(instructions, vm.stats.instructions);
+        loop {
+            match vm.run_slice(1).unwrap() {
+                super::super::RunState::Complete(result) => {
+                    assert_eq!(result.values, ["42"]);
+                    break;
+                }
+                super::super::RunState::Yielded => {}
+                #[cfg(feature = "std")]
+                super::super::RunState::Waiting { .. } => panic!("unexpected host wait"),
+            }
+        }
+        assert_eq!(Arc::strong_count(&vm.control.state), 1);
+        assert!(vm.control.trace.is_none());
+    }
+
+    #[test]
+    fn cancellation_and_both_output_failures_release_borrows_and_allow_retry() {
+        struct Fail;
+        impl<T: Clone> TraceSink<T> for Fail {
+            fn push(&mut self, _: T) {}
+            fn check(&self) -> Result<()> {
+                Err(Error::allocation_failed("refused control root output"))
+            }
+        }
+        let mut state = Storage::new().unwrap();
+        state.frames = vec![Frame::Receiver(Value::Object(7)); 1024];
+        for mode in 0..3 {
+            let token = Cancellation::default();
+            if mode == 0 {
+                token.cancel();
+            }
+            let result = match mode {
+                0 => state.trace(&mut Vec::new(), &mut Vec::new(), Some(&token)),
+                1 => state.trace(&mut Fail, &mut Vec::new(), None),
+                _ => state.trace(&mut Vec::new(), &mut Fail, None),
+            };
+            assert_eq!(
+                result.unwrap_err().kind,
+                if mode == 0 {
+                    ErrorKind::Cancelled
+                } else {
+                    ErrorKind::Resource
+                }
+            );
+            assert_eq!(Arc::strong_count(&state.state), 1);
+            assert_eq!(state.frames.len(), 1024);
+            let mut values = Vec::new();
+            state.trace(&mut values, &mut Vec::new(), None).unwrap();
+            assert_eq!(values, vec![Value::Object(7); 1024]);
+        }
+        fn is_send<T: Send>() {}
+        is_send::<Storage>();
+    }
+}

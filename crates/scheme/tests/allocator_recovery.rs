@@ -1,6 +1,36 @@
 include!("fixtures/heap_allocation_probe.rs");
 
 #[test]
+fn vm_control_storage_initial_refusal_is_recoverable() {
+    const NAME: &str = "vm_control_storage_initial_refusal_is_recoverable";
+    const CHILD: &str = "PARROT_SCHEME_CONTROL_STATE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["storage"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let persistent = mode.ends_with(":persistent");
+    drop(Vm::new(Default::default()).unwrap());
+    THRESHOLD.store(1, Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let refused = Vm::new(Default::default());
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = refused
+        .err()
+        .expect("control state refusal must return an error");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    if !persistent {
+        assert_eq!(error.message, "VM control state allocation failed");
+    }
+    PERSISTENT.store(false, Ordering::Relaxed);
+    let mut vm = Vm::new(Default::default()).unwrap();
+    assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    vm.try_collect_garbage().unwrap();
+}
+
+#[test]
 fn shared_continuation_and_root_scan_allocations_recover_without_changing_saved_frames() {
     const NAME: &str =
         "shared_continuation_and_root_scan_allocations_recover_without_changing_saved_frames";

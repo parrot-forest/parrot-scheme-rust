@@ -306,7 +306,12 @@ impl Vm {
             return;
         };
         // Emergency diagnostics do not consume the exhausted execution ledger.
-        for frame in self.diagnostic_frame.iter().chain(self.frames.iter().rev()) {
+        for frame in self
+            .control
+            .diagnostic_frame
+            .iter()
+            .chain(self.control.frames.iter().rev())
+        {
             let Frame::Code { function, ip, .. } = frame else {
                 continue;
             };
@@ -383,25 +388,25 @@ impl Vm {
         }
     }
     fn debug_scheduled(&self) -> Option<(&Value, impl Iterator<Item = &Value> + Clone, bool)> {
-        let (procedure, pending, stack, tail) = if let Some((procedure, arguments)) = &self.pending
-        {
-            (procedure, arguments.as_slice(), &[][..], false)
-        } else {
-            let Frame::Code {
-                function,
-                ip,
-                stack,
-                ..
-            } = self.frames.last()?
-            else {
-                return None;
+        let (procedure, pending, stack, tail) =
+            if let Some((procedure, arguments)) = &self.control.pending {
+                (procedure, arguments.as_slice(), &[][..], false)
+            } else {
+                let Frame::Code {
+                    function,
+                    ip,
+                    stack,
+                    ..
+                } = self.control.frames.last()?
+                else {
+                    return None;
+                };
+                let Op::Call(count, tail) = self.functions[*function].code.get(*ip)? else {
+                    return None;
+                };
+                let first = stack.len().checked_sub(count + 1)?;
+                (stack[first].first()?, &[][..], &stack[first + 1..], *tail)
             };
-            let Op::Call(count, tail) = self.functions[*function].code.get(*ip)? else {
-                return None;
-            };
-            let first = stack.len().checked_sub(count + 1)?;
-            (stack[first].first()?, &[][..], &stack[first + 1..], *tail)
-        };
         Some((
             procedure,
             pending
@@ -412,9 +417,10 @@ impl Vm {
     }
     pub fn debug_event(&self) -> DebugEvent {
         let (function, pc) = self
+            .control
             .diagnostic_frame
             .iter()
-            .chain(self.frames.iter().rev())
+            .chain(self.control.frames.iter().rev())
             .find_map(|f| match f {
                 Frame::Code { function, ip, .. } => Some((*function, *ip)),
                 _ => None,
@@ -450,16 +456,17 @@ impl Vm {
             instructions: self.debugger.instructions(self.stats.instructions),
             source: self.debug_source(function, pc),
             depth: self
+                .control
                 .frames
                 .iter()
                 .filter(|f| matches!(f, Frame::Code { .. }))
                 .count()
-                + usize::from(in_work && self.diagnostic_frame.is_some()),
+                + usize::from(in_work && self.control.diagnostic_frame.is_some()),
             pc,
             operation,
             procedure,
             tail_call: if in_work {
-                self.diagnostic_frame.is_some()
+                self.control.diagnostic_frame.is_some()
             } else {
                 scheduled.is_some_and(|(_, _, tail)| tail)
             },
@@ -549,7 +556,12 @@ impl Vm {
         let frames = &mut snapshot.frames;
         let mut captured = 0;
         let truncated = &mut snapshot.truncated;
-        for frame in self.diagnostic_frame.iter().chain(self.frames.iter().rev()) {
+        for frame in self
+            .control
+            .diagnostic_frame
+            .iter()
+            .chain(self.control.frames.iter().rev())
+        {
             if let Frame::Code {
                 function,
                 ip,
@@ -736,11 +748,13 @@ impl Vm {
                 .saturating_sub(self.stats.instructions),
             max_frames: self.stats.max_frames.max(self.debugger.max_frames),
             handlers: self
+                .control
                 .dynamic
                 .iter()
                 .filter(|d| matches!(d.kind, DynamicKind::Handler(_)))
                 .count(),
             winds: self
+                .control
                 .dynamic
                 .iter()
                 .filter(|d| matches!(d.kind, DynamicKind::Wind { .. }))
@@ -770,16 +784,17 @@ impl Vm {
     }
     fn debug_value(&self, name: &str, frame: usize) -> Result<Value> {
         let mut active = self
+            .control
             .diagnostic_frame
             .iter()
-            .chain(self.frames.iter().rev())
+            .chain(self.control.frames.iter().rev())
             .filter_map(|frame| match frame {
                 Frame::Code { function, env, .. } => Some((*function, env)),
                 _ => None,
             });
         let active_count = active.clone().count();
         let count = if active_count == 0 {
-            self.debug_failure_frames.len()
+            self.control.debug_failure_frames.len()
         } else {
             active_count
         };
@@ -789,7 +804,12 @@ impl Vm {
         let mut environment = active
             .nth(frame)
             .map(|(_, env)| env)
-            .or_else(|| self.debug_failure_frames.get(frame).map(|(_, env)| env))
+            .or_else(|| {
+                self.control
+                    .debug_failure_frames
+                    .get(frame)
+                    .map(|(_, env)| env)
+            })
             .unwrap_or(&self.global);
         while let Ok(Object::Env { parent, bindings }) = self.heap.get(environment) {
             for (slot, value) in bindings.iter() {
@@ -868,7 +888,7 @@ impl Vm {
     }
     pub fn disassemble(&self, name: &str) -> Result<Vec<String>> {
         let selected = if name.is_empty() {
-            self.frames.iter().rev().find_map(|f| match f {
+            self.control.frames.iter().rev().find_map(|f| match f {
                 Frame::Code { function, .. } => Some(*function),
                 _ => None,
             })
@@ -887,7 +907,7 @@ impl Vm {
             ));
         }
         let selected = selected
-            .or(self.last_code)
+            .or(self.control.last_code)
             .ok_or_else(|| Error::try_message(ErrorKind::State, "No compiled code"))?;
         let function = &self.functions[selected];
         let parameters = function

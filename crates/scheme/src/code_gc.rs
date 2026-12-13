@@ -1018,7 +1018,7 @@ mod tests {
         let mut vm = Vm::default();
         let saved = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
         let value = vm.roots.get(&saved).unwrap();
-        vm.frames.push(Frame::Preserve(vec![value; 8192]));
+        vm.control.frames.push(Frame::Preserve(vec![value; 8192]));
         let before = (
             vm.heap.live,
             vm.heap.bytes,
@@ -1037,7 +1037,7 @@ mod tests {
             ),
             before
         );
-        assert!(matches!(vm.frames.pop(), Some(Frame::Preserve(v)) if v.len()==8192));
+        assert!(matches!(vm.control.frames.pop(), Some(Frame::Preserve(v)) if v.len()==8192));
         vm.try_collect_garbage().unwrap();
         assert_eq!(vm.call_value(&saved, &[]).unwrap().values, ["42"]);
     }
@@ -1169,11 +1169,11 @@ mod tests {
             ..Default::default()
         };
         vm.insert_code(base, vec![make(closure), make(object.clone())]);
-        vm.last_code = Some(base);
+        vm.control.last_code = Some(base);
         vm.collect_garbage();
         assert!(matches!(vm.heap.get(&object), Ok(Object::Pair(..))));
         assert!(!vm.free_functions.contains(base + 1));
-        vm.last_code = None;
+        vm.control.last_code = None;
         vm.collect_garbage();
         assert!(vm.heap.get(&object).is_err());
         assert!(vm.functions.len() <= base);
@@ -1352,23 +1352,25 @@ mod tests {
         let library = usize::MAX;
         vm.install_library_initializers(&BTreeMap::from([(library, 0)]), 0, 0)
             .unwrap();
-        let frames = vm.frames.len();
+        let frames = vm.control.frames.len();
         let limit = vm.limits.frames;
         vm.limits.frames = frames;
         assert_eq!(
             vm.invoke_library(library, None).unwrap_err().kind,
             ErrorKind::Resource
         );
-        assert_eq!(vm.frames.len(), frames);
-        assert!(vm.pending.is_none());
+        assert_eq!(vm.control.frames.len(), frames);
+        assert!(vm.control.pending.is_none());
         assert!(
             !vm.library_states.contains_key(&library),
             "library marked before frame admission"
         );
         vm.limits.frames = limit;
         assert!(vm.invoke_library(library, None).unwrap());
-        assert!(matches!(vm.frames.last(), Some(Frame::LibraryInitialized(id)) if *id == library));
-        assert!(vm.pending.is_some());
+        assert!(
+            matches!(vm.control.frames.last(), Some(Frame::LibraryInitialized(id)) if *id == library)
+        );
+        assert!(vm.control.pending.is_some());
         assert_eq!(
             vm.invoke_library(library, None).unwrap_err().kind,
             ErrorKind::Assertion
@@ -1497,14 +1499,14 @@ mod tests {
             program.initializers.insert(usize::MAX, 0);
             program
         };
-        let previous = (vm.functions.len(), vm.last_code, vm.debugger.units);
+        let previous = (vm.functions.len(), vm.control.last_code, vm.debugger.units);
         set_install_limits(&mut vm, 1, 1_000_000);
         assert_eq!(
             vm.retain_program(program(), true).unwrap_err().kind,
             ErrorKind::Resource
         );
         assert_eq!(
-            (vm.functions.len(), vm.last_code, vm.debugger.units),
+            (vm.functions.len(), vm.control.last_code, vm.debugger.units),
             previous,
             "code published before library admission"
         );

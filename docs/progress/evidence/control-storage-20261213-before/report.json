@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "候选初次编译发现1处异步pending访问未迁移、6处共享字段借用冲突；随后修复。原始日志留存，此批不提供通过证据。",
+  "source_sha256": "6119335ceaec748dc6b31538abe4446cef4456fb9f3cd07a718332743e92d833",
+  "verified_task_ids": [],
+  "automatic_gc_cooperative": false,
+  "failure_kind": "compile",
+  "errors": 7
+}

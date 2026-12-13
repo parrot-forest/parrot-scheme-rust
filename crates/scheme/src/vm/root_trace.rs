@@ -1,5 +1,8 @@
 //! Iterative roots of execution frames, nested transfers and dynamic extents.
-use super::{Activation, Bundle, Continuation, Dynamic, DynamicKind, Frame, Vm};
+#[cfg(test)]
+use super::Vm;
+use super::control_state::State;
+use super::{Activation, Bundle, Continuation, Dynamic, DynamicKind, Frame};
 use crate::gc_work::{RootScan, TraceSink};
 use crate::heap::Value;
 use crate::{Cancellation, Error, ErrorKind, Result};
@@ -22,8 +25,8 @@ struct Control<'a> {
     last_code: Option<usize>,
     diagnostic_frame: &'a Option<Frame>,
 }
-impl<'a> From<&'a Vm> for Control<'a> {
-    fn from(vm: &'a Vm) -> Self {
+impl<'a> From<&'a State> for Control<'a> {
+    fn from(vm: &'a State) -> Self {
         Self {
             frames: &vm.frames,
             dynamic: &vm.dynamic,
@@ -346,8 +349,8 @@ pub(super) fn continuation_code(
     trace_code(Node::Continuation(value), out, scan)
 }
 
-// The VM's execution state is still synchronously borrowed here. A future
-// scheduler must own or otherwise freeze that state before retaining the walk.
+// Synchronous reference path used to compare the owned cursor in tests.
+#[cfg(test)]
 pub(super) fn control(
     vm: &Vm,
     values: &mut impl TraceSink<Value>,
@@ -357,7 +360,7 @@ pub(super) fn control(
     values.check()?;
     code.check()?;
     scan.checkpoint()?;
-    let mut walk = Walk::new(Node::Control(Control::from(vm), 0), Mode::Both)?;
+    let mut walk = Walk::new(Node::Control(Control::from(&*vm.control), 0), Mode::Both)?;
     while !walk.pending.is_empty() {
         scan.visit()?;
         match walk.step()? {
@@ -386,8 +389,16 @@ impl Page {
     }
 }
 type Mailbox = Arc<Mutex<Option<Page>>>;
-async fn walk_owned(source: Arc<Continuation>, mailbox: Mailbox) -> Result<()> {
-    let mut walk = Walk::new(Node::Continuation(&source), Mode::Both)?;
+enum Source {
+    Continuation(Arc<Continuation>),
+    Control(Arc<State>),
+}
+async fn walk_owned(source: Source, mailbox: Mailbox) -> Result<()> {
+    let node = match &source {
+        Source::Continuation(source) => Node::Continuation(source),
+        Source::Control(source) => Node::Control(Control::from(&**source), 0),
+    };
+    let mut walk = Walk::new(node, Mode::Both)?;
     loop {
         let mut page = Page::new();
         while page.visits < 64 && !walk.pending.is_empty() {
@@ -424,6 +435,12 @@ pub(crate) struct OwnedRoots {
 }
 impl OwnedRoots {
     pub(crate) fn new(source: Arc<Continuation>) -> Result<Self> {
+        Self::from_source(Source::Continuation(source))
+    }
+    pub(super) fn control(source: Arc<State>) -> Result<Self> {
+        Self::from_source(Source::Control(source))
+    }
+    fn from_source(source: Source) -> Result<Self> {
         let mailbox = Arc::try_new(Mutex::new(None))
             .map_err(|_| Error::allocation_failed("Continuation root page allocation failed"))?;
         let future = walk_owned(source, mailbox.clone());
@@ -527,9 +544,9 @@ mod tests {
             }
         }
         let mut vm = Vm::new(Default::default()).unwrap();
-        vm.frames = vec![code(100, 0, vec![vec![value(1)]])];
-        vm.dynamic = vec![handler(2)];
-        vm.activations = vec![Activation {
+        vm.control.frames = vec![code(100, 0, vec![vec![value(1)]])];
+        vm.control.dynamic = vec![handler(2)];
+        vm.control.activations = vec![Activation {
             continuation: Continuation {
                 frames: vec![code(101, 3, vec![])],
                 dynamic: vec![handler(4)],
@@ -541,7 +558,7 @@ mod tests {
             statistics: Default::default(),
             cancelled: false,
         }];
-        vm.expansion_escape = Some((
+        vm.control.expansion_escape = Some((
             Continuation {
                 frames: vec![code(102, 8, vec![])],
                 dynamic: vec![handler(9)],
@@ -550,16 +567,27 @@ mod tests {
             vec![value(10)],
             vec![handler(11)],
         ));
-        vm.result = Some(vec![value(12)]);
-        vm.pending = Some((value(13), vec![value(14)]));
-        vm.debug_failure_frames = vec![(103, value(15)), (104, value(16))];
-        vm.last_code = Some(105);
-        vm.diagnostic_frame = Some(code(106, 17, vec![vec![value(18)]]));
+        vm.control.result = Some(vec![value(12)]);
+        vm.control.pending = Some((value(13), vec![value(14)]));
+        vm.control.debug_failure_frames = vec![(103, value(15)), (104, value(16))];
+        vm.control.last_code = Some(105);
+        vm.control.diagnostic_frame = Some(code(106, 17, vec![vec![value(18)]]));
         let mut values = Vec::new();
         let mut functions = Vec::new();
         control(&vm, &mut values, &mut functions, &mut RootScan::new(None)).unwrap();
         assert_eq!(values, (0..19).map(value).collect::<Vec<_>>());
         assert_eq!(functions, (100..107).collect::<Vec<_>>());
+        vm.control.begin().unwrap();
+        let mut resumed_values = Vec::new();
+        let mut resumed_functions = Vec::new();
+        while !vm
+            .control
+            .advance(&mut resumed_values, &mut resumed_functions, None)
+            .unwrap()
+        {}
+        assert_eq!(values, resumed_values);
+        assert_eq!(functions, resumed_functions);
+        vm.control.discard();
     }
 
     #[test]
