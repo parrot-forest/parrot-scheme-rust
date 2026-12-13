@@ -39,6 +39,23 @@ impl Default for EngineConfig {
     }
 }
 impl EngineConfig {
+    /// 构造带默认文件系统的配置。与兼容性的 `Default` 不同，此入口会把
+    /// 默认文件系统共享句柄的资源拒绝作为 `Resource` 返回。
+    pub fn try_default() -> Result<Self> {
+        Ok(Self {
+            limits: Limits::default(),
+            library_sources: Vec::new(),
+            named_library_sources: Vec::new(),
+            native_libraries: Vec::new(),
+            host_io: None,
+            #[cfg(feature = "std")]
+            filesystem: Some(crate::files::OsFileSystem::try_default()?),
+            #[cfg(not(feature = "std"))]
+            filesystem: None,
+            clock: None,
+        })
+    }
+
     /// 使用宿主指定的文件目录，覆盖当前配置中的文件系统后端。
     #[cfg(feature = "std")]
     pub fn with_working_directory(
@@ -286,6 +303,11 @@ impl Engine {
     /// 使用这个入口，让执行身份和唤醒信号的资源拒绝返回 `Resource`。
     pub fn try_new(config: EngineConfig) -> Result<Self> {
         Self::try_with_libraries(config, crate::LibrarySet::default())
+    }
+    /// 使用默认配置创建可失败 Engine。宿主应优先使用此入口，避免默认
+    /// 文件系统共享句柄通过兼容性的 `EngineConfig::default` 不可失败发布。
+    pub fn try_default() -> Result<Self> {
+        Self::try_new(EngineConfig::try_default()?)
     }
     pub fn with_libraries(config: EngineConfig, libraries: crate::LibrarySet) -> Self {
         Self::try_with_libraries(config, libraries)

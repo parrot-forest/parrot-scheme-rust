@@ -74,6 +74,12 @@ impl OsFileSystem {
             .map_err(|_| ())
     }
 
+    pub(crate) fn try_default() -> Result<Arc<dyn FileSystem>> {
+        let filesystem = Self::try_arc(Self)
+            .map_err(|_| Error::allocation_failed("File system handle allocation failed"))?;
+        Ok(filesystem)
+    }
+
     /// 相对文件名从指定目录解析。绝对文件名按原路径访问。
     pub fn in_directory(
         directory: impl AsRef<std::path::Path>,
