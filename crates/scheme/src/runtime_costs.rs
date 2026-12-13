@@ -12,6 +12,10 @@ static FAIL_NEXT_SOURCE_EXPANSION: core::sync::atomic::AtomicBool =
 static FAIL_NEXT_ROOT_REGISTRY_ARC: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
+#[cfg(feature = "test-support")]
+static FAIL_NEXT_REALM_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
 #[cfg(all(feature = "std", feature = "test-support"))]
 static FAIL_NEXT_HOST_REGISTRY_ARC: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
@@ -83,6 +87,16 @@ pub(crate) fn fail_next_source_expansion_arc() {
 #[cfg(feature = "test-support")]
 pub(crate) fn fail_next_root_registry_arc() {
     FAIL_NEXT_ROOT_REGISTRY_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(feature = "test-support")]
+pub(crate) fn fail_next_realm_arc() {
+    FAIL_NEXT_REALM_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(feature = "test-support")]
+pub(crate) fn consume_realm_arc_failure() -> bool {
+    FAIL_NEXT_REALM_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
 }
 
 #[cfg(all(feature = "std", feature = "test-support"))]

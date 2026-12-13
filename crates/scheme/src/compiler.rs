@@ -28,7 +28,7 @@ mod tests;
 mod user_libraries;
 mod verifier;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct Realm {
     pub(crate) library_set: crate::LibrarySet,
     libraries: triomphe::Arc<Vec<user_libraries::Library>>,
@@ -40,6 +40,37 @@ pub(crate) struct Realm {
     frozen: Option<triomphe::Arc<OrderedBindings<String, ()>>>,
     interaction: Option<triomphe::Arc<InteractionBindings>>,
     binding_regions: realm_bindings::BindingRegions,
+}
+
+impl Default for Realm {
+    fn default() -> Self {
+        Self::try_default().expect("compiler realm allocation failed; use Realm::try_default")
+    }
+}
+
+impl Realm {
+    pub(crate) fn try_default() -> Result<Self> {
+        #[cfg(feature = "test-support")]
+        if crate::runtime_costs::consume_realm_arc_failure() {
+            return Err(Error::allocation_failed("Compiler realm allocation failed"));
+        }
+        let libraries = triomphe::Arc::try_new(Vec::new())
+            .map_err(|_| Error::allocation_failed("Compiler realm library allocation failed"))?;
+        let records = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(BTreeMap::new())
+            .map(Arc::from)
+            .map_err(|_| Error::allocation_failed("Compiler realm record allocation failed"))?;
+        Ok(Self {
+            library_set: crate::LibrarySet::default(),
+            libraries,
+            declaration_count: 0,
+            registered_source_forms: 0,
+            macros: MacroSlots::default(),
+            records,
+            frozen: None,
+            interaction: None,
+            binding_regions: realm_bindings::BindingRegions::default(),
+        })
+    }
 }
 
 type RecordBindings = BTreeMap<String, (String, String)>;

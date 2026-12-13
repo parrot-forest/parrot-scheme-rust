@@ -1325,7 +1325,7 @@ impl Vm {
             current_ports: Vec::new(),
             standard_ports: Vec::new(),
             command_line: crate::programs::named_arguments("embedded.ss")?,
-            realm: compiler::Realm::default(),
+            realm: compiler::Realm::try_default()?,
             expansion: {
                 let mut expansion = compiler::Expansion::with_token(cancellation);
                 expansion.native_domain = native_domain;
