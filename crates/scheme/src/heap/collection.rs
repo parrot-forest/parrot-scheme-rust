@@ -31,6 +31,7 @@ pub(super) struct Collection {
     children: Worklist<(usize, usize)>,
     code: Option<(usize, usize)>,
     syntax: Option<OwnedRoots>,
+    continuation: Option<crate::vm::root_trace::OwnedRoots>,
     failed: bool,
 }
 
@@ -99,6 +100,7 @@ impl Heap {
             children: Worklist::new(),
             code: None,
             syntax: None,
+            continuation: None,
             failed: false,
         });
         Ok(())
@@ -159,7 +161,7 @@ impl Heap {
 impl Collection {
     /// One unit visits at most 64 mark entries, instructions or slots, or one
     /// 256-cell pair page. Syntax traversal uses at most one 64-position page
-    /// per unit. Continuation roots still need a separate resumable traversal.
+    /// per unit. Continuation and dynamic roots use their own 64-position page.
     fn advance(
         &mut self,
         heap: &mut Heap,
@@ -295,6 +297,12 @@ impl Collection {
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
         for _ in 0..64 {
+            if let Some(continuation) = &mut self.continuation {
+                if continuation.advance(&mut self.roots, &mut self.code_roots, cancellation)? {
+                    self.continuation = None;
+                }
+                return Ok(());
+            }
             if let Some(syntax) = &mut self.syntax {
                 if syntax.advance(&mut self.roots, cancellation)? {
                     self.syntax = None;
@@ -316,15 +324,14 @@ impl Collection {
                     }
                     if let Some(object) = &slot.object {
                         slot.mark_epoch = self.epoch;
-                        match object {
-                            Object::Closure { function, .. } => self.code_roots.push(*function),
-                            Object::Continuation(k) => k.code_roots(
-                                &mut self.code_roots,
-                                &mut crate::gc_work::RootScan::new(cancellation),
-                            )?,
-                            _ => {}
+                        if let Object::Closure { function, .. } = object {
+                            self.code_roots.push(*function);
                         }
                         match object {
+                            Object::Continuation(target) => {
+                                self.continuation =
+                                    Some(crate::vm::root_trace::OwnedRoots::new(target.clone())?);
+                            }
                             Object::Syntax(syntax) => {
                                 self.syntax =
                                     Some(OwnedRoots::new(Source::Datum(syntax.datum.clone()))?);

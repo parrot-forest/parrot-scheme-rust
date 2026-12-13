@@ -46,6 +46,7 @@ impl<'a> RootScan<'a> {
         }
         out.check()
     }
+    #[cfg(test)]
     pub fn copy<T: Clone>(
         &mut self,
         out: &mut impl TraceSink<T>,

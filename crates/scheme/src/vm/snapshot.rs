@@ -114,3 +114,10 @@ pub(super) fn copy(
         activation,
     })
 }
+
+// Captured heap snapshots are immutable. Restoring them still uses copy(), so
+// repeated calls never share mutable operand stacks with the saved snapshot.
+pub(super) fn shared(target: Continuation) -> Result<triomphe::Arc<Continuation>> {
+    triomphe::Arc::try_new(target)
+        .map_err(|_| Error::allocation_failed("Shared continuation allocation failed"))
+}

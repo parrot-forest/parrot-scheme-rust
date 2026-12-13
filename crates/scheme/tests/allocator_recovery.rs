@@ -1,6 +1,85 @@
 include!("fixtures/heap_allocation_probe.rs");
 
 #[test]
+fn shared_continuation_and_root_scan_allocations_recover_without_changing_saved_frames() {
+    const NAME: &str =
+        "shared_continuation_and_root_scan_allocations_recover_without_changing_saved_frames";
+    const CHILD: &str = "PARROT_SCHEME_CONTINUATION_ROOT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["capture", "scan"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let persistent = mode.ends_with(":persistent");
+    if allocation_mode(&mode) == "capture" {
+        let mut saw_shared = false;
+        check_call_recovery_observing(
+            "call-with-current-continuation",
+            "(define result 'old)",
+            "(set! result (call/cc (lambda (k) 42)))",
+            "(eq? result 'old)",
+            "(= result 42)",
+            |error| {
+                saw_shared |= error.message == "Shared continuation allocation failed";
+            },
+        );
+        if !persistent {
+            assert!(saw_shared, "shared publication was not refused");
+        }
+        return;
+    }
+    fn setup() -> Vm {
+        let mut vm = Vm::default();
+        vm.eval(
+            "(define saved #f) (define result 0)
+          (define (descend n) (if (= n 0) (call/cc (lambda (k) (set! saved k) 0))
+                                (+ 1 (descend (- n 1)))))
+          (set! result (descend 96))",
+        )
+        .unwrap();
+        vm
+    }
+    let mut vm = setup();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let calibration = vm.try_collect_garbage();
+    ACTIVE.store(false, Ordering::Relaxed);
+    calibration.unwrap();
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    let mut sites = [false; 3];
+    for ordinal in 1..=total {
+        let mut vm = setup();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.try_collect_garbage();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.expect_err("every root workspace allocation must be fallible");
+        assert_eq!(error.kind, ErrorKind::Resource, "ordinal {ordinal}");
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        match error.message.as_str() {
+            "Continuation root page allocation failed" => sites[0] = true,
+            "Continuation root cursor allocation failed" => sites[1] = true,
+            "Continuation root stack allocation failed" => sites[2] = true,
+            _ => {}
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("result").unwrap().values, ["96"]);
+        vm.eval("(saved 1)").unwrap();
+        assert_eq!(vm.eval("result").unwrap().values, ["97"]);
+        vm.try_collect_garbage().unwrap();
+        vm.eval("(saved 2)").unwrap();
+        assert_eq!(vm.eval("result").unwrap().values, ["98"]);
+    }
+    if !persistent {
+        assert_eq!(sites, [true; 3]);
+    }
+}
+
+#[test]
 fn syntax_collection_recovers_from_each_cursor_allocation_refusal() {
     const NAME: &str = "syntax_collection_recovers_from_each_cursor_allocation_refusal";
     const CHILD: &str = "PARROT_SCHEME_SYNTAX_ROOT_OOM";
@@ -3911,6 +3990,17 @@ fn exact_zero_ordering_recovers_at_each_call_allocation() {
 }
 
 fn check_call_recovery(op: &str, init: &str, program: &str, unchanged: &str, check: &str) -> usize {
+    check_call_recovery_observing(op, init, program, unchanged, check, |_| {})
+}
+
+fn check_call_recovery_observing(
+    op: &str,
+    init: &str,
+    program: &str,
+    unchanged: &str,
+    check: &str,
+    mut observe: impl FnMut(&parrot_scheme_rust::Error),
+) -> usize {
     use parrot_scheme_rust::RunState;
 
     let call = format!("CALL {op}");
@@ -3952,7 +4042,9 @@ fn check_call_recovery(op: &str, init: &str, program: &str, unchanged: &str, che
             while matches!(vm.run_slice(16).unwrap(), RunState::Yielded) {}
         } else {
             assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
-            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            let error = result.unwrap_err();
+            observe(&error);
+            assert_eq!(error.kind, ErrorKind::Resource);
             assert_eq!(vm.eval(unchanged).unwrap().values, ["#t"]);
             vm.try_collect_garbage().unwrap();
             vm.eval(program).unwrap();

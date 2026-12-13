@@ -50,7 +50,7 @@ pub(crate) enum Object {
         parent: Option<Value>,
         bindings: EnvBindings,
     },
-    Continuation(Continuation),
+    Continuation(triomphe::Arc<Continuation>),
     RecordType(crate::records::RecordType),
     Record(Value, Vec<Value>),
     ConstructorDescriptor {
@@ -140,7 +140,11 @@ impl Object {
                 Self::Env { bindings, .. } => {
                     bindings.iter().map(|(k, _)| Self::binding_bytes(k)).sum()
                 }
-                Self::Continuation(continuation) => continuation.bytes(),
+                Self::Continuation(continuation) => {
+                    continuation.bytes()
+                        + core::mem::size_of::<Continuation>()
+                        + core::mem::size_of::<usize>()
+                }
                 Self::RecordType(t) => t.bytes(),
                 Self::Record(_, fields) => fields.len() * core::mem::size_of::<Value>(),
                 Self::ConstructorDescriptor { .. } | Self::Native(_) | Self::Promise { .. } => 0,

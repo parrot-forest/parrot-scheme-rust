@@ -16,6 +16,7 @@ pub(crate) use export_datum::UncaughtMessage;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
 mod printer;
+pub(crate) mod root_trace;
 mod snapshot;
 use core::{num::NonZeroUsize, task::Poll};
 pub use debug::{DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger};
@@ -296,34 +297,18 @@ impl Dynamic {
             DynamicKind::Handler(_) => 0,
         }
     }
-    pub fn roots(
-        &self,
-        out: &mut impl crate::gc_work::TraceSink<Value>,
-        scan: &mut crate::gc_work::RootScan<'_>,
-    ) -> Result<()> {
-        scan.visit()?;
-        match &self.kind {
-            DynamicKind::Wind {
-                before,
-                after,
-                handlers,
-            } => {
-                out.push(before.clone());
-                out.push(after.clone());
-                for handler in handlers {
-                    handler.roots(out, scan)?;
-                }
-            }
-            DynamicKind::Handler(handler) => out.push(handler.clone()),
-        }
-        Ok(())
-    }
 }
 #[derive(Clone, Debug)]
 pub(crate) struct Continuation {
     frames: Vec<Frame>,
     dynamic: Vec<Dynamic>,
     activation: u64,
+}
+#[derive(Debug)]
+enum Callable {
+    Closure { function: usize, env: Value },
+    Native(crate::records::Native),
+    Continuation(Continuation),
 }
 struct Activation {
     continuation: Continuation,
@@ -334,15 +319,13 @@ struct Activation {
     cancelled: bool,
 }
 impl Continuation {
+    #[cfg(test)]
     pub(crate) fn code_roots(
         &self,
         out: &mut impl crate::gc_work::TraceSink<usize>,
         scan: &mut crate::gc_work::RootScan<'_>,
     ) -> Result<()> {
-        for frame in &self.frames {
-            frame.code_roots(out, scan)?;
-        }
-        Ok(())
+        root_trace::continuation_code(self, out, scan)
     }
     pub fn logical_bytes(&self) -> usize {
         Self::snapshot_bytes(&self.frames, &self.dynamic)
@@ -360,13 +343,7 @@ impl Continuation {
         out: &mut impl crate::gc_work::TraceSink<Value>,
         scan: &mut crate::gc_work::RootScan<'_>,
     ) -> Result<()> {
-        for frame in &self.frames {
-            frame.roots(out, scan)?;
-        }
-        for context in &self.dynamic {
-            context.roots(out, scan)?;
-        }
-        Ok(())
+        root_trace::continuation(self, out, scan)
     }
     pub fn bytes(&self) -> usize {
         let bytes = self
@@ -414,19 +391,6 @@ pub(crate) enum Frame {
     },
 }
 impl Frame {
-    fn code_roots(
-        &self,
-        out: &mut impl crate::gc_work::TraceSink<usize>,
-        scan: &mut crate::gc_work::RootScan<'_>,
-    ) -> Result<()> {
-        scan.visit()?;
-        match self {
-            Self::Code { function, .. } => out.push(*function),
-            Self::Transfer { target, .. } => target.code_roots(out, scan)?,
-            _ => {}
-        }
-        Ok(())
-    }
     fn operand_values(&self) -> usize {
         match self {
             Self::Code { stack, .. } => stack.iter().map(Vec::len).sum(),
@@ -457,56 +421,13 @@ impl Frame {
             _ => 0,
         })
     }
+    #[cfg(test)]
     pub fn roots(
         &self,
         out: &mut impl crate::gc_work::TraceSink<Value>,
         scan: &mut crate::gc_work::RootScan<'_>,
     ) -> Result<()> {
-        scan.visit()?;
-        match self {
-            Self::Code { env, stack, .. } => {
-                out.push(env.clone());
-                for b in stack {
-                    scan.visit()?;
-                    scan.copy(out, b)?;
-                }
-            }
-            Self::Receiver(v) => out.push(v.clone()),
-            Self::ReaderPeek {
-                owner,
-                token,
-                buffer,
-                ..
-            } => {
-                out.push(owner.clone());
-                out.push(token.clone());
-                out.push(buffer.clone());
-            }
-            Self::WindEnter(context, thunk) => {
-                context.roots(out, scan)?;
-                out.push(thunk.clone());
-            }
-            Self::WindExit(context) => context.roots(out, scan)?,
-            Self::Preserve(values) => scan.copy(out, values)?,
-            Self::Raised { dynamic, .. } => {
-                for context in dynamic {
-                    context.roots(out, scan)?;
-                }
-            }
-            Self::Transfer {
-                target,
-                values,
-                entering,
-            } => {
-                target.roots(out, scan)?;
-                scan.copy(out, values)?;
-                if let Some(context) = entering {
-                    context.roots(out, scan)?;
-                }
-            }
-            Self::HandlerExit(_) | Self::LibraryInitialized(_) => {}
-        }
-        Ok(())
+        root_trace::frame(self, out, scan)
     }
     pub fn bytes(&self) -> usize {
         core::mem::size_of::<Self>().saturating_add(match self {
@@ -2422,63 +2343,10 @@ impl Vm {
         roots.extend_from_slice(&self.current_ports);
         roots.extend_from_slice(&self.standard_ports);
         scan.copy_iter(&mut roots, self.library_initializers.values())?;
-        for activation in &self.activations {
-            activation.continuation.roots(&mut roots, &mut scan)?;
-            if let Some((procedure, args)) = &activation.pending {
-                roots.push(procedure.clone());
-                scan.copy(&mut roots, args)?;
-            }
-            if let Some(values) = &activation.result {
-                scan.copy(&mut roots, values)?;
-            }
-        }
-        if let Some((target, values, dynamic)) = &self.expansion_escape {
-            target.roots(&mut roots, &mut scan)?;
-            scan.copy(&mut roots, values)?;
-            for context in dynamic {
-                context.roots(&mut roots, &mut scan)?;
-            }
-        }
-        for f in &self.frames {
-            f.roots(&mut roots, &mut scan)?;
-        }
-        for context in &self.dynamic {
-            context.roots(&mut roots, &mut scan)?;
-        }
         scan.copy_iter(&mut roots, self.record_uids.iter().map(|(_, rtd)| rtd))?;
         scan.copy_iter(&mut roots, self.condition_types.values())?;
-        if let Some(v) = &self.result {
-            scan.copy(&mut roots, v)?;
-        }
-        if let Some((proc, args)) = &self.pending {
-            roots.push(proc.clone());
-            scan.copy(&mut roots, args)?;
-        }
         let mut code_roots = Worklist::new();
-        roots.check()?;
-        for (function, environment) in &self.debug_failure_frames {
-            scan.visit()?;
-            roots.push(environment.clone());
-            code_roots.push(*function);
-            roots.check()?;
-            code_roots.check()?;
-        }
-        code_roots.extend(self.last_code);
-        for frame in &self.frames {
-            frame.code_roots(&mut code_roots, &mut scan)?;
-        }
-        if let Some(frame) = &self.diagnostic_frame {
-            frame.roots(&mut roots, &mut scan)?;
-            frame.code_roots(&mut code_roots, &mut scan)?;
-        }
-        for activation in &self.activations {
-            activation
-                .continuation
-                .code_roots(&mut code_roots, &mut scan)?;
-        }
-        if let Some((target, _, _)) = &self.expansion_escape {
-            target.code_roots(&mut code_roots, &mut scan)?;
-        }
+        root_trace::control(self, &mut roots, &mut code_roots, &mut scan)?;
         let live_code =
             self.heap
                 .collect_with_code(roots, code_roots, &self.functions, cancellation)?;
@@ -3206,7 +3074,9 @@ impl Vm {
                         self.charge_snapshot(bytes)?;
                         let target =
                             snapshot::copy(self, &self.frames, &self.dynamic, self.activation)?;
-                        let k = self.heap.alloc(Object::Continuation(target))?;
+                        let k = self
+                            .heap
+                            .alloc(Object::Continuation(snapshot::shared(target)?))?;
                         proc = p;
                         args = return_bundle([k])?;
                     }
@@ -3263,7 +3133,7 @@ impl Vm {
                     return self.deliver(return_bundle([value])?);
                 }
                 _ => match self.callable_object(&proc, args.len())? {
-                    Object::Native(native) => match native.call(self, args)? {
+                    Callable::Native(native) => match native.call(self, args)? {
                         primitives::Action::Return(values) => return self.deliver(values),
                         primitives::Action::Apply(p, a) => {
                             proc = p;
@@ -3276,7 +3146,7 @@ impl Vm {
                             ));
                         }
                     },
-                    Object::Closure { function, env } => {
+                    Callable::Closure { function, env } => {
                         let f = &self.functions[function];
                         if args.len() < f.params.len()
                             || (f.rest.is_none() && args.len() != f.params.len())
@@ -3312,7 +3182,7 @@ impl Vm {
                         })?;
                         return Ok(());
                     }
-                    Object::Continuation(target) => {
+                    Callable::Continuation(target) => {
                         if target.activation != self.activation
                             && self
                                 .activations
@@ -3328,7 +3198,6 @@ impl Vm {
                         }
                         return self.transfer(target, args);
                     }
-                    _ => return Err(Error::try_message(ErrorKind::Type, "Expected procedure")),
                 },
             }
         }
@@ -3429,7 +3298,7 @@ impl Vm {
             _ => None,
         }
     }
-    fn callable_object(&self, value: &Value, arity: usize) -> Result<Object> {
+    fn callable_object(&self, value: &Value, arity: usize) -> Result<Callable> {
         let object = self.heap.get(value)?;
         match object {
             Object::CaseClosure(clauses) => {
@@ -3439,7 +3308,7 @@ impl Vm {
                         self.charge_work(1)?;
                     }
                     let closure = self.heap.get(clause)?;
-                    let Object::Closure { function, .. } = closure else {
+                    let Object::Closure { function, env } = closure else {
                         return Err(Error::try_message(
                             ErrorKind::State,
                             "Invalid case-lambda clause",
@@ -3447,7 +3316,10 @@ impl Vm {
                     };
                     let f = &self.functions[*function];
                     if arity >= f.params.len() && (f.rest.is_some() || arity == f.params.len()) {
-                        return Ok(closure.clone());
+                        return Ok(Callable::Closure {
+                            function: *function,
+                            env: env.clone(),
+                        });
                     }
                 }
                 Err(Error::try_message(
@@ -3457,14 +3329,18 @@ impl Vm {
             }
             Object::Continuation(target) => {
                 self.charge_snapshot(target.logical_bytes())?;
-                Ok(Object::Continuation(snapshot::copy(
+                Ok(Callable::Continuation(snapshot::copy(
                     self,
                     &target.frames,
                     &target.dynamic,
                     target.activation,
                 )?))
             }
-            Object::Native(_) | Object::Closure { .. } => Ok(object.clone()),
+            Object::Native(native) => Ok(Callable::Native(native.clone())),
+            Object::Closure { function, env } => Ok(Callable::Closure {
+                function: *function,
+                env: env.clone(),
+            }),
             _ => Err(Error::try_message(ErrorKind::Type, "Expected procedure")),
         }
     }
@@ -4401,11 +4277,11 @@ mod control_snapshot_budget_tests {
         let mut vm = Vm::default();
         let value = vm
             .heap
-            .alloc(Object::Continuation(Continuation {
+            .alloc(Object::Continuation(triomphe::Arc::new(Continuation {
                 frames: vec![Frame::Preserve(vec![Value::Boolean(true); 4096])],
                 dynamic: Vec::new(),
                 activation: vm.activation,
-            }))
+            })))
             .unwrap();
         budget(&mut vm, 1 << 20, 1);
         vm.running = true;
