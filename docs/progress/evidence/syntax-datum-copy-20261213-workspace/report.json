@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "生产Pattern不再提供Clone后，两个vec重复构造夹具编译失败；已改为逐个构造相同内容，断言不变，等待新批次复验。",
+  "source_sha256": "7d7c098c6ee8f6c3ee2f75b6e30bd646ad7bf7a26687ee89d8002d42116f9cc1",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "合批全回归发现两处旧测试夹具依赖Clone",
+      "exit_code": 1
+    }
+  ]
+}

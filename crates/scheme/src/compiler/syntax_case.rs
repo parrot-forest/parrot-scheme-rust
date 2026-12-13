@@ -2,7 +2,7 @@ use super::syntax_rules::copy_work;
 use super::*;
 use crate::syntax::{Pattern, Plan, Template, Wrapped};
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) struct Body {
     pub variables: Vec<(String, usize)>,
     pub expression: Datum,
@@ -77,7 +77,7 @@ impl Compiler<'_> {
             _ => {
                 copy_work::datum(self, datum)?;
                 copy_work::reserve_slots(self, output, 1)?;
-                output.push(datum.clone());
+                output.push(datum.try_copy(&self.expansion.cancellation)?);
                 return Ok(());
             }
         };
@@ -108,7 +108,10 @@ impl Compiler<'_> {
                         } else {
                             s(&name)
                         };
-                        bindings.push(list(vec![pattern, expression.clone()]));
+                        bindings.push(list(vec![
+                            pattern,
+                            expression.try_copy(&self.expansion.cancellation)?,
+                        ]));
                         output.push(s(&name));
                         if flatten {
                             output.push(core_form("..."));
@@ -132,7 +135,7 @@ impl Compiler<'_> {
         if start != 0 {
             copy_work::datum(self, &items[0])?;
             copy_work::reserve_slots(self, &mut children, 1)?;
-            children.push(items[0].clone());
+            children.push(items[0].try_copy(&self.expansion.cancellation)?);
         }
         let mut result_tail = None;
         for (index, item) in items.iter().enumerate().skip(start) {
@@ -147,8 +150,9 @@ impl Compiler<'_> {
             {
                 copy_work::forms(self, &items[index..], tail)?;
                 let rest = Datum::List(
-                    items[index..].to_vec(),
-                    tail.cloned().map(boxed_node).transpose()?,
+                    Datum::copy_items(&items[index..], &self.expansion.cancellation)?,
+                    tail.map(|datum| boxed_node(datum.try_copy(&self.expansion.cancellation)?))
+                        .transpose()?,
                     datum.source().cloned(),
                 );
                 result_tail = Some(boxed_node(self.quasisyntax_single(
@@ -365,12 +369,12 @@ impl Compiler<'_> {
             let expression = if parts.len() == 3 {
                 list(vec![
                     core_form("if"),
-                    parts[1].clone(),
-                    parts[2].clone(),
+                    parts[1].try_copy(&self.expansion.cancellation)?,
+                    parts[2].try_copy(&self.expansion.cancellation)?,
                     list(vec![s(&fallback)]),
                 ])
             } else {
-                parts[1].clone()
+                parts[1].try_copy(&self.expansion.cancellation)?
             };
             let mut bindings = Vec::new();
             copy_work::reserve_slots(self, &mut bindings, variables.len())?;
@@ -423,7 +427,10 @@ impl Compiler<'_> {
         self.reserve_wrapper_nodes(6)?;
         Ok(list(vec![
             core_form("let"),
-            list(vec![list(vec![s(&input), args[0].clone()])]),
+            list(vec![list(vec![
+                s(&input),
+                args[0].try_copy(&self.expansion.cancellation)?,
+            ])]),
             next,
         ]))
     }
@@ -448,14 +455,14 @@ impl Compiler<'_> {
             copy_work::forms(self, pair, None)?;
             copy_work::reserve_slots(self, &mut patterns, 1)?;
             copy_work::reserve_slots(self, &mut inputs, 1)?;
-            patterns.push(pair[0].clone());
-            inputs.push(pair[1].clone());
+            patterns.push(pair[0].try_copy(&self.expansion.cancellation)?);
+            inputs.push(pair[1].try_copy(&self.expansion.cancellation)?);
         }
         copy_work::forms(self, &args[1..], None)?;
         self.reserve_wrapper_nodes(8)?;
         let mut body = vec![core_form("let"), list(Vec::new())];
         copy_work::reserve_slots(self, &mut body, args.len() - 1)?;
-        body.extend_from_slice(&args[1..]);
+        Datum::extend_copies(&mut body, &args[1..], &self.expansion.cancellation)?;
         self.syntax_case(&[
             Self::intrinsic("list", inputs),
             list(Vec::new()),

@@ -5,7 +5,7 @@ use alloc::{boxed::Box, collections::BTreeMap, string::String, vec::Vec};
 #[path = "capture_copy_work.rs"]
 pub(super) mod copy_work;
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 enum Pattern {
     Any,
     Variable(String),
@@ -77,7 +77,7 @@ struct TemplateState<'a> {
     path: Vec<usize>,
     introduced: BTreeMap<String, String>,
 }
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 struct Rule {
     pattern: Pattern,
     template: Datum,
@@ -98,7 +98,7 @@ impl Rule {
         })
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) struct Transformer {
     pub(super) source: Option<crate::SourceSpan>,
     rules: Vec<Rule>,
@@ -206,7 +206,9 @@ fn pattern(
         }
         if let Some(binding) = literals.get(name) {
             copy_work::datum(c, binding)?;
-            return Ok(Pattern::Literal(binding.clone()));
+            return Ok(Pattern::Literal(
+                binding.try_copy(&c.expansion.cancellation)?,
+            ));
         }
         if c.keyword_ref(datum) == Some("...") {
             return Err(syntax("Misplaced ellipsis in pattern"));
@@ -593,7 +595,7 @@ impl Transformer {
         }
         Ok(())
     }
-    pub(super) fn parse(c: &mut Compiler<'_>, source: &Datum) -> Result<Self> {
+    pub(super) fn parse(c: &mut Compiler<'_>, source: &Datum) -> Result<triomphe::Arc<Self>> {
         let xs = match source.proper() {
             Ok(xs) => xs,
             Err(_) => return c.procedural_transformer(source),
@@ -607,7 +609,7 @@ impl Transformer {
             }
         }
         if xs.first().and_then(|d| c.keyword_ref(d)) == Some("identifier-syntax") {
-            return Self::identifier(c, source, xs);
+            return Self::identifier(c, source, xs)?.into_shared();
         }
         if xs.first().and_then(|d| c.keyword_ref(d)) != Some("syntax-rules") {
             return c.procedural_transformer(source);
@@ -665,7 +667,7 @@ impl Transformer {
         for rule in &transformer.rules {
             transformer.validate(c, &rule.template, &rule.dimensions, 0, false, 0)?;
         }
-        Ok(transformer)
+        transformer.into_shared()
     }
     fn identifier(c: &mut Compiler<'_>, source: &Datum, xs: &[Datum]) -> Result<Self> {
         let mut getter_dimensions = BTreeMap::new();
@@ -908,8 +910,14 @@ impl Transformer {
                 let mut out = Vec::new();
                 copy_work::reserve_slots(c, &mut out, xs.len())?;
                 out.push(operator);
-                out.extend_from_slice(&xs[1..]);
-                return Ok(Datum::List(out, tail.clone(), datum.source().cloned()));
+                Datum::extend_copies(&mut out, &xs[1..], &c.expansion.cancellation)?;
+                let tail = tail
+                    .as_deref()
+                    .map(|datum| {
+                        crate::syntax::syntax_box(datum.try_copy(&c.expansion.cancellation)?)
+                    })
+                    .transpose()?;
+                return Ok(Datum::List(out, tail, datum.source().cloned()));
             }
             return self
                 .apply(c, getter, datum)?
@@ -1093,7 +1101,7 @@ impl Transformer {
             Datum::Vector(xs, _) => (xs.as_slice(), None, true),
             _ => {
                 copy_work::datum(c, d)?;
-                return Ok(d.clone());
+                return d.try_copy(&c.expansion.cancellation);
             }
         };
         if !escaped && !vector && xs.first().is_some_and(|d| self.is_ellipsis(d)) {

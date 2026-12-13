@@ -118,7 +118,7 @@ impl Instructions {
                                 reserve_input_nodes(operands.iter(), budget, &vm.cancellation)?;
                             }
                         }
-                        op.clone()
+                        op.try_copy(&vm.cancellation)?
                     }
                 });
             }

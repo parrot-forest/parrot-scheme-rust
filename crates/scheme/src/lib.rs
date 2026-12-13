@@ -105,6 +105,7 @@ mod runtime_costs;
 #[cfg(feature = "test-support")]
 #[doc(hidden)]
 pub mod test_support {
+    pub use crate::compiler::SharedInstructionProbe;
     pub use crate::compiler::record_allocation_probe::RealmRecordProbe;
 
     /// 直接调用生产导入入口；测试分配器控制真实内存拒绝。
@@ -132,6 +133,11 @@ pub mod test_support {
     /// 返回编译器标识符的实际存储大小，供测试分配器执行真实拒绝。
     pub fn syntax_identifier_storage_bytes() -> usize {
         core::mem::size_of::<crate::compiler::Identifier>()
+    }
+
+    /// 返回编译器语法节点的实际存储大小，供组合数据拒绝测试使用。
+    pub fn syntax_datum_storage_bytes() -> usize {
+        core::mem::size_of::<crate::compiler::Datum>()
     }
 
     /// 直接构造 VM 使用的文件会话；真实分配拒绝由测试分配器执行。

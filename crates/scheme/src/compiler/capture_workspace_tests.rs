@@ -215,7 +215,7 @@ fn empty_repetition_still_charges_pattern_variable_scan() {
     let limits = Limits::default();
     let mut owner = expansion(1 << 20, 12);
     let mut c = compiler(&limits, &mut owner);
-    let pattern = Pattern::Vector(vec![(Pattern::Any, false); 128]);
+    let pattern = Pattern::Vector((0..128).map(|_| (Pattern::Any, false)).collect());
     let result = sequence_match(
         &mut c,
         &[(pattern, true)],
@@ -749,7 +749,7 @@ fn scope_construction_flat_macro_match_preserves_steps_and_capture_order() {
     let mut owner = expansion(8 << 20, 1 << 20);
     let mut c = compiler(&limits, &mut owner);
     let width = 2048;
-    let mut patterns = vec![(Pattern::Any, false); width];
+    let mut patterns: Vec<_> = (0..width).map(|_| (Pattern::Any, false)).collect();
     let mut data = vec![Datum::Boolean(true, None); width];
     let mut captured = Captures::new();
     assert!(sequence_match(&mut c, &patterns, None, &data, None, &mut captured).unwrap());

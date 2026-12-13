@@ -291,6 +291,8 @@ pub(crate) enum Datum {
     SyntaxPlan(triomphe::Arc<crate::syntax::Plan>),
     PatternBody(triomphe::Arc<syntax_case::Body>),
 }
+// 生产编译路径必须使用可失败复制，禁止隐式容器克隆重新引入终止式分配。
+#[cfg(test)]
 impl Clone for Datum {
     fn clone(&self) -> Self {
         // 合成语法仍包含未编译的源码子树；复制它们不能叠加宿主调用栈。
@@ -501,17 +503,32 @@ impl Datum {
         tail: Option<&Self>,
         cancellation: &crate::Cancellation,
     ) -> Result<Self> {
-        let mut children = Vec::new();
-        children
-            .try_reserve_exact(items.len())
-            .map_err(|_| Error::allocation_failed("Cannot copy syntax list"))?;
-        for item in items {
-            children.push(item.try_copy(cancellation)?);
-        }
+        let children = Self::copy_items(items, cancellation)?;
         let tail = tail
             .map(|d| crate::syntax::syntax_box(d.try_copy(cancellation)?))
             .transpose()?;
         Ok(Self::List(children, tail, None))
+    }
+
+    fn copy_items(items: &[Self], cancellation: &crate::Cancellation) -> Result<Vec<Self>> {
+        let mut output = Vec::new();
+        Self::extend_copies(&mut output, items, cancellation)?;
+        Ok(output)
+    }
+
+    fn extend_copies(
+        output: &mut Vec<Self>,
+        items: &[Self],
+        cancellation: &crate::Cancellation,
+    ) -> Result<()> {
+        cancellation.check()?;
+        output
+            .try_reserve_exact(items.len())
+            .map_err(|_| Error::allocation_failed("Cannot copy syntax list"))?;
+        for item in items {
+            output.push(item.try_copy(cancellation)?);
+        }
+        Ok(())
     }
 
     pub(crate) fn trace_roots(
@@ -666,7 +683,7 @@ impl Datum {
         }
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) struct RecordSetup {
     source: Option<crate::SourceSpan>,
     name: String,
@@ -736,22 +753,37 @@ impl Instructions {
             .unwrap_or_default()
     }
 
-    fn push(&mut self, op: Op) -> Result<()> {
-        self.try_reserve_push(1)?;
+    fn push_reserved(&mut self, op: Op) {
         triomphe::Arc::get_mut(self.0.as_mut().expect("reserved instruction storage"))
             .expect("private instruction storage after reservation")
             .push(op);
-        Ok(())
     }
 
+    #[cfg(test)]
     pub(crate) fn as_mut_slice(&mut self) -> &mut [Op] {
-        self.0
-            .as_mut()
-            .map_or(&mut [], |code| triomphe::Arc::make_mut(code).as_mut_slice())
+        self.try_as_mut_slice(&crate::Cancellation::default())
+            .expect("fixture instruction storage")
+    }
+
+    fn try_as_mut_slice(&mut self, cancellation: &crate::Cancellation) -> Result<&mut [Op]> {
+        if self.0.is_none() {
+            return Ok(&mut []);
+        }
+        self.try_reserve_push(0, cancellation)?;
+        Ok(
+            triomphe::Arc::get_mut(self.0.as_mut().expect("existing instruction storage"))
+                .expect("private instructions after fallible copy")
+                .as_mut_slice(),
+        )
     }
     // 唯一一份指令存储按操作数增长时可能复制整段已共享的字节码；
     // 复制前先确认引用唯一，失败时原字节码保持共享且可分片回收。
-    fn try_reserve_push(&mut self, additional: usize) -> Result<()> {
+    fn try_reserve_push(
+        &mut self,
+        additional: usize,
+        cancellation: &crate::Cancellation,
+    ) -> Result<()> {
+        cancellation.check()?;
         match self.0.as_mut() {
             None => {
                 let mut code = Vec::new();
@@ -769,9 +801,14 @@ impl Instructions {
                         .map_err(|_| Error::allocation_failed("Cannot grow compiled bytecode"))?;
                 } else {
                     let mut copy = Vec::new();
-                    copy.try_reserve_exact(code.len() + additional)
+                    let count = code.len().checked_add(additional).ok_or_else(|| {
+                        Error::allocation_failed("Shared bytecode capacity overflow")
+                    })?;
+                    copy.try_reserve_exact(count)
                         .map_err(|_| Error::allocation_failed("Cannot copy shared bytecode"))?;
-                    copy.extend(code.iter().cloned());
+                    for op in code.iter() {
+                        copy.push(op.try_copy(cancellation)?);
+                    }
                     self.0 =
                         Some(triomphe::Arc::try_new(copy).map_err(|_| {
                             Error::allocation_failed("Cannot copy shared bytecode")
@@ -783,7 +820,72 @@ impl Instructions {
     }
 }
 
-#[derive(Clone, Debug)]
+#[cfg(feature = "test-support")]
+pub struct SharedInstructionProbe {
+    original: Instructions,
+    candidate: Instructions,
+}
+
+#[cfg(feature = "test-support")]
+impl SharedInstructionProbe {
+    pub fn try_new(value: RuntimeDatum) -> Result<Self> {
+        let mut code = Vec::new();
+        code.try_reserve_exact(2)
+            .map_err(|_| Error::allocation_failed("Cannot allocate probe instructions"))?;
+        code.push(Op::Constant(value));
+        code.push(Op::Jump(1));
+        let original =
+            Instructions(Some(triomphe::Arc::try_new(code).map_err(|_| {
+                Error::allocation_failed("Cannot share probe instructions")
+            })?));
+        Ok(Self {
+            candidate: original.clone(),
+            original,
+        })
+    }
+
+    pub fn append(&mut self, cancellation: &crate::Cancellation) -> Result<()> {
+        self.candidate.try_reserve_push(1, cancellation)?;
+        self.candidate.push_reserved(Op::Return);
+        Ok(())
+    }
+
+    pub fn patch(&mut self, cancellation: &crate::Cancellation) -> Result<()> {
+        self.candidate.try_as_mut_slice(cancellation)?[1] = Op::Jump(0);
+        Ok(())
+    }
+
+    pub fn shares_original(&self) -> bool {
+        triomphe::Arc::ptr_eq(
+            self.original.0.as_ref().unwrap(),
+            self.candidate.0.as_ref().unwrap(),
+        )
+    }
+
+    pub fn lengths(&self) -> (usize, usize) {
+        (self.original.len(), self.candidate.len())
+    }
+
+    pub fn jump_targets(&self) -> (usize, usize) {
+        let (Op::Jump(original), Op::Jump(candidate)) = (&self.original[1], &self.candidate[1])
+        else {
+            unreachable!()
+        };
+        (*original, *candidate)
+    }
+
+    pub fn values(&self) -> (&RuntimeDatum, &RuntimeDatum) {
+        let (Op::Constant(original), Op::Constant(candidate)) =
+            (&self.original[0], &self.candidate[0])
+        else {
+            unreachable!()
+        };
+        (original, candidate)
+    }
+}
+
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone))]
 pub(crate) enum Op {
     NativeHost(usize),
     Constant(RuntimeDatum),
@@ -814,6 +916,57 @@ pub(crate) enum Op {
     Closure(usize),
     Call(usize, bool),
     Return,
+}
+
+impl Op {
+    fn try_copy(&self, cancellation: &crate::Cancellation) -> Result<Self> {
+        cancellation.check()?;
+        Ok(match self {
+            Self::NativeHost(index) => Self::NativeHost(*index),
+            Self::Constant(value) => Self::Constant(value.copy_for_location(Some(cancellation))?),
+            Self::SyntaxPlan(plan) => {
+                Self::SyntaxPlan(crate::syntax::syntax_box(plan.try_copy(cancellation)?)?)
+            }
+            Self::Builtin(name) => Self::Builtin(name),
+            Self::InvokeLibrary { library, function } => Self::InvokeLibrary {
+                library: *library,
+                function: *function,
+            },
+            Self::Load(name) => Self::Load(crate::syntax::identifier_text(name)?),
+            Self::Standard(name) => Self::Standard(crate::syntax::identifier_text(name)?),
+            Self::Declare(name) => Self::Declare(crate::syntax::identifier_text(name)?),
+            Self::Define(name) => Self::Define(crate::syntax::identifier_text(name)?),
+            Self::Initialize(name) => Self::Initialize(crate::syntax::identifier_text(name)?),
+            Self::Set(name) => Self::Set(crate::syntax::identifier_text(name)?),
+            Self::Pop => Self::Pop,
+            Self::Dup => Self::Dup,
+            Self::Swap => Self::Swap,
+            Self::CaseLambda(count) => Self::CaseLambda(*count),
+            Self::CaseMatch(values) => {
+                let mut copy = Vec::new();
+                copy.try_reserve_exact(values.len())
+                    .map_err(|_| Error::allocation_failed("Cannot copy bytecode operands"))?;
+                for value in values {
+                    copy.push(value.copy_for_location(Some(cancellation))?);
+                }
+                Self::CaseMatch(copy)
+            }
+            Self::BindValues {
+                function,
+                groups,
+                tail,
+            } => Self::BindValues {
+                function: *function,
+                groups: groups.clone(),
+                tail: *tail,
+            },
+            Self::Jump(target) => Self::Jump(*target),
+            Self::JumpFalse(target) => Self::JumpFalse(*target),
+            Self::Closure(function) => Self::Closure(*function),
+            Self::Call(count, tail) => Self::Call(*count, *tail),
+            Self::Return => Self::Return,
+        })
+    }
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum TraceScope {
@@ -2154,7 +2307,7 @@ impl Compiler<'_> {
                 "%condition-type",
                 vec![list(vec![
                     core_form("record-type-descriptor"),
-                    args[1].clone(),
+                    args[1].try_copy(&self.expansion.cancellation)?,
                 ])],
             );
             for field in &args[4..] {
@@ -2248,33 +2401,36 @@ impl Compiler<'_> {
                         {
                             return Err(bad("Record cannot be its own parent"));
                         }
-                        parent = list(vec![core_form("record-type-descriptor"), parts[1].clone()]);
+                        parent = list(vec![
+                            core_form("record-type-descriptor"),
+                            parts[1].try_copy(&self.expansion.cancellation)?,
+                        ]);
                         parent_cd = list(vec![
                             core_form("record-constructor-descriptor"),
-                            parts[1].clone(),
+                            parts[1].try_copy(&self.expansion.cancellation)?,
                         ]);
                     }
                     "parent-rtd" => {
                         if parts.len() != 3 || seen.contains("parent") {
                             return Err(bad("Invalid parent-rtd clause"));
                         }
-                        parent = parts[1].clone();
-                        parent_cd = parts[2].clone();
+                        parent = parts[1].try_copy(&self.expansion.cancellation)?;
+                        parent_cd = parts[2].try_copy(&self.expansion.cancellation)?;
                     }
                     "protocol" => {
                         if parts.len() != 2 {
                             return Err(bad("Invalid protocol clause"));
                         }
-                        protocol = parts[1].clone();
+                        protocol = parts[1].try_copy(&self.expansion.cancellation)?;
                     }
                     "sealed" | "opaque" => {
                         if parts.len() != 2 || !matches!(parts[1], Datum::Boolean(_, _)) {
                             return Err(bad("Expected literal boolean"));
                         }
                         if key == "sealed" {
-                            sealed = parts[1].clone();
+                            sealed = parts[1].try_copy(&self.expansion.cancellation)?;
                         } else {
-                            opaque = parts[1].clone();
+                            opaque = parts[1].try_copy(&self.expansion.cancellation)?;
                         }
                     }
                     "nongenerative" => {
@@ -2341,7 +2497,10 @@ impl Compiler<'_> {
         ];
         for (index, (accessor, mutator)) in accessors.into_iter().enumerate() {
             let index = Datum::Constant(RuntimeDatum::Number(crate::Number::integer(index as i64)));
-            let getter = Self::intrinsic("record-accessor", vec![s(&rtd), index.clone()]);
+            let getter = Self::intrinsic(
+                "record-accessor",
+                vec![s(&rtd), index.try_copy(&self.expansion.cancellation)?],
+            );
             let getter = if condition {
                 Self::intrinsic("condition-accessor", vec![s(&rtd), getter])
             } else {
@@ -2448,7 +2607,7 @@ impl Compiler<'_> {
                 if marker == "unquote-splicing" {
                     return Err(error("Splicing requires sequence context"));
                 }
-                return Ok(xs[1].clone());
+                return xs[1].try_copy(&self.expansion.cancellation);
             }
             let retained = Datum::Constant(xs[0].runtime()?);
             let operands = if marker == "quasiquote" {
@@ -2519,7 +2678,7 @@ impl Compiler<'_> {
                                 } else {
                                     "append"
                                 },
-                                vec![part.clone(), result],
+                                vec![part.try_copy(&self.expansion.cancellation)?, result],
                             );
                         }
                     } else {
@@ -2607,7 +2766,9 @@ impl Compiler<'_> {
         };
         // 指令、源码位置与词法深度必须同步增长。三项都在顺序号提交前预留，
         // 任一项被拒绝时该次 emit 不留下半条指令。
-        function.code.try_reserve_push(1)?;
+        function
+            .code
+            .try_reserve_push(1, &self.expansion.cancellation)?;
         function
             .locations
             .try_reserve(1)
@@ -2617,16 +2778,20 @@ impl Compiler<'_> {
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Cannot grow compiled lexical depths"))?;
         self.count += 1;
-        function.code.push(op)?;
+        function.code.push_reserved(op);
         function.locations.push(self.location.clone());
         function.lexical_depths.push(lexical_depth);
         Ok(at)
     }
-    fn patch(&mut self, f: usize, at: usize, target: usize) {
-        match &mut self.functions[f].code.as_mut_slice()[at] {
+    fn patch(&mut self, f: usize, at: usize, target: usize) -> Result<()> {
+        match &mut self.functions[f]
+            .code
+            .try_as_mut_slice(&self.expansion.cancellation)?[at]
+        {
             Op::Jump(n) | Op::JumpFalse(n) => *n = target,
             _ => unreachable!(),
         }
+        Ok(())
     }
     fn keyword(&self, d: &Datum) -> Option<String> {
         self.keyword_ref(d).map(String::from)
@@ -2760,7 +2925,7 @@ impl Compiler<'_> {
         }
         let id = self.reserve_macro(name)?;
         let transformer = syntax_rules::Transformer::parse(self, source)?;
-        self.macros.prepare_write(0, self.expansion)?[id] = Some(transformer.into_shared()?);
+        self.macros.prepare_write(0, self.expansion)?[id] = Some(transformer);
         Ok(())
     }
     fn reserve_macro(&mut self, name: String) -> Result<usize> {
@@ -3006,7 +3171,7 @@ impl Compiler<'_> {
             self.macro_scopes.last_mut().unwrap().region.take()
         };
         for (name, source) in parsed {
-            let transformer = syntax_rules::Transformer::parse(self, source)?.into_shared()?;
+            let transformer = syntax_rules::Transformer::parse(self, source)?;
             if recursive {
                 let id = *self
                     .macro_scopes
@@ -3779,17 +3944,25 @@ impl Compiler<'_> {
             if !names.insert(n) {
                 return Err(error("Duplicate do binding"));
             }
-            initial.push(list(binding[..2].to_vec()));
-            steps.push(binding.get(2).unwrap_or(&binding[0]).clone());
+            initial.push(list(Datum::copy_items(
+                &binding[..2],
+                &self.expansion.cancellation,
+            )?));
+            steps.push(
+                binding
+                    .get(2)
+                    .unwrap_or(&binding[0])
+                    .try_copy(&self.expansion.cancellation)?,
+            );
         }
         let mut success = vec![core_form("begin")];
-        success.extend_from_slice(&test[1..]);
+        Datum::extend_copies(&mut success, &test[1..], &self.expansion.cancellation)?;
         let mut repeat = vec![core_form("begin")];
-        repeat.extend_from_slice(&args[2..]);
+        Datum::extend_copies(&mut repeat, &args[2..], &self.expansion.cancellation)?;
         repeat.push(list(steps));
         let body = list(vec![
             core_form("if"),
-            test[0].clone(),
+            test[0].try_copy(&self.expansion.cancellation)?,
             if test.len() == 1 {
                 Datum::Unspecified
             } else {
@@ -3972,7 +4145,7 @@ impl Compiler<'_> {
             }
             ends.push(self.emit(f, Op::Jump(0))?);
             if let Some(at) = failed {
-                self.patch(f, at, self.functions[f].code.len());
+                self.patch(f, at, self.functions[f].code.len())?;
                 self.emit(f, Op::Pop)?;
             }
         }
@@ -3984,7 +4157,7 @@ impl Compiler<'_> {
             }
         }
         for at in ends {
-            self.patch(f, at, self.functions[f].code.len());
+            self.patch(f, at, self.functions[f].code.len())?;
         }
         Ok(())
     }
@@ -4065,7 +4238,7 @@ impl Compiler<'_> {
             })?;
             ends.push(self.emit(f, Op::Jump(0))?);
             if let Some(at) = failed {
-                self.patch(f, at, self.functions[f].code.len());
+                self.patch(f, at, self.functions[f].code.len())?;
             }
         }
         if !has_else {
@@ -4073,7 +4246,7 @@ impl Compiler<'_> {
             self.emit(f, Op::Constant(RuntimeDatum::Unspecified))?;
         }
         for at in ends {
-            self.patch(f, at, self.functions[f].code.len());
+            self.patch(f, at, self.functions[f].code.len())?;
         }
         Ok(())
     }
@@ -4169,28 +4342,54 @@ impl Compiler<'_> {
             list(xs)
         };
         let thunk = |body: Datum| lambda(list(vec![]), vec![body]);
-        let reraise = Self::intrinsic("raise-continuable", vec![condition.clone()]);
-        let fallback = list(vec![resume.clone(), thunk(reraise)]);
+        let reraise = Self::intrinsic(
+            "raise-continuable",
+            vec![condition.try_copy(&self.expansion.cancellation)?],
+        );
+        let fallback = list(vec![
+            resume.try_copy(&self.expansion.cancellation)?,
+            thunk(reraise),
+        ]);
         // Classify else and => when the handler lambda's parameter is in scope.
         let mut dispatch = vec![core_form("guard-dispatch"), fallback];
-        dispatch.extend_from_slice(&spec[1..]);
+        Datum::extend_copies(&mut dispatch, &spec[1..], &self.expansion.cancellation)?;
         let dispatch = list(vec![
-            lambda(list(vec![spec[0].clone()]), vec![list(dispatch)]),
-            condition.clone(),
+            lambda(
+                list(vec![spec[0].try_copy(&self.expansion.cancellation)?]),
+                vec![list(dispatch)],
+            ),
+            condition.try_copy(&self.expansion.cancellation)?,
         ]);
-        let jump = list(vec![escape.clone(), thunk(dispatch)]);
+        let jump = list(vec![
+            escape.try_copy(&self.expansion.cancellation)?,
+            thunk(dispatch),
+        ]);
         let handler_result =
             Self::intrinsic("call/cc", vec![lambda(list(vec![resume]), vec![jump])]);
         let handler = lambda(list(vec![condition]), vec![list(vec![handler_result])]);
-        let apply_values =
-            Self::intrinsic("apply", vec![Datum::Builtin("values"), results.clone()]);
+        let apply_values = Self::intrinsic(
+            "apply",
+            vec![
+                Datum::Builtin("values"),
+                results.try_copy(&self.expansion.cancellation)?,
+            ],
+        );
         let success = lambda(
             results,
-            vec![list(vec![escape.clone(), thunk(apply_values)])],
+            vec![list(vec![
+                escape.try_copy(&self.expansion.cancellation)?,
+                thunk(apply_values),
+            ])],
         );
         let body = Self::intrinsic(
             "call-with-values",
-            vec![lambda(list(vec![]), args[1..].to_vec()), success],
+            vec![
+                lambda(
+                    list(vec![]),
+                    Datum::copy_items(&args[1..], &self.expansion.cancellation)?,
+                ),
+                success,
+            ],
         );
         let handle = Self::intrinsic("with-exception-handler", vec![handler, thunk(body)]);
         let protect = Self::intrinsic("call/cc", vec![lambda(list(vec![escape]), vec![handle])]);
@@ -4395,14 +4594,14 @@ impl Compiler<'_> {
         let jf = self.emit(f, Op::JumpFalse(0))?;
         self.expr(f, &args[1], tail, depth + 1)?;
         let end = self.emit(f, Op::Jump(0))?;
-        self.patch(f, jf, self.functions[f].code.len());
+        self.patch(f, jf, self.functions[f].code.len())?;
         self.expr(
             f,
             args.get(2).unwrap_or(&Datum::Unspecified),
             tail,
             depth + 1,
         )?;
-        self.patch(f, end, self.functions[f].code.len());
+        self.patch(f, end, self.functions[f].code.len())?;
         Ok(())
     }
     fn compile_begin(&mut self, f: usize, args: &[Datum], tail: bool, depth: usize) -> Result<()> {
@@ -4432,7 +4631,11 @@ impl Compiler<'_> {
                 if args.len() != 1 {
                     return Err(error("delay requires one expression"));
                 }
-                let thunk = list(vec![core_form("lambda"), list(vec![]), args[0].clone()]);
+                let thunk = list(vec![
+                    core_form("lambda"),
+                    list(vec![]),
+                    args[0].try_copy(&self.expansion.cancellation)?,
+                ]);
                 let expanded = Self::intrinsic("%make-promise", vec![thunk]);
                 self.expr(f, &expanded, tail, depth + 1)?;
             }
@@ -4456,7 +4659,10 @@ impl Compiler<'_> {
                 }) {
                     return Err(Error::try_message(ErrorKind::Syntax, "Invalid file option"));
                 }
-                let quoted = list(vec![core_form("quote"), list(args.to_vec())]);
+                let quoted = list(vec![
+                    core_form("quote"),
+                    list(Datum::copy_items(args, &self.expansion.cancellation)?),
+                ]);
                 self.expr(
                     f,
                     &Self::intrinsic("%file-options", vec![quoted]),
@@ -4495,7 +4701,10 @@ impl Compiler<'_> {
                         &Self::intrinsic(
                             "make-record-constructor-descriptor",
                             vec![
-                                list(vec![core_form("record-type-descriptor"), args[0].clone()]),
+                                list(vec![
+                                    core_form("record-type-descriptor"),
+                                    args[0].try_copy(&self.expansion.cancellation)?,
+                                ]),
                                 Datum::Boolean(false, None),
                                 Datum::Boolean(false, None),
                             ],
@@ -4554,7 +4763,7 @@ impl Compiler<'_> {
                 self.emit(f, Op::Dup)?;
                 let failed = self.emit(f, Op::JumpFalse(0))?;
                 let done = self.emit(f, Op::Jump(0))?;
-                self.patch(f, failed, self.functions[f].code.len());
+                self.patch(f, failed, self.functions[f].code.len())?;
                 self.emit(f, Op::Pop)?;
                 let failure = Self::intrinsic(
                     "assertion-violation",
@@ -4565,7 +4774,7 @@ impl Compiler<'_> {
                     ],
                 );
                 self.expr(f, &failure, tail, depth + 1)?;
-                self.patch(f, done, self.functions[f].code.len());
+                self.patch(f, done, self.functions[f].code.len())?;
             }
             Some("define") => {
                 if !definition {
@@ -4632,7 +4841,7 @@ impl Compiler<'_> {
                 for clause in args {
                     let clause = clause.proper()?;
                     let mut lambda = vec![core_form("lambda")];
-                    lambda.extend_from_slice(clause);
+                    Datum::extend_copies(&mut lambda, clause, &self.expansion.cancellation)?;
                     self.expr(f, &list(lambda), false, depth + 1)?;
                 }
                 self.emit(f, Op::CaseLambda(args.len()))?;
@@ -4655,13 +4864,13 @@ impl Compiler<'_> {
                             } else {
                                 let done = self.emit(f, Op::Jump(0))?;
                                 ends.push(done);
-                                self.patch(f, jf, self.functions[f].code.len());
+                                self.patch(f, jf, self.functions[f].code.len())?;
                                 self.emit(f, Op::Pop)?;
                             }
                         }
                     }
                     for at in ends {
-                        self.patch(f, at, self.functions[f].code.len());
+                        self.patch(f, at, self.functions[f].code.len())?;
                     }
                 }
             }
@@ -4672,11 +4881,14 @@ impl Compiler<'_> {
                 self.emit(f, Op::Constant(RuntimeDatum::Unspecified))?;
             }
             Some("syntax-rules" | "identifier-syntax") if self.transformer_depth > 0 => {
-                let transformer = syntax_rules::Transformer::parse(self, &list(xs.to_vec()))?;
+                let transformer = syntax_rules::Transformer::parse(
+                    self,
+                    &list(Datum::copy_items(xs, &self.expansion.cancellation)?),
+                )?;
                 self.emit(
                     f,
                     Op::SyntaxPlan(crate::syntax::syntax_box(crate::syntax::Plan::Derived(
-                        transformer.into_shared()?,
+                        transformer,
                     ))?),
                 )?;
             }
@@ -4715,19 +4927,19 @@ impl Compiler<'_> {
             return Err(error("Conditional body missing"));
         }
         let mut body = vec![core_form("begin")];
-        body.extend_from_slice(&args[1..]);
+        Datum::extend_copies(&mut body, &args[1..], &self.expansion.cancellation)?;
         let body = list(body);
         let expanded = if keyword.as_deref() == Some("when") {
             list(vec![
                 core_form("if"),
-                args[0].clone(),
+                args[0].try_copy(&self.expansion.cancellation)?,
                 body,
                 Datum::Unspecified,
             ])
         } else {
             list(vec![
                 core_form("if"),
-                args[0].clone(),
+                args[0].try_copy(&self.expansion.cancellation)?,
                 Datum::Unspecified,
                 body,
             ])

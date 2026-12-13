@@ -1255,6 +1255,173 @@ fn quoted_sequence_storage_failure_preserves_binding_and_retries() {
 }
 
 #[test]
+fn syntax_compilation_literal_copy_failure_preserves_state_and_retries() {
+    let payload = "x".repeat(257);
+    let cases = [
+        ("delay", r#"(set! retained (force (delay "PAYLOAD")))"#),
+        ("when", r#"(when #t (set! retained "PAYLOAD"))"#),
+        ("unless", r#"(unless #f (set! retained "PAYLOAD"))"#),
+        (
+            "do",
+            r#"(do ((value "PAYLOAD" value) (i 0 (+ i 1))) ((= i 1) (set! retained value)))"#,
+        ),
+        (
+            "guard",
+            r#"(set! retained (guard (c ((string? c) c)) (raise "PAYLOAD")))"#,
+        ),
+        ("quasiquote", r#"(set! retained (car `(,"PAYLOAD")))"#),
+        ("splice", r#"(set! retained (car `(,@(list "PAYLOAD"))))"#),
+        (
+            "record",
+            r#"(define-record-type cell (fields value) (protocol (lambda (new) (lambda () (new "PAYLOAD"))))) (set! retained (cell-value (make-cell)))"#,
+        ),
+        (
+            "syntax-rules",
+            r#"(define-syntax m (syntax-rules () ((_) "PAYLOAD"))) (set! retained (m))"#,
+        ),
+        (
+            "derived-transformer",
+            r#"(define-syntax m (let () (syntax-rules () ((_) "PAYLOAD")))) (set! retained (m))"#,
+        ),
+        (
+            "identifier-syntax",
+            r#"(define-syntax choose (identifier-syntax (lambda (x) x))) (set! retained (choose "PAYLOAD"))"#,
+        ),
+        (
+            "syntax-case",
+            r#"(define-syntax m (lambda (form) (syntax-case form () ((_ x) #'x)))) (set! retained (m "PAYLOAD"))"#,
+        ),
+        (
+            "with-syntax",
+            r#"(define-syntax m (lambda (form) (with-syntax ((x #'"PAYLOAD")) #'x))) (set! retained (m))"#,
+        ),
+        (
+            "quasisyntax",
+            r#"(define-syntax m (lambda (form) #`(quote #,(datum->syntax #'m "PAYLOAD")))) (set! retained (m))"#,
+        ),
+        (
+            "case-relocation",
+            r#"(define-syntax m (lambda (form) (case 'PAYLOAD ((PAYLOAD) #'"PAYLOAD") (else #'#f)))) (set! retained (m))"#,
+        ),
+    ];
+    let selected = std::env::var("PARROT_SCHEME_DATUM_CASE").ok();
+    let mut checked = 0;
+    for (case, template) in cases {
+        if selected.as_deref().is_some_and(|selected| selected != case) {
+            continue;
+        }
+        checked += 1;
+        let source = template.replace("PAYLOAD", &payload);
+        let ready = || {
+            let mut vm = Vm::default();
+            vm.enable_interaction().unwrap();
+            vm.eval("(import (for (rnrs) run expand)) (define retained 'old) (define-syntax stable (syntax-rules () ((_) 41)))")
+                .unwrap();
+            vm
+        };
+        let mut vm = ready();
+        ACTIVE.set(Some(Injection {
+            watch_size: payload.len(),
+            ..Default::default()
+        }));
+        let outcome = vm.start(&source);
+        let trace = ACTIVE.replace(None).unwrap();
+        outcome.unwrap();
+        assert!(trace.matches > 0, "{case}: no literal storage observed");
+        eprintln!("syntax-copy case={case} sites={}", trace.matches);
+        for persistent in [false, true] {
+            for skip_watched in 0..trace.matches {
+                let mut vm = ready();
+                eprintln!(
+                    "syntax-copy reject case={case} site={skip_watched} persistent={persistent}"
+                );
+                ACTIVE.set(Some(Injection {
+                    watch_size: payload.len(),
+                    reject_watched_size: true,
+                    skip_watched,
+                    persistent,
+                    ..Default::default()
+                }));
+                let outcome = vm.start(&source);
+                let denied = ACTIVE.replace(None).unwrap();
+                assert_eq!(denied.first_denied_size, payload.len());
+                assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+                vm.try_collect_garbage().unwrap();
+                assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+                assert_eq!(vm.eval("(stable)").unwrap().values, ["41"]);
+                vm.eval(&source).unwrap();
+                let value = vm.eval("retained").unwrap();
+                assert_eq!(value.values, [format!("\"{payload}\"")], "{case}");
+            }
+        }
+    }
+    assert!(checked > 0, "unknown syntax copy scenario");
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn syntax_compilation_sequence_copy_failure_preserves_state_and_retries() {
+    const WIDTH: usize = 37;
+    let bytes = WIDTH * parrot_scheme_rust::test_support::syntax_datum_storage_bytes();
+    let elements = "#f ".repeat(WIDTH);
+    for (name, literal, check, expected) in [
+        ("list", format!("({elements})"), "(length retained)", "37"),
+        (
+            "vector",
+            format!("#({elements})"),
+            "(vector-length retained)",
+            "37",
+        ),
+        (
+            "dotted",
+            format!("({elements}. tail)"),
+            "(list-tail retained 37)",
+            "tail",
+        ),
+    ] {
+        let source = format!("(set! retained (force (delay '{literal})))");
+        let ready = || {
+            let mut vm = Vm::default();
+            vm.eval("(define retained 'old)").unwrap();
+            vm
+        };
+        let mut vm = ready();
+        ACTIVE.set(Some(Injection {
+            watch_size: bytes,
+            ..Default::default()
+        }));
+        let outcome = vm.start(&source);
+        let trace = ACTIVE.replace(None).unwrap();
+        outcome.unwrap();
+        assert!(trace.matches > 0);
+        eprintln!(
+            "syntax-sequence case={name} bytes={bytes} sites={}",
+            trace.matches
+        );
+        for persistent in [false, true] {
+            for skip_watched in 0..trace.matches {
+                let mut vm = ready();
+                ACTIVE.set(Some(Injection {
+                    watch_size: bytes,
+                    reject_watched_size: true,
+                    skip_watched,
+                    persistent,
+                    ..Default::default()
+                }));
+                let outcome = vm.start(&source);
+                let denied = ACTIVE.replace(None).unwrap();
+                assert_eq!(denied.first_denied_size, bytes);
+                assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+                vm.try_collect_garbage().unwrap();
+                assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+                vm.eval(&source).unwrap();
+                assert_eq!(vm.eval(check).unwrap().values, [expected]);
+            }
+        }
+    }
+}
+
+#[test]
 fn syntax_template_constant_storage_failure_keeps_old_binding_and_context() {
     const PROGRAM: &str = "(set! retained (syntax->datum (with-syntax ((x #'41)) #'(x 42))))";
     let ready = || before_numeric_call(PROGRAM, "%syntax-render");
@@ -1278,6 +1445,75 @@ fn syntax_template_constant_storage_failure_keeps_old_binding_and_context() {
         "template_dispatch_sites={} rejection_modes=2",
         trace.requests
     );
+}
+
+#[cfg(feature = "test-support")]
+fn reject_shared_instruction_copy(patch: bool) {
+    use parrot_scheme_rust::{Cancellation, Limits, read, test_support::SharedInstructionProbe};
+    let value = read(r#"#("owned-text" (1 . 2) #vu8(1 2 3))"#, &Limits::default())
+        .unwrap()
+        .remove(0);
+    let expected = value.write();
+    let ready = || SharedInstructionProbe::try_new(value.clone()).unwrap();
+    let token = Cancellation::try_new().unwrap();
+    let mutate = |probe: &mut SharedInstructionProbe| {
+        if patch {
+            probe.patch(&token)
+        } else {
+            probe.append(&token)
+        }
+    };
+    let mut probe = ready();
+    ACTIVE.set(Some(Injection::default()));
+    let result = mutate(&mut probe);
+    let trace = ACTIVE.replace(None).unwrap();
+    result.unwrap();
+    assert!(trace.requests > 0);
+    for persistent in [false, true] {
+        for at in 1..=trace.requests {
+            let mut probe = ready();
+            ACTIVE.set(Some(Injection {
+                at,
+                persistent,
+                ..Default::default()
+            }));
+            let result = mutate(&mut probe);
+            let trace = ACTIVE.replace(None).unwrap();
+            assert!(trace.denied > 0);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(probe.shares_original());
+            assert_eq!(probe.lengths(), (2, 2));
+            assert_eq!(probe.jump_targets(), (1, 1));
+            assert_eq!(probe.values().0.write(), expected);
+            assert_eq!(probe.values().1.write(), expected);
+            mutate(&mut probe).unwrap();
+            assert!(!probe.shares_original());
+            assert_eq!(probe.lengths(), if patch { (2, 2) } else { (2, 3) });
+            assert_eq!(probe.jump_targets(), if patch { (1, 0) } else { (1, 1) });
+            assert_eq!(probe.values().0.write(), expected);
+            assert_eq!(probe.values().1.write(), expected);
+        }
+    }
+    let mut cancelled = ready();
+    token.cancel();
+    assert_eq!(
+        mutate(&mut cancelled).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
+    assert!(cancelled.shares_original());
+    eprintln!("shared-bytecode patch={patch} sites={}", trace.requests);
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn shared_instruction_growth_denial_keeps_original_and_retries() {
+    reject_shared_instruction_copy(false);
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn shared_instruction_patch_denial_keeps_original_and_retries() {
+    reject_shared_instruction_copy(true);
 }
 
 #[test]

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "quasisyntax后续257字节申请仍终止，GDB定位到共享字节码中的Op常量深复制。",
+  "source_sha256": "41ce056070dda8aa684070e213d8257e52aaf07b73cadaca52e832957d991e85",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "语法复制迁移后字节码重定位仍终止",
+      "exit_code": 1
+    }
+  ]
+}

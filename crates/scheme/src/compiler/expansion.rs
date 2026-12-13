@@ -654,7 +654,7 @@ impl Compiler<'_> {
     pub(super) fn procedural_transformer(
         &mut self,
         source: &Datum,
-    ) -> Result<syntax_rules::Transformer> {
+    ) -> Result<triomphe::Arc<syntax_rules::Transformer>> {
         let function = self.push_function_slot()?;
         self.transformer_depth += 1;
         let compiled = self.expr(function, source, true, 0);
@@ -676,7 +676,9 @@ impl Compiler<'_> {
             }
             if let Ok(Object::SyntaxPlan(plan)) = vm.heap.get(&values[0]) {
                 if let crate::syntax::Plan::Derived(transformer) = &**plan {
-                    return Ok((**transformer).clone());
+                    // Derived transformers are immutable: retain the existing definition
+                    // instead of duplicating patterns, templates, and their storage.
+                    return Ok(transformer.clone());
                 }
             }
             let (mut procedure, mut variable) = (values[0].clone(), false);
@@ -699,7 +701,7 @@ impl Compiler<'_> {
                 vm.syntax_temporary
             );
             vm.heap.set_binding(&vm.global, &slot, Some(procedure))?;
-            syntax_rules::Transformer::procedural(c, source, slot, variable)
+            syntax_rules::Transformer::procedural(c, source, slot, variable)?.into_shared()
         })
     }
     pub(super) fn apply_transformer(
@@ -1072,7 +1074,7 @@ impl Compiler<'_> {
             Datum::Embedded(v) => self.output_leaf(vm, v)?,
             Datum::Literal(value, _) | Datum::Constant(value) => {
                 self.reserve_output_datum(value, 0)?;
-                d.clone()
+                d.try_copy(&self.expansion.cancellation)?
             }
             Datum::Identifier(id) => {
                 syntax_rules::copy_work::datum(self, d)?;
@@ -1105,7 +1107,7 @@ impl Compiler<'_> {
                     .collect::<Result<_>>()?,
                 source.clone(),
             ),
-            _ => d.clone(),
+            _ => d.try_copy(&self.expansion.cancellation)?,
         })
     }
 }
