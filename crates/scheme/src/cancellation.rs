@@ -110,8 +110,8 @@ impl Cancellation {
         }
     }
     #[cfg(feature = "std")]
-    pub(crate) fn subscribe(&self, signal: &Arc<crate::wake::Signal>) {
-        self.shared.listeners.subscribe(signal);
+    pub(crate) fn subscribe(&self, signal: &crate::wake::Signal) -> crate::Result<()> {
+        self.shared.listeners.subscribe(signal)
     }
     #[cfg(feature = "std")]
     pub(crate) fn needs_poll(&self) -> bool {

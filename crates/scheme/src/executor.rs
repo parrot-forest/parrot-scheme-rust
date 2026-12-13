@@ -81,7 +81,7 @@ impl State {
 struct Control {
     state: Mutex<State>,
     work: Condvar,
-    signal: Arc<crate::wake::Signal>,
+    signal: crate::wake::Signal,
     capacity: usize,
 }
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T03:57:27.965625+00:00",
-  "scope_change": "T04-04.1211 与 .1212 从进行中更新为已验证；6 份原始批次均登记，含真实中止、编译失败和 Clippy 失败；父任务未晋级。",
-  "headline": "Engine 两项真实分配恢复已验收：10 个拒绝场景通过；下一步唤醒共享对象与最终制品。",
+  "updated": "2026-12-13T04:16:25.680424+00:00",
+  "scope_change": "T04-04.1213 从进行中更新为已验证；5 个批次均保留，含校准失败、编译失败和真实中止。T04-04.1214 待执行；父任务状态不变。",
+  "headline": "唤醒共享对象和订阅表已恢复：14 个真实拒绝子场景通过；下一步线程中断冷初始化",
   "current_task_id": "T04-04",
-  "current_detail": "冻结旧源码在相同永久测试中 10 次 SIGABRT；修复后状态发布、首次登记和已有四会话扩容均返回 Resource，旧句柄与同 Engine 重试成功。同一最终源码通过 36 项定向测试、no_std、格式与 Clippy；当前源码还须合批发行验收。",
+  "current_detail": "7 项永久测试在旧版全部中止，修复后单次/持续拒绝返回 Resource，原 VM、Engine 和交互环境可重试，取消与关闭 hook 各一次。定向测试 38 项与 no_std、格式、Clippy 通过。继续 .1214，随后合批全量与发行门禁。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,76 @@
     }
   ],
   "batches": [
+    {
+      "id": "wake-allocation-20261213-r05-after",
+      "title": "唤醒分配与订阅恢复定向验收",
+      "detail": "38 项定向测试通过，其中 7 项覆盖 14 个单次/持续真实拒绝子场景；no_std、格式、Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/wake-allocation-20261213-r05-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "249631e88e455b5dd598957c422bbd18386f64ce5739135b325262f82b84f925"
+    },
+    {
+      "id": "wake-allocation-20261213-r04-after",
+      "title": "唤醒候选编译诊断",
+      "detail": "Engine 的派生 Default 需要迁移到可失败构造的兼容包装；6 个阶段编译失败，未执行测试。no_std 与格式检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/wake-allocation-20261213-r04-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3cb4cbda40d9fbb4fc3eb79579348d8b82b543bd7aa6e451b2984b7b2a62150d"
+    },
+    {
+      "id": "wake-allocation-20261213-r03-before",
+      "title": "相同永久测试的完整失败基线",
+      "detail": "7 项测试的 14 个真实拒绝子场景均 SIGABRT；源码归档固定，测试与修复版完全相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/wake-allocation-20261213-r03-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "90fb9b67a0599fe66e2cf0abb767b39bf8f57052e96c3685847a09180b231446"
+    },
+    {
+      "id": "wake-allocation-20261213-r02-before",
+      "title": "VM 初始化轨迹校准",
+      "detail": "12 个拒绝子场景 SIGABRT；完整构造轨迹受哈希遍历顺序影响，测试改为校准早期目标申请位置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/wake-allocation-20261213-r02-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac3d99146655629634998072051e2e01eaffacde13e9c68d60d9ed56b17a0344"
+    },
+    {
+      "id": "wake-allocation-20261213-r01-before",
+      "title": "唤醒真实拒绝首轮基线",
+      "detail": "6 项测试的 12 个拒绝子场景 SIGABRT；VM 初始化定位窗口不足，另 1 项为测试校准失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/wake-allocation-20261213-r01-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f966f1d8d492d6a628d4805ec04b406e1d9dad952d6d09c19287b82cd62476d6"
+    },
     {
       "id": "engine-publication-20261213-r06-final",
       "title": "Engine 两个内存入口最终定向验收",
@@ -139827,13 +139897,13 @@
     "public-history-publication-20261213-r01：本机真实路径仅用于在线覆盖；旧历史在仓库外备份，公开历史统一身份并核对 GitHub。语言源码未改变，当前索引全部报告均已入库。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T03:32:16.467017+00:00",
+    "verified_at": "2026-12-13T04:09:48.395819+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；独立 GitHub 仓库；作者与提交者统一为 zshuo336 <zshuo336@gmail.com>；当前 HEAD 和推送结果由本机在线目录栏核对。",
+        "git": "main；独立 GitHub 仓库；已提交 HEAD 346d690d 与远端一致；当前唤醒分配恢复测试及进度修改尚未提交；身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {

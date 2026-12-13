@@ -27,7 +27,7 @@ impl ThreadInterrupt {
     pub fn take(&self) -> bool {
         self.0.flag.swap(false, Ordering::AcqRel)
     }
-    pub(crate) fn subscribe(&self, signal: &Arc<crate::wake::Signal>) {
-        self.0.listeners.subscribe(signal);
+    pub(crate) fn subscribe(&self, signal: &crate::wake::Signal) -> crate::Result<()> {
+        self.0.listeners.subscribe(signal)
     }
 }

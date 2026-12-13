@@ -278,15 +278,19 @@ impl Drop for Fiber {
 /// let engine = Engine::default();
 /// std::thread::spawn(move || drop(engine));
 /// ```
-#[derive(Default)]
 pub struct Engine {
     libraries: crate::LibrarySet,
     pub(crate) identity: triomphe::Arc<()>,
-    wake: Arc<crate::wake::Signal>,
+    wake: crate::wake::Signal,
     config: EngineConfig,
     fibers: Vec<Weak<Execution>>,
     interactions: Vec<Weak<Execution>>,
     closed: bool,
+}
+impl Default for Engine {
+    fn default() -> Self {
+        Self::try_default().expect("Engine allocation failed; use Engine::try_default")
+    }
 }
 impl Engine {
     pub fn owns_execution(&self, identity: &crate::ExecutionIdentity) -> bool {
@@ -315,7 +319,7 @@ impl Engine {
     }
     pub(crate) fn try_with_work_signal(
         config: EngineConfig,
-        wake: Arc<crate::wake::Signal>,
+        wake: crate::wake::Signal,
         libraries: crate::LibrarySet,
     ) -> Result<Self> {
         Ok(Self {
@@ -390,7 +394,7 @@ impl Engine {
         self.config.register_libraries(&mut vm)?;
         vm.operation_identity.engine = self.identity.clone();
         vm.operation_identity.wake = self.wake.clone();
-        cancellation.subscribe(&self.wake);
+        cancellation.subscribe(&self.wake)?;
         vm.start_named(&name, source)?;
         self.fibers
             .try_reserve(1)
@@ -467,7 +471,7 @@ impl Engine {
         vm.enable_interaction()?;
         vm.operation_identity.engine = self.identity.clone();
         vm.operation_identity.wake = self.wake.clone();
-        vm.cancellation.subscribe(&self.wake);
+        vm.cancellation.subscribe(&self.wake)?;
         self.interactions.retain(|s| s.strong_count() != 0);
         self.interactions
             .try_reserve(1)
@@ -499,7 +503,7 @@ impl Engine {
         }
         let started = std::time::Instant::now();
         let interrupt = crate::ThreadInterrupt::current();
-        interrupt.subscribe(&self.wake);
+        interrupt.subscribe(&self.wake)?;
         loop {
             let observed = self.wake.generation();
             if interrupt.take() {

@@ -125,7 +125,7 @@ pub(crate) struct Identity {
     pub engine: triomphe::Arc<()>,
     pub fiber: triomphe::Arc<()>,
     generation: triomphe::Arc<()>,
-    pub wake: Arc<crate::wake::Signal>,
+    pub wake: crate::wake::Signal,
 }
 
 /// 可跨线程保存的不透明执行身份。比较使用 VM 已分配的标识，并不持有 VM 或调度器。
@@ -396,8 +396,15 @@ impl PendingToken {
     pub(crate) fn wait(&self, cancellation: &crate::Cancellation) {
         let wake = &self.0.identity.wake;
         let interrupt = crate::ThreadInterrupt::current();
-        cancellation.subscribe(wake);
-        interrupt.subscribe(wake);
+        if let Err(failure) = cancellation
+            .subscribe(wake)
+            .and_then(|()| interrupt.subscribe(wake))
+        {
+            // 由下一次 resume_host/dispatch_slice 退役，确保取消/关闭 hook 各一次。
+            // 已经完成的宿主操作保留其发布权，不被迟到的订阅失败覆盖。
+            self.abort_host(failure);
+            return;
+        }
         let observed = wake.generation();
         let mut state = self.lock();
         self.expire(&mut state);

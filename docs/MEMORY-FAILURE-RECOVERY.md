@@ -358,3 +358,10 @@ Cortex-M约19MiB堆配置已完成1068共享程序及18基础项，峰值请求1
 指定远端 Linux 64 位实测：执行状态申请为 3,456 字节，登记表首次和已有四会话的扩容分别为 32、64 字节。测试两次校准真实分配序号，再分别执行单次和持续拒绝；旧版本 10 次中止，修复后 10 次都返回 Resource，旧会话、同 Engine 重试与关闭成功。该数据是本候选的布局观测，不是跨平台固定大小或全域 OOM 证明。唤醒控制块与订阅表仍有独立待验任务。
 
 证据：`engine-publication-20261213-r05-before-frozen` 与 `engine-publication-20261213-r06-final`。
+
+
+## 唤醒共享控制块和订阅表（2026-12-13）
+
+旧 Signal 先分配 Box 再转标准 Arc，第二次分配不能返回错误；旧订阅表 push 的扩容也可能中止进程。现改用 triomphe 单次可失败申请，弱订阅仅保留唤醒设施，原子 owner 计数在最后 owner 退出后禁止升级。Signal 不持有 VM、Engine 或业务资源；实现没有新增 unsafe。订阅表先 try_reserve，Engine 启动/交互创建/await_work 传播 Resource；PendingToken::wait 将失败发布到待完成操作，再由现有派发退役路径完成 hook 与状态清理，已完成结果不会被覆盖。
+
+指定远端同一永久测试的 14 个子场景：旧版全部 SIGABRT，修复后全部返回 Resource，原 VM、Engine 和交互环境可重试；挂起取消与关闭各一次，迟到完成被拒绝。38 项定向测试及三项工程检查通过。控制块观测为 40 字节，订阅表首次/增长为 32/64 字节，只代表本候选和测试平台。ThreadInterrupt 首次共享状态创建另列 T04-04.1214。证据：wake-allocation-20261213-r03-before、wake-allocation-20261213-r05-after。
