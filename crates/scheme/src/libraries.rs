@@ -331,13 +331,17 @@ pub(crate) fn standard_imports(
     }
     Ok(out)
 }
-pub(crate) fn import_set(form: &Datum, depth: usize) -> Result<Imports> {
+pub(crate) fn import_set(
+    form: &Datum,
+    depth: usize,
+    cancellation: &crate::Cancellation,
+) -> Result<Imports> {
     import_set_with_resources(
         form,
         depth,
         &mut reference,
         None,
-        &crate::Cancellation::default(),
+        cancellation,
         &ResolutionWork::default(),
     )
 }

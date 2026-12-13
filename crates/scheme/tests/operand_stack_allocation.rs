@@ -83,6 +83,73 @@ unsafe impl GlobalAlloc for Allocator {
 
 const SOURCE: &str = "(set! retained #t)";
 
+#[cfg(feature = "test-support")]
+#[test]
+fn import_resolution_reuses_cancellation_during_persistent_denial() {
+    use parrot_scheme_rust::{Cancellation, LibrarySet, Limits, read, test_support};
+    use std::sync::{Arc, atomic::AtomicBool, atomic::Ordering};
+
+    let form = read("(only (rnrs base) +)", &Limits::default())
+        .unwrap()
+        .remove(0);
+    let selection = LibrarySet::only(&["base"]).unwrap();
+    for selected in [None, Some(&selection)] {
+        for persistent in [false, true] {
+            let flag = Arc::new(AtomicBool::new(true));
+            let token = Cancellation::try_with_shared_flag(flag.clone()).unwrap();
+            ACTIVE.set(Some(Injection {
+                at: 1,
+                persistent,
+                ..Injection::default()
+            }));
+            let result = test_support::resolve_builtin_import(&form, selected, &token);
+            let trace = ACTIVE.replace(None).unwrap();
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Cancelled);
+            assert!(
+                trace.denied > 0,
+                "cancel diagnostic must exercise real denial"
+            );
+            assert!(token.is_cancelled());
+            flag.store(false, Ordering::Release);
+            assert_eq!(
+                test_support::resolve_builtin_import(&form, selected, &token).unwrap(),
+                1
+            );
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn dynamic_compilation_handoff_preserves_cancellation_without_allocating() {
+    use parrot_scheme_rust::{Cancellation, test_support};
+
+    for persistent in [false, true] {
+        let token = Cancellation::try_new().unwrap();
+        let supplied = token.clone();
+        ACTIVE.set(Some(Injection {
+            at: 1,
+            persistent,
+            ..Injection::default()
+        }));
+        let (replacement, taken) = test_support::take_expansion_cancellation(supplied);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert_eq!(trace.requests, 0, "handoff must reuse existing storage");
+        assert!(!replacement.is_cancelled());
+        assert!(!taken.is_cancelled());
+        token.cancel();
+        assert!(replacement.is_cancelled());
+        assert!(taken.is_cancelled());
+        let flag = token.shared_flag();
+        flag.store(false, std::sync::atomic::Ordering::Release);
+        assert!(!replacement.is_cancelled());
+        assert!(!taken.is_cancelled());
+        replacement.cancel();
+        assert!(taken.is_cancelled());
+        assert!(token.is_cancelled());
+    }
+}
+
 #[test]
 fn closure_name_allocation_failure_preserves_bindings_and_allows_retry() {
     let name = "p".repeat(277);

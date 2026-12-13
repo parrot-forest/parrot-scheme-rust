@@ -54,6 +54,8 @@ fn append_capture(
     err.push_str(error_text);
     Ok(())
 }
+// Production callers must carry the owner's token, including temporary contexts.
+#[cfg(test)]
 impl Default for Expansion {
     fn default() -> Self {
         Self::with_token(crate::Cancellation::default())
@@ -83,11 +85,12 @@ impl Expansion {
     /// 动态 eval 编译期间原 VM 仍可执行变换器。
     pub(crate) fn take_for_compilation(&mut self) -> Self {
         let native_eol = self.native_eol;
+        let cancellation = self.cancellation.clone();
         core::mem::replace(
             self,
             Self {
                 native_eol,
-                ..Default::default()
+                ..Self::with_token(cancellation)
             },
         )
     }

@@ -107,10 +107,9 @@ impl CompilationInspector {
         .map_err(|_| Error::allocation_failed("Inspection collector allocation failed"))?;
         // 输出由收集器逐标量限长，VM不再把诊断截断误判为程序资源失败。
         limits.output_bytes = usize::MAX;
-        let mut expansion = compiler::Expansion::default();
+        let mut expansion = compiler::Expansion::with_token(cancellation.clone());
         expansion.native_eol = crate::codecs::Eol::from_separator(line_separator);
         expansion.budget = Some(budget.clone());
-        expansion.cancellation = cancellation.clone();
         expansion.host_io = Some(crate::host_io::HostStreams::Inspection(collector.clone()));
         expansion.inspector = Some(collector.clone());
         let result = (|| {

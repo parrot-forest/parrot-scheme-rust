@@ -10,7 +10,7 @@ pub struct RealmRecordProbe {
 
 impl RealmRecordProbe {
     pub fn try_new() -> Result<Self> {
-        let expansion = Expansion::default();
+        let expansion = Expansion::with_token(crate::Cancellation::try_new()?);
         Ok(Self {
             expansion,
             realm: Realm::try_default()?,
@@ -19,7 +19,7 @@ impl RealmRecordProbe {
 
     pub fn fork(&self) -> Self {
         Self {
-            expansion: Expansion::default(),
+            expansion: Expansion::with_token(self.expansion.cancellation.clone()),
             realm: self.realm.clone(),
         }
     }

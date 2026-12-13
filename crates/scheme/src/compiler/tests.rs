@@ -574,8 +574,10 @@ fn dynamic_compilation_shares_the_environment_import_table() {
         RuntimeDatum::symbol("rnrs"),
         RuntimeDatum::symbol("base"),
     ]);
-    let imports =
-        crate::libraries::share_imports(crate::libraries::import_set(&spec, 0).unwrap()).unwrap();
+    let imports = crate::libraries::share_imports(
+        crate::libraries::import_set(&spec, 0, &crate::Cancellation::try_new().unwrap()).unwrap(),
+    )
+    .unwrap();
     let original_len = imports.len();
     let mut expansion = Expansion::default();
     for value in [1, 42] {

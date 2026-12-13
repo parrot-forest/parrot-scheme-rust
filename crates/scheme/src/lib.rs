@@ -107,6 +107,28 @@ mod runtime_costs;
 pub mod test_support {
     pub use crate::compiler::record_allocation_probe::RealmRecordProbe;
 
+    /// 直接调用生产导入入口；测试分配器控制真实内存拒绝。
+    pub fn resolve_builtin_import(
+        form: &crate::Datum,
+        selection: Option<&crate::LibrarySet>,
+        cancellation: &crate::Cancellation,
+    ) -> crate::Result<usize> {
+        match selection {
+            Some(selection) => selection.import_set(form, cancellation),
+            None => crate::libraries::import_set(form, 0, cancellation),
+        }
+        .map(|imports| imports.len())
+    }
+
+    /// 直接调用动态编译上下文交接，返回交接两侧的取消句柄。
+    pub fn take_expansion_cancellation(
+        cancellation: crate::Cancellation,
+    ) -> (crate::Cancellation, crate::Cancellation) {
+        let mut expansion = crate::compiler::Expansion::with_token(cancellation);
+        let taken = expansion.take_for_compilation();
+        (expansion.cancellation, taken.cancellation)
+    }
+
     /// 返回编译器标识符的实际存储大小，供测试分配器执行真实拒绝。
     pub fn syntax_identifier_storage_bytes() -> usize {
         core::mem::size_of::<crate::compiler::Identifier>()

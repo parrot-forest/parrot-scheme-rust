@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 1957,
+  "scope": "复用同源码17个通过阶段并补完no_std检查；std1053/no_std904，双配置Clippy和fmt通过，来源407项不变。",
+  "source_sha256": "a828a8b508fde510255de4d55a4369a8c4e92ae9e3eb73675387959fc66e206e",
+  "verified_task_ids": [],
+  "counts": {
+    "std": 1053,
+    "no_std": 904
+  },
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "限定范围验收",
+      "exit_code": 0
+    }
+  ]
+}

@@ -1211,8 +1211,11 @@ pub(crate) async fn compile_interaction_sliced(
     if realm.interaction.is_none() {
         let mut bindings = InteractionBindings::default();
         if !realm.library_set.is_full() {
-            bindings.imports =
-                crate::libraries::share_imports(realm.library_set.implicit_imports()?)?;
+            bindings.imports = crate::libraries::share_imports(
+                realm
+                    .library_set
+                    .implicit_imports(&expansion.cancellation)?,
+            )?;
         } else {
             for name in [
                 vec!["rnrs"],
@@ -1222,8 +1225,9 @@ pub(crate) async fn compile_interaction_sliced(
                 vec!["rnrs", "mutable-strings"],
             ] {
                 let spec = RuntimeDatum::list(name.into_iter().map(RuntimeDatum::symbol).collect());
-                triomphe::Arc::make_mut(&mut bindings.imports)
-                    .try_extend(crate::libraries::import_set(&spec, 0)?)?;
+                triomphe::Arc::make_mut(&mut bindings.imports).try_extend(
+                    crate::libraries::import_set(&spec, 0, &expansion.cancellation)?,
+                )?;
             }
         }
         realm.interaction = Some(bindings.publish(expansion)?);

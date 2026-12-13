@@ -97,24 +97,32 @@ impl LibrarySet {
             .collect()
     }
 
-    pub(crate) fn import_set(&self, form: &Datum) -> Result<crate::libraries::Imports> {
+    pub(crate) fn import_set(
+        &self,
+        form: &Datum,
+        cancellation: &crate::Cancellation,
+    ) -> Result<crate::libraries::Imports> {
         crate::libraries::import_set_with_resources(
             form,
             0,
             &mut |reference| crate::libraries::configured_reference(reference, self),
             None,
-            &crate::Cancellation::default(),
+            cancellation,
             &crate::libraries::ResolutionWork::default(),
         )
     }
 
-    pub(crate) fn implicit_imports(&self) -> Result<crate::libraries::Imports> {
+    pub(crate) fn implicit_imports(
+        &self,
+        cancellation: &crate::Cancellation,
+    ) -> Result<crate::libraries::Imports> {
         let mut imports = crate::libraries::Imports::new();
         for name in self.enabled_names() {
+            cancellation.check()?;
             let mut parts = alloc::vec![Datum::symbol("rnrs")];
             parts.extend(name.split(' ').map(Datum::symbol));
             // Implicit sessions expose all enabled bindings in both phases, as the full session does.
-            for (name, mut binding) in self.import_set(&Datum::list(parts))? {
+            for (name, mut binding) in self.import_set(&Datum::list(parts), cancellation)? {
                 binding.phases = binding.phases.union(&crate::libraries::Phases::RunExpand)?;
                 imports.try_insert(name, binding)?;
             }

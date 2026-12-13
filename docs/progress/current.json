@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T07:41:36.379750+00:00",
-  "scope_change": "T04-04.1223已验证；新增并验证.1227绑定解析及.1228引用常量存储，新增.1229记录审查发现的三条生产取消令牌初始化路径；新增T06-04.1564合批全工作区。原12处MIR已处理7处，剩余5处仍开放，未删除目标。 新增.1230，把Datum克隆项展开为44个深复制候选与1个引用计数克隆的调用者审查；仅定位，不关闭任务。 T06-04.1553按固定旧归档长稳证据验证，.1541最终SDK要求继续开放；新增合批失败原件和点尾位置修正收据。 T06-04.1564按r02全回归收据验证，未删除目标；目录清单重新核对，最新源码所在主仓明确。",
-  "headline": "新运行时合批6749项全回归通过；继续取消令牌与内部语法复制审查",
+  "updated": "2026-12-13T07:54:08.200950+00:00",
+  "scope_change": "T04-04.1223已验证；新增并验证.1227绑定解析及.1228引用常量存储，新增.1229记录审查发现的三条生产取消令牌初始化路径；新增T06-04.1564合批全工作区。原12处MIR已处理7处，剩余5处仍开放，未删除目标。 新增.1230，把Datum克隆项展开为44个深复制候选与1个引用计数克隆的调用者审查；仅定位，不关闭任务。 T06-04.1553按固定旧归档长稳证据验证，.1541最终SDK要求继续开放；新增合批失败原件和点尾位置修正收据。 T06-04.1564按r02全回归收据验证，未删除目标；目录清单重新核对，最新源码所在主仓明确。 T04-04.1229按1957项相关收据验证；补充动态eval与零测试失败原件，未删除目标。Datum任务按五组推进但未关闭。",
+  "headline": "取消令牌1957项相关验收通过；下一批处理内部语法复制",
   "current_task_id": "T04-04",
-  "current_detail": "ReaderPeek、宿主错误和枚举/引用数据修复std3693、no_std3056全部通过，逐名缺失0、407项来源不变且与本机一致。旧SDK两小时长稳已通过，最终SDK长稳仍待全部必要修订。生产取消令牌与内部语法克隆继续开放。",
+  "current_detail": "枚举与引用数据合批6749项全回归通过；随后取消令牌四类入口修复完成std1053/no_std904相关验收。下一批内部Datum深复制按五组推进，之后统一全回归和最终制品。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "cancellation-reuse-20261213-related-r02",
+      "title": "取消令牌相关验收通过",
+      "detail": "复用同源码17个通过阶段并补完no_std检查；std1053/no_std904，双配置Clippy和fmt通过，来源407项不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cancellation-reuse-20261213-related-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "60b393e15a5764989cd93a08f2d9994c0566a97c860ab8ab7b7a5c84ae384306"
+    },
+    {
+      "id": "cancellation-reuse-20261213-related",
+      "title": "取消令牌验收拒绝零测试过滤",
+      "detail": "std1053及no_std891项通过，但no_std误选仅std模块执行0项，整批验收拒绝；失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cancellation-reuse-20261213-related/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3226a4f4b200846295fa0324fd2e8154c6877c4c37a2063e4e9b4396dd5b0dd5"
+    },
+    {
+      "id": "cancellation-reuse-20261213-before",
+      "title": "旧导入和编译交接内存拒绝导致终止",
+      "detail": "旧生产导入和动态编译上下文交接在24字节真实内存拒绝时终止；失败原件保留，不作为通过证据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/cancellation-reuse-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1c3a02a7fdd82dae1b5990a2c4e2348a22fb2eecf2b3012161064c3dc9c51be9"
+    },
     {
       "id": "runtime-reader-enum-20261213-workspace-r02",
       "title": "新运行时合批6749项全回归通过",
@@ -141028,13 +141067,13 @@
     "public-history-publication-20261213-r01：本机真实路径仅用于在线覆盖；旧历史在仓库外备份，公开历史统一身份并核对 GitHub。语言源码未改变，当前索引全部报告均已入库。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T07:41:36.379750+00:00",
+    "verified_at": "2026-12-13T07:54:08.200950+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；本轮枚举展开、绑定解析与引用数据存储源码及测试未提交；准确HEAD与工作树状态见本机目录清单。身份zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；枚举及引用数据6749项合批与后续取消令牌1957项相关验证完成；准确HEAD和修改状态见本机目录清单。身份zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -141055,7 +141094,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH已复核；构建根不是Git工作树，根分区67 GiB可用；15866440旧SDK两小时长稳已通过，验收锁已释放。本轮新源码在独立候选runtime-reader-enum-20261213复验，正式根等待已验源码独占同步。",
+        "git": "SSH已核对，构建根不是Git工作树。旧SDK长稳完成；正式根已同步枚举修复受验来源，取消令牌候选通过相关验证，最终制品待后续批次收敛。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
