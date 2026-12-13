@@ -76,6 +76,8 @@ mod number_text;
 mod numeric;
 #[cfg(test)]
 mod numeric_budget_tests;
+#[cfg(feature = "std")]
+mod owner_cell;
 #[cfg(all(test, feature = "std"))]
 mod owner_contract_tests;
 #[cfg(test)]

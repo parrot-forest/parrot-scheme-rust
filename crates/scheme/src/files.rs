@@ -90,12 +90,8 @@ impl OsFileSystem {
         } else {
             std::env::current_dir()?.join(path)
         };
-        let filesystem = Self::try_arc(DirectoryFiles(Some(directory))).map_err(|_| {
-            std::io::Error::new(
-                std::io::ErrorKind::Other,
-                "File system handle allocation failed",
-            )
-        })?;
+        let filesystem = Self::try_arc(DirectoryFiles(Some(directory)))
+            .map_err(|_| std::io::Error::other("File system handle allocation failed"))?;
         Ok(filesystem)
     }
 }

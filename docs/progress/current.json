@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T03:36:18.086580+00:00",
-  "scope_change": "T06-04.1532 身份与历史清理从进行中改为已验证；本轮新增的小步与原始失败记录保留。父任务仍为 54 已验证、3 进行中、4 外部阻塞。",
-  "headline": "代码目录已确认、身份历史已清理并发布；继续处理真实分配入口与最终制品验收。",
+  "updated": "2026-12-13T03:57:27.965625+00:00",
+  "scope_change": "T04-04.1211 与 .1212 从进行中更新为已验证；6 份原始批次均登记，含真实中止、编译失败和 Clippy 失败；父任务未晋级。",
+  "headline": "Engine 两项真实分配恢复已验收：10 个拒绝场景通过；下一步唤醒共享对象与最终制品。",
   "current_task_id": "T04-04",
-  "current_detail": "本机在线页显示四个已核对目录；公开文档隔离真实路径。全部 29,668 个本地 Git 对象和元数据身份扫描通过，GitHub 已核对。远端工具回归 11/11，三个内存入口及最新制品适用性已拆成四个待执行小步。",
+  "current_detail": "冻结旧源码在相同永久测试中 10 次 SIGABRT；修复后状态发布、首次登记和已有四会话扩容均返回 Resource，旧句柄与同 Engine 重试成功。同一最终源码通过 36 项定向测试、no_std、格式与 Clippy；当前源码还须合批发行验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,90 @@
     }
   ],
   "batches": [
+    {
+      "id": "engine-publication-20261213-r06-final",
+      "title": "Engine 两个内存入口最终定向验收",
+      "detail": "36 项定向测试全部通过，其中 5 项覆盖 10 个真实拒绝子场景；no_std、格式与 Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/engine-publication-20261213-r06-final/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f585bd9776bc836b31711c27aa8c1411419028d1d9d2a44154a906c4d1f1d8ee"
+    },
+    {
+      "id": "engine-publication-20261213-r05-before-frozen",
+      "title": "冻结旧源码与永久测试重放",
+      "detail": "从 84fc9542 冻结原始语言源码，注入与最终候选相同的永久测试；5 项失败、10 个子进程 SIGABRT，包含 64 字节表扩容。",
+      "repository": "main",
+      "report": "docs/progress/evidence/engine-publication-20261213-r05-before-frozen/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3c86b8161e8ea599a38e1c1d2841cbde056f390ff62dc086bafea6d8655b5359"
+    },
+    {
+      "id": "engine-publication-20261213-r04-clippy",
+      "title": "质量门禁发现既有 I/O 写法",
+      "detail": "Clippy 因 files.rs 的 io::Error::new(Other, ...) 写法退出 101；使用等价 Error::other 修正。",
+      "repository": "main",
+      "report": "docs/progress/evidence/engine-publication-20261213-r04-clippy/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b81eaa698ed55ec6fe8df8b0ca69a4dee44642f0c55a5c8f24e87fd9898b2b2c"
+    },
+    {
+      "id": "engine-publication-20261213-r03-after",
+      "title": "执行状态与登记表首轮恢复通过",
+      "detail": "5 项测试覆盖 10 个真实拒绝子场景；另有生命周期、宿主和线程约束检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/engine-publication-20261213-r03-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba2df53db62e671e756b64a5f6cc65db03638340ca4acb4dbc15b00db3c6a5e9"
+    },
+    {
+      "id": "engine-publication-20261213-r02-after",
+      "title": "首版候选编译失败",
+      "detail": "共享句柄缺少 borrow_mut，5 个测试阶段编译失败，实际未执行测试；no_std 与格式检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/engine-publication-20261213-r02-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e6db8122010471cf5e8abf579eea60005ad1e44e67586afb61da4b4f3bc5217"
+    },
+    {
+      "id": "engine-publication-20261213-r01-before",
+      "title": "首次真实分配拒绝基线",
+      "detail": "四种入口各单次和持续拒绝，8 个子进程均发生 SIGABRT；原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/engine-publication-20261213-r01-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f632f01b4856dd55196baffe389c0248a5b7266207f0258db12b53ff0e968a60"
+    },
     {
       "id": "public-history-publication-20261213-r01",
       "title": "GitHub 发布及全部本地 Git 对象身份核对",

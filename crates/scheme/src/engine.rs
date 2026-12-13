@@ -1,14 +1,10 @@
+use crate::owner_cell::{Shared, Weak};
 use crate::{
     Cancellation, Clock, Error, ErrorKind, Evaluation, FileSystem, HostIo, Limits, NativeLibrary,
     PendingToken, Result, RunState, Statistics, Vm,
 };
-use alloc::{
-    rc::{Rc, Weak},
-    string::String,
-    sync::Arc,
-    vec::Vec,
-};
-use core::{cell::RefCell, time::Duration};
+use alloc::{string::String, sync::Arc, vec::Vec};
+use core::time::Duration;
 #[cfg(all(test, feature = "std"))]
 mod tests;
 
@@ -172,7 +168,7 @@ impl Execution {
 /// ```
 pub struct Fiber {
     pub(crate) enrollment: core::cell::OnceCell<Arc<()>>,
-    execution: Rc<RefCell<Execution>>,
+    execution: Shared<Execution>,
     cancellation: Cancellation,
 }
 impl Fiber {
@@ -288,8 +284,8 @@ pub struct Engine {
     pub(crate) identity: triomphe::Arc<()>,
     wake: Arc<crate::wake::Signal>,
     config: EngineConfig,
-    fibers: Vec<Weak<RefCell<Execution>>>,
-    interactions: Vec<Weak<RefCell<Execution>>>,
+    fibers: Vec<Weak<Execution>>,
+    interactions: Vec<Weak<Execution>>,
     closed: bool,
 }
 impl Engine {
@@ -396,14 +392,20 @@ impl Engine {
         vm.operation_identity.wake = self.wake.clone();
         cancellation.subscribe(&self.wake);
         vm.start_named(&name, source)?;
-        let execution = Rc::new(RefCell::new(Execution {
-            closed: false,
-            command_admission: None,
-            vm,
-            state: FiberState::Ready,
-            outcome: None,
-        }));
-        self.fibers.push(Rc::downgrade(&execution));
+        self.fibers
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Fiber registry allocation failed"))?;
+        let execution = Shared::try_new(
+            Execution {
+                closed: false,
+                command_admission: None,
+                vm,
+                state: FiberState::Ready,
+                outcome: None,
+            },
+            "Execution state allocation failed",
+        )?;
+        self.fibers.push(Shared::downgrade(&execution));
         Ok(Fiber {
             enrollment: core::cell::OnceCell::new(),
             execution,
@@ -466,15 +468,21 @@ impl Engine {
         vm.operation_identity.engine = self.identity.clone();
         vm.operation_identity.wake = self.wake.clone();
         vm.cancellation.subscribe(&self.wake);
-        let execution = Rc::new(RefCell::new(Execution {
-            closed: false,
-            command_admission: None,
-            vm,
-            state: FiberState::Succeeded,
-            outcome: None,
-        }));
         self.interactions.retain(|s| s.strong_count() != 0);
-        self.interactions.push(Rc::downgrade(&execution));
+        self.interactions
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Interaction registry allocation failed"))?;
+        let execution = Shared::try_new(
+            Execution {
+                closed: false,
+                command_admission: None,
+                vm,
+                state: FiberState::Succeeded,
+                outcome: None,
+            },
+            "Execution state allocation failed",
+        )?;
+        self.interactions.push(Shared::downgrade(&execution));
         Ok(Interaction { execution })
     }
     /// 只观察就绪状态，不派发语言代码、不运行资源清理。
@@ -552,7 +560,7 @@ impl Engine {
 }
 /// 同一 owner 上的持久交互环境；关闭 Engine 同时关闭其全部会话。
 pub struct Interaction {
-    execution: Rc<RefCell<Execution>>,
+    execution: Shared<Execution>,
 }
 impl Interaction {
     fn access(&self) -> Result<core::cell::RefMut<'_, Execution>> {
