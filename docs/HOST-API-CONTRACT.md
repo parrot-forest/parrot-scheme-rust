@@ -159,7 +159,7 @@ Fiber 时执行资源钩子。撤销导致等待失败时先执行 `cancel`，�
 构造默认VM会初始化标准环境并申请内存，不能把它当作零分配操作。
 
 VM由宿主独占；`start/start_named`解析、展开、编译并启动，`run_slice`执行一个
-正指令预算，返回Yielded、Complete，std还可能返回Waiting。`eval/eval_named`
+正调度额度（语言派发或GC维护块），返回Yielded、Complete，std还可能返回Waiting。`eval/eval_named`
 循环驱动至结束。运行期间禁止再次提交或变更要求空闲状态的宿主配置。
 
 当前整个VM的所有权可以跨线程转移，静态合同对此有正例；这不表示允许同时使用
@@ -168,7 +168,7 @@ VM由宿主独占；`start/start_named`解析、展开、编译并启动，`run_
 数据的完成消息可以跨线程传递，具体Scheme堆操作仍由执行所有者完成。
 
 时间片只承诺已实现的调度点。精确expt、gcd/lcm和rationalize的长循环已有显式
-状态；单次大数内部、Reader、Compiler、GC及其他长操作仍有同步区间。
+状态；Reader与Compiler已有合作入口，自动/完成GC和错误后维护可分片；同步包装、任意宿主Drop及剩余长操作仍有同步区间。
 `start`不是可暂停编译接口，`run_slice(1)`不是固定微秒时延保证。详见
 [原生数值工作](NATIVE-WORK.md)及[目标验收](TESTING.md)。
 
@@ -186,6 +186,13 @@ Root只属于原VM。交给其他VM必须报错，不能按槽编号碰巧相同
 Root槽表容量内复用和登记扩容有独立分配故障测试。堆对象可回收不表示任意宿主
 Arc环、外部资源或所有对象图已证明没有增长。宿主句柄的析构和所有者清理有
 各自合同，VM运行错误不自动回滚已经发生的修改或外部I/O。
+
+0.3.0开发版新增`Vm::collect_garbage_slice(NonZeroUsize)`，返回`Poll::Pending/Ready`；
+std的Fiber/Interaction提供同名入口。`Vm::has_deferred_collection`查询错误出口尚欠的收集。
+错误与取消仍在本次调用返回时终止，文件/挂起操作关闭与原错误合并保持原顺序；GC管理的
+对象和HostReference的Drop改在后续维护、下一次提交或VM析构时释放。依赖原错误出口
+立即完成GC的宿主需显式调用`try_collect_garbage`，或按片驱动新入口直至Ready。
+维护失败不会替换原求值结果；新提交先接续GC再读源码。详见[GC调度合同](GC-SCHEDULING.md)。
 
 ## 原生扩展
 

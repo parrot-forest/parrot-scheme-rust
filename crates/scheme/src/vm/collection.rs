@@ -191,6 +191,10 @@ impl Vm {
             self.discard_vm_collection();
         }
         if matches!(result, Ok(CollectionProgress::Complete)) {
+            self.deferred_collection = false;
+            self.stats.collections = self.heap.collections;
+            self.stats.heap_objects = self.heap.live;
+            self.stats.heap_bytes = self.heap.bytes;
             self.since_gc = 0;
             self.gc_objects = self
                 .heap
@@ -519,5 +523,201 @@ mod tests {
         assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Resource);
         assert!(!vm.is_running());
         assert!(vm.collection.is_none());
+    }
+
+    #[test]
+    fn error_return_does_not_finish_collection_of_the_live_heap() {
+        let mut collected = [false; 2];
+        for (index, cancelled) in [false, true].into_iter().enumerate() {
+            let mut vm = Vm::default();
+            vm.enable_interaction().unwrap();
+            vm.eval("(define retained (make-vector 8192 17))").unwrap();
+            vm.start("(error 'fault \"expected\")").unwrap();
+            vm.limits.gc_interval = usize::MAX;
+            vm.gc_objects = usize::MAX;
+            vm.gc_bytes = usize::MAX;
+            vm.since_gc = 0;
+            let collections = vm.heap.collections;
+            if cancelled {
+                vm.cancel();
+            }
+            let failure = loop {
+                match vm.run_slice(1) {
+                    Err(error) => break error,
+                    Ok(RunState::Yielded) => {}
+                    _ => panic!("expected failure"),
+                }
+            };
+            assert_eq!(
+                failure.kind,
+                if cancelled {
+                    ErrorKind::Cancelled
+                } else {
+                    ErrorKind::Uncaught
+                }
+            );
+            assert!(!vm.is_running());
+            collected[index] = vm.heap.collections != collections;
+        }
+        assert_eq!(
+            collected,
+            [false, false],
+            "error or cancellation return scanned all live roots"
+        );
+    }
+
+    fn failed_vm() -> Vm {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define retained (make-vector 8192 17)) (define kept 42)")
+            .unwrap();
+        assert_eq!(
+            vm.eval("(let ((local (vector 9))) (error 'fault \"expected\"))")
+                .unwrap_err()
+                .kind,
+            ErrorKind::Uncaught
+        );
+        assert!(vm.has_deferred_collection());
+        vm
+    }
+    fn maintain(vm: &mut Vm) -> usize {
+        for count in 1..100_000 {
+            if vm
+                .collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                .unwrap()
+                .is_ready()
+            {
+                return count;
+            }
+        }
+        panic!("maintenance did not complete");
+    }
+    #[test]
+    fn deferred_maintenance_preserves_debug_roots_and_does_not_repeat_output() {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define retained (make-vector 8192 17))").unwrap();
+        let io = Arc::new(EmptyIo(AtomicUsize::new(0)));
+        vm.set_host_io(Some(io.clone())).unwrap();
+        vm.debugger.trace(DebugTrace::Instructions);
+        assert_eq!(
+            vm.eval("(let ((local (vector 9))) (error 'fault \"expected\"))")
+                .unwrap_err()
+                .kind,
+            ErrorKind::Uncaught
+        );
+        let local = vm.inspect("local", 0).unwrap();
+        assert!(local.contains('9'));
+        assert_eq!(io.0.load(Ordering::Relaxed), 2);
+        let instructions = vm.stats.instructions;
+        let events = vm.debugger.history().len();
+        let garbage = vm
+            .heap
+            .alloc(crate::heap::Object::Vector(
+                vec![Value::Unspecified; 2048],
+                true,
+            ))
+            .unwrap();
+        assert!(maintain(&mut vm) > 128);
+        assert!(!vm.has_deferred_collection());
+        assert_eq!(vm.stats.instructions, instructions);
+        assert_eq!(vm.debugger.history().len(), events);
+        assert_eq!(vm.inspect("local", 0).unwrap(), local);
+        assert_eq!(io.0.load(Ordering::Relaxed), 2);
+        assert!(vm.heap.get(&garbage).is_err());
+        assert_eq!(
+            vm.eval("(vector-ref retained 8191)").unwrap().values,
+            ["17"]
+        );
+    }
+    #[test]
+    fn new_submission_finishes_deferred_collection_before_reading_source() {
+        let mut vm = failed_vm();
+        let mut submission = vm.prepare_named("recovery.ss", "(+ kept 1)").unwrap();
+        let instructions = submission.vm.stats.instructions;
+        let mut pauses = 0;
+        while submission.vm.has_deferred_collection() {
+            assert!(
+                submission
+                    .read_slice(core::num::NonZeroUsize::MIN)
+                    .unwrap()
+                    .is_pending()
+            );
+            assert!(submission.forms.is_empty());
+            assert_eq!(submission.vm.stats.instructions, instructions);
+            pauses += 1;
+            assert!(pauses < 100_000);
+        }
+        assert!(pauses > 128);
+        submission.start().unwrap();
+        assert_eq!(drain(&mut vm).values, ["43"]);
+    }
+    #[test]
+    fn cancelled_submission_maintenance_is_retryable_with_original_debug_state() {
+        let mut vm = failed_vm();
+        let local = vm.inspect("local", 0).unwrap();
+        let mut submission = vm.prepare_named("interrupted.ss", "kept").unwrap();
+        assert!(
+            submission
+                .read_slice(core::num::NonZeroUsize::MIN)
+                .unwrap()
+                .is_pending()
+        );
+        submission.vm.cancel();
+        assert_eq!(
+            submission
+                .read_slice(core::num::NonZeroUsize::MIN)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        drop(submission);
+        assert!(vm.has_deferred_collection());
+        assert_eq!(vm.inspect("local", 0).unwrap(), local);
+        // 显式维护忽略已取消令牌，保持终止状态但可释放旧工作区。
+        assert!(maintain(&mut vm) > 1);
+        assert!(!vm.is_running());
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn deferred_collection_restarts_for_new_root_publication() {
+        let mut vm = failed_vm();
+        assert!(
+            vm.collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                .unwrap()
+                .is_pending()
+        );
+        until(&mut vm, Phase::Heap);
+        let late = vm
+            .heap
+            .alloc(crate::heap::Object::String(vec!['z'], true))
+            .unwrap();
+        let root = vm.roots.keep(late.clone()).unwrap();
+        assert!(
+            vm.collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                .unwrap()
+                .is_pending()
+        );
+        maintain(&mut vm);
+        assert_eq!(vm.write_value(&root).unwrap(), "\"z\"");
+        drop(root);
+        maintain(&mut vm);
+        assert!(vm.heap.get(&late).is_err());
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn retained_procedure_call_resumes_maintenance_before_dispatch() {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        let proc = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+        vm.eval("(error 'fault \"expected\")").unwrap_err();
+        assert!(vm.has_deferred_collection());
+        let procedure = vm.roots.get(&proc).unwrap();
+        vm.start_call(procedure, Vec::new()).unwrap();
+        let instructions = vm.stats.instructions;
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        assert_eq!(vm.stats.instructions, instructions);
+        assert_eq!(drain(&mut vm).values, ["42"]);
+        assert!(!vm.has_deferred_collection());
     }
 }

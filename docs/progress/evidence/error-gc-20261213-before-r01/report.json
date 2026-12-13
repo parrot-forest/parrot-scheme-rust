@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "error产生Uncaught，初次夹具误写Assertion；该失败未证明GC边界，原日志和源码归档保留。",
+  "verified_task_ids": [],
+  "source_sha256": "c962df9892e0c545a2329fde59feef717d6243a7dee655d492b7fd7dc3e07235",
+  "source_digests": {},
+  "source_unchanged": false,
+  "tests_executed": 0,
+  "full_gc_delivery": false,
+  "source_archive_sha256": "b3f42abeb3e8659bf1282443b93151aa137ab3d5c44636eff138ce858f0953be"
+}

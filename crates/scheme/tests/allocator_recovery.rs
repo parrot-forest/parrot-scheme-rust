@@ -8399,3 +8399,97 @@ fn interaction_input_recovers_at_every_allocation_and_keeps_unicode_scalars() {
         assert_eq!(vm.interaction_read_line().unwrap(), None);
     }
 }
+
+#[test]
+fn deferred_gc_retries_every_allocation_without_losing_error_roots() {
+    use core::num::NonZeroUsize;
+    const NAME: &str = "deferred_gc_retries_every_allocation_without_losing_error_roots";
+    const CHILD: &str = "PARROT_SCHEME_DEFERRED_GC_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["all", "submission"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    fn setup() -> Vm {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define kept (make-vector 1024 42))").unwrap();
+        vm.eval("(let ((local (vector 9))) (error 'fault \"expected\"))")
+            .unwrap_err();
+        assert!(vm.has_deferred_collection());
+        vm
+    }
+    fn drain(vm: &mut Vm) -> parrot_scheme_rust::Result<()> {
+        for _ in 0..100_000 {
+            if vm.collect_garbage_slice(NonZeroUsize::MIN)?.is_ready() {
+                return Ok(());
+            }
+        }
+        panic!("deferred collection stalled");
+    }
+    if allocation_mode(&mode) == "submission" {
+        let mut vm = setup();
+        let local = vm.inspect("local", 0).unwrap();
+        let mut submission = vm
+            .prepare_named("not-published.ss", "(define unpublished 7)")
+            .unwrap();
+        THRESHOLD.store(1, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let error = loop {
+            match submission.read_slice(NonZeroUsize::MIN) {
+                Err(error) => break error,
+                Ok(state) => assert!(state.is_pending()),
+            }
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        drop(submission);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(vm.has_deferred_collection());
+        assert_eq!(vm.inspect("local", 0).unwrap(), local);
+        drain(&mut vm).unwrap();
+        assert_eq!(vm.eval("(vector-ref kept 1023)").unwrap().values, ["42"]);
+        assert_eq!(vm.eval("unpublished").unwrap_err().kind, ErrorKind::Compile);
+        return;
+    }
+    assert_eq!(allocation_mode(&mode), "all");
+    let mut vm = setup();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let calibrated = drain(&mut vm);
+    ACTIVE.store(false, Ordering::Relaxed);
+    calibrated.unwrap();
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!((1..1024).contains(&total));
+    for ordinal in 1..=total {
+        let mut vm = setup();
+        let instructions = vm.statistics().instructions;
+        let local = vm.inspect("local", 0).unwrap();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = drain(&mut vm);
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(
+            FAILED_BYTES.load(Ordering::Relaxed) > 0,
+            "ordinal {ordinal}"
+        );
+        assert_eq!(
+            result.unwrap_err().kind,
+            ErrorKind::Resource,
+            "ordinal {ordinal}"
+        );
+        assert!(vm.has_deferred_collection());
+        assert!(!vm.is_running());
+        assert_eq!(vm.statistics().instructions, instructions);
+        assert_eq!(vm.inspect("local", 0).unwrap(), local);
+        drain(&mut vm).unwrap();
+        assert!(!vm.has_deferred_collection());
+        assert_eq!(vm.inspect("local", 0).unwrap(), local);
+        assert_eq!(vm.eval("(vector-ref kept 1023)").unwrap().values, ["42"]);
+    }
+}

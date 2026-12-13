@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 2,
+  "verified_task_ids": [],
+  "scope": "仅删除两份已验收且无进程使用的候选target；逐项核对来源摘要不变，保留源码、归档、原始报告、当前候选与工具链。",
+  "source_sha256": "e8a1a7f746cd10e20af8d690e957aea567a679e8deb8faa30d4cce256c6dcb6c",
+  "freed_bytes": 9434042368,
+  "available_bytes": 53294145536,
+  "items": [
+    {
+      "candidate": "input-storage-20261213",
+      "removed": "target",
+      "kilobytes": 4156556,
+      "sources_unchanged": true
+    },
+    {
+      "candidate": "gc-scheduling-20261213",
+      "removed": "target",
+      "kilobytes": 5056376,
+      "sources_unchanged": true
+    }
+  ]
+}

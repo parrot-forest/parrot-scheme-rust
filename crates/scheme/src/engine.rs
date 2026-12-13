@@ -4,7 +4,7 @@ use crate::{
     NativeLibrary, PendingToken, Result, RunState, Statistics, Vm,
 };
 use alloc::{string::String, sync::Arc, vec::Vec};
-use core::time::Duration;
+use core::{num::NonZeroUsize, task::Poll, time::Duration};
 #[cfg(all(test, feature = "std"))]
 mod tests;
 
@@ -224,6 +224,16 @@ impl Fiber {
     pub fn statistics(&self) -> Statistics {
         self.execution.borrow().vm.statistics().clone()
     }
+    /// 显式分片回收，不改变 Fiber 终态或已保存的求值结果。
+    pub fn collect_garbage_slice(&self, steps: NonZeroUsize) -> Result<Poll<()>> {
+        crate::native::check_entry()?;
+        self.execution
+            .try_borrow_mut()
+            .map_err(|_| Error::try_message(ErrorKind::State, "Cannot collect running Fiber"))?
+            .vm
+            .collect_garbage_slice(steps)
+    }
+
     pub fn pending_operation(&self) -> Option<PendingToken> {
         self.execution.borrow().vm.pending_operation()
     }
@@ -623,6 +633,11 @@ impl Interaction {
     pub fn read_line(&self) -> Result<Option<String>> {
         self.access()?.vm.interaction_read_line()
     }
+    /// 在交互会话空闲或失败后分片回收，保留原结果和调试快照。
+    pub fn collect_garbage_slice(&self, steps: NonZeroUsize) -> Result<Poll<()>> {
+        self.access()?.vm.collect_garbage_slice(steps)
+    }
+
     pub fn inspect_input(&self, name: &str, source: &str) -> Result<crate::InputStatus> {
         self.access()?.vm.inspect_input(name, source)
     }

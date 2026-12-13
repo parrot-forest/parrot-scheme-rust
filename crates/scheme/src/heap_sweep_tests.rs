@@ -106,6 +106,23 @@ fn cancellation_during_automatic_sweep_preserves_owner_cleanup_and_closure() {
         .expect("automatic sweep did not reach the cancelling destructor");
     assert_eq!(error.kind, crate::ErrorKind::Cancelled);
     assert!(!vm.is_running());
+    let at_return = count.load(Ordering::SeqCst);
+    assert!((1..=64).contains(&at_return));
+    assert!(vm.has_deferred_collection());
+    let mut completed = false;
+    for _ in 0..10_000 {
+        if vm
+            .collect_garbage_slice(core::num::NonZeroUsize::MIN)
+            .unwrap()
+            .is_ready()
+        {
+            completed = true;
+            break;
+        }
+        assert_eq!(vm.statistics().instructions, instructions);
+    }
+    assert!(completed);
+    assert!(!vm.has_deferred_collection());
     assert_eq!(count.load(Ordering::SeqCst), 512);
     vm.set_cancellation(crate::Cancellation::default()).unwrap();
     assert_eq!(vm.call_value(&closure, &[]).unwrap().values, ["42"]);

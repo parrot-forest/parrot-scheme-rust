@@ -48,6 +48,15 @@ impl Submission<'_> {
             }
             SubmissionState::Reading => {}
         }
+        if self.vm.deferred_collection {
+            let token = self.vm.cancellation.clone();
+            if let Err(error) = self.vm.collection_slice(steps, Some(&token)) {
+                self.state = SubmissionState::Failed;
+                return Err(self.vm.locate_error(error));
+            }
+            // 本次额度已用于维护；源码读取从下一次调用开始。
+            return Ok(Poll::Pending);
+        }
         match self.reader.read_forms(&mut self.forms, steps, true) {
             Ok(Poll::Pending) => Ok(Poll::Pending),
             Ok(Poll::Ready(())) => {
@@ -479,6 +488,7 @@ pub struct Vm {
     pub(crate) control: control_state::Storage,
     collection: Option<collection::Plan>,
     collection_dirty: bool,
+    deferred_collection: bool,
     finishing: bool,
     pub(crate) native_domain: Option<crate::NativeExecutionDomain>,
     pub(crate) expansion_binding_uses: Option<Vec<triomphe::Arc<crate::syntax::Wrapped>>>,
@@ -1204,6 +1214,7 @@ impl Vm {
             control,
             collection: None,
             collection_dirty: false,
+            deferred_collection: false,
             finishing: false,
             native_domain: native_domain.clone(),
             expansion_binding_uses: None,
@@ -2110,7 +2121,9 @@ impl Vm {
             self.control.result = None;
             self.control.pending = None;
             self.control.dynamic.clear();
-            self.collect();
+            // 先交付原错误和终止状态；堆回收由显式维护或下一次提交接续。
+            // 此处不申请工作区，也不改变关闭/刷新失败合并的顺序。
+            self.deferred_collection = true;
             self.stats.collections = self.heap.collections;
             self.stats.heap_objects = self.heap.live;
             self.stats.heap_bytes = self.heap.bytes;
@@ -2140,6 +2153,10 @@ impl Vm {
                     ErrorKind::Cancelled,
                     "Evaluation cancelled",
                 ));
+            }
+            if self.deferred_collection {
+                self.poll_vm_collection(Some(&cancellation))?;
+                continue;
             }
             if self.control.result.is_some() {
                 if !self.finishing {
@@ -2354,6 +2371,30 @@ impl Vm {
             .map_err(|_| Error::allocation_failed("Result output allocation failed"))?;
         copy.push_str(text);
         Ok(copy)
+    }
+    /// 错误出口是否还有待执行的堆回收；查询不驱动维护。
+    pub fn has_deferred_collection(&self) -> bool {
+        self.deferred_collection
+    }
+    /// 最多推进 steps 个 GC 维护块。Pending 后继续调用；Ready 表示收集完成。
+    /// 可在空闲、失败、取消或运行中的 VM 上显式驱动；不执行 Scheme、不刷新宿主流。
+    /// 与同步显式 GC 一样，不受已取消的执行令牌阻止。中途写入会撤销旧扫描并重启。
+    /// 失败保留待回收标记和活跃对象，解除资源拒绝后可重试。
+    pub fn collect_garbage_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<()>> {
+        self.check_native_entry()?;
+        self.collection_slice(steps, None)
+    }
+    fn collection_slice(
+        &mut self,
+        steps: NonZeroUsize,
+        token: Option<&crate::Cancellation>,
+    ) -> Result<Poll<()>> {
+        for _ in 0..steps.get() {
+            if self.poll_vm_collection(token)? {
+                return Ok(Poll::Ready(()));
+            }
+        }
+        Ok(Poll::Pending)
     }
     pub fn collect_garbage(&mut self) {
         self.collect();

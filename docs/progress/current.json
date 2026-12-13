@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T14:51:29.915808+00:00",
-  "scope_change": "本批既有小步.1242由进行中转已验证；新增6个测试方法。新增父任务0、移除0、父任务状态变化0。",
-  "headline": "交互输入正式接入：1241项相关测试和4门禁通过",
+  "updated": "2026-12-13T15:16:26.939208+00:00",
+  "scope_change": "新增4个细化小步.653～.656，其中前三项已验证、.656待执行；既有.650保持进行中。新增父任务0、移除0、父任务状态变化0。另记录已授权构建缓存清理小步T06-04.1581，已验证。",
+  "headline": "错误GC正式接入：6262项核心及4门禁通过",
   "current_task_id": "T04-03",
-  "current_detail": "T04-04.1242已验证，6文件与417项远端来源一致；真实拒绝四种SIGABRT转绿，逐次拒绝、Unicode前缀恢复、GC根和输入归属通过。新增6测试方法，下一步错误出口GC、嵌套退休和完整计量；最终全量/四包/长稳等核心收敛后合批执行。",
+  "current_detail": ".653/.654/.655已验证，6文件与418项来源一致。错误即时终止，GC按片维护或在下次提交接续；GC对象释放时点变化已记录，明确资源关闭不变。新增10方法（std10/no_std8），.650仍待.656容器退休，完整计量及最终全量/制品/长稳继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,109 @@
     }
   ],
   "batches": [
+    {
+      "id": "target-cleanup-20261213-input-gc",
+      "title": "旧构建缓存释放8.79GiB，来源与证据保留",
+      "detail": "仅删除两份已验收且无进程使用的候选target；逐项核对来源摘要不变，保留源码、归档、原始报告、当前候选与工具链。",
+      "repository": "main",
+      "report": "docs/progress/evidence/target-cleanup-20261213-input-gc/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "76be8ce2645f29f5ca6cbc93abf1c5d6b7ae5470470d76f0e0405c49c7bc8322"
+    },
+    {
+      "id": "error-gc-20261213-formal-r01",
+      "title": "正式418项同源，6262项核心与4门禁",
+      "detail": "6文件接入正式，418项来源与候选完全一致。r01到r03仅三份测试文件变化，生产实现无差异；逐字核对测试之外内容后复用默认运行时594和文件关闭9项。去重std3319/no_std2943，共6262；正式接入未重复执行测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/error-gc-20261213-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0fe911965a4397b0e503444762d91c01a92cd4196b4050ab59967adff4787301"
+    },
+    {
+      "id": "error-gc-20261213-r03",
+      "title": "补充双配置5659项与4门禁通过",
+      "detail": "默认核心2716项，no_std核心2943项通过；包括全部单元/语言、分配恢复及公开维护，补齐no_std运行时和文件关闭。真实拒绝逐次恢复及提交未发布验证通过，双Clippy/fmt/no_std check通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/error-gc-20261213-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0a2631552118e295aad11158c23e7afae2978587391710e337324153de6db31c"
+    },
+    {
+      "id": "error-gc-20261213-r02",
+      "title": "默认核心985通过；旧析构时序断言失败",
+      "detail": "986项单元中985通过，旧用例要求取消返回前512个GC管理对象全部析构；新入口返回时只退休当前块。保留最终512个对象完整释放和闭包复用断言，加入显式维护过程；明确SDK时序变化。",
+      "repository": "main",
+      "report": "docs/progress/evidence/error-gc-20261213-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2713b90d935be5d20afa3143cb8f8082f0e841141ba55c0635da4c684e1e84d8"
+    },
+    {
+      "id": "error-gc-20261213-r01",
+      "title": "默认774项通过；no_std宿主测试配置错误",
+      "detail": "默认引擎/GC/维护API/运行时/分配恢复/文件关闭共774项通过；no_std GC14项重复运行两次，随后新公开测试误用仅std提供的Engine而编译失败。整批失败，不把重复计数当进展。",
+      "repository": "main",
+      "report": "docs/progress/evidence/error-gc-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "96cc24c3d529ae9bf0a63145a5ed587cc421799920a081b2040eec6afed23587"
+    },
+    {
+      "id": "error-gc-20261213-before-r02",
+      "title": "普通错误和取消均同步全堆扫描的反例",
+      "detail": "修正错误类型后，两类出口均令完整收集次数增加，违反拟实现的即时终止/分片维护目标；两项观察均为true，保留原始失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/error-gc-20261213-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d660ec021e872f4c83b8da7bad0d10155a40525d72bd45d58e822c070a22aef1"
+    },
+    {
+      "id": "error-gc-20261213-before-r01",
+      "title": "初次反例的错误类型断言不符",
+      "detail": "error产生Uncaught，初次夹具误写Assertion；该失败未证明GC边界，原日志和源码归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/error-gc-20261213-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf693c1ed0d5c6966401b3e40d01e56ad3970681e8dd6690ae965794267a2f53"
+    },
     {
       "id": "input-storage-20261213-formal-r01",
       "title": "正式同源：1241项相关回归和4门禁",
@@ -142473,6 +142576,7 @@
     }
   ],
   "limits": [
+    "错误GC的6262项是当前418项来源的核心验收；完整工作区、当前JVM差分、四份发行归档与最终SDK长稳尚未覆盖当前源码。GC管理对象的物理Drop时点延后，宿主需按说明驱动维护；执行容器退休仍开放。",
     "本批1241项仅覆盖交互输入及相关回归；尚无覆盖本批源码的最终全工作区、四份制品和SDK长稳结论。原失败及原始日志保留，正式接入测试执行数为0，复用已核对的候选。",
     "统一GC正式417项来源已核对；核心6232项与4门禁是限定合批证据，不是当前版本的全工作区/差分/四包/长稳通过证据。错误出口、嵌套退休和完整计量仍开放；该批之后交互输入已由input-storage批次关闭。",
     "最新表根正式416项来源一致，按配置/目标/名称去重2592项及4门禁通过；旧批次1346、1258、17为执行计数，有重叠。整体GC、交互输入静态低内存发现、嵌套退休、最终全量/四包/长稳仍开放。",
@@ -142555,13 +142659,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T14:51:29.915808+00:00",
+    "verified_at": "2026-12-13T15:16:26.939208+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；提交前基线9250ab77；6个已验收源码/测试文件及中文记录待提交。",
+        "git": "main；提交前基线2e62162c；6个源码/测试文件及中文记录待提交，正式418项同源验收通过。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -142582,7 +142686,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式417项来源与交互输入候选一致；去重1241项相关测试、4门禁通过，构建进程已结束。",
+        "git": "正式418项来源、6262项核心与4门禁通过；回收旧候选target后可用约49.6GiB，无活动构建。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -142598,6 +142702,13 @@
         "role": "取消信号与命令行前缀的可失败分配、恢复和输入位置合同。",
         "git": "以9250ab77为基底；6文件已验收并接入正式，417项来源同摘要。",
         "relation": "仅保留验收来源及失败原件；正式源码由权威主仓提交推送。"
+      },
+      {
+        "name": "错误出口GC验收候选（已接入正式）",
+        "path": "${SCHEME_ERROR_GC_CANDIDATE}",
+        "role": "错误即时终止、分片维护、重试提交以及VM/Fiber/Interaction入口。",
+        "git": "6文件含1个新增测试文件；418项来源已与正式逐项核对，失败原件保留。",
+        "relation": "来源与验收原件保留；正式代码由权威Rust仓提交、推送和交付。"
       }
     ],
     "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",
