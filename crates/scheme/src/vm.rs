@@ -616,6 +616,8 @@ pub struct Vm {
     installed_instructions: usize,
     free_functions: code_gc::FreeCodeSlots,
     retiring_function: Option<code_gc::RetiredFunction>,
+    code_sweep: Option<code_gc::CodeSweep>,
+    code_sweep_dirty: bool,
     last_code: Option<usize>,
     code_epoch: usize,
     frames: Vec<Frame>,
@@ -1342,6 +1344,8 @@ impl Vm {
             installed_instructions: 0,
             free_functions: code_gc::FreeCodeSlots::default(),
             retiring_function: None,
+            code_sweep: None,
+            code_sweep_dirty: false,
             last_code: None,
             code_epoch: 0,
             frames: Vec::new(),
@@ -2478,7 +2482,7 @@ impl Vm {
         let live_code =
             self.heap
                 .collect_with_code(roots, code_roots, &self.functions, cancellation)?;
-        self.sweep_code(&live_code, cancellation)?;
+        self.sweep_code(live_code, cancellation)?;
         self.since_gc = 0;
         // 阈值基于存活量增长，防止常驻对象超过半堆后每条指令都触发 GC。
         self.gc_objects = self

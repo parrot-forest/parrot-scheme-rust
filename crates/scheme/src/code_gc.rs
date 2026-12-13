@@ -62,26 +62,40 @@ impl From<Function> for RetiredFunction {
 impl RetiredFunction {
     const BATCH: usize = 64;
 
-    fn release(&mut self, token: &crate::Cancellation, remaining: &mut usize) -> Result<()> {
-        fn release_items<I: ExactSizeIterator>(
-            items: &mut I,
-            token: &crate::Cancellation,
-            remaining: &mut usize,
-        ) -> Result<()> {
-            while items.len() > *remaining {
-                items.by_ref().take(*remaining).for_each(drop);
-                token.check()?;
-                *remaining = RetiredFunction::BATCH;
-            }
-            *remaining -= items.len();
-            items.by_ref().for_each(drop);
-            Ok(())
+    // A unit is shared across all fields and all functions visited by one
+    // sweep block. Nested operands and source chains still require their own
+    // retirement cursors; this limit bounds top-level items only.
+    fn release_step(&mut self, remaining: &mut usize) -> bool {
+        fn release_items<I: ExactSizeIterator>(items: &mut I, remaining: &mut usize) {
+            let count = items.len().min(*remaining);
+            items.by_ref().take(count).for_each(drop);
+            *remaining -= count;
         }
-        release_items(&mut self.code, token, remaining)?;
-        release_items(&mut self.locations, token, remaining)?;
-        release_items(&mut self.params, token, remaining)?;
-        release_items(&mut self.locals, token, remaining)
+        release_items(&mut self.code, remaining);
+        release_items(&mut self.locations, remaining);
+        release_items(&mut self.params, remaining);
+        release_items(&mut self.locals, remaining);
+        self.code.len() == 0
+            && self.locations.len() == 0
+            && self.params.len() == 0
+            && self.locals.len() == 0
     }
+}
+
+/// Owned by the VM being swept; no cursor or borrowed bitmap escapes it.
+/// `next` descends through aligned blocks, including live and vacant slots.
+pub(super) struct CodeSweep {
+    live: Vec<bool>,
+    next: usize,
+    block_start: Option<usize>,
+    failed: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum CodeSweepProgress {
+    Pending,
+    Complete,
+    Invalidated,
 }
 
 // 宿主持有独占 VM 借用。中途取消或丢弃 future 时撤回已写入的连续槽及本批新库。
@@ -101,6 +115,7 @@ impl Drop for CodePublication<'_> {
         if self.committed {
             return;
         }
+        self.vm.code_sweep_dirty = true;
         for (library, _) in &self.initializers[..self.initializers_written] {
             self.vm.library_initializers.remove(library);
         }
@@ -166,6 +181,7 @@ impl Vm {
     }
 
     fn insert_code_at(&mut self, id: usize, function: Function) {
+        self.code_sweep_dirty = true;
         self.installed_instructions += function.code.len();
         if id < self.functions.len() {
             self.free_functions.remove(id);
@@ -213,64 +229,354 @@ impl Vm {
 
     pub(super) fn sweep_code(
         &mut self,
-        live: &[bool],
+        live: Vec<bool>,
         token: Option<&crate::Cancellation>,
     ) -> Result<()> {
-        let result = self.release_dead_functions(live, token);
+        self.begin_code_sweep(live)?;
+        let result = (|| loop {
+            match self.advance_code_sweep(token)? {
+                CodeSweepProgress::Pending => {}
+                CodeSweepProgress::Complete => return Ok(()),
+                CodeSweepProgress::Invalidated => {
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Code sweep invalidated",
+                    ));
+                }
+            }
+        })();
+        // Detached payload belongs to the VM even when a mark plan is discarded.
+        self.code_sweep = None;
+        result
+    }
+
+    pub(super) fn begin_code_sweep(&mut self, mut live: Vec<bool>) -> Result<()> {
+        self.code_sweep = None;
+        if live.len() < self.functions.len() {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Incomplete code mark table",
+            ));
+        }
+        // A cancelled old sweep may already have removed a suffix. Re-marked
+        // callers normally pass the exact length; no missing slot is invented.
+        live.truncate(self.functions.len());
+        self.free_functions.prepare(self.functions.len())?;
+        self.code_sweep = Some(CodeSweep {
+            next: live.len(),
+            live,
+            block_start: None,
+            failed: false,
+        });
+        self.code_sweep_dirty = false;
+        Ok(())
+    }
+
+    /// One call visits at most 64 code slots and releases at most 64 payload
+    /// items. Live/empty slots count too. Publication invalidates the old bitmap
+    /// even when a reused slot leaves the function table length unchanged.
+    pub(super) fn advance_code_sweep(
+        &mut self,
+        token: Option<&crate::Cancellation>,
+    ) -> Result<CodeSweepProgress> {
+        let mut sweep = self
+            .code_sweep
+            .take()
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "No active code sweep"))?;
+        let result = (|| {
+            if sweep.failed {
+                return Err(Error::try_message(ErrorKind::State, "Failed code sweep"));
+            }
+            if self.code_sweep_dirty {
+                return Ok(CodeSweepProgress::Invalidated);
+            }
+            if let Some(token) = token {
+                token.check()?;
+            }
+            let mut remaining = RetiredFunction::BATCH;
+            if sweep.block_start.is_none() {
+                // Finish an object detached by a previous collection before
+                // consuming this attempt's mark table. It is never dropped on
+                // cancellation, restart or code-slot reuse.
+                if let Some(retired) = &mut self.retiring_function {
+                    if retired.release_step(&mut remaining) {
+                        self.retiring_function = None;
+                    }
+                    return Ok(if self.retiring_function.is_none() && sweep.next == 0 {
+                        CodeSweepProgress::Complete
+                    } else {
+                        CodeSweepProgress::Pending
+                    });
+                }
+                if sweep.next == 0 {
+                    return Ok(CodeSweepProgress::Complete);
+                }
+                sweep.block_start = Some((sweep.next - 1) / 64 * 64);
+            }
+            loop {
+                if let Some(retired) = &mut self.retiring_function {
+                    if !retired.release_step(&mut remaining) {
+                        return Ok(CodeSweepProgress::Pending);
+                    }
+                    self.retiring_function = None;
+                }
+                if Some(sweep.next) == sweep.block_start {
+                    sweep.block_start = None;
+                    return Ok(if sweep.next == 0 {
+                        CodeSweepProgress::Complete
+                    } else {
+                        CodeSweepProgress::Pending
+                    });
+                }
+                sweep.next -= 1;
+                let id = sweep.next;
+                if sweep.live[id] {
+                    continue;
+                }
+                let function = if id + 1 == self.functions.len() {
+                    self.free_functions.remove(id);
+                    self.functions.pop().expect("existing suffix slot")
+                } else if !self.free_functions.contains(id) {
+                    self.free_functions.release(id);
+                    core::mem::take(&mut self.functions[id])
+                } else {
+                    continue;
+                };
+                self.installed_instructions -= function.code.len();
+                self.retiring_function = Some(RetiredFunction::from(function));
+            }
+        })();
+        if result.is_err() || matches!(result, Ok(CodeSweepProgress::Invalidated)) {
+            sweep.failed = true;
+        }
+        if !matches!(result, Ok(CodeSweepProgress::Complete)) {
+            self.code_sweep = Some(sweep);
+        }
         self.stats.code_slots = self.functions.len();
         self.stats.code_functions = self.functions.len() - self.free_functions.count;
         self.stats.code_instructions = self.installed_instructions;
         result
-    }
-
-    fn release_dead_functions(
-        &mut self,
-        live: &[bool],
-        token: Option<&crate::Cancellation>,
-    ) -> Result<()> {
-        if let (Some(pending), Some(token)) = (&mut self.retiring_function, token) {
-            token.check()?;
-            let mut remaining = RetiredFunction::BATCH;
-            pending.release(token, &mut remaining)?;
-        }
-        self.retiring_function = None;
-        // Descending order lets us remove a dead suffix as we visit it. Interior
-        // holes become reusable immediately, even if the next block is cancelled.
-        for (block, slots) in live.chunks(64).enumerate().rev() {
-            let mut remaining = RetiredFunction::BATCH;
-            if let Some(token) = token {
-                token.check()?;
-            }
-            for (offset, &reachable) in slots.iter().enumerate().rev() {
-                if !reachable {
-                    let id = block * 64 + offset;
-                    let function = if id + 1 == self.functions.len() {
-                        self.free_functions.remove(id);
-                        self.functions.pop().expect("existing suffix slot")
-                    } else if !self.free_functions.contains(id) {
-                        self.free_functions.release(id);
-                        core::mem::take(&mut self.functions[id])
-                    } else {
-                        continue;
-                    };
-                    self.installed_instructions -= function.code.len();
-                    if let Some(token) = token {
-                        let mut retired = RetiredFunction::from(function);
-                        if let Err(error) = retired.release(token, &mut remaining) {
-                            self.retiring_function = Some(retired);
-                            return Err(error);
-                        }
-                    }
-                }
-            }
-        }
-        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sliced_code_sweep_bounds_live_and_vacant_slot_scans() {
+        let mut vm = Vm::default();
+        let start = vm.functions.len();
+        vm.insert_code(start, vec![Function::default(); 4096]);
+        vm.free_functions.prepare(vm.functions.len()).unwrap();
+        for id in (start..vm.functions.len()).step_by(2) {
+            vm.free_functions.release(id);
+        }
+        let before = (
+            vm.functions.len(),
+            vm.free_functions.count,
+            vm.installed_instructions,
+        );
+        let mut live = vec![true; vm.functions.len()];
+        for id in (start..vm.functions.len()).step_by(2) {
+            live[id] = false;
+        }
+        vm.begin_code_sweep(live).unwrap();
+        let mut rounds = 0;
+        loop {
+            let before_next = vm.code_sweep.as_ref().unwrap().next;
+            let status = vm.advance_code_sweep(None).unwrap();
+            let next = vm.code_sweep.as_ref().map_or(0, |s| s.next);
+            assert!(before_next - next <= 64);
+            rounds += 1;
+            assert_eq!(
+                before,
+                (
+                    vm.functions.len(),
+                    vm.free_functions.count,
+                    vm.installed_instructions
+                )
+            );
+            if status == CodeSweepProgress::Complete {
+                break;
+            }
+            assert_eq!(status, CodeSweepProgress::Pending);
+        }
+        assert!(rounds >= 64);
+        assert_eq!(
+            vm.advance_code_sweep(None).unwrap_err().kind,
+            ErrorKind::State
+        );
+    }
+
+    #[test]
+    fn sliced_retirement_resumes_across_all_fields_without_releasing_other_owners() {
+        use triomphe::Arc;
+        let mut vm = Vm::default();
+        let survivor = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+        let marker = Arc::new(Vec::new());
+        let span = crate::SourceText::new("sliced.ss", "x").span(0, 1);
+        let source = span.source.clone().unwrap();
+        let source_refs = source.strong_count();
+        let start = vm.functions.len();
+        vm.insert_code(
+            start,
+            vec![Function {
+                code: vec![
+                    Op::BindValues {
+                        function: 0,
+                        groups: marker.clone(),
+                        tail: false
+                    };
+                    4096
+                ]
+                .into(),
+                locations: vec![Some(span); 513],
+                params: vec![String::from("p"); 257],
+                locals: (0..259)
+                    .map(|i| (format!("p{i}"), String::from("p")))
+                    .collect(),
+                ..Default::default()
+            }],
+        );
+        let mut live = vec![true; vm.functions.len()];
+        live[start] = false;
+        vm.begin_code_sweep(live).unwrap();
+        assert_eq!(
+            vm.advance_code_sweep(None).unwrap(),
+            CodeSweepProgress::Pending
+        );
+        assert_eq!(Arc::strong_count(&marker), 1 + 4096 - 64);
+        assert_eq!(source.strong_count(), source_refs + 512);
+        let mut remaining = 4096 + 513 + 257 + 259 - 64;
+        while vm.code_sweep.is_some() {
+            let status = vm.advance_code_sweep(None).unwrap();
+            let now = vm.retiring_function.as_ref().map_or(0, |r| {
+                r.code.len() + r.locations.len() + r.params.len() + r.locals.len()
+            });
+            assert!(remaining - now <= 64);
+            remaining = now;
+            assert!(matches!(
+                status,
+                CodeSweepProgress::Pending | CodeSweepProgress::Complete
+            ));
+        }
+        assert_eq!(remaining, 0);
+        assert_eq!(Arc::strong_count(&marker), 1);
+        // The fixture moved its one span into the retired locations.
+        assert_eq!(source.strong_count(), source_refs - 1);
+        assert_eq!(vm.call_value(&survivor, &[]).unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn code_publication_invalidates_paused_sweep_for_reuse_and_append() {
+        for append in [false, true] {
+            let mut vm = Vm::default();
+            let start = vm.functions.len();
+            vm.insert_code(start, vec![Function::default(); 256]);
+            vm.free_functions.prepare(vm.functions.len()).unwrap();
+            vm.free_functions.release(start);
+            let mut live = vec![true; vm.functions.len()];
+            live[start] = false;
+            vm.begin_code_sweep(live).unwrap();
+            assert_eq!(
+                vm.advance_code_sweep(None).unwrap(),
+                CodeSweepProgress::Pending
+            );
+            let slot = if append { vm.functions.len() } else { start };
+            let len = vm.functions.len();
+            vm.insert_code(
+                slot,
+                vec![Function {
+                    code: vec![Op::Return].into(),
+                    ..Default::default()
+                }],
+            );
+            assert_eq!(vm.functions.len(), len + usize::from(append));
+            let before = (
+                vm.functions.len(),
+                vm.free_functions.count,
+                vm.installed_instructions,
+            );
+            assert_eq!(
+                vm.advance_code_sweep(None).unwrap(),
+                CodeSweepProgress::Invalidated
+            );
+            assert_eq!(
+                vm.advance_code_sweep(None).unwrap_err().kind,
+                ErrorKind::State
+            );
+            assert_eq!(
+                before,
+                (
+                    vm.functions.len(),
+                    vm.free_functions.count,
+                    vm.installed_instructions
+                )
+            );
+            vm.sweep_code(vec![true; vm.functions.len()], None).unwrap();
+            assert_eq!(vm.functions[slot].code.len(), 1);
+            assert!(!vm.free_functions.contains(slot));
+        }
+    }
+
+    #[test]
+    fn sliced_sweep_cancellation_poisoning_keeps_detached_payload_until_fresh_attempt() {
+        use triomphe::Arc;
+        let mut vm = Vm::default();
+        let marker = Arc::new(Vec::new());
+        let slot = vm.functions.len();
+        vm.insert_code(
+            slot,
+            vec![Function {
+                code: vec![
+                    Op::BindValues {
+                        function: 0,
+                        groups: marker.clone(),
+                        tail: false
+                    };
+                    1024
+                ]
+                .into(),
+                ..Default::default()
+            }],
+        );
+        let mut live = vec![true; vm.functions.len()];
+        live[slot] = false;
+        vm.begin_code_sweep(live).unwrap();
+        assert_eq!(
+            vm.advance_code_sweep(None).unwrap(),
+            CodeSweepProgress::Pending
+        );
+        let count = Arc::strong_count(&marker);
+        let cancellation = crate::Cancellation::after_polls(1).0;
+        assert_eq!(
+            vm.advance_code_sweep(Some(&cancellation)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(
+            vm.advance_code_sweep(None).unwrap_err().kind,
+            ErrorKind::State
+        );
+        assert_eq!(Arc::strong_count(&marker), count);
+        // Starting an invalid mark plan must not destroy an earlier payload.
+        assert_eq!(
+            vm.begin_code_sweep(Vec::new()).unwrap_err().kind,
+            ErrorKind::State
+        );
+        assert_eq!(Arc::strong_count(&marker), count);
+        vm.insert_code(
+            slot,
+            vec![Function {
+                code: vec![Op::Return].into(),
+                ..Default::default()
+            }],
+        );
+        vm.sweep_code(vec![true; vm.functions.len()], None).unwrap();
+        assert_eq!(Arc::strong_count(&marker), 1);
+        assert_eq!(vm.functions[slot].code.len(), 1);
+        assert!(vm.retiring_function.is_none());
+    }
 
     #[test]
     fn cancelled_initializer_root_scan_preserves_heap_and_callable_code() {
@@ -358,7 +664,7 @@ mod tests {
             live[slot] = false;
             let token = crate::Cancellation::after_polls(2).0;
             assert_eq!(
-                vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+                vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
                 ErrorKind::Cancelled
             );
             assert_eq!(
@@ -383,7 +689,9 @@ mod tests {
             );
             let retry_live = vec![true; vm.functions.len()];
             assert_eq!(
-                vm.sweep_code(&retry_live, Some(&token)).unwrap_err().kind,
+                vm.sweep_code(retry_live.clone(), Some(&token))
+                    .unwrap_err()
+                    .kind,
                 ErrorKind::Cancelled
             );
             assert_eq!(Arc::strong_count(&marker), 1 + 4096 - 64);
@@ -418,14 +726,14 @@ mod tests {
         live[end - 2..].fill(false);
         let token = crate::Cancellation::after_polls(2).0;
         assert_eq!(
-            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
         let pending = vm.retiring_function.as_ref().unwrap();
         assert_eq!(pending.code.len(), 21);
         assert_eq!(identity.strong_count(), before + 25);
         live.truncate(vm.functions.len());
-        vm.sweep_code(&live, None).unwrap();
+        vm.sweep_code(live.clone(), None).unwrap();
         assert_eq!(identity.strong_count(), before);
     }
 
@@ -469,7 +777,7 @@ mod tests {
         live[slots + 1] = false;
         let token = crate::Cancellation::after_polls(2).0;
         assert_eq!(
-            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
         assert_eq!(Arc::strong_count(&marker), 1025);
@@ -477,7 +785,7 @@ mod tests {
         live.pop();
         let token = crate::Cancellation::after_polls(17).0;
         assert_eq!(
-            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
         let pending = vm.retiring_function.as_ref().unwrap();
@@ -491,16 +799,16 @@ mod tests {
         );
         let token = crate::Cancellation::after_polls(5).0;
         assert_eq!(
-            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
         let pending = vm.retiring_function.as_ref().unwrap();
         assert_eq!((pending.params.len(), pending.locals.len()), (0, 192));
-        vm.sweep_code(&live, None).unwrap();
+        vm.sweep_code(live.clone(), None).unwrap();
         assert_eq!(identity.strong_count(), baseline);
         assert_eq!(vm.functions[slots].code.len(), 1024);
         live[slots] = false;
-        vm.sweep_code(&live, None).unwrap();
+        vm.sweep_code(live.clone(), None).unwrap();
         assert_eq!(Arc::strong_count(&marker), 1);
     }
 
@@ -571,7 +879,7 @@ mod tests {
         live[base + 1] = false;
         live[base + 3] = false;
         vm.free_functions.prepare(live.len()).unwrap();
-        vm.sweep_code(&live, None).unwrap();
+        vm.sweep_code(live.clone(), None).unwrap();
         assert_eq!(vm.free_functions.count, 1);
         assert!(vm.free_functions.contains(base + 1));
         assert_eq!(vm.functions.len(), base + 3);
@@ -587,7 +895,7 @@ mod tests {
         assert_eq!(vm.free_functions.count, 0);
         assert_eq!(vm.installed_instructions, oracle(&vm));
         assert_eq!(vm.installed_instructions, vm.limits.code_instructions);
-        vm.sweep_code(&vec![false; vm.functions.len()], None)
+        vm.sweep_code(vec![false; vm.functions.len()], None)
             .unwrap();
         assert_eq!(vm.free_functions.count, 0);
         assert!(vm.functions.is_empty());
@@ -655,13 +963,13 @@ mod tests {
         let mut live = vec![true; end];
         // One old hole outside the block that will be visited before cancellation.
         live[base + 1] = false;
-        vm.sweep_code(&live, None).unwrap();
+        vm.sweep_code(live.clone(), None).unwrap();
         let before = vm.installed_instructions;
         live[base..].fill(false);
         live[end - 10] = true;
         let token = crate::Cancellation::after_polls(2).0;
         assert_eq!(
-            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
         assert_eq!(vm.functions.len(), end - 9);
@@ -698,7 +1006,7 @@ mod tests {
         let mut live = vec![true; end];
         live[boundary - 2..boundary + 2].fill(false);
         live[boundary + 60..end - 1].fill(false);
-        vm.sweep_code(&live, None).unwrap();
+        vm.sweep_code(live.clone(), None).unwrap();
         assert_eq!(vm.code_base(4).unwrap(), boundary - 2);
         assert_eq!(vm.code_base(5).unwrap(), boundary + 60);
         vm.insert_code(boundary - 2, vec![Function::default(); 3]);
