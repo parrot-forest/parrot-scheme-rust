@@ -1,3 +1,7 @@
+## 2026-12-13 修复提交后的代码目录核对（code-directory-20261213-r60）
+
+`parrot-scheme-rust` 权威代码目录仍是 `${SCHEME_PROJECT}`，`main`，HEAD `ec1870dc`，与 `origin/main` 同步，核对时工作树清洁。define-enumeration 修复提交为 `ec1870dc` 并已推送 GitHub。JVM 对标目录 `../languages/parrot-scheme-jvm` 为 `be9e30cb` 且清洁；当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项 Parrot 改动的隔离 worktree，不属于 Scheme 交付；所有 Scheme 构建、测试、格式化和证据采集继续在远端 `${SCHEME_REMOTE_ROOT}` 执行。证据：`code-directory-20261213-r60`。
+
 ## 2026-12-13 T04-04.1207 define-enumeration 共享上下文可失败发布
 
 `Transformer::enumeration` 现在通过可失败共享入口创建定义上下文；`test-support` 的一次性拒绝返回 `Resource`，失败时不发布半成品宏，解除拒绝后同一 VM 可重新执行 `define-enumeration` 并求值 `42`。远端专项定点 1/1、compiler 库 175/175、既有 compiler_relocation 2/2、Realm/根注册表 2/2、`allocator_recovery` 144/144、no_std check 与 fmt 全部通过。证据：`compiler-enumeration-context-20261213-r01`。T04-04 仍因全域 OOM、真实设备和发布签名门禁保持进行中。
