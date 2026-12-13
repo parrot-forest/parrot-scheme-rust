@@ -1,3 +1,7 @@
+## 2026-12-13 T04-04.1208 最新提交双配置全工作区回归
+
+枚举 Transformer 共享上下文修复后的最新代码已在远端执行默认特性与无默认特性全工作区回归。两配置各 54 个结果块、3,628 项通过，失败、忽略、过滤均为 0。证据：`workspace-regression-20261213-r03`。
+
 ## 2026-12-13 修复提交后的代码目录核对（code-directory-20261213-r60）
 
 `parrot-scheme-rust` 权威代码目录仍是 `${SCHEME_PROJECT}`，`main`，HEAD `ec1870dc`，与 `origin/main` 同步，核对时工作树清洁。define-enumeration 修复提交为 `ec1870dc` 并已推送 GitHub。JVM 对标目录 `../languages/parrot-scheme-jvm` 为 `be9e30cb` 且清洁；当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项 Parrot 改动的隔离 worktree，不属于 Scheme 交付；所有 Scheme 构建、测试、格式化和证据采集继续在远端 `${SCHEME_REMOTE_ROOT}` 执行。证据：`code-directory-20261213-r60`。
@@ -828,6 +832,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 验证补充（T04-04.1205）：`compiler::Realm::try_default` 将启动库表和记录表共享控制块改用可失败装箱；受控拒绝返回 `Resource`，不创建 VM 半成品，解除拒绝后同一 VM 求值 42。指定远端 realm 定点 1/1，engine/filesystem/executor 合批 6/6、allocator_recovery 144/144，no_std `cargo check` 与 fmt 通过。兼容 `Realm::default` 保留，后续继续审查 Realm 后续导入和其他初始化容器。证据：`compiler-realm-publication-20261213-r01`。
 
 - 小步 T04-04.1207 | 已验证 | define-enumeration 共享定义上下文可失败发布与同 VM 重试 | 受控拒绝返回 Resource 且不发布半成品宏；解除拒绝后同一 VM 再次执行 define-enumeration 并求值 42。compiler 库 175/175、既有 compiler_relocation 2/2、Realm/根注册表 2/2、allocator_recovery 144/144、no_std check 与 fmt 全部通过。 | compiler-enumeration-context-20261213-r01
+
+- 小步 T04-04.1208 | 已验证 | define-enumeration 修复后的双配置全工作区回归 | 指定远端默认特性与无默认特性各 54 个结果块、3,628 项通过，失败、忽略、过滤均为 0；覆盖最新编译器共享上下文修复后的语言、宿主、迁移、CLI、集成和文档测试。 | workspace-regression-20261213-r03
 
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证

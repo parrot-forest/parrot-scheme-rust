@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T10:05:35+08:00",
-  "scope_change": "define-enumeration 修复已提交并推送为 ec1870dc；权威代码目录复核后工作树清洁。T04-04 继续进行中。",
-  "headline": "define-enumeration Resource 恢复已提交；权威 Rust 目录清洁并与 GitHub 同步，继续审查剩余 VM 初始化共享对象。",
+  "updated": "2026-12-13T10:25:06+08:00",
+  "scope_change": "完成 T04-04.1208：define-enumeration 修复后的双配置全工作区回归登记；软件回归继续保持通过，T04-04仍等待设备门禁。",
+  "headline": "define-enumeration 修复后的双配置全工作区回归通过；剩余 T04-04/T04-03/T06-04 门禁为设备或签名条件。",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，HEAD ec1870dc 与 origin/main 同步且工作树清洁；define-enumeration 专项证据 compiler-enumeration-context-20261213-r01 已登记，下一步继续处理剩余 VM 初始化容器。",
-  "boundary": "本批覆盖提交后的代码目录核对；不扩大为 T04-04 全域 OOM、Realm 后续库导入、真实设备或生产签名验收。",
+  "current_detail": "最新代码在远端默认特性与无默认特性工作区各 54 个结果块、3628 项通过，失败、忽略、过滤均为 0；define-enumeration Resource 恢复与同 VM 重试证据已固定。软件范围继续审查，剩余退出条件是 MCU/RK3576 真机、物理长期运行和发布方签名。",
+  "boundary": "本批只覆盖枚举修复后的两配置全工作区回归，不替代 MCU/RK3576 真机、物理长稳或生产签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139490,6 +139490,24 @@
       "check_count": 5,
       "report_sha256": "31afb1f17dad255a615e1eb1fcbb0aa446a5629a0dda949a0853c53159f116b5",
       "report_updated_at": "2026-12-13T10:05:35+08:00"
+    },
+    {
+      "id": "workspace-regression-20261213-r03",
+      "title": "define-enumeration 修复后的双配置全工作区回归",
+      "detail": "指定远端默认特性与无默认特性各 54 个结果块、3628 项通过，失败、忽略、过滤均为 0；确认最新枚举 Transformer 修复未引入工作区回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/workspace-regression-20261213-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "52ef5c90e60b2531e5017b39fa0ed129047ab5e149d956692f470c44f2cc6493",
+      "report_exists": true,
+      "passed": true,
+      "check_count": 2,
+      "report_sha256": "52ef5c90e60b2531e5017b39fa0ed129047ab5e149d956692f470c44f2cc6493",
+      "report_updated_at": "2026-12-13T10:25:06+08:00"
     }
   ],
   "limits": [
@@ -139556,10 +139574,11 @@
     "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。",
     "本批 code-directory-20261213-r59：权威 Rust 主仓 HEAD 6dfed379 与 origin/main 同步；当前 4 项 define-enumeration 编译器源码/测试未提交，远端定点验证尚待执行；JVM 与会话 worktree 隔离保持不变。",
     "本批 compiler-enumeration-context-20261213-r01：只关闭 define-enumeration Transformer 共享定义上下文入口；全域 OOM、设备和生产签名退出条件仍开放。",
-    "本批 code-directory-20261213-r60：define-enumeration 修复提交 ec1870dc 已推送；权威 Rust 主仓工作树清洁；本批只更新目录展示，不改变功能任务验收状态。"
+    "本批 code-directory-20261213-r60：define-enumeration 修复提交 ec1870dc 已推送；权威 Rust 主仓工作树清洁；本批只更新目录展示，不改变功能任务验收状态。",
+    "本批 workspace-regression-20261213-r03：默认与无默认特性各3628项全工作区回归通过；设备、物理长稳与生产签名仍未关闭。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T10:05:35+08:00",
+    "verified_at": "2026-12-13T10:25:06+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -139590,7 +139609,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r60 实际文件系统和 Git/SSH 核对；NativeExecutionDomain 与 define-enumeration 修复均已推送，Rust 主仓 ec1870dc 清洁；所有构建测试仍在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r60；最新双配置回归证据为 workspace-regression-20261213-r03，Rust 主仓当前代码提交仍为 9b3a2ff6；所有构建测试继续在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

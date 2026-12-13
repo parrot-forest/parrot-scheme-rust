@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "workspace-regression-20261213-r03",
+  "passed": true,
+  "kind": "regression",
+  "checks": 2,
+  "verified_at": "2026-12-13T10:25:06+08:00",
+  "scope": "最新 Rust 代码在指定远端独立环境进行默认特性与无默认特性全工作区回归；两配置各 54 个测试结果块、3,628 项通过，失败、忽略、过滤均为 0。覆盖枚举 Transformer 可失败发布修复后的语言核心、宿主、迁移、CLI、集成和文档测试。",
+  "stages": [
+    {
+      "name": "std workspace",
+      "exit_code": 0,
+      "result_blocks": 54,
+      "passed": 3628,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    {
+      "name": "no-default-features workspace",
+      "exit_code": 0,
+      "result_blocks": 54,
+      "passed": 3628,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    }
+  ],
+  "source_commit": "9b3a2ff628c708acf47bca0fd8b69d962f200ea9",
+  "source_sha256": "b2d946f0d6ff2a2b81ef3a0957e8b0ebc376fdc7ad415b7c2339e40a731c421a",
+  "remote": {
+    "host": "${SCHEME_REMOTE_HOST}:1922",
+    "root": "${SCHEME_REMOTE_ROOT}",
+    "runner": "tools/env-run.sh"
+  },
+  "verified_task_ids": [],
+  "details": [
+    "cargo test --offline --locked --workspace --no-fail-fast",
+    "cargo test --offline --locked --workspace --no-default-features --no-fail-fast",
+    "两次输出均无失败、忽略或过滤项。"
+  ]
+}
