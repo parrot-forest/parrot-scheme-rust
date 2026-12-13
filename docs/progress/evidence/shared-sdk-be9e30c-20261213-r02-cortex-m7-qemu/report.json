@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 3,
+  "scope": "基础、完整、OOM三份ELF解包重放，输出与原报告逐字节一致；绑定本轮1380共享程序和412项来源。",
+  "source_sha256": "6b125e0a00e8c25d04b172e58356ea6bcaee861f57ddd27cfa952aa1d62e3584",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "MCU三份归档固件重放通过",
+      "exit_code": 0
+    }
+  ],
+  "metrics": {
+    "tests": 3,
+    "archive_sha256": "a3c6c0792d11276a9a88f8508404bbc21a956fea0b848b7188bf42ee1734fdc1",
+    "physical_board": false
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 7402,
+  "scope": "std3191/no_std2827逐名通过，1380共享程序、3项分配拒绝和CLI探针通过，共7402项；仅裁定QEMU用户态。",
+  "source_sha256": "af9335029ea84964737991b6f6e2d08f2f4304b6d2f343a44d88d18e9be839be",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "ARM64全套7402项通过",
+      "exit_code": 0
+    }
+  ],
+  "metrics": {
+    "tests": 7402,
+    "target": "aarch64-unknown-linux-musl",
+    "cpu": "cortex-a72"
+  }
+}

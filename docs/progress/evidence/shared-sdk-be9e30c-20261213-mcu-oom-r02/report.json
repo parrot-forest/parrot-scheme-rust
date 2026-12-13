@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 1,
+  "scope": "启用片内扩展的OOM固件真实拒绝1024字节申请，返回约定终止诊断和退出1；与归档模式合同一致。",
+  "source_sha256": "79e2142e17cf494bed1830853e95c255dd95f395777444e9043ef0b4c6a1f4e8",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "MCU正确配置的OOM终止通过",
+      "exit_code": 0
+    }
+  ],
+  "metrics": {
+    "tests": 1,
+    "internal_heap_enabled": true,
+    "oom_fail_stop_enabled": true,
+    "fail_stop": {
+      "requested_bytes": 1024,
+      "alignment": 1,
+      "allocator_returned_null": true,
+      "terminal_diagnostic": true,
+      "exit_code": 1,
+      "runtime_reported_bytes": 0,
+      "diagnostic_size_matches_request": false
+    }
+  }
+}
