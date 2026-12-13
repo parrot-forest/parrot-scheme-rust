@@ -949,8 +949,13 @@ impl Transformer {
             Ok(None)
         }
     }
-    pub(super) fn enumeration(names: Vec<String>, runtime: Option<String>) -> Self {
-        Self {
+    pub(super) fn enumeration(names: Vec<String>, runtime: Option<String>) -> Result<Self> {
+        if crate::runtime_costs::consume_enumeration_context_arc_failure() {
+            return Err(Error::allocation_failed(
+                "Enumeration definition context allocation failed",
+            ));
+        }
+        Ok(Self {
             source: None,
             rules: Vec::new(),
             getter: None,
@@ -958,10 +963,10 @@ impl Transformer {
             enumeration: Some((names, runtime)),
             definitions: BTreeMap::new(),
             definition_references: BTreeMap::new(),
-            definition_context: triomphe::Arc::new(crate::syntax::Context::default()),
+            definition_context: crate::syntax::share(crate::syntax::Context::default())?,
             ellipsis: Vec::new(),
             procedure: None,
-        }
+        })
     }
     pub(super) fn procedural(
         c: &Compiler<'_>,
@@ -1259,7 +1264,7 @@ mod export_walk_tests {
         let mut slots = MacroSlots::default();
         let nodes = slots.prepare_write(count, &Expansion::default()).unwrap();
         for id in 0..count {
-            let mut transformer = Transformer::enumeration(Vec::new(), None);
+            let mut transformer = Transformer::enumeration(Vec::new(), None).unwrap();
             transformer
                 .definitions
                 .insert("child".into(), IdentifierBinding::Macro((id + 1) % count));

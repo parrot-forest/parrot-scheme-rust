@@ -132,6 +132,11 @@ pub mod test_support {
         crate::runtime_costs::fail_next_realm_arc();
     }
 
+    /// 让下一次 define-enumeration 的共享定义上下文发布返回 Resource。
+    pub fn fail_next_enumeration_context_arc() {
+        crate::runtime_costs::fail_next_enumeration_context_arc();
+    }
+
     /// 让下一次 NativeExecutionDomain 共享排除标志发布返回 Resource。
     pub fn fail_next_native_domain_arc() {
         crate::runtime_costs::fail_next_native_domain_arc();

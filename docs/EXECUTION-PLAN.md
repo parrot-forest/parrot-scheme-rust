@@ -1,3 +1,13 @@
+## 2026-12-13 T04-04.1207 define-enumeration 共享上下文可失败发布
+
+`Transformer::enumeration` 现在通过可失败共享入口创建定义上下文；`test-support` 的一次性拒绝返回 `Resource`，失败时不发布半成品宏，解除拒绝后同一 VM 可重新执行 `define-enumeration` 并求值 `42`。远端专项定点 1/1、compiler 库 175/175、既有 compiler_relocation 2/2、Realm/根注册表 2/2、`allocator_recovery` 144/144、no_std check 与 fmt 全部通过。证据：`compiler-enumeration-context-20261213-r01`。T04-04 仍因全域 OOM、真实设备和发布签名门禁保持进行中。
+
+## 2026-12-13 当前代码目录核对（code-directory-20261213-r59）
+
+权威 Rust 代码目录确认是 `${SCHEME_PROJECT}`，`main`，HEAD `6dfed379`，与 `origin/main` 同步。当前有 4 个未提交的 define-enumeration 编译器源码/测试修改，分别为 `crates/scheme/src/compiler.rs`、`crates/scheme/src/compiler/syntax_rules.rs`、`crates/scheme/src/compiler/capture_workspace_tests.rs`、`crates/scheme/src/transformer_sharing_tests.rs`；这些修改已完成代码编辑，等待远端定点故障注入验证。
+
+本次会话目录 `${SCHEME_SESSION_WORKTREE}` 是 Parrot 隔离 worktree，不属于 Scheme 交付；JVM 对标目录 `../languages/parrot-scheme-jvm` 为 `be9e30cb` 且清洁。所有编译、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行。证据：`code-directory-20261213-r59`。
+
 ## 2026-12-13 NativeExecutionDomain 共享控制块可失败发布
 
 本轮完成 T04-04.1206：公开宿主执行域的共享活动标志使用 `triomphe::Arc::try_new` 发布，故障注入点在 `test-support` 下只拒绝一次并传播 `ErrorKind::Resource`；兼容构造器继续保留。远端 `native_domain_allocation` 1/1、原生域单元 8/8、`allocator_recovery` 144/144、no_std check、fmt 均通过，提交 `8b4e612d4481b5973e0aa1088f0d6d9dd86ac9a7` 已推送。后续继续按 T04-04 清单审查 VM 初始化之后的共享对象；本批不关闭全域 OOM、真实设备或生产签名。证据：`native-domain-publication-20261213-r01`；目录核对：`code-directory-20261213-r58`。
@@ -812,6 +822,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 验证补充（T04-04.1204）：新增 `EngineConfig::try_default` 与 `Engine::try_default`，默认文件系统共享句柄拒绝返回 `Resource`，不创建 Engine 半成品；解除拒绝后同一 Engine 重试求值 42 并关闭。指定远端 engine/filesystem/executor 合批 5/5，no_std `cargo check` 与 fmt 通过。兼容 `Default` 保留，后续继续审查其旧入口边界。证据：`engine-default-publication-20261213-r01`。
 
 验证补充（T04-04.1205）：`compiler::Realm::try_default` 将启动库表和记录表共享控制块改用可失败装箱；受控拒绝返回 `Resource`，不创建 VM 半成品，解除拒绝后同一 VM 求值 42。指定远端 realm 定点 1/1，engine/filesystem/executor 合批 6/6、allocator_recovery 144/144，no_std `cargo check` 与 fmt 通过。兼容 `Realm::default` 保留，后续继续审查 Realm 后续导入和其他初始化容器。证据：`compiler-realm-publication-20261213-r01`。
+
+- 小步 T04-04.1207 | 已验证 | define-enumeration 共享定义上下文可失败发布与同 VM 重试 | 受控拒绝返回 Resource 且不发布半成品宏；解除拒绝后同一 VM 再次执行 define-enumeration 并求值 42。compiler 库 175/175、既有 compiler_relocation 2/2、Realm/根注册表 2/2、allocator_recovery 144/144、no_std check 与 fmt 全部通过。 | compiler-enumeration-context-20261213-r01
 
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证

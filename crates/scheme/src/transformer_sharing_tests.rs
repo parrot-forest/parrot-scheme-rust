@@ -4,7 +4,8 @@ fn realm() -> Realm {
     let transformer = syntax_rules::Transformer::enumeration(
         vec!["name".repeat(16384)],
         Some("runtime".repeat(8192)),
-    );
+    )
+    .unwrap();
     let mut realm = Realm::default();
     realm
         .macros

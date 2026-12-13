@@ -3556,7 +3556,7 @@ impl Compiler<'_> {
                         }
                         let id = self.macros.len();
                         let mut transformer =
-                            syntax_rules::Transformer::enumeration(names.clone(), slot);
+                            syntax_rules::Transformer::enumeration(names.clone(), slot)?;
                         transformer.source = form.source().cloned();
                         self.macros
                             .prepare_write(1, self.expansion)?

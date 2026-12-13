@@ -30,7 +30,7 @@ fn refused(datum: Datum, allocation: u64, work: u64) {
         panic!("missing capture")
     };
     assert!(core::ptr::eq(input, &datum));
-    let transformer = Transformer::enumeration(Vec::new(), None);
+    let transformer = Transformer::enumeration(Vec::new(), None).unwrap();
     let rule = Rule {
         pattern: Pattern::Any,
         template: Datum::symbol("x"),
@@ -232,7 +232,7 @@ fn repeated_template_variable_list_respects_storage_limit() {
     let limits = Limits::default();
     let mut owner = expansion(32, 1_000_000);
     let mut c = compiler(&limits, &mut owner);
-    let mut transformer = Transformer::enumeration(Vec::new(), None);
+    let mut transformer = Transformer::enumeration(Vec::new(), None).unwrap();
     transformer.ellipsis.push("...".into());
     let dims = BTreeMap::from([("x".into(), 1)]);
     let element = Datum::Vector(vec![Datum::symbol("x"); 64], None);
@@ -251,7 +251,7 @@ fn nested_empty_vectors_charge_template_output_slots() {
     let limits = Limits::default();
     let mut owner = expansion(32, 1_000_000);
     let mut c = compiler(&limits, &mut owner);
-    let transformer = Transformer::enumeration(Vec::new(), None);
+    let transformer = Transformer::enumeration(Vec::new(), None).unwrap();
     let rule = Rule {
         pattern: Pattern::Any,
         template: Datum::Vector(vec![], None),
@@ -274,7 +274,7 @@ fn nested_empty_vectors_charge_template_output_slots() {
 }
 
 fn rendering_fixture(template: Datum, binding: IdentifierBinding) -> (Transformer, Rule) {
-    let mut transformer = Transformer::enumeration(Vec::new(), None);
+    let mut transformer = Transformer::enumeration(Vec::new(), None).unwrap();
     transformer.definitions.insert("k".into(), binding);
     (
         transformer,
@@ -1075,7 +1075,7 @@ fn application_budget_identifier_getter_accounts_for_arguments_and_dotted_tail()
 fn application_budget_enum_accounts_for_member_copy_and_lookup_work() {
     let limits = Limits::default();
     let member = "e".repeat(4096);
-    let t = Transformer::enumeration(vec![member.clone()], None);
+    let t = Transformer::enumeration(vec![member.clone()], None).unwrap();
     let call = Datum::list(vec![Datum::symbol("member"), Datum::symbol(&member)]);
     for (bytes, work) in [(2048, 1 << 20), (1 << 20, 2048)] {
         let mut owner = expansion(bytes, work);
@@ -1089,7 +1089,7 @@ fn application_budget_enum_accounts_for_member_copy_and_lookup_work() {
     );
 
     let names = (0..256).map(|i| alloc::format!("m{i:03}")).collect();
-    let t = Transformer::enumeration(names, None);
+    let t = Transformer::enumeration(names, None).unwrap();
     let call = Datum::list(vec![Datum::symbol("member"), Datum::symbol("m255")]);
     let mut owner = expansion(1 << 20, 100);
     assert!(
@@ -1101,7 +1101,7 @@ fn application_budget_enum_accounts_for_member_copy_and_lookup_work() {
 fn application_budget_enum_constructor_accounts_for_runtime_slot() {
     let limits = Limits::default();
     let slot = "r".repeat(8192);
-    let t = Transformer::enumeration(Vec::new(), Some(slot.clone()));
+    let t = Transformer::enumeration(Vec::new(), Some(slot.clone())).unwrap();
     let call = Datum::list(vec![Datum::symbol("members")]);
     let mut owner = expansion(1024, 1 << 20);
     let mut c = compiler(&limits, &mut owner);

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T09:23:00+08:00",
-  "scope_change": "完成 T04-04.1206 NativeExecutionDomain 共享排除标志可失败发布并登记 native-domain-publication-20261213-r01；T04-04 继续进行中。",
-  "headline": "T04-04 新增 NativeExecutionDomain Resource 恢复证据；下一步继续审查 VM 初始化后的共享对象。",
+  "updated": "2026-12-13T12:20:00+08:00",
+  "scope_change": "完成 T04-04.1207：define-enumeration 共享定义上下文可失败发布并登记编译器合批恢复证据；T04-04 继续进行中。",
+  "headline": "T04-04 新增 define-enumeration Resource 恢复证据；继续审查剩余 VM/编译器初始化共享对象。",
   "current_task_id": "T04-04",
-  "current_detail": "NativeExecutionDomain::try_new 已将公开共享活动标志改为可失败发布；定点 1/1、原生域单元 8/8、allocator_recovery 144/144、no_std check 与 fmt 均通过。受控拒绝不发布域对象，解除拒绝后同一域绑定 VM 求值 42；继续处理剩余 VM 初始化容器。",
-  "boundary": "本批覆盖 NativeExecutionDomain 共享活动标志及相关专项回归，不扩大为 NativeExecutionDomain 运行期全域 OOM、Realm 后续库导入、全域持续拒绝、真机或签名验收。",
+  "current_detail": "define-enumeration 的 Transformer::enumeration 已使用可失败共享上下文入口；远端定点 1/1、compiler 库 175/175、既有编译器故障 2/2、Realm/根注册表 2/2、allocator_recovery 144/144、no_std check 与 fmt 全部通过。受控拒绝不发布半成品宏，解除拒绝后同一 VM 求值 42；继续处理剩余 VM 初始化容器。",
+  "boundary": "本批覆盖 define-enumeration 共享定义上下文及相关专项回归，不扩大为 T04-04 全域 OOM、Realm 后续库导入、全域持续拒绝、真实设备或生产签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139435,6 +139435,43 @@
       ],
       "verified_task_ids": [],
       "sha256": "70c2beda686b6b69beaaa39306e1c4d083601c45c50038b64cc9aa1291a84d11"
+    },
+    {
+      "id": "code-directory-20261213-r59",
+      "title": "当前工作目录与权威 Rust/JVM/远端目录核对",
+      "detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，HEAD 6dfed379 与 origin/main 同步；当前有4个 define-enumeration 编译器源码/测试修改未提交。JVM 对标 be9e30cb 清洁，会话 worktree 为隔离 Parrot 改动，远端构建目录可访问。本批更新目录展示并登记未提交源码，不改变功能任务验收状态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r59/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c653e379cb86d452cf48af122288d07b982728e51e12e887d2e1e35da8753857",
+      "report_exists": true,
+      "passed": true,
+      "check_count": 5,
+      "report_sha256": "c653e379cb86d452cf48af122288d07b982728e51e12e887d2e1e35da8753857",
+      "report_updated_at": "2026-12-13T09:39:54+08:00"
+    },
+    {
+      "id": "compiler-enumeration-context-20261213-r01",
+      "title": "define-enumeration 共享上下文可失败发布与恢复",
+      "detail": "指定远端定点 1/1；compiler 库 175/175、既有 compiler_relocation 2/2、Realm/根注册表 2/2、allocator_recovery 144/144、no_std check 与 fmt 全部通过。define-enumeration 失败返回 Resource，不发布半成品宏，解除拒绝后同一 VM 求值 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/compiler-enumeration-context-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee0757792414871fa2f666306ad6b8a2cd9965d67d62a89d2209bdda4f5b9b6e",
+      "report_exists": true,
+      "passed": true,
+      "check_count": 326,
+      "report_sha256": "ee0757792414871fa2f666306ad6b8a2cd9965d67d62a89d2209bdda4f5b9b6e",
+      "report_updated_at": "2026-12-13T12:20:00+08:00"
     }
   ],
   "limits": [
@@ -139498,23 +139535,25 @@
     "本批 pending-wake-signal-20261213-r01：仅覆盖 VM 内部待完成操作唤醒信号控制块；其余 VM 初始化容器、全域持续拒绝与设备/签名退出条件仍开放。",
     "本批 code-directory-20261213-r48：待完成操作唤醒信号修复已提交为 abd8247b 并推送；页面目录更新后只保留进度元数据未提交，不改变功能任务状态。",
     "本批 code-directory-20261213-r49：确认权威 Rust 主仓为 ${SCHEME_PROJECT}，JVM 对标、会话 worktree 与远端构建边界均已登记；只更新目录展示，不裁定语言、设备或签名任务。",
-    "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。"
+    "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。",
+    "本批 code-directory-20261213-r59：权威 Rust 主仓 HEAD 6dfed379 与 origin/main 同步；当前 4 项 define-enumeration 编译器源码/测试未提交，远端定点验证尚待执行；JVM 与会话 worktree 隔离保持不变。",
+    "本批 compiler-enumeration-context-20261213-r01：只关闭 define-enumeration Transformer 共享定义上下文入口；全域 OOM、设备和生产签名退出条件仍开放。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T09:23:00+08:00",
+    "verified_at": "2026-12-13T12:20:00+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；HEAD 8b4e612d4481b5973e0aa1088f0d6d9dd86ac9a7；与 origin/main 同步；核对时源码工作树清洁；语言源码最近提交 dca802c10627fe61bc82446baa76358e1d9b45c6；提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；HEAD 6dfed379；与 origin/main 同步；核对时有 7 项已修改/新增 Scheme 源码与测试待提交（含 define-enumeration）；提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
       },
       {
         "name": "JVM行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
-        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；与 origin/main 同步；工作树清洁；最近提交身份 zshuo336 <zshuo336@gmail.com>，合入 verify-0.2.1 复建记录，保留主线复建配置。",
+        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；与 origin/main 同步；工作树清洁；提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
       },
       {
@@ -139528,11 +139567,11 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区可用约92.7 GiB，使用率95%。",
+        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区约93 GiB可用，使用率约95%。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r58 的实际文件系统和 Git/SSH 核对；NativeExecutionDomain 修复提交 8b4e612d 已推送，语言源码最近提交 dca802c1；所有构建测试仍在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r59 与本批源码状态更新；Rust 主仓已有 define-enumeration 修复及定点测试未提交，远端验证证据为 compiler-enumeration-context-20261213-r01；所有构建测试仍在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

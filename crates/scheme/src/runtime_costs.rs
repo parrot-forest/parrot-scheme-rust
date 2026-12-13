@@ -17,6 +17,10 @@ static FAIL_NEXT_REALM_ARC: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
 #[cfg(feature = "test-support")]
+static FAIL_NEXT_ENUMERATION_CONTEXT_ARC: core::sync::atomic::AtomicBool =
+    core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(feature = "test-support")]
 static FAIL_NEXT_NATIVE_DOMAIN_ARC: core::sync::atomic::AtomicBool =
     core::sync::atomic::AtomicBool::new(false);
 
@@ -99,6 +103,11 @@ pub(crate) fn fail_next_realm_arc() {
 }
 
 #[cfg(feature = "test-support")]
+pub(crate) fn fail_next_enumeration_context_arc() {
+    FAIL_NEXT_ENUMERATION_CONTEXT_ARC.store(true, core::sync::atomic::Ordering::Release);
+}
+
+#[cfg(feature = "test-support")]
 pub(crate) fn fail_next_native_domain_arc() {
     FAIL_NEXT_NATIVE_DOMAIN_ARC.store(true, core::sync::atomic::Ordering::Release);
 }
@@ -111,6 +120,11 @@ pub(crate) fn consume_native_domain_arc_failure() -> bool {
 #[cfg(feature = "test-support")]
 pub(crate) fn consume_realm_arc_failure() -> bool {
     FAIL_NEXT_REALM_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(feature = "test-support")]
+pub(crate) fn consume_enumeration_context_arc_failure() -> bool {
+    FAIL_NEXT_ENUMERATION_CONTEXT_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
 }
 
 #[cfg(all(feature = "std", feature = "test-support"))]
@@ -191,6 +205,11 @@ pub(crate) fn consume_source_expansion_arc_failure() -> bool {
 #[cfg(feature = "test-support")]
 pub(crate) fn consume_root_registry_arc_failure() -> bool {
     FAIL_NEXT_ROOT_REGISTRY_ARC.swap(false, core::sync::atomic::Ordering::AcqRel)
+}
+
+#[cfg(not(feature = "test-support"))]
+pub(crate) fn consume_enumeration_context_arc_failure() -> bool {
+    false
 }
 
 #[cfg(all(feature = "std", feature = "test-support"))]
