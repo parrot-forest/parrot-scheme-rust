@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 1,
+  "scope": "普通错误的反例观察到错误返回时引用数从4097降为1，未保留分片退休负载。",
+  "verified_task_ids": [],
+  "source_sha256": "d13fb440fc80111653e4cd36f9c77bd93da64188204c973dbf99f80f2abcc1c0",
+  "source_digests": {},
+  "source_unchanged": false,
+  "tests_executed": 1,
+  "complete_delivery": false,
+  "source_archive_sha256": "9b1fc3b4524359e23d8b9876a2002336e485003ec43c14df9a8a70067ff71716",
+  "metadata_correction": "依据未变更的原始日志补记实际执行数；保留原摘要版本及其SHA。",
+  "prior_summary_sha256": "7ea5a8ce474144edcfd8eb2875ade7a96e74a3d495b0f9386a43d83eb88e4888"
+}

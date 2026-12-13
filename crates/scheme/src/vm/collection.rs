@@ -210,6 +210,10 @@ impl Vm {
         result
     }
     pub(super) fn poll_vm_collection(&mut self, token: Option<&Cancellation>) -> Result<bool> {
+        if self.has_execution_retirement() {
+            self.advance_execution_retirement(token)?;
+            return Ok(false);
+        }
         if self.collection.is_none() {
             self.begin_vm_collection(token)?;
         }
@@ -267,12 +271,17 @@ mod tests {
     }
     fn until(vm: &mut Vm, phase: Phase) {
         for _ in 0..100_000 {
-            if vm.collection.as_ref().unwrap().phase == phase {
+            if vm
+                .collection
+                .as_ref()
+                .is_some_and(|plan| plan.phase == phase)
+            {
                 return;
             }
-            assert_eq!(
-                vm.advance_vm_collection(None).unwrap(),
-                CollectionProgress::Pending
+            assert!(
+                vm.collect_garbage_slice(core::num::NonZeroUsize::MIN)
+                    .unwrap()
+                    .is_pending()
             );
         }
         panic!("phase did not become visible");

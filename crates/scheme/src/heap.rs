@@ -264,6 +264,12 @@ impl Heap {
             max_bytes,
         }
     }
+    pub(crate) fn retirement_workspace_limit(&self, current: usize) -> usize {
+        current.saturating_add(self.max_bytes.saturating_sub(self.bytes))
+    }
+    pub(crate) fn update_retirement_workspace(&mut self, before: usize, after: usize) {
+        self.bytes = self.bytes - before + after;
+    }
     fn check_new_object(&self, bytes: usize, logical_bytes: usize) -> Result<()> {
         if self.live >= self.max_objects || bytes > self.max_bytes.saturating_sub(self.bytes) {
             return Err(Error::try_message(

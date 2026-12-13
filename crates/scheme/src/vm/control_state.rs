@@ -7,6 +7,9 @@ use triomphe::Arc;
 
 #[derive(Default)]
 pub(crate) struct State {
+    // Reserve error ownership slots in this existing heap block, not in the
+    // by-value Vm carried through nested compiler/expansion stack frames.
+    pub(super) retired_execution: super::execution_retirement::Slots,
     pub(super) library_initializers: BTreeMap<usize, Value>,
     pub(crate) record_uids: Vec<(Arc<str>, Value)>,
     pub(crate) condition_types: BTreeMap<String, Value>,

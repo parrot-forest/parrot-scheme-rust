@@ -8567,3 +8567,96 @@ fn continuation_retirement_allocator_refusal_can_resume_or_drop() {
         );
     }
 }
+
+#[test]
+fn error_execution_retirement_survives_allocator_refusal_and_owner_drop() {
+    use core::num::NonZeroUsize;
+    const NAME: &str = "error_execution_retirement_survives_allocator_refusal_and_owner_drop";
+    const CHILD: &str = "PARROT_SCHEME_ERROR_EXECUTION_RETIRE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["handoff", "drop", "maintenance"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    fn running() -> Vm {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define kept 42) (define (descend n) (+ 1 (descend (+ n 1))))")
+            .unwrap();
+        vm.start("(descend 0)").unwrap();
+        for _ in 0..100_000 {
+            vm.run_slice(1).unwrap();
+            if vm.statistics().max_frames >= 32 {
+                return vm;
+            }
+        }
+        panic!("recursive frames did not accumulate");
+    }
+    fn failed() -> Vm {
+        let mut vm = running();
+        vm.cancel();
+        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        vm
+    }
+    fn drain(vm: &mut Vm) -> parrot_scheme_rust::Result<()> {
+        for _ in 0..100_000 {
+            if vm.collect_garbage_slice(NonZeroUsize::MIN)?.is_ready() {
+                return Ok(());
+            }
+        }
+        panic!("execution retirement stalled");
+    }
+    if allocation_mode(&mode) != "maintenance" {
+        let mut vm = running();
+        vm.cancel();
+        THRESHOLD.store(1, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.run_slice(1);
+        if allocation_mode(&mode) == "drop" {
+            drop(vm); // persistent refusal remains active during destruction
+            ACTIVE.store(false, Ordering::Relaxed);
+        } else {
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert!(!vm.is_running() && vm.has_deferred_collection());
+            drain(&mut vm).unwrap();
+            assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+        }
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Cancelled);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        return;
+    }
+    let mut vm = failed();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = drain(&mut vm);
+    ACTIVE.store(false, Ordering::Relaxed);
+    result.unwrap();
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!((1..1024).contains(&total));
+    let mut saw_retirement = false;
+    for ordinal in 1..=total {
+        let mut vm = failed();
+        let local = vm.inspect("n", 0).unwrap();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = drain(&mut vm);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert!(vm.has_deferred_collection());
+        assert_eq!(vm.inspect("n", 0).unwrap(), local);
+        saw_retirement |= error.message == "Continuation retirement stack allocation failed";
+        drain(&mut vm).unwrap();
+        assert_eq!(vm.inspect("n", 0).unwrap(), local);
+        assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+    }
+    if !mode.ends_with(":persistent") {
+        assert!(saw_retirement);
+    }
+}

@@ -37,6 +37,21 @@ impl RetiredContinuation {
             bytes: 0,
         }
     }
+    pub(super) fn frame(value: Frame) -> Self {
+        Self::task(Task::Frame(value))
+    }
+    pub(super) fn values(value: Bundle) -> Self {
+        Self::task(Task::Values(value))
+    }
+    fn task(task: Task) -> Self {
+        Self {
+            current: Some(task),
+            pending: None,
+            spare: None,
+            spare_count: 0,
+            bytes: 0,
+        }
+    }
     pub(crate) fn workspace_bytes(&self) -> usize {
         self.bytes
     }

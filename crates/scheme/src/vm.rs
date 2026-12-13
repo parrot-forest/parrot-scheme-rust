@@ -15,6 +15,7 @@ mod export_datum;
 pub(crate) use export_datum::UncaughtMessage;
 mod collection;
 mod control_state;
+mod execution_retirement;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
 mod printer;
@@ -693,6 +694,7 @@ impl Vm {
     /// 新提交的入口帧是唯一的执行起点。控制栈容量先可失败准备，
     /// 被拒绝时保留旧帧与操作数计数，调用方可以在同一 VM 内重试。
     fn start_frames(&mut self, frame: Frame) -> Result<()> {
+        self.drain_execution_retirement(None)?;
         if self.limits.frames == 0 {
             return Err(Error::try_message(
                 ErrorKind::Resource,
@@ -1021,12 +1023,21 @@ impl Vm {
         }
         self.last_expansion_cost = 0;
         // 每个重入层还包含编译器的 Rust 调用帧；在嵌入式栈耗尽前拒绝递归展开。
-        if self.control.activations.len() >= 4 {
+        if self.control.activations.len() >= execution_retirement::MAX_EXPANSION_DEPTH {
             return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Expansion activation depth limit exceeded",
             ));
         }
+        let next_activation = self.activation_serial.checked_add(1).ok_or_else(|| {
+            Error::try_message(
+                ErrorKind::Resource,
+                "Expansion activation identity exhausted",
+            )
+        })?;
+        // This synchronous entry must free its admission slot before saving
+        // another activation. Refusal leaves the outer execution untouched.
+        self.drain_execution_retirement(None)?;
         let nested = self.running;
         if nested {
             let dynamic = self.copy_dynamic(&self.control.dynamic)?;
@@ -1060,12 +1071,7 @@ impl Vm {
             self.control.dynamic.clear();
             crate::ports::reset(self)?;
         }
-        self.activation_serial = self.activation_serial.checked_add(1).ok_or_else(|| {
-            Error::try_message(
-                ErrorKind::Resource,
-                "Expansion activation identity exhausted",
-            )
-        })?;
+        self.activation_serial = next_activation;
         self.activation = self.activation_serial;
         self.control.result = None;
         self.exit_status = None;
@@ -1960,6 +1966,7 @@ impl Vm {
                 "Too many host arguments",
             ));
         }
+        self.drain_execution_retirement(None)?;
         self.begin_submission_cancellation()?;
         self.clear_frames();
         self.control.dynamic.clear();
@@ -2105,7 +2112,9 @@ impl Vm {
                     }
                 }
             }
-            self.control.diagnostic_frame = None;
+            let retired = execution_retirement::RetiredExecution::diagnostic(
+                self.control.diagnostic_frame.take(),
+            );
             outcome = Err(failure);
             #[cfg(feature = "std")]
             if let Some(token) = self.host_wait.take() {
@@ -2117,11 +2126,8 @@ impl Vm {
                 outcome = crate::error::merge_cleanup(outcome, self.close_files());
                 outcome = crate::error::merge_cleanup(outcome, self.close_expansions());
             }
-            self.clear_frames();
+            self.retire_error_execution(retired);
             self.running = false;
-            self.control.result = None;
-            self.control.pending = None;
-            self.control.dynamic.clear();
             // 先交付原错误和终止状态；堆回收由显式维护或下一次提交接续。
             // 此处不申请工作区，也不改变关闭/刷新失败合并的顺序。
             self.deferred_collection = true;
@@ -2414,6 +2420,7 @@ impl Vm {
         &mut self,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
+        self.drain_execution_retirement(cancellation)?;
         self.begin_vm_collection(cancellation)?;
         loop {
             match self.advance_vm_collection(cancellation)? {
