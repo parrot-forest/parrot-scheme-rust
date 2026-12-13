@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "初次候选编译发现1处条件表字段访问未迁移，修复后继续；原日志保留，此批不提供通过证据。",
+  "source_sha256": "67bc01229a56595229259a34b42d52775ac5747a268f7d49b4ced5124391a980",
+  "verified_task_ids": [],
+  "automatic_gc_cooperative": false,
+  "failure_kind": "compile",
+  "errors": 1
+}

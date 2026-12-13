@@ -1,12 +1,15 @@
 //! Own execution roots once, freezing only while an incremental trace exists.
 use super::{Activation, Bundle, Continuation, Dynamic, Frame, root_trace::OwnedRoots};
 use crate::{Cancellation, Error, ErrorKind, Result, gc_work::TraceSink, heap::Value};
-use alloc::vec::Vec;
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 use core::ops::{Deref, DerefMut};
 use triomphe::Arc;
 
 #[derive(Default)]
 pub(crate) struct State {
+    pub(super) library_initializers: BTreeMap<usize, Value>,
+    pub(crate) record_uids: Vec<(Arc<str>, Value)>,
+    pub(crate) condition_types: BTreeMap<String, Value>,
     pub(super) frames: Vec<Frame>,
     pub(super) dynamic: Vec<Dynamic>,
     pub(super) activations: Vec<Activation>,
@@ -95,6 +98,94 @@ mod tests {
     use super::super::Vm;
     use super::*;
     use alloc::{format, vec};
+
+    #[test]
+    fn library_record_and_condition_tables_share_bounded_pages() {
+        let mut state = Storage::new().unwrap();
+        for i in 0..4096 {
+            state.library_initializers.insert(i, Value::Object(i));
+            state
+                .record_uids
+                .push((Arc::from(format!("r{i:04}")), Value::Object(i + 4096)));
+            state
+                .condition_types
+                .insert(format!("c{i:04}"), Value::Object(i + 8192));
+        }
+        state.begin().unwrap();
+        let mut values = Vec::new();
+        let mut code = Vec::new();
+        let mut rounds = 0;
+        loop {
+            let before = values.len();
+            let done = state.advance(&mut values, &mut code, None).unwrap();
+            assert!(values.len() - before <= 64);
+            rounds += 1;
+            if done {
+                break;
+            }
+        }
+        assert!((384..=390).contains(&rounds));
+        assert_eq!(values, (0..12288).map(Value::Object).collect::<Vec<_>>());
+        assert!(code.is_empty());
+        for kind in 0..3 {
+            state.begin().unwrap();
+            while !state
+                .advance(&mut Vec::new(), &mut Vec::new(), None)
+                .unwrap()
+            {}
+            match kind {
+                0 => {
+                    state.library_initializers.insert(0, Value::Object(20000));
+                }
+                1 => state.record_uids[0].1 = Value::Object(20001),
+                _ => {
+                    state
+                        .condition_types
+                        .insert(String::from("c0000"), Value::Object(20002));
+                }
+            }
+            assert_eq!(
+                state
+                    .advance(&mut Vec::new(), &mut Vec::new(), None)
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::State
+            );
+            let mut values = Vec::new();
+            state.trace(&mut values, &mut Vec::new(), None).unwrap();
+            assert!(values.contains(&Value::Object(20000 + kind)));
+        }
+    }
+
+    #[test]
+    fn table_tail_objects_survive_collection_then_retire_after_unpublication() {
+        use crate::heap::Object;
+        let mut vm = Vm::new(Default::default()).unwrap();
+        let a = vm.heap.alloc(Object::Vector(vec![], false)).unwrap();
+        let b = vm.heap.alloc(Object::Vector(vec![], false)).unwrap();
+        let c = vm.heap.alloc(Object::Vector(vec![], false)).unwrap();
+        vm.control
+            .library_initializers
+            .insert(usize::MAX, a.clone());
+        vm.control
+            .record_uids
+            .push((Arc::from("table-root-tail"), b.clone()));
+        vm.control
+            .condition_types
+            .insert(String::from("table-root-tail"), c.clone());
+        vm.try_collect_garbage().unwrap();
+        for value in [&a, &b, &c] {
+            assert!(vm.heap.get(value).is_ok());
+        }
+        vm.control.library_initializers.remove(&usize::MAX);
+        vm.control.record_uids.pop();
+        vm.control.condition_types.remove("table-root-tail");
+        vm.try_collect_garbage().unwrap();
+        for value in [&a, &b, &c] {
+            assert!(vm.heap.get(value).is_err());
+        }
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
 
     #[test]
     fn wide_control_roots_pause_without_copying_or_hiding_live_frames() {

@@ -339,6 +339,13 @@ pub(crate) struct Session {
     pub filesystem: Option<FileSystemHandle>,
     handles: BTreeMap<usize, Entry>,
     serial: usize,
+    root_cursor: Option<FileRoots>,
+}
+
+struct FileRoots {
+    after: Option<usize>,
+    complete: bool,
+    failed: bool,
 }
 #[cfg(feature = "std")]
 impl Default for Session {
@@ -355,6 +362,7 @@ impl Session {
             filesystem: Some(filesystem),
             handles: BTreeMap::new(),
             serial: 0,
+            root_cursor: None,
         })
     }
     #[cfg(not(feature = "std"))]
@@ -362,11 +370,94 @@ impl Session {
         Ok(Self::default())
     }
 
+    fn insert_handle(&mut self, id: usize, entry: Entry) {
+        self.root_cursor = None;
+        self.handles.insert(id, entry);
+    }
+    fn remove_handle(&mut self, id: usize) -> Option<Entry> {
+        self.root_cursor = None;
+        self.handles.remove(&id)
+    }
+    fn associate(&mut self, id: usize, port: Value) -> Result<()> {
+        let entry = self
+            .handles
+            .get_mut(&id)
+            .ok_or_else(|| assertion("Closed file handle"))?;
+        self.root_cursor = None;
+        entry.port = port;
+        Ok(())
+    }
     fn take_next(&mut self) -> Option<Entry> {
+        self.root_cursor = None;
         self.handles.pop_first().map(|(_, entry)| entry)
     }
-    pub fn roots(&self) -> impl Iterator<Item = &Value> {
-        self.handles.values().map(|entry| &entry.port)
+    pub(crate) fn begin_root_trace(&mut self) {
+        self.root_cursor = Some(FileRoots {
+            after: None,
+            complete: false,
+            failed: false,
+        });
+    }
+    pub(crate) fn advance_roots(
+        &mut self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<bool> {
+        use core::ops::Bound::{Excluded, Unbounded};
+        let mut cursor = self
+            .root_cursor
+            .take()
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "File root trace invalidated"))?;
+        let result = (|| {
+            if cursor.failed {
+                return Err(Error::try_message(
+                    ErrorKind::State,
+                    "Failed file root trace",
+                ));
+            }
+            out.check()?;
+            if let Some(token) = cancellation {
+                token.check()?;
+            }
+            if cursor.complete {
+                return Ok(true);
+            }
+            let bound = cursor.after.map_or(Unbounded, Excluded);
+            let mut after = cursor.after;
+            let mut visits = 0;
+            // Seek by key; do not replay the prefix on every page. No handle
+            // borrow or host callback is retained or invoked by the cursor.
+            for (&id, entry) in self.handles.range((bound, Unbounded)).take(64) {
+                out.push(entry.port.clone());
+                out.check()?;
+                after = Some(id);
+                visits += 1;
+            }
+            if let Some(token) = cancellation {
+                token.check()?;
+            }
+            cursor.after = after;
+            cursor.complete = visits < 64;
+            Ok(cursor.complete)
+        })();
+        if result.is_err() {
+            cursor.failed = true;
+        }
+        self.root_cursor = Some(cursor);
+        result
+    }
+    pub(crate) fn trace_roots(
+        &mut self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        self.begin_root_trace();
+        let result = (|| {
+            while !self.advance_roots(out, cancellation)? {}
+            Ok(())
+        })();
+        self.root_cursor = None;
+        result
     }
 }
 impl Drop for Session {
@@ -570,7 +661,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         vm.files.serial = id.checked_add(1).ok_or_else(|| {
             Error::try_message(ErrorKind::Resource, "File handle identity exhausted")
         })?;
-        vm.files.handles.insert(
+        vm.files.insert_handle(
             id,
             Entry {
                 handle,
@@ -596,7 +687,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         None => vm.number(&args[0])?.as_index(usize::MAX)?,
     };
     if name == "%file-close" {
-        if let Some(entry) = vm.files.handles.remove(&id) {
+        if let Some(entry) = vm.files.remove_handle(id) {
             entry
                 .handle
                 .close()
@@ -608,11 +699,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         let mut port = crate::ports::port(vm, &args[1])?;
         port.file = Some(id);
         crate::ports::store(vm, &args[1], port)?;
-        vm.files
-            .handles
-            .get_mut(&id)
-            .ok_or_else(|| assertion("Closed file handle"))?
-            .port = args[1].clone();
+        vm.files.associate(id, args[1].clone())?;
         return Action::return_values([Value::Unspecified]);
     }
     if !vm.files.handles.contains_key(&id) {
@@ -781,7 +868,7 @@ mod transfer_tests {
     #[test]
     fn short_file_read_exposes_only_reported_bytes_in_aliased_buffer() {
         let mut vm = Vm::default();
-        vm.files.handles.insert(
+        vm.files.insert_handle(
             0,
             Entry {
                 handle: Box::new(ShortReader),
@@ -810,5 +897,167 @@ mod transfer_tests {
             vm.heap.writable_bytes(&target).unwrap(),
             [10, 42, 12, 13, 14]
         );
+    }
+}
+
+#[cfg(test)]
+mod root_cursor_tests {
+    use super::*;
+    use crate::gc_work::TraceSink;
+    use core::sync::atomic::{AtomicUsize, Ordering};
+    struct Untouched(Arc<AtomicUsize>);
+    impl FileHandle for Untouched {
+        fn read(&mut self, _: &mut [u8]) -> FileResult<usize> {
+            panic!("GC read a file")
+        }
+        fn write(&mut self, _: &[u8]) -> FileResult<usize> {
+            panic!("GC wrote a file")
+        }
+        fn position(&mut self) -> FileResult<u64> {
+            panic!("GC queried a file")
+        }
+        fn seek(&mut self, _: u64) -> FileResult<()> {
+            panic!("GC sought a file")
+        }
+        fn close(self: Box<Self>) -> FileResult<()> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Ok(())
+        }
+    }
+    fn empty() -> Session {
+        Session {
+            filesystem: None,
+            handles: BTreeMap::new(),
+            serial: 0,
+            root_cursor: None,
+        }
+    }
+    fn entry(id: usize, calls: &Arc<AtomicUsize>) -> Entry {
+        Entry {
+            handle: Box::new(Untouched(calls.clone())),
+            port: Value::Object(id),
+            output: false,
+        }
+    }
+    #[test]
+    fn sparse_file_roots_seek_by_key_and_never_touch_host_handles() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let mut session = empty();
+        for id in 0..257 {
+            session.insert_handle(id * 1024, entry(id, &calls));
+        }
+        session.insert_handle(usize::MAX, entry(257, &calls));
+        session.begin_root_trace();
+        let mut values = Vec::new();
+        let mut rounds = 0;
+        loop {
+            let old = values.len();
+            let done = session.advance_roots(&mut values, None).unwrap();
+            assert!(values.len() - old <= 64);
+            rounds += 1;
+            assert_eq!(calls.load(Ordering::Relaxed), 0);
+            if done {
+                break;
+            }
+        }
+        assert_eq!(rounds, 5);
+        assert_eq!(values, (0..258).map(Value::Object).collect::<Vec<_>>());
+        assert!(session.advance_roots(&mut values, None).unwrap());
+        assert_eq!(values.len(), 258);
+        drop(session);
+        assert_eq!(calls.load(Ordering::Relaxed), 258);
+    }
+    #[test]
+    fn file_publication_association_and_removal_invalidate_even_after_completion() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        for complete in [false, true] {
+            for mode in 0..4 {
+                let mut session = empty();
+                for id in 0..128 {
+                    session.insert_handle(id, entry(id, &calls));
+                }
+                session.begin_root_trace();
+                let mut values = Vec::new();
+                assert!(!session.advance_roots(&mut values, None).unwrap());
+                if complete {
+                    while !session.advance_roots(&mut values, None).unwrap() {}
+                }
+                match mode {
+                    0 => session.insert_handle(0, entry(900, &calls)),
+                    1 => session.associate(0, Value::Object(901)).unwrap(),
+                    2 => {
+                        session.remove_handle(0);
+                    }
+                    _ => {
+                        session.take_next();
+                    }
+                }
+                assert_eq!(
+                    session.advance_roots(&mut values, None).unwrap_err().kind,
+                    ErrorKind::State
+                );
+                values.clear();
+                session.trace_roots(&mut values, None).unwrap();
+                assert_eq!(values.len(), if mode < 2 { 128 } else { 127 });
+                if mode < 2 {
+                    assert_eq!(values[0], Value::Object(900 + mode));
+                }
+            }
+        }
+    }
+    #[test]
+    fn cancelled_or_incomplete_file_root_pages_require_fresh_trace() {
+        struct Fail(usize);
+        impl TraceSink<Value> for Fail {
+            fn push(&mut self, _: Value) {
+                self.0 += 1;
+            }
+            fn check(&self) -> Result<()> {
+                if self.0 >= 10 {
+                    Err(Error::allocation_failed("file root output refused"))
+                } else {
+                    Ok(())
+                }
+            }
+        }
+        let calls = Arc::new(AtomicUsize::new(0));
+        let mut session = empty();
+        for id in 0..128 {
+            session.insert_handle(id, entry(id, &calls));
+        }
+        for cancelled in [false, true] {
+            session.begin_root_trace();
+            let token = crate::Cancellation::default();
+            if cancelled {
+                token.cancel();
+            }
+            let error = if cancelled {
+                session
+                    .advance_roots(&mut Vec::new(), Some(&token))
+                    .unwrap_err()
+            } else {
+                session.advance_roots(&mut Fail(0), None).unwrap_err()
+            };
+            assert_eq!(
+                error.kind,
+                if cancelled {
+                    ErrorKind::Cancelled
+                } else {
+                    ErrorKind::Resource
+                }
+            );
+            assert!(session.root_cursor.as_ref().unwrap().after.is_none());
+            assert_eq!(
+                session
+                    .advance_roots(&mut Vec::new(), None)
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::State
+            );
+            let mut out = Vec::new();
+            session.trace_roots(&mut out, None).unwrap();
+            assert_eq!(out, (0..128).map(Value::Object).collect::<Vec<_>>());
+            assert_eq!(calls.load(Ordering::Relaxed), 0);
+        }
     }
 }

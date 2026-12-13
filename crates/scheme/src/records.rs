@@ -160,6 +160,7 @@ pub(crate) fn condition_components<'a>(vm: &'a Vm, value: &'a Value) -> Option<&
         Some(Object::Condition(parts)) => Some(parts),
         Some(Object::Record(rtd, _))
             if vm
+                .control
                 .condition_types
                 .get("&condition")
                 .is_some_and(|base| accepts(vm, base, rtd)) =>
@@ -207,8 +208,12 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
     }
     let mut vacant = None;
     if let Some(uid) = &t.uid {
-        let existing = match vm.record_uids.binary_search_by(|(key, _)| key.cmp(uid)) {
-            Ok(index) => Some(&vm.record_uids[index].1),
+        let existing = match vm
+            .control
+            .record_uids
+            .binary_search_by(|(key, _)| key.cmp(uid))
+        {
+            Ok(index) => Some(&vm.control.record_uids[index].1),
             Err(index) => {
                 vacant = Some(index);
                 None
@@ -216,7 +221,7 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
         }
         .or_else(|| {
             uid.strip_prefix("parrot:r6rs:")
-                .and_then(|name| vm.condition_types.get(name))
+                .and_then(|name| vm.control.condition_types.get(name))
         });
         if let Some(existing) = existing {
             let old = descriptor(vm, existing)?;
@@ -245,19 +250,20 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
     }
     let insert = t.uid.clone().zip(vacant);
     if insert.is_some() {
-        if vm.record_uids.len() >= 4096 {
+        if vm.control.record_uids.len() >= 4096 {
             return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Record UID registry limit exceeded",
             ));
         }
-        vm.record_uids
+        vm.control
+            .record_uids
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;
     }
     let value = vm.heap.alloc(Object::RecordType(t))?;
     if let Some((uid, index)) = insert {
-        vm.record_uids.insert(index, (uid, value.clone()));
+        vm.control.record_uids.insert(index, (uid, value.clone()));
     }
     Ok(value)
 }
@@ -434,7 +440,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
         }
         "%condition-type" | "condition-predicate" | "condition-accessor" => {
             count(&args, if name == "condition-accessor" { 2 } else { 1 })?;
-            if !accepts(vm, vm.condition_types.get("&condition").unwrap(), &args[0]) {
+            if !accepts(
+                vm,
+                vm.control.condition_types.get("&condition").unwrap(),
+                &args[0],
+            ) {
                 return Err(assertion("Expected condition record type descriptor"));
             }
             if name == "%condition-type" {
@@ -563,7 +573,7 @@ mod tests {
             let descriptor = make_type(&mut vm, record(uid.clone(), false)).unwrap();
             records.push((uid, descriptor));
         }
-        assert_eq!(vm.record_uids.len(), 4096);
+        assert_eq!(vm.control.record_uids.len(), 4096);
         vm.try_collect_garbage().unwrap();
         for (uid, descriptor) in &records {
             assert_eq!(
@@ -583,6 +593,6 @@ mod tests {
                 .kind,
             ErrorKind::Assertion
         );
-        assert_eq!(vm.record_uids.len(), 4096);
+        assert_eq!(vm.control.record_uids.len(), 4096);
     }
 }

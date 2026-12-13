@@ -15,6 +15,9 @@ use triomphe::Arc;
 
 #[derive(Clone, Copy)]
 struct Control<'a> {
+    library_initializers: &'a alloc::collections::BTreeMap<usize, Value>,
+    record_uids: &'a [(Arc<str>, Value)],
+    condition_types: &'a alloc::collections::BTreeMap<alloc::string::String, Value>,
     frames: &'a [Frame],
     dynamic: &'a [Dynamic],
     activations: &'a [Activation],
@@ -28,6 +31,9 @@ struct Control<'a> {
 impl<'a> From<&'a State> for Control<'a> {
     fn from(vm: &'a State) -> Self {
         Self {
+            library_initializers: &vm.library_initializers,
+            record_uids: &vm.record_uids,
+            condition_types: &vm.condition_types,
             frames: &vm.frames,
             dynamic: &vm.dynamic,
             activations: &vm.activations,
@@ -42,6 +48,9 @@ impl<'a> From<&'a State> for Control<'a> {
 }
 
 enum Node<'a> {
+    Initializers(alloc::collections::btree_map::Values<'a, usize, Value>),
+    Records(core::slice::Iter<'a, (Arc<str>, Value)>),
+    Conditions(alloc::collections::btree_map::Values<'a, alloc::string::String, Value>),
     Control(Control<'a>, u8),
     Activations(core::slice::Iter<'a, Activation>),
     Activation(&'a Activation),
@@ -106,8 +115,26 @@ impl<'a> Walk<'a> {
             return Ok(None);
         };
         match node {
+            Node::Initializers(mut items) => {
+                if let Some(value) = items.next() {
+                    self.add(Node::Initializers(items))?;
+                    self.add(Node::Value(value))?;
+                }
+            }
+            Node::Records(mut items) => {
+                if let Some((_, value)) = items.next() {
+                    self.add(Node::Records(items))?;
+                    self.add(Node::Value(value))?;
+                }
+            }
+            Node::Conditions(mut items) => {
+                if let Some(value) = items.next() {
+                    self.add(Node::Conditions(items))?;
+                    self.add(Node::Value(value))?;
+                }
+            }
             Node::Control(vm, stage) => {
-                if stage < 8 {
+                if stage < 11 {
                     self.add(Node::Control(vm, stage + 1))?;
                 }
                 match stage {
@@ -142,6 +169,9 @@ impl<'a> Walk<'a> {
                             self.add(Node::Frame(frame))?;
                         }
                     }
+                    9 => self.add(Node::Initializers(vm.library_initializers.values()))?,
+                    10 => self.add(Node::Records(vm.record_uids.iter()))?,
+                    11 => self.add(Node::Conditions(vm.condition_types.values()))?,
                     _ => unreachable!("control root stage is bounded"),
                 }
             }
@@ -544,6 +574,9 @@ mod tests {
             }
         }
         let mut vm = Vm::new(Default::default()).unwrap();
+        vm.control.library_initializers.clear();
+        vm.control.record_uids.clear();
+        vm.control.condition_types.clear();
         vm.control.frames = vec![code(100, 0, vec![vec![value(1)]])];
         vm.control.dynamic = vec![handler(2)];
         vm.control.activations = vec![Activation {

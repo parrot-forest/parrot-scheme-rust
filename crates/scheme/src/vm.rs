@@ -527,7 +527,6 @@ pub struct Vm {
     pub(crate) native_transcoder: Value,
     pub(crate) realm: compiler::Realm,
     pub(crate) expansion: compiler::Expansion,
-    library_initializers: BTreeMap<usize, Value>,
     library_states: BTreeMap<usize, bool>,
     pub(crate) limits: Limits,
     pub(crate) heap: Heap,
@@ -556,8 +555,6 @@ pub struct Vm {
     gc_bytes: usize,
     pub(crate) syntax_temporary: u64,
     dynamic_id: u64,
-    pub(crate) record_uids: Vec<(triomphe::Arc<str>, Value)>,
-    pub(crate) condition_types: BTreeMap<String, Value>,
     activation: u64,
     activation_serial: u64,
 }
@@ -716,7 +713,7 @@ impl Vm {
         let mut first = entry;
         for (library, &function) in initializers {
             self.charge_work(1)?;
-            if !self.library_initializers.contains_key(library) {
+            if !self.control.library_initializers.contains_key(library) {
                 first = first.min(function);
             }
         }
@@ -859,7 +856,7 @@ impl Vm {
             source_start,
             &mut compiler::CompileSlice::new(NonZeroUsize::MAX),
         ))?;
-        self.library_initializers.extend(staged);
+        self.control.library_initializers.extend(staged);
         Ok(())
     }
     async fn stage_library_initializers(
@@ -874,7 +871,7 @@ impl Vm {
         for (&library, &function) in initializers {
             slice.step(&self.cancellation).await?;
             self.charge_work(1)?;
-            if self.library_initializers.contains_key(&library) {
+            if self.control.library_initializers.contains_key(&library) {
                 continue;
             }
             let entry = core::mem::size_of::<(usize, Value)>() as u64;
@@ -929,7 +926,7 @@ impl Vm {
                 }
                 let initializer = if let Some(index) = program.initializers.get(library) {
                     &program.functions[*index]
-                } else if let Some(closure) = self.library_initializers.get(library) {
+                } else if let Some(closure) = self.control.library_initializers.get(library) {
                     let Object::Closure { function, .. } = self.heap.get(closure)? else {
                         return Err(Error::try_message(
                             ErrorKind::State,
@@ -976,7 +973,7 @@ impl Vm {
             }
             None => {}
         }
-        let procedure = match self.library_initializers.get(&library) {
+        let procedure = match self.control.library_initializers.get(&library) {
             Some(procedure) => procedure.clone(),
             None => match function {
                 Some(function) => self.heap.alloc(Object::Closure {
@@ -1253,7 +1250,6 @@ impl Vm {
                 expansion.native_eol = native_eol;
                 expansion
             },
-            library_initializers: BTreeMap::new(),
             library_states: BTreeMap::new(),
             limits,
             heap,
@@ -1281,8 +1277,6 @@ impl Vm {
             gc_bytes: 0,
             syntax_temporary: 0,
             dynamic_id: 0,
-            record_uids: Vec::new(),
-            condition_types: BTreeMap::new(),
             expansion_retired: false,
             activation: 0,
             activation_serial: 0,
@@ -1357,7 +1351,7 @@ impl Vm {
         {
             bindings.insert(name, Some(Value::Primitive(name)))?;
         }
-        for (name, value) in &vm.condition_types {
+        for (name, value) in &vm.control.condition_types {
             if exported(name) {
                 bindings.insert(name, Some(value.clone()))?;
             }
@@ -1662,7 +1656,7 @@ impl Vm {
         steps: NonZeroUsize,
     ) -> Result<()> {
         if !self.interactive {
-            self.library_initializers.clear();
+            self.control.library_initializers.clear();
             self.library_states.clear();
         }
         let expansion = &mut self.expansion;
@@ -2335,15 +2329,12 @@ impl Vm {
         roots.push(self.standard.clone());
         roots.check()?;
         self.roots.trace(&mut roots, cancellation)?;
-        scan.copy_iter(&mut roots, self.files.roots())?;
+        self.files.trace_roots(&mut roots, cancellation)?;
         roots.push(self.eof.clone());
         roots.push(self.native_transcoder.clone());
         roots.extend_from_slice(&self.codecs);
         roots.extend_from_slice(&self.current_ports);
         roots.extend_from_slice(&self.standard_ports);
-        scan.copy_iter(&mut roots, self.library_initializers.values())?;
-        scan.copy_iter(&mut roots, self.record_uids.iter().map(|(_, rtd)| rtd))?;
-        scan.copy_iter(&mut roots, self.condition_types.values())?;
         let mut code_roots = Worklist::new();
         self.control
             .trace(&mut roots, &mut code_roots, cancellation)?;

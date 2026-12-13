@@ -252,7 +252,7 @@ fn field<'a>(vm: &'a Vm, parts: &[Value], rtd: &Value, index: usize) -> Option<&
 
 pub(crate) fn message_string<'a>(vm: &'a Vm, condition: &Value) -> Option<(&'a Value, &'a [char])> {
     let parts = crate::records::condition_components(vm, condition)?;
-    let value = field(vm, parts, vm.condition_types.get("&message")?, 0)?;
+    let value = field(vm, parts, vm.control.condition_types.get("&message")?, 0)?;
     match vm.heap.get_optional(value) {
         Some(Object::String(chars, _)) => Some((value, chars)),
         _ => None,
@@ -263,7 +263,7 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
         let parent = if d.parent.is_empty() {
             None
         } else {
-            Some(vm.condition_types[d.parent].clone())
+            Some(vm.control.condition_types[d.parent].clone())
         };
         let fields = d
             .accessors
@@ -284,11 +284,13 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
                 offset: 0,
             },
         )?;
-        vm.condition_types.insert(d.name.to_string(), rtd.clone());
+        vm.control
+            .condition_types
+            .insert(d.name.to_string(), rtd.clone());
         vm.heap.set_binding(&vm.global, d.name, Some(rtd))?;
     }
     // Standard condition descriptors do not occupy the user nongenerative registry.
-    vm.record_uids = Vec::new();
+    vm.control.record_uids = Vec::new();
     Ok(())
 }
 pub(crate) fn simple_conditions(vm: &mut Vm, args: &[Value]) -> Result<crate::primitives::Action> {
@@ -336,7 +338,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
             if d.name == "&condition" {
                 return Ok(Value::Boolean(components(vm, &args[0]).is_ok()));
             }
-            let rtd = &vm.condition_types[d.name];
+            let rtd = &vm.control.condition_types[d.name];
             let yes = components(vm, &args[0]).unwrap_or_default().iter().any(|p| matches!(vm.heap.get(p), Ok(Object::Record(actual, _)) if crate::records::accepts(vm, rtd, actual)));
             return Ok(Value::Boolean(yes));
         }
@@ -347,7 +349,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
             if let Some(value) = field(
                 vm,
                 parts,
-                &vm.condition_types[d.name],
+                &vm.control.condition_types[d.name],
                 field_count(d.name) - d.accessors.len() + index,
             ) {
                 return Ok(value.clone());
@@ -376,6 +378,7 @@ fn check_count(args: &[Value], count: usize) -> Result<()> {
 impl Vm {
     pub(crate) fn condition(&mut self, kind: &str, fields: Vec<Value>) -> Result<Value> {
         let rtd = self
+            .control
             .condition_types
             .get(kind)
             .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))?

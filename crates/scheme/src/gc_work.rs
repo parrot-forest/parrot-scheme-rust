@@ -29,6 +29,7 @@ impl<'a> RootScan<'a> {
         self.remaining -= 1;
         Ok(())
     }
+    #[cfg(test)]
     pub fn copy_iter<'b, T: Clone + 'b>(
         &mut self,
         out: &mut Worklist<T>,

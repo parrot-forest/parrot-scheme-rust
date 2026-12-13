@@ -117,7 +117,7 @@ impl Drop for CodePublication<'_> {
         }
         self.vm.code_sweep_dirty = true;
         for (library, _) in &self.initializers[..self.initializers_written] {
-            self.vm.library_initializers.remove(library);
+            self.vm.control.library_initializers.remove(library);
         }
         let reused_end = self.old_len.min(self.base + self.functions_written);
         for index in self.base..reused_end {
@@ -219,6 +219,7 @@ impl Vm {
             slice.step(&pending.vm.cancellation).await?;
             pending
                 .vm
+                .control
                 .library_initializers
                 .insert(*library, value.clone());
             pending.initializers_written += 1;
@@ -588,6 +589,7 @@ mod tests {
         let mut chain = procedure.clone();
         let mut graph = Vec::with_capacity(32768);
         let start = vm
+            .control
             .library_initializers
             .keys()
             .next_back()
@@ -598,7 +600,8 @@ mod tests {
                 .alloc(Object::Pair(Value::Nil, chain, false))
                 .unwrap();
             graph.push(chain.clone());
-            vm.library_initializers
+            vm.control
+                .library_initializers
                 .insert(start + offset, chain.clone());
         }
         let garbage = vm
@@ -847,14 +850,14 @@ mod tests {
         let libraries = BTreeMap::from([(usize::MAX, 1)]);
         let installed = vm.installed_instructions;
         let entry = vm.install_compiler_entry(&program, &libraries, 3).unwrap();
-        let initializer = vm.library_initializers[&usize::MAX].clone();
+        let initializer = vm.control.library_initializers[&usize::MAX].clone();
         assert!(
             matches!(vm.heap.get(&initializer).unwrap(), Object::Closure {function,..} if *function == entry-2)
         );
         assert_eq!(vm.installed_instructions - installed, 9);
         vm.install_compiler_entry(&program, &libraries, 3).unwrap();
         assert_eq!(vm.installed_instructions - installed, 13);
-        assert_eq!(vm.library_initializers[&usize::MAX], initializer);
+        assert_eq!(vm.control.library_initializers[&usize::MAX], initializer);
     }
 
     #[test]
@@ -1383,8 +1386,8 @@ mod tests {
         let first = usize::MAX - 2;
         vm.install_library_initializers(&BTreeMap::from([(first, 0)]), 0, 0)
             .unwrap();
-        let original = vm.library_initializers[&first].clone();
-        let count = vm.library_initializers.len();
+        let original = vm.control.library_initializers[&first].clone();
+        let count = vm.control.library_initializers.len();
         let items = BTreeMap::from([(first, 0), (first + 1, 0), (first + 2, 0)]);
         let mut errors = 0;
         for allowance in (1..=513).step_by(16) {
@@ -1394,7 +1397,7 @@ mod tests {
                 Err(error) => {
                     assert_eq!(error.kind, ErrorKind::Resource);
                     assert_eq!(
-                        vm.library_initializers.len(),
+                        vm.control.library_initializers.len(),
                         count,
                         "partial batch at {allowance}"
                     );
@@ -1403,9 +1406,11 @@ mod tests {
             }
         }
         assert!(errors > 1);
-        assert_eq!(vm.library_initializers.len(), count + 2);
-        assert!(matches!((&vm.library_initializers[&first], original),
-            (Value::Object(current), Value::Object(old)) if *current == old));
+        assert_eq!(vm.control.library_initializers.len(), count + 2);
+        assert!(
+            matches!((&vm.control.library_initializers[&first], original),
+            (Value::Object(current), Value::Object(old)) if *current == old)
+        );
     }
 
     #[test]
@@ -1438,7 +1443,7 @@ mod tests {
                     let len = vm.functions.len();
                     let instructions = vm.installed_instructions;
                     let free = vm.free_functions.clone();
-                    let initializers = vm.library_initializers.clone();
+                    let initializers = vm.control.library_initializers.clone();
                     let token = crate::Cancellation::default();
                     vm.set_cancellation(token.clone()).unwrap();
                     let ids = [usize::MAX - 1, usize::MAX];
@@ -1461,7 +1466,7 @@ mod tests {
                     assert_eq!(vm.functions.len(), len);
                     assert_eq!(vm.installed_instructions, instructions);
                     assert_eq!(vm.free_functions, free);
-                    assert_eq!(vm.library_initializers, initializers);
+                    assert_eq!(vm.control.library_initializers, initializers);
                     vm.set_cancellation(crate::Cancellation::default()).unwrap();
                     assert_eq!(vm.code_base(3).unwrap(), base);
                     let mut slice = compiler::CompileSlice::new(NonZeroUsize::MIN);
@@ -1482,7 +1487,7 @@ mod tests {
                     );
                     assert!(
                         ids.iter()
-                            .all(|id| vm.library_initializers.contains_key(id))
+                            .all(|id| vm.control.library_initializers.contains_key(id))
                     );
                 }
             }
@@ -1510,11 +1515,11 @@ mod tests {
             previous,
             "code published before library admission"
         );
-        assert!(!vm.library_initializers.contains_key(&usize::MAX));
+        assert!(!vm.control.library_initializers.contains_key(&usize::MAX));
         vm.attach_budget(None);
         let base = vm.retain_program(program(), true).unwrap();
         assert!(
-            matches!(vm.heap.get(&vm.library_initializers[&usize::MAX]), Ok(Object::Closure { function, .. }) if *function == base)
+            matches!(vm.heap.get(&vm.control.library_initializers[&usize::MAX]), Ok(Object::Closure { function, .. }) if *function == base)
         );
     }
 
