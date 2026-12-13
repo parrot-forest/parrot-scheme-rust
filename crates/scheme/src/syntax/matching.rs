@@ -490,31 +490,6 @@ impl Template {
             _ => {}
         }
     }
-    fn roots(
-        &self,
-        out: &mut impl crate::gc_work::TraceSink<Value>,
-        scan: &mut crate::gc_work::RootScan<'_>,
-    ) -> Result<()> {
-        scan.visit()?;
-        match self {
-            Self::Constant(s) => s.datum.trace_roots(out, scan)?,
-            Self::List(items, tail, _) => {
-                for (t, _) in items {
-                    t.roots(out, scan)?;
-                }
-                if let Some(t) = tail {
-                    t.roots(out, scan)?;
-                }
-            }
-            Self::Vector(items, _) => {
-                for (t, _) in items {
-                    t.roots(out, scan)?;
-                }
-            }
-            _ => {}
-        }
-        Ok(())
-    }
 }
 impl Pattern {
     fn try_copy(&self, cancel: &crate::Cancellation) -> Result<Self> {
@@ -569,31 +544,6 @@ impl Pattern {
             Self::Vector(items) => {
                 for (p, _) in items {
                     p.variables(vm, out)?;
-                }
-            }
-            _ => {}
-        }
-        Ok(())
-    }
-    fn roots(
-        &self,
-        out: &mut impl crate::gc_work::TraceSink<Value>,
-        scan: &mut crate::gc_work::RootScan<'_>,
-    ) -> Result<()> {
-        scan.visit()?;
-        match self {
-            Self::Literal(s) => s.datum.trace_roots(out, scan)?,
-            Self::List(items, tail) => {
-                for (p, _) in items {
-                    p.roots(out, scan)?;
-                }
-                if let Some(p) = tail {
-                    p.roots(out, scan)?;
-                }
-            }
-            Self::Vector(items) => {
-                for (p, _) in items {
-                    p.roots(out, scan)?;
                 }
             }
             _ => {}
@@ -691,12 +641,7 @@ impl Plan {
         out: &mut impl crate::gc_work::TraceSink<Value>,
         scan: &mut crate::gc_work::RootScan<'_>,
     ) -> Result<()> {
-        scan.visit()?;
-        match self {
-            Self::Pattern { pattern, .. } => pattern.roots(out, scan),
-            Self::Template(t) => t.roots(out, scan),
-            Self::Derived(t) => t.roots(out, scan),
-        }
+        crate::compiler::syntax_rules::root_trace::plan(self, out, scan)
     }
 }
 enum Capture {

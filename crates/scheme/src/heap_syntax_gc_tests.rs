@@ -115,3 +115,94 @@ fn wrapped_datum_stops_within_a_block_of_the_first_emitted_root() {
     );
     assert_eq!(stopped.unwrap_err().kind, crate::ErrorKind::Cancelled);
 }
+
+#[test]
+fn syntax_objects_and_code_plans_yield_before_sweeping_and_keep_the_last_root() {
+    for variant in 0..3 {
+        let mut heap = Heap::new(32, 8 << 20);
+        let keep = heap.alloc(Object::Eof).unwrap();
+        let discard = heap.alloc(Object::Eof).unwrap();
+        let mut items = vec![Datum::Unspecified; 8192];
+        items[8191] = Datum::Embedded(keep.clone());
+        let datum = Datum::Vector(items, None);
+        let mut roots = Worklist::new();
+        let mut code_roots = Worklist::new();
+        let mut functions = vec![];
+        match variant {
+            0 => roots.push(heap.alloc(Object::Syntax(wrapped(datum).into())).unwrap()),
+            1 => roots.push(
+                heap.alloc(Object::SyntaxPlan(
+                    Plan::Template(Template::Constant(Box::new(wrapped(datum)))).into(),
+                ))
+                .unwrap(),
+            ),
+            _ => {
+                functions.push(Function {
+                    code: vec![Op::SyntaxPlan(Box::new(Plan::Template(
+                        Template::Constant(Box::new(wrapped(datum))),
+                    )))]
+                    .into(),
+                    ..Default::default()
+                });
+                code_roots.push(0);
+            }
+        }
+        heap.begin_collection(roots, code_roots, functions.len(), None)
+            .unwrap();
+        for _ in 0..200 {
+            assert_eq!(
+                heap.advance_collection(&functions, 1, None).unwrap(),
+                CollectionProgress::Pending
+            );
+            assert_eq!(heap.collections, 0);
+            assert!(heap.get(&keep).is_ok());
+            assert!(heap.get(&discard).is_ok());
+        }
+        let mut done = false;
+        for _ in 0..1000 {
+            if heap.advance_collection(&functions, 1, None).unwrap() == CollectionProgress::Complete
+            {
+                done = true;
+                break;
+            }
+        }
+        assert!(done);
+        assert_eq!(
+            heap.finish_collection().unwrap(),
+            vec![true; functions.len()]
+        );
+        assert!(heap.get(&keep).is_ok());
+        assert!(heap.get(&discard).is_err());
+    }
+}
+
+#[test]
+fn heap_write_invalidates_a_suspended_syntax_walk_before_sweeping() {
+    let mut heap = Heap::new(32, 8 << 20);
+    let keep = heap.alloc(Object::Eof).unwrap();
+    let root = heap
+        .alloc(Object::Syntax(
+            wrapped(Datum::Vector(
+                vec![Datum::Embedded(keep.clone()); 8192],
+                None,
+            ))
+            .into(),
+        ))
+        .unwrap();
+    heap.begin_collection(vec![root.clone()].into(), Worklist::new(), 0, None)
+        .unwrap();
+    assert_eq!(
+        heap.advance_collection(&[], 1, None).unwrap(),
+        CollectionProgress::Pending
+    );
+    heap.alloc(Object::Eof).unwrap();
+    assert_eq!(
+        heap.advance_collection(&[], 1, None).unwrap(),
+        CollectionProgress::Invalidated
+    );
+    assert_eq!(heap.collections, 0);
+    assert!(heap.get(&keep).is_ok());
+    heap.collect(vec![root]);
+    assert!(heap.get(&keep).is_ok());
+    assert_eq!(heap.collections, 1);
+}

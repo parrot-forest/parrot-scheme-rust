@@ -1,4 +1,5 @@
 use super::*;
+use crate::compiler::syntax_rules::root_trace::{OwnedRoots, Source};
 use crate::compiler::{Function, Op};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -29,6 +30,7 @@ pub(super) struct Collection {
     code_roots: Worklist<usize>,
     children: Worklist<(usize, usize)>,
     code: Option<(usize, usize)>,
+    syntax: Option<OwnedRoots>,
     failed: bool,
 }
 
@@ -96,6 +98,7 @@ impl Heap {
             code_roots,
             children: Worklist::new(),
             code: None,
+            syntax: None,
             failed: false,
         });
         Ok(())
@@ -155,8 +158,8 @@ impl Heap {
 
 impl Collection {
     /// One unit visits at most 64 mark entries, instructions or slots, or one
-    /// 256-cell pair page. Nested syntax/continuation root enumeration remains
-    /// cancellable but synchronous and must be split before VM-wide acceptance.
+    /// 256-cell pair page. Syntax traversal uses at most one 64-position page
+    /// per unit. Continuation roots still need a separate resumable traversal.
     fn advance(
         &mut self,
         heap: &mut Heap,
@@ -292,6 +295,12 @@ impl Collection {
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
         for _ in 0..64 {
+            if let Some(syntax) = &mut self.syntax {
+                if syntax.advance(&mut self.roots, cancellation)? {
+                    self.syntax = None;
+                }
+                return Ok(());
+            }
             self.roots.check()?;
             self.code_roots.check()?;
             self.children.check()?;
@@ -315,7 +324,16 @@ impl Collection {
                             )?,
                             _ => {}
                         }
-                        object.direct_children(&mut self.roots, cancellation)?;
+                        match object {
+                            Object::Syntax(syntax) => {
+                                self.syntax =
+                                    Some(OwnedRoots::new(Source::Datum(syntax.datum.clone()))?);
+                            }
+                            Object::SyntaxPlan(plan) => {
+                                self.syntax = Some(OwnedRoots::new(Source::Plan(plan.clone()))?);
+                            }
+                            _ => object.direct_children(&mut self.roots, cancellation)?,
+                        }
                         match object {
                             Object::Vector(_, _)
                             | Object::CaseClosure(_)
@@ -367,10 +385,12 @@ impl Collection {
                         | Op::InvokeLibrary {
                             function: Some(id), ..
                         } => self.code_roots.push(*id),
-                        Op::SyntaxPlan(plan) => plan.roots(
-                            &mut self.roots,
-                            &mut crate::gc_work::RootScan::new(cancellation),
-                        )?,
+                        Op::SyntaxPlan(_) => {
+                            self.syntax = Some(OwnedRoots::new(Source::Code(
+                                functions[id].code.clone(),
+                                ip,
+                            ))?);
+                        }
                         _ => {}
                     }
                 } else {

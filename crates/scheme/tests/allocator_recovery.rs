@@ -1,6 +1,77 @@
 include!("fixtures/heap_allocation_probe.rs");
 
 #[test]
+fn syntax_collection_recovers_from_each_cursor_allocation_refusal() {
+    const NAME: &str = "syntax_collection_recovers_from_each_cursor_allocation_refusal";
+    const CHILD: &str = "PARROT_SCHEME_SYNTAX_ROOT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["all"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let persistent = mode.ends_with(":persistent");
+    PERSISTENT.store(persistent, Ordering::Relaxed);
+    fn setup() -> Vm {
+        let mut vm = Vm::default();
+        let nested = format!("{}(1 2 3){}", "(".repeat(96), ")".repeat(96));
+        vm.eval(&format!(
+            "(define retained (datum->syntax #'here '{nested}))"
+        ))
+        .unwrap();
+        vm
+    }
+    let mut vm = setup();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let calibration = vm.try_collect_garbage();
+    ACTIVE.store(false, Ordering::Relaxed);
+    calibration.unwrap();
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(total >= 3);
+    let mut sites = [false; 3];
+    let mut stack_sites = 0;
+    for ordinal in 1..=total {
+        let mut vm = setup();
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.try_collect_garbage();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.expect_err("every collection workspace allocation must be fallible");
+        assert_eq!(error.kind, ErrorKind::Resource, "ordinal {ordinal}");
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        match error.message.as_str() {
+            "Syntax root page allocation failed" => sites[0] = true,
+            "Syntax root cursor allocation failed" => sites[1] = true,
+            "Syntax root stack allocation failed" => {
+                sites[2] = true;
+                stack_sites += 1;
+            }
+            _ => {}
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(
+            vm.eval("(do ((v (syntax->datum retained) (car v)) (i 0 (+ i 1))) ((= i 96) v))")
+                .unwrap()
+                .values,
+            ["(1 2 3)"]
+        );
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
+    if !persistent {
+        assert_eq!(sites, [true; 3], "missing cursor allocation sites");
+        assert!(
+            stack_sites >= 3,
+            "initial and resumed stack growth must be refused"
+        );
+    }
+}
+
+#[test]
 fn compiler_bytecode_growth_failure_keeps_the_session_usable() {
     const NAME: &str = "compiler_bytecode_growth_failure_keeps_the_session_usable";
     const CHILD: &str = "PARROT_SCHEME_COMPILER_BYTECODE_GROWTH";

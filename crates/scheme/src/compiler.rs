@@ -536,35 +536,7 @@ impl Datum {
         out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
         scan: &mut crate::gc_work::RootScan<'_>,
     ) -> crate::Result<()> {
-        scan.visit()?;
-        match self {
-            Self::Embedded(value) => out.push(value.clone()),
-            Self::SyntaxPlan(plan) => plan.roots(out, scan)?,
-            Self::PatternBody(body) => body.expression.trace_roots(out, scan)?,
-            Self::RecordSetup(record) => {
-                record.type_expression.trace_roots(out, scan)?;
-                record.constructor_expression.trace_roots(out, scan)?;
-            }
-            Self::List(items, tail, _) => {
-                for item in items.iter().chain(tail.as_deref()) {
-                    item.trace_roots(out, scan)?;
-                }
-            }
-            Self::Vector(items, _) => {
-                for item in items {
-                    item.trace_roots(out, scan)?;
-                }
-            }
-            Self::Unspecified
-            | Self::Boolean(..)
-            | Self::Symbol(..)
-            | Self::Identifier(_)
-            | Self::Core(_)
-            | Self::Builtin(_)
-            | Self::Constant(_)
-            | Self::Literal(..) => {}
-        }
-        Ok(())
+        syntax_rules::root_trace::datum(self, out, scan)
     }
     pub(crate) fn source(&self) -> Option<&crate::SourceSpan> {
         match self {

@@ -5,6 +5,9 @@ use alloc::{boxed::Box, collections::BTreeMap, string::String, vec::Vec};
 #[path = "capture_copy_work.rs"]
 pub(super) mod copy_work;
 
+#[path = "syntax_roots.rs"]
+pub(crate) mod root_trace;
+
 #[derive(Debug)]
 enum Pattern {
     Any,
@@ -43,33 +46,7 @@ enum Capture<'a> {
     One(Input<'a>),
     Many(Vec<Capture<'a>>),
 }
-impl Pattern {
-    fn roots(
-        &self,
-        out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
-        scan: &mut crate::gc_work::RootScan<'_>,
-    ) -> Result<()> {
-        scan.visit()?;
-        match self {
-            Self::Literal(datum) => datum.trace_roots(out, scan)?,
-            Self::List(items, tail) => {
-                for (item, _) in items {
-                    item.roots(out, scan)?;
-                }
-                if let Some(tail) = tail {
-                    tail.roots(out, scan)?;
-                }
-            }
-            Self::Vector(items) => {
-                for (item, _) in items {
-                    item.roots(out, scan)?;
-                }
-            }
-            Self::Any | Self::Variable(_) | Self::Constant(_) => {}
-        }
-        Ok(())
-    }
-}
+
 type Captures<'a> = BTreeMap<&'a str, Capture<'a>>;
 struct TemplateState<'a> {
     rule: &'a Rule,
@@ -579,22 +556,6 @@ impl Transformer {
             .map_err(|_| Error::allocation_failed("Cannot allocate shared transformer"))
     }
 
-    pub(crate) fn roots(
-        &self,
-        out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
-        scan: &mut crate::gc_work::RootScan<'_>,
-    ) -> Result<()> {
-        for rule in self
-            .rules
-            .iter()
-            .chain(self.getter.iter())
-            .chain(self.setter.iter())
-        {
-            rule.pattern.roots(out, scan)?;
-            rule.template.trace_roots(out, scan)?;
-        }
-        Ok(())
-    }
     pub(super) fn parse(c: &mut Compiler<'_>, source: &Datum) -> Result<triomphe::Arc<Self>> {
         let xs = match source.proper() {
             Ok(xs) => xs,
