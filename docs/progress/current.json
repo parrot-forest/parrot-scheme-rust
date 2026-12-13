@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T06:46:53+08:00",
-  "scope_change": "完成 VM 内部待完成操作唤醒信号可失败发布并登记 pending-wake-signal-20261213-r01；T04-04 继续进行中。",
-  "headline": "T04-04 新增 VM 内部唤醒信号故障恢复证据；权威 Rust 主仓仍为 544e2f9a。",
+  "updated": "2026-12-13T08:03:48+08:00",
+  "scope_change": "完成 T04-04.1203 VM 文件系统会话与目录文件系统共享句柄可失败发布并登记 filesystem-session-publication-20261213-r01；T04-04 继续进行中。",
+  "headline": "T04-04 新增 VM 文件系统会话 Resource 恢复证据；当前权威 Rust 主仓为 947dc022，目录边界已由 r51 固化。",
   "current_task_id": "T04-04",
-  "current_detail": "当前继续核对 T04-04 的剩余分配入口。最新小步将 VM Identity::new 的待完成操作唤醒信号改为可失败发布：拒绝时返回 Resource，下一次 VM 创建并求值 42 成功；旧 allocator_recovery 144/144 已恢复。",
-  "boundary": "本批只覆盖 VM 内部待完成操作唤醒信号控制块发布及既有低内存回归，不扩大为其他 VM 初始化容器、全域 OOM、真机或签名验收。",
+  "current_detail": "Session::try_default 与 OsFileSystem::in_directory 改用可失败装箱；受控拒绝不发布半成品，解除拒绝后同一 VM 求值 42、目录入口重试成功。接下来继续处理 EngineConfig 兼容默认入口及其他 VM 初始化容器。",
+  "boundary": "本批覆盖 VM 文件系统会话与目录文件系统共享句柄入口及定点回归，不扩大为 EngineConfig 全部默认构造、全域持续拒绝、真机或签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139157,6 +139157,118 @@
       "check_count": 5,
       "report_sha256": "668b9fad53efef95cd7d414d6983e7607973081a726738cf7e3badca734c5258",
       "report_updated_at": "2026-12-13T06:46:53+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r48",
+      "title": "待完成操作唤醒信号修复提交后的代码目录复核",
+      "detail": "Rust 主仓 abd8247b 与 origin/main 同步；代码提交已推送，当前仅有进度元数据；JVM be9e30cb 清洁；会话 worktree 排除；远端目录 SSH 可访问且不是 Git 工作树。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r48/report.json",
+      "document": "tasks",
+      "task_ids": [],
+      "verified_task_ids": [],
+      "sha256": "b6188a687cacdbe99c5db2f2e81c56672499155426db5ae7b5992491c163795c",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 4,
+      "report_sha256": "b6188a687cacdbe99c5db2f2e81c56672499155426db5ae7b5992491c163795c",
+      "report_updated_at": "2026-12-13T06:49:39+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r49",
+      "title": "核对当前权威代码目录与构建边界",
+      "detail": "Rust主仓 abd8247b 与 origin/main 一致，源码工作树清洁且仅有进度元数据与证据；JVM 对标 be9e30cb 清洁；会话 worktree 205项改动排除；远端构建目录存在且为非Git工作区。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r49/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "27609bdcb04734b6702a149cbefcb7e66bc143a2cfb66cee4dd5d0c4f01aced7",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 4,
+      "report_sha256": "27609bdcb04734b6702a149cbefcb7e66bc143a2cfb66cee4dd5d0c4f01aced7",
+      "report_updated_at": "2026-12-13T06:59:23+08:00"
+    },
+    {
+      "id": "executor-task-publication-20261213-r01",
+      "title": "SchemeExecutor 任务共享句柄可失败发布",
+      "detail": "任务控制块改用 triomphe::Arc::try_new，取消令牌改用 Cancellation::try_new；拒绝返回 Resource、同一执行器重试 42 成功。定点 1/1、executor 单元 6/6、allocator_recovery 144/144、no_std check、fmt 全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/executor-task-publication-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1206d91218d462e10fdbfc6dd115d00f38aaaed1b1fa5a97f729c2e4f68149a5",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 5,
+      "report_sha256": "1206d91218d462e10fdbfc6dd115d00f38aaaed1b1fa5a97f729c2e4f68149a5",
+      "report_updated_at": "2026-12-13T07:27:29+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r50",
+      "title": "当前权威 Rust/JVM/会话/远端代码目录核对",
+      "detail": "Rust主仓 f4b7ad1f 与 origin/main 同步；语言源码已提交推送，当前6项未提交内容均为进度元数据/证据；JVM 对标 be9e30cb 清洁；会话 worktree 205项改动排除；远端构建目录存在且为非Git工作区、可用约92.7 GiB。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r50/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95a096986164b35c98a48caeef042c8de19d2b87f055ad1a685b3dc97ad70bf3",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 5,
+      "report_sha256": "95a096986164b35c98a48caeef042c8de19d2b87f055ad1a685b3dc97ad70bf3",
+      "report_updated_at": "2026-12-13T07:41:57+08:00"
+    },
+    {
+      "id": "filesystem-session-publication-20261213-r01",
+      "title": "VM 文件系统会话与目录文件系统共享句柄可失败发布",
+      "detail": "Session::try_default 和 OsFileSystem::in_directory 使用可失败装箱；filesystem 定点1/1，相关 engine/executor 合批4/4，no_std check 与 fmt 通过；同一 VM 求值42和目录入口重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/filesystem-session-publication-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3704fec182dfa6f27c62836fd42aa884a1684f7518e9f42ecb22affcaf32f638",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 4,
+      "report_sha256": "3704fec182dfa6f27c62836fd42aa884a1684f7518e9f42ecb22affcaf32f638",
+      "report_updated_at": "2026-12-13T08:01:31+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r51",
+      "title": "文件系统会话修复提交后的权威 Rust/JVM/会话/远端代码目录核对",
+      "detail": "Rust主仓 947dc022 与 origin/main 同步；语言源码已提交推送，当前8项未提交内容均为进度元数据/证据；JVM 对标 be9e30cb 清洁；会话 worktree 205项改动排除；远端构建目录存在且为非Git工作区、可用约92.7 GiB。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r51/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa7dc87615ad2f6c5f36e7286ee941987503a256828d139bb7cb42fface4e19d",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 5,
+      "report_sha256": "fa7dc87615ad2f6c5f36e7286ee941987503a256828d139bb7cb42fface4e19d",
+      "report_updated_at": "2026-12-13T08:03:48+08:00"
     }
   ],
   "limits": [
@@ -139217,41 +139329,44 @@
     "本批 code-directory-20261213-r45：修正 r44 的 worktree origin/main 判定逻辑；权威 Rust 主仓 e40020ca，JVM 对标 be9e30cb，远端构建目录固定；只更新目录展示，不裁定功能任务。",
     "本批 execution-pause-publication-20261213-r01：仅覆盖 ExecutionPause 公开回执控制块入口；T04-04 的 Task/Session/EngineConfig/剩余容器、全域持续拒绝与设备/签名退出条件仍开放。",
     "本批 code-directory-20261213-r46：ExecutionPause 修复已提交为 544e2f9a 并推送；页面目录更新后只保留进度元数据未提交，不改变功能任务状态。",
-    "本批 pending-wake-signal-20261213-r01：仅覆盖 VM 内部待完成操作唤醒信号控制块；其余 VM 初始化容器、全域持续拒绝与设备/签名退出条件仍开放。"
+    "本批 pending-wake-signal-20261213-r01：仅覆盖 VM 内部待完成操作唤醒信号控制块；其余 VM 初始化容器、全域持续拒绝与设备/签名退出条件仍开放。",
+    "本批 code-directory-20261213-r48：待完成操作唤醒信号修复已提交为 abd8247b 并推送；页面目录更新后只保留进度元数据未提交，不改变功能任务状态。",
+    "本批 code-directory-20261213-r49：确认权威 Rust 主仓为 ${SCHEME_PROJECT}，JVM 对标、会话 worktree 与远端构建边界均已登记；只更新目录展示，不裁定语言、设备或签名任务。",
+    "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T06:24:26+08:00",
+    "verified_at": "2026-12-13T08:03:48+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main; HEAD 544e2f9aabd3aef71e25af1ebb487721f3bd5d2c; 与 origin/main 同步; 工作树 清洁；最近提交 zshuo336 <zshuo336@gmail.com> fix(scheme): publish execution pauses fallibly。",
-        "relation": "独立 GitHub 项目来源；语言源码和进度页均以此目录为准。"
+        "git": "main; HEAD 947dc022e2a462a76f4505cd5f9884e8c1a58191；与 origin/main 同步；工作树 8 项未提交内容均为进度元数据/证据目录，语言源码提交已推送；最近提交 zshuo336 <zshuo336@gmail.com> fix(scheme): publish filesystem session fallibly。",
+        "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
       },
       {
         "name": "JVM行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
-        "git": "main; HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9; 与 origin/main 同步; 工作树 清洁；最近提交 zshuo336 <zshuo336@gmail.com> 合入 verify-0.2.1 复建记录，保留主线复建配置。",
+        "git": "main; HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；与 origin/main 同步；工作树清洁；最近提交 zshuo336 <zshuo336@gmail.com> 合入 verify-0.2.1 复建记录，保留主线复建配置。",
         "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
       },
       {
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
-        "git": "detached; HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9; 无 origin/main 要求；用于会话边界核对; 工作树 有 205 项本地改动；最近提交 zshuo336 <zshuo336@gmail.com> up。",
+        "git": "detached; HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；无 origin/main 要求；工作树有205项本地改动；最近提交 zshuo336 <zshuo336@gmail.com> up。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 可访问；目录 存在；不是 Git 工作树；远端 df 输出：/dev/nvme0n1p2  1920641288 1725768784  97235540      95% /。",
+        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区 df -Pk 可用约92.7 GiB，使用率95%。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r46 的实际文件系统和 Git/SSH 只读核对；Rust 主仓 HEAD 544e2f9a 与 origin/main 一致；代码提交已推送，当前未提交内容仅为进度元数据；JVM 对标 be9e30cb 清洁；会话 worktree 不参与 Scheme 交付；所有构建测试仅在指定远端执行。",
-    "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准."
+    "note": "目录清单依据 code-directory-20261213-r51 的实际文件系统和 Git/SSH 核对；文件系统会话修复已提交为 947dc022 并推送，所有构建测试仍在指定远端执行。",
+    "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "id": "code-directory-20261213-r49",
+  "verified_at": "2026-12-13T06:59:23+08:00",
+  "passed": true,
+  "purpose": "核对用户指定的最新 Rust 代码目录、JVM 对标目录、会话隔离 worktree 与远端构建目录，并同步 PROJECT_TODO。",
+  "directories": [
+    {
+      "name": "权威交付代码目录：parrot-scheme-rust",
+      "path": "${SCHEME_PROJECT}",
+      "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
+      "git": "main; HEAD abd8247b4dafe7cf289a123df74e42b9b518b705; 与 origin/main 同步；源码工作树清洁，未提交内容仅为进度元数据与证据；最近提交 zshuo336 <zshuo336@gmail.com> fix(scheme): make pending wake publication fallible。",
+      "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
+    },
+    {
+      "name": "JVM行为对标参考仓",
+      "path": "../languages/parrot-scheme-jvm",
+      "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
+      "git": "main; HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9; 与 origin/main 同步；工作树清洁；最近提交 zshuo336 <zshuo336@gmail.com> 合入 verify-0.2.1 复建记录，保留主线复建配置。",
+      "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
+    },
+    {
+      "name": "当前会话隔离worktree",
+      "path": "${SCHEME_SESSION_WORKTREE}",
+      "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
+      "git": "detached; HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9; 无 origin/main 要求；用于会话边界核对；工作树有205项本地改动；最近提交 zshuo336 <zshuo336@gmail.com> up。",
+      "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
+    },
+    {
+      "name": "远端构建与测试目录",
+      "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+      "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
+      "git": "SSH 可访问；目录存在；不是 Git 工作树；远端 df：/dev/nvme0n1p2 1920641288 1725874756 97129568 95% /。",
+      "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
+    }
+  ],
+  "checks": [
+    {
+      "check": "Rust主仓根目录、分支、HEAD、origin/main与工作树",
+      "result": "通过",
+      "detail": "路径为 ${SCHEME_PROJECT}；main；HEAD 与 origin/main 均为 abd8247b4dafe7cf289a123df74e42b9b518b705；未提交内容限定为 docs/TASKS.md、docs/progress/current.json 与进度证据目录。"
+    },
+    {
+      "check": "JVM对标仓根目录、分支、HEAD、origin/main和工作树",
+      "result": "通过",
+      "detail": "路径为 ../languages/parrot-scheme-jvm；main；HEAD 与 origin/main 均为 be9e30cb6215fd127c0574f809f44c35e2348ec9；工作树清洁。"
+    },
+    {
+      "check": "当前会话隔离worktree边界",
+      "result": "通过",
+      "detail": "路径为 ${SCHEME_SESSION_WORKTREE}；detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；205项本地改动；排除 Scheme 交付。"
+    },
+    {
+      "check": "远端构建目录存在性和Git边界",
+      "result": "通过",
+      "detail": "SSH ${SCHEME_REMOTE_HOST}:1922 可访问；${SCHEME_REMOTE_ROOT} 存在；不是 Git 工作树；根分区使用率95%。"
+    }
+  ],
+  "constraints": [
+    "本机不执行Rust编译、测试或格式化；仅远端构建机执行。",
+    "当前会话worktree的Parrot改动不属于Scheme交付。",
+    "本批只更新代码目录和隔离边界展示，不改变语言、设备或发布任务状态。",
+    "真实MCU/RK3576设备和生产发布签名仍按既有外部阻塞记录。"
+  ]
+}

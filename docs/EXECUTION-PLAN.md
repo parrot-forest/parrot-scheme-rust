@@ -1,3 +1,15 @@
+## 最新代码目录核对（2026-12-13，code-directory-20261213-r51）
+
+权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `947dc022`；语言源码提交已推送，当前未提交内容限定为进度元数据与证据。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录存在、不是 Git 工作树，根分区可用约 92.7 GiB。证据：`code-directory-20261213-r51`。
+
+## T04-04.1202 验证记录（2026-12-13）
+
+`SchemeExecutor::submit_task` 的 Task 共享控制块改为 `triomphe::Arc::try_new`，取消令牌改为 `Cancellation::try_new`；指定远端定点 1/1、executor 单元 6/6、allocator_recovery 144/144、no_std check 和 fmt 全部通过。修复已提交并推送为 `f4b7ad1f`，证据：`executor-task-publication-20261213-r01`。该小步不关闭 T04-04 全域 OOM、设备或生产签名退出条件。
+
+## 最新代码目录核对（2026-12-13，code-directory-20261213-r49）
+
+权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `abd8247b`；源码工作树清洁，未提交内容仅为进度元数据与本批证据。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录已通过 SSH 确认存在且不是 Git 工作树。证据：`code-directory-20261213-r49`。
+
 ## 最新代码目录核对（2026-12-13，code-directory-20261213-r38）
 
 权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main` 的 HEAD 与 `origin/main` 均为 `a649e68b`，工作树清洁；JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项本地改动的 detached Parrot worktree，不参与 Scheme 交付。所有 Scheme 构建、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；该目录已通过 SSH 确认存在且不是 Git 工作树。证据：`code-directory-20261213-r38`。
@@ -782,6 +794,8 @@ T04-02运行时配置实现退出并转已实现待验证，等待ARM报告及T0
 验证补充（T04-04.1186）：编译器 `relocation_slice_scheduled` 将共享指令搬迁后的发布从不可失败 `Arc::new` 改为 `triomphe::Arc::try_new`。新增 `test-support` 特性下的受控分配后端，只在测试中拒绝该发布点；专门 std/no_std 测试各 1/1 证明错误映射为 `Resource`、VM 未进入运行态、旧绑定保留且同一 VM 可重试。指定远端 code_install 单元 2/2、std/no_std `allocator_recovery` 144/144、133/133、no_std check、test-support no_std check 和 fmt 全部通过。默认生产构建不启用测试后端；本小步已验证，但不关闭 T04-04 全域 OOM、设备和生产签名退出条件。
 
 本轮合批验证（T04-04.1194/.1195）：指定远端以当前源码同步后执行 workspace 全量回归，45 个结果块共 3628 项通过，失败、忽略和过滤均为 0；随后执行 no_std `cargo check --offline --locked -p parrot-scheme-rust --no-default-features` 与 `cargo fmt --all -- --check`，均返回 0。该批确认当前提交的语言、分配恢复、迁移、CLI 和集成回归没有回归；它不把完整工作区通过扩大为全域 OOM、MCU/RK3576 真机或发布签名退出条件。证据：`workspace-regression-20261212-r01`、`no-std-gate-20261212-r01`。
+
+验证补充（T04-04.1203）：`Session::try_default` 及 `OsFileSystem::in_directory` 的共享句柄发布改用可失败装箱；受控拒绝返回 `Resource`/文件系统错误，不发布 VM 或目录半成品，解除拒绝后同一 VM 求值 42、目录入口重试成功。指定远端 filesystem 定点 1/1，filesystem、executor、engine 合批 4/4，no_std `cargo check` 与 fmt 均通过。兼容 `Session::default` 仍保留，后续继续审查 `EngineConfig::default` 及 T04-04 全域 OOM。证据：`filesystem-session-publication-20261213-r01`。
 
 ### T04-05 流式 Reader 的有界缓冲与工作量
 状态：已验证
