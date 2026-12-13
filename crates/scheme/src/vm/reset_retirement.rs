@@ -1,0 +1,232 @@
+//! Ownership displaced by execution reset, separate from error unwinding.
+use super::{
+    Bundle, Continuation, Dynamic, Frame, Vm, execution_retirement::MAX_EXPANSION_DEPTH,
+    retirement::RetiredContinuation,
+};
+use crate::{Cancellation, Result, heap::Value};
+use alloc::vec::Vec;
+
+pub(super) type Slots = [Option<RetiredReset>; MAX_EXPANSION_DEPTH + 1];
+
+#[derive(Default)]
+pub(super) struct RetiredReset {
+    frames: Option<Vec<Frame>>,
+    // An expansion escape can replace dynamics before transfer replaces them
+    // again. Each dispatch drains this slot before it executes the next step.
+    dynamics: [Option<Vec<Dynamic>>; 2],
+    native: Option<crate::native_work::PendingWork>,
+    pending: Option<(Value, Bundle)>,
+    result: Option<Bundle>,
+    active: Option<RetiredContinuation>,
+}
+impl RetiredReset {
+    fn workspace_bytes(&self) -> usize {
+        self.active
+            .as_ref()
+            .map_or(0, RetiredContinuation::workspace_bytes)
+    }
+    fn advance(&mut self, limit: usize) -> Result<bool> {
+        if let Some(native) = &mut self.native {
+            if native.retire_slice(64) {
+                self.native = None;
+            }
+            return Ok(false);
+        }
+        if let Some(active) = &mut self.active {
+            if active.advance(64, limit)? {
+                self.active = None;
+            }
+            return Ok(false);
+        }
+        self.active = if let Some(frames) = self.frames.take() {
+            Some(RetiredContinuation::new(Continuation {
+                frames,
+                dynamic: Vec::new(),
+                activation: 0,
+            }))
+        } else if let Some(dynamic) = self.dynamics.iter_mut().find_map(Option::take) {
+            Some(RetiredContinuation::new(Continuation {
+                frames: Vec::new(),
+                dynamic,
+                activation: 0,
+            }))
+        } else if let Some((_, values)) = self.pending.take() {
+            Some(RetiredContinuation::values(values))
+        } else {
+            self.result.take().map(RetiredContinuation::values)
+        };
+        Ok(self.active.is_none())
+    }
+}
+impl Drop for RetiredReset {
+    fn drop(&mut self) {
+        if let Some(frames) = self.frames.take() {
+            drop(RetiredContinuation::new(Continuation {
+                frames,
+                dynamic: Vec::new(),
+                activation: 0,
+            }));
+        }
+        for dynamic in self.dynamics.iter_mut().filter_map(Option::take) {
+            drop(RetiredContinuation::new(Continuation {
+                frames: Vec::new(),
+                dynamic,
+                activation: 0,
+            }));
+        }
+    }
+}
+impl Vm {
+    fn reset_slot(&mut self) -> &mut RetiredReset {
+        let depth = self.control.activations.len();
+        let slot = self.control.retired_reset[depth].get_or_insert_with(RetiredReset::default);
+        assert!(
+            slot.active.is_none(),
+            "reset admission must drain older retirement"
+        );
+        slot
+    }
+    pub(super) fn retire_reset_frames(&mut self) {
+        let frames = core::mem::take(&mut self.control.frames);
+        let native = self.native_work.take();
+        if frames.is_empty() && native.is_none() {
+            return;
+        }
+        let slot = self.reset_slot();
+        if !frames.is_empty() {
+            assert!(slot.frames.is_none(), "one frame reset per dispatch");
+            slot.frames = Some(frames);
+        }
+        if native.is_some() {
+            assert!(slot.native.is_none(), "one native reset per dispatch");
+            slot.native = native;
+        }
+    }
+    pub(super) fn replace_reset_dynamic(&mut self, dynamic: Vec<Dynamic>) {
+        let old = core::mem::replace(&mut self.control.dynamic, dynamic);
+        if old.is_empty() {
+            return;
+        }
+        let slot = self
+            .reset_slot()
+            .dynamics
+            .iter_mut()
+            .find(|s| s.is_none())
+            .expect("at most escape and transfer dynamics per dispatch");
+        *slot = Some(old);
+    }
+    pub(super) fn retire_reset_control_values(&mut self) {
+        self.replace_reset_dynamic(Vec::new());
+        let pending = self.control.pending.take();
+        // Values do not own execution trees. Discarding at most one leaf is a
+        // fixed-size fast path, avoiding a cleanup turn after ordinary results.
+        let result = self.control.result.take().filter(|values| values.len() > 1);
+        self.control.delivery_pending = false;
+        if pending.is_none() && result.is_none() {
+            return;
+        }
+        let slot = self.reset_slot();
+        if pending.is_some() {
+            assert!(slot.pending.is_none(), "one pending reset per admission");
+            slot.pending = pending;
+        }
+        if result.is_some() {
+            assert!(slot.result.is_none(), "one result reset per admission");
+            slot.result = result;
+        }
+    }
+    pub(super) fn has_reset_retirement(&self) -> bool {
+        self.control.retired_reset.iter().any(Option::is_some)
+    }
+    pub(super) fn advance_reset_retirement(&mut self, token: Option<&Cancellation>) -> Result<()> {
+        if let Some(token) = token {
+            token.check()?;
+        }
+        let Some(index) = self.control.retired_reset.iter().position(Option::is_some) else {
+            return Ok(());
+        };
+        let retired = self.control.retired_reset[index].as_mut().unwrap();
+        let before = retired.workspace_bytes();
+        let limit = self.heap.retirement_workspace_limit(before);
+        let result = retired.advance(limit);
+        self.heap
+            .update_retirement_workspace(before, retired.workspace_bytes());
+        if result? {
+            self.control.retired_reset[index] = None;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(any(feature = "test-support", all(test, feature = "std")))]
+pub struct ResetRetirementProbe {
+    vm: Vm,
+    marker: triomphe::Arc<str>,
+}
+#[cfg(any(feature = "test-support", all(test, feature = "std")))]
+impl ResetRetirementProbe {
+    pub fn new() -> Result<Self> {
+        use super::{DynamicKind, primitives::Action};
+        use alloc::{boxed::Box, vec};
+        let mut vm = Vm::new(crate::Limits {
+            heap_bytes: 16 << 20,
+            ..Default::default()
+        })?;
+        vm.drain_execution_retirement(None)?;
+        let marker = triomphe::Arc::<str>::from("reset-refusal-probe");
+        let value = || Value::Symbol(marker.clone());
+        let mut continuation = Continuation {
+            frames: vec![Frame::Preserve(vec![value(); 1024])],
+            dynamic: Vec::new(),
+            activation: 0,
+        };
+        for _ in 0..32 {
+            continuation = Continuation {
+                frames: vec![Frame::Transfer {
+                    target: Box::new(continuation),
+                    values: Vec::new(),
+                    entering: None,
+                }],
+                dynamic: Vec::new(),
+                activation: 0,
+            };
+        }
+        vm.replace_frames(core::mem::take(&mut continuation.frames));
+        vm.control.dynamic = vec![Dynamic {
+            id: 0,
+            kind: DynamicKind::Wind {
+                before: Value::Boolean(false),
+                after: Value::Boolean(false),
+                handlers: (0..512)
+                    .map(|i| Dynamic {
+                        id: i,
+                        kind: DynamicKind::Handler(value()),
+                    })
+                    .collect(),
+            },
+        }];
+        vm.control.pending = Some((value(), vec![value(); 256]));
+        vm.control.result = Some(vec![value(); 256]);
+        vm.running = true;
+        let Action::Work(work) = crate::primitives::call(&mut vm, "symbol=?", vec![value(); 512])?
+        else {
+            unreachable!()
+        };
+        vm.native_work = Some(work);
+        Ok(Self { vm, marker })
+    }
+    pub fn handoff(&mut self) {
+        self.vm.clear_frames();
+        self.vm.retire_reset_control_values();
+    }
+    pub fn advance(&mut self) -> Result<bool> {
+        self.vm.advance_execution_retirement(None)
+    }
+    pub fn references(&self) -> usize {
+        triomphe::Arc::strong_count(&self.marker)
+    }
+    #[cfg(all(test, feature = "std"))]
+    pub(super) fn marker(&self) -> triomphe::Arc<str> {
+        self.marker.clone()
+    }
+}

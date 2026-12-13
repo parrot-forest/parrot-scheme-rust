@@ -20,6 +20,7 @@ mod execution_retirement;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
 mod printer;
+pub(crate) mod reset_retirement;
 pub(crate) mod retirement;
 pub(crate) mod root_trace;
 mod snapshot;
@@ -328,6 +329,7 @@ struct Activation {
     continuation: Continuation,
     pending: Option<(Value, Bundle)>,
     result: Option<Bundle>,
+    delivery_pending: bool,
     exit_status: Option<i32>,
     statistics: Statistics,
     cancelled: bool,
@@ -684,8 +686,7 @@ impl Vm {
     fn clear_frames(&mut self) {
         self.discard_vm_collection();
         self.finishing = false;
-        self.native_work = None;
-        self.control.frames.clear();
+        self.retire_reset_frames();
         self.operand_values = 0;
     }
     fn replace_frames(&mut self, frames: Vec<Frame>) {
@@ -710,6 +711,7 @@ impl Vm {
             .try_reserve_exact(1)
             .map_err(|_| Error::allocation_failed("Control stack allocation failed"))?;
         frames.push(frame);
+        self.clear_frames();
         self.replace_frames(frames);
         Ok(())
     }
@@ -1060,6 +1062,7 @@ impl Vm {
                 },
                 pending: self.control.pending.take(),
                 result: self.control.result.take(),
+                delivery_pending: core::mem::take(&mut self.control.delivery_pending),
                 exit_status: self.exit_status,
                 statistics: self.stats.clone(),
                 cancelled: self.cancelled,
@@ -1069,7 +1072,7 @@ impl Vm {
             self.output.clear();
             self.error_output.clear();
             self.clear_frames();
-            self.control.dynamic.clear();
+            self.retire_reset_control_values();
             crate::ports::reset(self)?;
         }
         self.activation_serial = next_activation;
@@ -1102,6 +1105,10 @@ impl Vm {
         self.limits.instructions = previous;
         self.last_expansion_cost = self.stats.instructions;
         if nested {
+            // Retire the inner result/dynamics at the inner depth before restoring
+            // the outer activation. Error ownership uses a different slot.
+            self.clear_frames();
+            self.retire_reset_control_values();
             let mut saved = self.control.activations.pop().unwrap();
             let inner = self.stats.clone();
             self.replace_frames(core::mem::take(&mut saved.continuation.frames));
@@ -1109,6 +1116,7 @@ impl Vm {
             self.activation = saved.continuation.activation;
             self.control.pending = saved.pending;
             self.control.result = saved.result;
+            self.control.delivery_pending = saved.delivery_pending;
             self.exit_status = saved.exit_status;
             self.cancelled = saved.cancelled;
             self.running = true;
@@ -1758,9 +1766,7 @@ impl Vm {
             env: self.global.clone(),
             stack: Vec::new(),
         })?;
-        self.control.result = None;
-        self.control.pending = None;
-        self.control.dynamic.clear();
+        self.retire_reset_control_values();
         self.exit_status = None;
         if self.interactive {
             self.debugger.advance_submission(self.stats.instructions)?;
@@ -1970,7 +1976,7 @@ impl Vm {
         self.drain_execution_retirement(None)?;
         self.begin_submission_cancellation()?;
         self.clear_frames();
-        self.control.dynamic.clear();
+        self.retire_reset_control_values();
         self.output.clear();
         self.error_output.clear();
         self.capture_bytes = Default::default();
@@ -2173,7 +2179,19 @@ impl Vm {
                 self.advance_native_retirement();
                 continue;
             }
-            if self.control.result.is_some() {
+            if self.has_reset_retirement() {
+                // Retirement must not postpone an already exhausted instruction
+                // budget for a new step; finishing an earlier transfer is free.
+                if !self.control.delivery_pending
+                    && self.control.result.is_none()
+                    && self.stats.instructions >= self.limits.instructions
+                {
+                    self.charge(1)?;
+                }
+                self.advance_reset_retirement(Some(&cancellation))?;
+                continue;
+            }
+            if self.control.result.is_some() && !self.control.delivery_pending {
                 if !self.finishing {
                     self.prepare_finish()?;
                     self.finishing = true;
@@ -2191,7 +2209,8 @@ impl Vm {
             {
                 return Ok(RunState::Yielded);
             }
-            if self.stats.instructions >= self.limits.instructions {
+            if !self.control.delivery_pending && self.stats.instructions >= self.limits.instructions
+            {
                 self.charge(1)?;
             }
             #[cfg(feature = "std")]
@@ -2210,22 +2229,28 @@ impl Vm {
             {
                 continue;
             }
-            if self.interactive && self.native_work.is_none() && self.debugger.active() {
+            if self.interactive
+                && !self.control.delivery_pending
+                && self.native_work.is_none()
+                && self.debugger.active()
+            {
                 let event = self.debug_event();
                 let breakpoint = self.debug_alias_breakpoint();
                 if self.debugger.before(event, breakpoint)? {
                     return Ok(RunState::Yielded);
                 }
             }
-            self.charge(1)?;
-            self.since_gc += 1;
+            if !self.control.delivery_pending {
+                self.charge(1)?;
+                self.since_gc += 1;
+            }
             if let Err(error) = self.step(prepared_failure) {
                 if let Some((target, _, _)) = &self.control.expansion_escape {
                     if target.activation == self.activation {
                         *prepared_failure = None;
                         let (target, values, dynamic) =
                             self.control.expansion_escape.take().unwrap();
-                        self.control.dynamic = dynamic;
+                        self.replace_reset_dynamic(dynamic);
                         self.transfer(target, values)?;
                         continue;
                     }
@@ -2756,9 +2781,15 @@ impl Vm {
                 return Ok(());
             }
         }
-        self.control.dynamic = core::mem::take(&mut target.dynamic);
+        self.replace_reset_dynamic(core::mem::take(&mut target.dynamic));
         self.replace_frames(core::mem::take(&mut target.frames));
-        self.deliver(values)
+        // Finish delivery on a later dispatch unit, after old ownership retires.
+        // This also prevents nested Transfer frames from recursively resetting
+        // the same retirement slot. Result storage is already a traced root.
+        debug_assert!(self.control.result.is_none());
+        self.control.result = Some(values);
+        self.control.delivery_pending = true;
+        Ok(())
     }
     fn raise(&mut self, condition: Value, continuable: bool) -> Result<()> {
         self.raise_from(condition, continuable, ErrorKind::Uncaught, None)
@@ -2834,6 +2865,11 @@ impl Vm {
 
     fn step(&mut self, prepared_failure: &mut Option<String>) -> Result<()> {
         self.invalidate_vm_collection();
+        if self.control.delivery_pending {
+            self.control.delivery_pending = false;
+            let values = self.control.result.take().expect("pending transfer values");
+            return self.deliver(values);
+        }
         if let Some(mut work) = self.native_work.take() {
             let result = work.advance(self, prepared_failure);
             if matches!(result, Ok(None)) {
@@ -3209,6 +3245,7 @@ impl Vm {
                     primitives::Action::Exit(code) => {
                         let result = return_bundle([Value::Unspecified])?;
                         self.clear_frames();
+                        self.retire_reset_control_values();
                         self.exit_status = Some(code);
                         self.control.result = Some(result);
                         return Ok(());
@@ -4567,3 +4604,7 @@ mod cooperative_submission_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "vm/reset_retirement_tests.rs"]
+mod reset_retirement_tests;

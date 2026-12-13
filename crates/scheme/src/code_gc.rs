@@ -85,7 +85,7 @@ impl RetiredFunction {
             .map_or(0, RetiredSyntax::workspace_bytes)
     }
     // The same unit budget includes source graph nodes and their work links.
-    // Nested code operands remain a separate retirement obligation.
+    // Complex code operands and source locations share the same syntax walker.
     fn release_step(&mut self, remaining: &mut usize, limit: usize) -> Result<bool> {
         fn release_items<I: ExactSizeIterator>(items: &mut I, remaining: &mut usize) {
             let count = items.len().min(*remaining);

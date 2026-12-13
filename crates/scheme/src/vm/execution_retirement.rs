@@ -33,6 +33,7 @@ impl RetiredExecution {
         });
         self.pending = control.pending.take();
         self.result = control.result.take();
+        control.delivery_pending = false;
     }
     fn workspace_bytes(&self) -> usize {
         self.active
@@ -80,6 +81,7 @@ impl Vm {
         self.control.retired_execution.iter().any(Option::is_some)
             || self.has_native_retirement()
             || self.has_debug_retirement()
+            || self.has_reset_retirement()
     }
     pub(super) fn has_native_retirement(&self) -> bool {
         self.control.retired_native.iter().any(Option::is_some)
@@ -130,6 +132,10 @@ impl Vm {
         }
         if self.has_native_retirement() {
             self.advance_native_retirement();
+            return Ok(!self.has_execution_retirement());
+        }
+        if self.has_reset_retirement() {
+            self.advance_reset_retirement(token)?;
             return Ok(!self.has_execution_retirement());
         }
         let Some(index) = self

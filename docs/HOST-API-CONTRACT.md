@@ -305,3 +305,9 @@ Drop来源图及其它语法树仍按开放的.673/.625合同解释，不能承�
 Pending/Yielded清理片，清理不执行Scheme，不计Scheme指令。工作区拒绝保留所有权，
 默认公开API不变；test-support新增SyntaxRetirementProbe/SyntaxCursorProbe。
 完整来源账本、执行重置/发布拒绝及宿主直接Drop仍按开放范围解释。
+
+执行重置的宽旧帧、动态上下文和参数结果可产生维护Yielded；维护不执行Scheme。
+续延目标的结果交付可跨片，仍保存在现有GC根，不额外计Scheme指令。空/单值旧结果
+保持固定成本快路，耗尽的新指令预算先报错。旧重置与错误清理各自保留，不覆盖来源。
+默认API不变；test-support增加ResetRetirementProbe。其余返回链、完整账本及墙钟
+时延按GC-SCHEDULING中的开放范围解释。
