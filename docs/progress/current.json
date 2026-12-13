@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T10:26:46+08:00",
-  "scope_change": "最新双配置全工作区回归已登记；提交后权威目录复核为工作树清洁并与 GitHub 同步。T04-04/T04-03/T06-04 仍保留外部门禁。",
-  "headline": "最新双配置全工作区回归通过；权威 Rust 目录已更新为提交后清洁状态，剩余仅外部设备与签名退出条件。",
+  "updated": "2026-12-13T10:36:54+08:00",
+  "scope_change": "目录核对提交后复核完成；PROJECT_TODO 已更新为当前 Rust 主仓 HEAD。T04-04/T04-03/T06-04 仍保留外部门禁。",
+  "headline": "权威 Rust 目录已更新为提交后最新 HEAD；软件回归保持通过，剩余仅外部设备与签名退出条件。",
   "current_task_id": "T04-04",
-  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，HEAD b422cb9a 与 origin/main 同步且工作树清洁；默认与无默认特性各 3628 项全工作区回归通过。JVM 对标 be9e30cb 清洁；远端构建目录固定；继续保留 MCU/RK3576 真机、物理长稳和发布签名门禁。",
-  "boundary": "本批只更新最新回归后的目录状态，不替代 MCU/RK3576 真机、物理长期运行或生产签名验收。",
+  "current_detail": "权威 Rust 主仓为 ${SCHEME_PROJECT}，HEAD 5873ecfb 与 origin/main 同步且工作树清洁；默认与无默认特性各 3628 项全工作区回归通过。JVM 对标 be9e30cb 清洁；远端构建目录固定；继续保留 MCU/RK3576 真机、物理长稳和发布签名门禁。",
+  "boundary": "本批只更新提交后实际目录与 HEAD 展示，不替代 MCU/RK3576 真机、物理长期运行或生产签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139526,6 +139526,24 @@
       "check_count": 5,
       "report_sha256": "34dbcfbe1f6bdfa91964557c7c9ebcbf1ff878c51a25a964c5defff02aa61077",
       "report_updated_at": "2026-12-13T10:26:46+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r62",
+      "title": "进度页提交后的权威 Rust 目录复核",
+      "detail": "Rust 主仓 HEAD 5873ecfb 与 origin/main 同步且工作树清洁；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端构建目录可访问。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r62/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8364d733f09088b654f47efe1a47496bf085d56383ad2905cb17fc3a9dc6b387",
+      "report_exists": true,
+      "passed": true,
+      "check_count": 5,
+      "report_sha256": "8364d733f09088b654f47efe1a47496bf085d56383ad2905cb17fc3a9dc6b387",
+      "report_updated_at": "2026-12-13T10:36:54+08:00"
     }
   ],
   "limits": [
@@ -139594,17 +139612,18 @@
     "本批 compiler-enumeration-context-20261213-r01：只关闭 define-enumeration Transformer 共享定义上下文入口；全域 OOM、设备和生产签名退出条件仍开放。",
     "本批 code-directory-20261213-r60：define-enumeration 修复提交 ec1870dc 已推送；权威 Rust 主仓工作树清洁；本批只更新目录展示，不改变功能任务验收状态。",
     "本批 workspace-regression-20261213-r03：默认与无默认特性各3628项全工作区回归通过；设备、物理长稳与生产签名仍未关闭。",
-    "本批 code-directory-20261213-r61：最新工作区回归登记后 Rust 主仓 b422cb9a 与 origin/main 同步且清洁；本批只更新目录展示。"
+    "本批 code-directory-20261213-r61：最新工作区回归登记后 Rust 主仓 b422cb9a 与 origin/main 同步且清洁；本批只更新目录展示。",
+    "本批 code-directory-20261213-r62：目录记录提交后 Rust 主仓 5873ecfb 与 origin/main 同步且清洁；本批只更新目录展示。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T10:26:46+08:00",
+    "verified_at": "2026-12-13T10:36:54+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；HEAD b422cb9a2f522f639f6739b57da64c6868860804；与 origin/main 同步；核对时源码工作树清洁；语言源码最近提交 ec1870dc8032846b9aeb0e87da74c23eb6f5f022；提交身份 zshuo336 <zshuo336@gmail.com>。",
-        "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
+        "git": "main；HEAD 5873ecfbde0de80b462fe2fe11708a5108aa963b；origin/main 5873ecfbde0de80b462fe2fe11708a5108aa963b；核对时工作树清洁；提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -139617,18 +139636,18 @@
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
-        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；无 origin/main 要求；工作树有 205 项本地改动；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；工作树有 205 项本地改动；最近提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区约93 GiB可用，使用率约95%。",
+        "git": "SSH 可访问；目录存在；不是 Git 工作树；根分区约92 GiB可用，使用率约95%。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r61 实际文件系统和 Git/SSH 核对；最新双配置回归已登记，Rust 主仓 b422cb9a 清洁；所有构建测试仍在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r62 实际文件系统和 Git/SSH 核对；最新双配置回归已登记，Rust 主仓 5873ecfb 清洁；所有构建测试仍在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

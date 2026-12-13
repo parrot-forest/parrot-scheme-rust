@@ -1,3 +1,7 @@
+## 2026-12-13 提交后权威代码目录复核（code-directory-20261213-r62）
+
+权威 Rust 代码目录为 `${SCHEME_PROJECT}`，`main`，HEAD `5873ecfb`，与 `origin/main` 同步且工作树清洁。JVM 对标 `../languages/parrot-scheme-jvm`（`be9e30cb`）清洁；当前会话 worktree 仍是 Parrot 隔离上下文，不属于 Scheme 交付；所有构建、测试和格式化继续在远端执行。证据：`code-directory-20261213-r62`。
+
 ## 2026-12-13 最新全工作区回归后的代码目录核对（code-directory-20261213-r61）
 
 权威 Rust 代码目录为 `${SCHEME_PROJECT}`，`main`，HEAD `b422cb9a`，与 `origin/main` 同步且工作树清洁。最新默认/无默认特性全工作区回归已登记为 `workspace-regression-20261213-r03`。JVM 对标 `../languages/parrot-scheme-jvm`（`be9e30cb`）清洁；当前会话 worktree 有 205 项 Parrot 改动，不属于 Scheme 交付；所有构建、测试和格式化继续在远端执行。证据：`code-directory-20261213-r61`。
