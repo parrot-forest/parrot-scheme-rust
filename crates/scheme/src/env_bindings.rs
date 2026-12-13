@@ -48,6 +48,32 @@ fn population<K, V>(link: &Link<K, V>) -> usize {
     link.as_ref().map_or(0, |node| node.population)
 }
 
+fn rebalance<K, V>(link: &mut Link<K, V>) {
+    let Some(node) = link else { return };
+    node.update_height();
+    let balance = node.balance();
+    if balance.abs() > 1 {
+        let heavy = usize::from(balance > 0);
+        let child = &mut node.children[heavy];
+        if child.as_ref().unwrap().balance() * balance < 0 {
+            rotate(child, 1 - heavy);
+        }
+        rotate(link, heavy);
+    }
+}
+
+fn remove_first<K, V>(link: &mut Link<K, V>) -> Option<(K, V)> {
+    let node = link.as_mut()?;
+    if node.children[0].is_some() {
+        let value = remove_first(&mut node.children[0]);
+        rebalance(link);
+        return value;
+    }
+    let mut node = link.take().unwrap();
+    *link = node.children[1].take();
+    Some((node.name, node.value))
+}
+
 // Promote the child on the heavy side, preserving the order of all keys.
 fn rotate<K, V>(link: &mut Link<K, V>, side: usize) {
     let mut root = link.take().unwrap();
@@ -107,6 +133,11 @@ where
 }
 
 impl<K: Ord, V> OrderedBindings<K, V> {
+    /// Detach one entry without allocating, including during GC retirement.
+    pub(crate) fn pop_first(&mut self) -> Option<(K, V)> {
+        remove_first(&mut self.0)
+    }
+
     pub fn len(&self) -> usize {
         population(&self.0)
     }
@@ -256,6 +287,14 @@ mod tests {
                 assert_eq!(bindings.get(name), Some(value));
             }
             assert!(bindings.get("missing").is_none());
+            while let Some(entry) = expected.pop_first() {
+                assert_eq!(bindings.pop_first(), Some(entry));
+                assert_eq!(bindings.len(), expected.len());
+                check_height(&bindings.0);
+                assert_eq!(bindings.entry_at(0), expected.first_key_value());
+            }
+            assert!(bindings.pop_first().is_none());
+            assert!(bindings.is_empty());
         }
     }
 

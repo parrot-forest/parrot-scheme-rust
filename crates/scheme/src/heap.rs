@@ -1,9 +1,11 @@
+mod collection;
 mod pair_pages;
 use crate::env_bindings::EnvBindings;
 use crate::gc_work::{TraceSink, Worklist};
 use crate::vm::Continuation;
 use crate::{Error, ErrorKind, Number, Result};
 use alloc::{string::String, vec::Vec};
+pub(crate) use collection::CollectionProgress;
 pub(crate) use pair_pages::PAGE_TAG;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -234,6 +236,9 @@ pub(crate) struct Heap {
     pub bytes: usize,
     pub collections: usize,
     mark_epoch: u32,
+    collection: Option<collection::Collection>,
+    collection_dirty: bool,
+    retiring: Option<collection::Retired>,
     max_objects: usize,
     max_bytes: usize,
 }
@@ -248,6 +253,9 @@ impl Heap {
             bytes: 0,
             collections: 0,
             mark_epoch: 0,
+            collection: None,
+            collection_dirty: false,
+            retiring: None,
             max_objects,
             max_bytes,
         }
@@ -293,6 +301,7 @@ impl Heap {
     }
 
     pub fn alloc(&mut self, object: Object) -> Result<Value> {
+        self.collection_dirty = true;
         let bytes = object.bytes();
         let logical_bytes = object.logical_bytes();
         self.check_new_object(bytes, logical_bytes)?;
@@ -352,6 +361,7 @@ impl Heap {
         self.slots.get(*id)?.source.as_deref()
     }
     fn object_for_update(&mut self, target: &Value) -> Option<&mut Object> {
+        self.collection_dirty = true;
         let Value::Object(id) = target else {
             return None;
         };
@@ -528,6 +538,7 @@ impl Heap {
         Ok(())
     }
     pub fn set_binding(&mut self, env: &Value, name: &str, value: Option<Value>) -> Result<()> {
+        self.collection_dirty = true;
         let Value::Object(id) = env else {
             return Err(Error::try_message(ErrorKind::State, "Expected environment"));
         };
@@ -862,6 +873,7 @@ impl Heap {
     }
 
     pub fn replace(&mut self, value: &Value, object: Object) -> Result<()> {
+        self.collection_dirty = true;
         let Value::Object(id) = value else {
             return Err(Error::try_message(ErrorKind::Type, "Expected heap object"));
         };
@@ -911,6 +923,7 @@ impl Heap {
         raw: (&Value, crate::ports::Port),
         decoded: (&Value, crate::ports::Port),
     ) -> Result<()> {
+        self.collection_dirty = true;
         if raw.0 == decoded.0 {
             return Err(Error::try_message(
                 ErrorKind::State,
@@ -1022,165 +1035,32 @@ impl Heap {
     }
     pub(crate) fn collect_with_code(
         &mut self,
-        mut roots: Worklist<Value>,
-        mut code_roots: Worklist<usize>,
+        roots: Worklist<Value>,
+        code_roots: Worklist<usize>,
         functions: &[crate::compiler::Function],
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<Vec<bool>> {
-        use crate::compiler::Op;
-        const BLOCK: usize = 64;
-        let check = || cancellation.map_or(Ok(()), crate::Cancellation::check);
-        check()?;
-        roots.check()?;
-        code_roots.check()?;
-        let mut live_code = Vec::new();
-        live_code
-            .try_reserve_exact(functions.len())
-            .map_err(|_| Error::allocation_failed("GC code marks allocation failed"))?;
-        while live_code.len() < functions.len() {
-            check()?;
-            live_code.resize((live_code.len() + BLOCK).min(functions.len()), false);
+        let result = (|| {
+            self.begin_collection(roots, code_roots, functions.len(), cancellation)?;
+            loop {
+                match self.advance_collection(functions, 64, cancellation)? {
+                    CollectionProgress::Complete => return self.finish_collection(),
+                    CollectionProgress::Pending => {}
+                    CollectionProgress::Invalidated => {
+                        return Err(Error::try_message(
+                            ErrorKind::State,
+                            "Heap collection was invalidated",
+                        ));
+                    }
+                }
+            }
+        })();
+        if result.is_err() {
+            // Synchronous callers cannot resume this cursor. Release scratch
+            // queues now; detached payload retirement remains owned by the heap.
+            self.collection = None;
         }
-        // An interrupted trace leaves its stamps behind. Only this attempt's
-        // epoch can retain a slot. Reset before reusing a wrapped epoch.
-        if self.mark_epoch == u32::MAX {
-            self.pages.clear_epochs(&check)?;
-            for block in self.slots.chunks_mut(BLOCK) {
-                check()?;
-                for slot in block {
-                    slot.mark_epoch = 0;
-                }
-            }
-            self.mark_epoch = 0;
-        }
-        self.mark_epoch += 1;
-        let epoch = self.mark_epoch;
-        let mut pending_children: Worklist<(usize, usize)> = Worklist::new();
-        // Objects and code form one graph: a live template can retain an old closure,
-        // whose function can in turn retain more templates and nested functions.
-        let mut remaining = 0;
-        loop {
-            roots.check()?;
-            code_roots.check()?;
-            pending_children.check()?;
-            if remaining == 0 {
-                check()?;
-                remaining = BLOCK;
-            }
-            remaining -= 1;
-            if let Some(value) = roots.pop() {
-                if let Value::Object(id) = value {
-                    if id & PAGE_TAG != 0 {
-                        self.pages.trace(id, epoch, &mut roots);
-                        continue;
-                    }
-                    let slot = &mut self.slots[id];
-                    if slot.mark_epoch == epoch {
-                        continue;
-                    }
-                    if let Some(object) = &slot.object {
-                        slot.mark_epoch = epoch;
-                        match object {
-                            Object::Closure { function, .. } => code_roots.push(*function),
-                            Object::Continuation(k) => k.code_roots(
-                                &mut code_roots,
-                                &mut crate::gc_work::RootScan::new(cancellation),
-                            )?,
-                            _ => {}
-                        }
-                        object.direct_children(&mut roots, cancellation)?;
-                        match object {
-                            Object::Vector(xs, _)
-                            | Object::CaseClosure(xs)
-                            | Object::Condition(xs)
-                            | Object::Record(_, xs) => {
-                                if !xs.is_empty() {
-                                    pending_children.push((id, 0usize));
-                                }
-                            }
-                            Object::Hashtable(_) | Object::Env { .. } => {
-                                pending_children.push((id, 0))
-                            }
-                            _ => {}
-                        }
-                    }
-                }
-                continue;
-            }
-            if let Some((id, start)) = pending_children.pop() {
-                let next = match self.slots[id].object.as_ref().unwrap() {
-                    Object::Vector(xs, _)
-                    | Object::CaseClosure(xs)
-                    | Object::Condition(xs)
-                    | Object::Record(_, xs) => {
-                        let end = start.saturating_add(32).min(xs.len());
-                        roots.extend_from_slice(&xs[start..end]);
-                        (end < xs.len()).then_some(end)
-                    }
-                    Object::Hashtable(table) => table.trace_entries(start, &mut roots),
-                    Object::Env { bindings, .. } => {
-                        let end = start.saturating_add(32).min(bindings.len());
-                        for index in start..end {
-                            if let Some((_, Some(value))) = bindings.entry_at(index) {
-                                roots.push(value.clone());
-                            }
-                        }
-                        (end < bindings.len()).then_some(end)
-                    }
-                    _ => unreachable!("Only indexed children are deferred"),
-                };
-                // Keep wide containers out of the mark queue; each cursor retains
-                // only its next slice while cycles are guarded by the slot mark.
-                if let Some(end) = next {
-                    pending_children.push((id, end));
-                }
-                continue;
-            }
-            if let Some(id) = code_roots.pop() {
-                if live_code.get(id).copied().unwrap_or(true) {
-                    continue;
-                }
-                live_code[id] = true;
-                for (ip, op) in functions[id].code.iter().enumerate() {
-                    if ip % BLOCK == 0 {
-                        check()?;
-                    }
-                    match op {
-                        Op::Closure(id)
-                        | Op::BindValues { function: id, .. }
-                        | Op::InvokeLibrary {
-                            function: Some(id), ..
-                        } => code_roots.push(*id),
-                        Op::SyntaxPlan(plan) => plan
-                            .roots(&mut roots, &mut crate::gc_work::RootScan::new(cancellation))?,
-                        _ => {}
-                    }
-                }
-                continue;
-            }
-            break;
-        }
-        // Marking is complete. An interrupted sweep can leave unreachable slots
-        // for the next collection. Only fully reclaimed slots enter the free list;
-        // the caller keeps its old code table until the heap sweep succeeds.
-        for (block, slots) in self.slots.chunks_mut(BLOCK).enumerate() {
-            check()?;
-            for (offset, slot) in slots.iter_mut().enumerate() {
-                if slot.object.is_some() && slot.mark_epoch != epoch {
-                    slot.object = None;
-                    slot.source = None;
-                    self.bytes -= slot.bytes;
-                    slot.bytes = 0;
-                    self.live -= 1;
-                    self.free.push(block * BLOCK + offset);
-                }
-            }
-        }
-        check()?;
-        self.pages
-            .sweep(epoch, &mut self.live, &mut self.bytes, &check)?;
-        self.collections += 1;
-        Ok(live_code)
+        result
     }
 }
 
@@ -1286,6 +1166,10 @@ mod tests {
             )
             .unwrap_err();
         assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert!(
+            heap.collection.is_none(),
+            "synchronous failure retained its scratch queues"
+        );
         assert!(
             heap.slots
                 .iter()

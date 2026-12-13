@@ -49,6 +49,15 @@ pub(crate) struct Table {
     entries: Vec<(Value, Value, Value)>,
 }
 impl Table {
+    pub(crate) fn retire_entries(&mut self) -> bool {
+        for _ in 0..32 {
+            if self.entries.pop().is_none() {
+                return true;
+            }
+        }
+        self.entries.is_empty()
+    }
+
     fn charge_snapshot(&self, vm: &Vm) -> Result<()> {
         let len = self.entries.len() as u64;
         crate::runtime_costs::reserve(vm, len, 16 + len * 24)

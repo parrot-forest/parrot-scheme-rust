@@ -106,6 +106,10 @@ pub(super) struct Pages {
 }
 
 impl Pages {
+    pub(super) fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     fn page(&self, id: usize) -> Option<(&Page, usize)> {
         let (page, cell) = parts(id);
         let block = self.entries.get(page)?.as_ref()?;
@@ -233,64 +237,61 @@ impl Pages {
         }
     }
 
-    pub(super) fn clear_epochs(&mut self, check: &impl Fn() -> Result<()>) -> Result<()> {
-        for entries in self.entries.chunks_mut(64) {
-            check()?;
-            for page in entries.iter_mut().flatten() {
-                page.epoch = 0;
-            }
+    pub(super) fn clear_epoch_block(&mut self, start: usize) -> Option<usize> {
+        let end = start.saturating_add(64).min(self.entries.len());
+        for page in self.entries[start..end].iter_mut().flatten() {
+            page.epoch = 0;
         }
-        Ok(())
+        (end < self.entries.len()).then_some(end)
     }
 
-    pub(super) fn sweep(
+    // A page has at most 256 cells and edits. It is the bounded sweep unit.
+    pub(super) fn sweep_page(
         &mut self,
+        index: usize,
         epoch: u32,
         count: &mut usize,
         bytes: &mut usize,
-        check: &impl Fn() -> Result<()>,
-    ) -> Result<()> {
-        for (index, entry) in self.entries.iter_mut().enumerate() {
-            if index % 64 == 0 {
-                check()?;
-            }
-            let Some(page) = entry else { continue };
-            if page.epoch != epoch {
-                page.marked.fill(0);
-            }
-            let dead: usize = page
-                .live
-                .iter()
-                .zip(&page.marked)
-                .map(|(live, marked)| (live & !marked).count_ones() as usize)
-                .sum();
-            *count -= dead;
-            *bytes -= dead * core::mem::size_of::<Object>();
-            page.live = page.marked;
-            page.edits.retain(|edit| {
-                let kept = contains(&page.live, edit.cell as usize);
-                if !kept && edit.source.is_some() {
-                    *bytes -= core::mem::size_of::<SourceSpan>() + 32;
-                }
-                kept
-            });
-            let live = page
-                .live
-                .iter()
-                .map(|word| word.count_ones() as usize)
-                .sum::<usize>();
-            if page.edits.len() == live {
-                page.first_car = Value::Nil;
-            }
-            if !contains(&page.live, 0) || page.edits.first().is_some_and(|edit| edit.cell == 0) {
-                page.base_tail = Value::Nil;
-            }
-            if live == 0 {
-                *entry = None;
-                self.free.push(index);
-            }
+    ) -> bool {
+        let Some(entry) = self.entries.get_mut(index) else {
+            return false;
+        };
+        let Some(page) = entry else { return true };
+        if page.epoch != epoch {
+            page.marked.fill(0);
         }
-        Ok(())
+        let dead: usize = page
+            .live
+            .iter()
+            .zip(&page.marked)
+            .map(|(live, marked)| (live & !marked).count_ones() as usize)
+            .sum();
+        *count -= dead;
+        *bytes -= dead * core::mem::size_of::<Object>();
+        page.live = page.marked;
+        page.edits.retain(|edit| {
+            let kept = contains(&page.live, edit.cell as usize);
+            if !kept && edit.source.is_some() {
+                *bytes -= core::mem::size_of::<SourceSpan>() + 32;
+            }
+            kept
+        });
+        let live = page
+            .live
+            .iter()
+            .map(|word| word.count_ones() as usize)
+            .sum::<usize>();
+        if page.edits.len() == live {
+            page.first_car = Value::Nil;
+        }
+        if !contains(&page.live, 0) || page.edits.first().is_some_and(|edit| edit.cell == 0) {
+            page.base_tail = Value::Nil;
+        }
+        if live == 0 {
+            *entry = None;
+            self.free.push(index);
+        }
+        true
     }
 }
 
@@ -324,6 +325,7 @@ impl Heap {
     }
 
     pub(crate) fn sequence_pair(&mut self, car: Value, cdr: Value) -> Result<Value> {
+        self.collection_dirty = true;
         let bytes = core::mem::size_of::<Object>();
         self.check_new_object(bytes, 32)?;
         let value = self.pages.prepend(car, cdr, || {

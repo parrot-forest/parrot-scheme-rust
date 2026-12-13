@@ -1,0 +1,676 @@
+use super::*;
+use crate::compiler::{Function, Op};
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum CollectionProgress {
+    Pending,
+    Complete,
+    Invalidated,
+}
+
+enum Phase {
+    CodeMarks,
+    ResetPages(usize),
+    ResetSlots(usize),
+    Mark,
+    SweepSlots(usize),
+    SweepPages(usize),
+    Done,
+}
+
+/// Owned collector position. The caller must also restart when its root or
+/// function inputs change; heap writes are checked independently here.
+pub(super) struct Collection {
+    epoch: u32,
+    phase: Phase,
+    functions: usize,
+    live_code: Vec<bool>,
+    roots: Worklist<Value>,
+    code_roots: Worklist<usize>,
+    children: Worklist<(usize, usize)>,
+    code: Option<(usize, usize)>,
+    failed: bool,
+}
+
+/// A detached slot stays charged and unavailable until its payload has retired.
+/// It belongs to the heap, so cancellation or dropping a cursor cannot lose it.
+pub(super) struct Retired {
+    slot: usize,
+    object: Object,
+}
+
+impl Retired {
+    fn release(&mut self) -> bool {
+        match &mut self.object {
+            Object::Vector(values, _)
+            | Object::CaseClosure(values)
+            | Object::Condition(values)
+            | Object::Record(_, values) => {
+                for _ in 0..64 {
+                    if values.pop().is_none() {
+                        return true;
+                    }
+                }
+                values.is_empty()
+            }
+            Object::Env { bindings, .. } => {
+                for _ in 0..64 {
+                    if bindings.pop_first().is_none() {
+                        return true;
+                    }
+                }
+                bindings.is_empty()
+            }
+            Object::Hashtable(table) => table.retire_entries(),
+            // Nested continuations and shared syntax retirement still use their
+            // existing destructors. They are a separate scheduling boundary.
+            _ => true,
+        }
+    }
+}
+
+impl Heap {
+    pub(crate) fn begin_collection(
+        &mut self,
+        roots: Worklist<Value>,
+        code_roots: Worklist<usize>,
+        functions: usize,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        roots.check()?;
+        code_roots.check()?;
+        let mut live_code = Vec::new();
+        live_code
+            .try_reserve_exact(functions)
+            .map_err(|_| Error::allocation_failed("GC code marks allocation failed"))?;
+        self.collection_dirty = false;
+        self.collection = Some(Collection {
+            epoch: 0,
+            phase: Phase::CodeMarks,
+            functions,
+            live_code,
+            roots,
+            code_roots,
+            children: Worklist::new(),
+            code: None,
+            failed: false,
+        });
+        Ok(())
+    }
+
+    pub(crate) fn advance_collection(
+        &mut self,
+        functions: &[Function],
+        budget: usize,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<CollectionProgress> {
+        let Some(mut collection) = self.collection.take() else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "No heap collection is active",
+            ));
+        };
+        let result = collection.advance(self, functions, budget, cancellation);
+        self.collection = Some(collection);
+        result
+    }
+
+    pub(crate) fn finish_collection(&mut self) -> Result<Vec<bool>> {
+        if !self
+            .collection
+            .as_ref()
+            .is_some_and(|c| matches!(c.phase, Phase::Done) && !c.failed)
+            || self.collection_dirty
+        {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Heap collection is incomplete",
+            ));
+        }
+        Ok(self.collection.take().unwrap().live_code)
+    }
+
+    fn retire_slot_step(&mut self) -> bool {
+        if let Some(retired) = &mut self.retiring {
+            if !retired.release() {
+                return false;
+            }
+        }
+        if let Some(retired) = self.retiring.take() {
+            let slot = &mut self.slots[retired.slot];
+            drop(retired.object);
+            slot.source = None;
+            self.bytes -= slot.bytes;
+            slot.bytes = 0;
+            slot.logical_bytes = 0;
+            self.live -= 1;
+            self.free.push(retired.slot);
+        }
+        true
+    }
+}
+
+impl Collection {
+    /// One unit visits at most 64 mark entries, instructions or slots, or one
+    /// 256-cell pair page. Nested syntax/continuation root enumeration remains
+    /// cancellable but synchronous and must be split before VM-wide acceptance.
+    fn advance(
+        &mut self,
+        heap: &mut Heap,
+        functions: &[Function],
+        budget: usize,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<CollectionProgress> {
+        if self.failed {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Failed heap collection cannot resume",
+            ));
+        }
+        if heap.collection_dirty || functions.len() != self.functions {
+            self.failed = true;
+            return Ok(CollectionProgress::Invalidated);
+        }
+        for _ in 0..budget {
+            if matches!(self.phase, Phase::Done) {
+                return Ok(CollectionProgress::Complete);
+            }
+            let result = cancellation
+                .map_or(Ok(()), crate::Cancellation::check)
+                .and_then(|()| self.step(heap, functions, cancellation));
+            if let Err(error) = result {
+                self.failed = true;
+                return Err(error);
+            }
+        }
+        Ok(if matches!(self.phase, Phase::Done) {
+            CollectionProgress::Complete
+        } else {
+            CollectionProgress::Pending
+        })
+    }
+
+    fn step(
+        &mut self,
+        heap: &mut Heap,
+        functions: &[Function],
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        loop {
+            match self.phase {
+                Phase::CodeMarks => {
+                    if self.live_code.len() < self.functions {
+                        self.live_code
+                            .resize((self.live_code.len() + 64).min(self.functions), false);
+                        return Ok(());
+                    }
+                    if heap.mark_epoch == u32::MAX {
+                        self.phase = Phase::ResetPages(0);
+                    } else {
+                        heap.mark_epoch += 1;
+                        self.epoch = heap.mark_epoch;
+                        self.phase = Phase::Mark;
+                    }
+                }
+                Phase::ResetPages(start) => {
+                    let empty = heap.pages.is_empty();
+                    self.phase = match heap.pages.clear_epoch_block(start) {
+                        Some(next) => Phase::ResetPages(next),
+                        None => Phase::ResetSlots(0),
+                    };
+                    if !empty {
+                        return Ok(());
+                    }
+                }
+                Phase::ResetSlots(start) => {
+                    let end = start.saturating_add(64).min(heap.slots.len());
+                    for slot in &mut heap.slots[start..end] {
+                        slot.mark_epoch = 0;
+                    }
+                    if end == heap.slots.len() {
+                        heap.mark_epoch = 1;
+                        self.epoch = 1;
+                        self.phase = Phase::Mark;
+                    } else {
+                        self.phase = Phase::ResetSlots(end);
+                    }
+                    return Ok(());
+                }
+                Phase::Mark => return self.mark_block(heap, functions, cancellation),
+                Phase::SweepSlots(start) => {
+                    if !heap.retire_slot_step() {
+                        return Ok(());
+                    }
+                    let mut index = start;
+                    for _ in 0..64 {
+                        let Some(slot) = heap.slots.get_mut(index) else {
+                            self.phase = Phase::SweepPages(0);
+                            return Ok(());
+                        };
+                        if slot.object.is_some() && slot.mark_epoch != self.epoch {
+                            heap.retiring = Some(Retired {
+                                slot: index,
+                                object: slot.object.take().unwrap(),
+                            });
+                            index += 1;
+                            self.phase = Phase::SweepSlots(index);
+                            // Wide payloads consume their own next scheduling unit.
+                            if !heap.retire_slot_step() {
+                                return Ok(());
+                            }
+                        } else {
+                            index += 1;
+                        }
+                    }
+                    self.phase = Phase::SweepSlots(index);
+                    return Ok(());
+                }
+                Phase::SweepPages(index) => {
+                    if heap
+                        .pages
+                        .sweep_page(index, self.epoch, &mut heap.live, &mut heap.bytes)
+                    {
+                        self.phase = Phase::SweepPages(index + 1);
+                    } else {
+                        heap.collections += 1;
+                        self.phase = Phase::Done;
+                    }
+                    return Ok(());
+                }
+                Phase::Done => return Ok(()),
+            }
+        }
+    }
+
+    fn mark_block(
+        &mut self,
+        heap: &mut Heap,
+        functions: &[Function],
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        for _ in 0..64 {
+            self.roots.check()?;
+            self.code_roots.check()?;
+            self.children.check()?;
+            if let Some(value) = self.roots.pop() {
+                if let Value::Object(id) = value {
+                    if id & PAGE_TAG != 0 {
+                        heap.pages.trace(id, self.epoch, &mut self.roots);
+                        continue;
+                    }
+                    let slot = &mut heap.slots[id];
+                    if slot.mark_epoch == self.epoch {
+                        continue;
+                    }
+                    if let Some(object) = &slot.object {
+                        slot.mark_epoch = self.epoch;
+                        match object {
+                            Object::Closure { function, .. } => self.code_roots.push(*function),
+                            Object::Continuation(k) => k.code_roots(
+                                &mut self.code_roots,
+                                &mut crate::gc_work::RootScan::new(cancellation),
+                            )?,
+                            _ => {}
+                        }
+                        object.direct_children(&mut self.roots, cancellation)?;
+                        match object {
+                            Object::Vector(_, _)
+                            | Object::CaseClosure(_)
+                            | Object::Condition(_)
+                            | Object::Record(_, _)
+                            | Object::Hashtable(_)
+                            | Object::Env { .. } => {
+                                self.children.push((id, 0));
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                continue;
+            }
+            if let Some((id, start)) = self.children.pop() {
+                let next = match heap.slots[id].object.as_ref().unwrap() {
+                    Object::Vector(xs, _)
+                    | Object::CaseClosure(xs)
+                    | Object::Condition(xs)
+                    | Object::Record(_, xs) => {
+                        let end = start.saturating_add(32).min(xs.len());
+                        self.roots.extend_from_slice(&xs[start..end]);
+                        (end < xs.len()).then_some(end)
+                    }
+                    Object::Hashtable(table) => table.trace_entries(start, &mut self.roots),
+                    Object::Env { bindings, .. } => {
+                        let end = start.saturating_add(32).min(bindings.len());
+                        for index in start..end {
+                            if let Some((_, Some(value))) = bindings.entry_at(index) {
+                                self.roots.push(value.clone());
+                            }
+                        }
+                        (end < bindings.len()).then_some(end)
+                    }
+                    _ => unreachable!("Only indexed children are deferred"),
+                };
+                if let Some(end) = next {
+                    self.children.push((id, end));
+                }
+                continue;
+            }
+            if let Some((id, ip)) = self.code {
+                if let Some(op) = functions[id].code.get(ip) {
+                    self.code = Some((id, ip + 1));
+                    match op {
+                        Op::Closure(id)
+                        | Op::BindValues { function: id, .. }
+                        | Op::InvokeLibrary {
+                            function: Some(id), ..
+                        } => self.code_roots.push(*id),
+                        Op::SyntaxPlan(plan) => plan.roots(
+                            &mut self.roots,
+                            &mut crate::gc_work::RootScan::new(cancellation),
+                        )?,
+                        _ => {}
+                    }
+                } else {
+                    self.code = None;
+                }
+                continue;
+            }
+            if let Some(id) = self.code_roots.pop() {
+                if !self.live_code.get(id).copied().unwrap_or(true) {
+                    self.live_code[id] = true;
+                    self.code = Some((id, 0));
+                }
+                continue;
+            }
+            self.phase = Phase::SweepSlots(0);
+            break;
+        }
+        self.roots.check()?;
+        self.code_roots.check()?;
+        self.children.check()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::{format, vec};
+
+    fn finish(heap: &mut Heap, functions: &[Function]) -> usize {
+        for slices in 1..100_000 {
+            if heap.advance_collection(functions, 1, None).unwrap() == CollectionProgress::Complete
+            {
+                return slices;
+            }
+        }
+        panic!("collection did not finish");
+    }
+
+    #[test]
+    fn wide_live_graph_yields_and_preserves_the_last_child_until_mark_complete() {
+        let mut heap = Heap::new(32, 4 << 20);
+        let leaf = heap.alloc(Object::Eof).unwrap();
+        let mut values = vec![Value::Nil; 8192];
+        values[8191] = leaf.clone();
+        let root = heap.alloc(Object::Vector(values, true)).unwrap();
+        let garbage = heap.alloc(Object::Eof).unwrap();
+        heap.begin_collection(vec![root.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        assert_eq!(
+            heap.advance_collection(&[], 0, None).unwrap(),
+            CollectionProgress::Pending
+        );
+        assert_eq!(
+            heap.advance_collection(&[], 1, None).unwrap(),
+            CollectionProgress::Pending
+        );
+        assert_eq!(heap.collections, 0);
+        assert_eq!(heap.finish_collection().unwrap_err().kind, ErrorKind::State);
+        while matches!(heap.collection.as_ref().unwrap().phase, Phase::Mark) {
+            assert!(heap.get(&garbage).is_ok());
+            heap.advance_collection(&[], 1, None).unwrap();
+        }
+        finish(&mut heap, &[]);
+        assert_eq!(heap.collections, 1);
+        assert!(heap.finish_collection().unwrap().is_empty());
+        assert!(heap.get(&root).is_ok() && heap.get(&leaf).is_ok());
+        assert!(heap.get(&garbage).is_err());
+    }
+
+    #[test]
+    fn long_bytecode_traversal_resumes_and_marks_cyclic_function_edges() {
+        let mut heap = Heap::new(8, 1 << 20);
+        let garbage = heap.alloc(Object::Eof).unwrap();
+        let mut code = vec![Op::Return; 8192];
+        code.push(Op::Closure(1));
+        let functions = [
+            Function {
+                code: code.into(),
+                ..Function::default()
+            },
+            Function {
+                code: vec![Op::Closure(0)].into(),
+                ..Function::default()
+            },
+            Function::default(),
+        ];
+        heap.begin_collection(Worklist::new(), vec![0].into(), functions.len(), None)
+            .unwrap();
+        assert_eq!(
+            heap.advance_collection(&functions, 1, None).unwrap(),
+            CollectionProgress::Pending
+        );
+        assert_eq!(heap.collections, 0);
+        assert!(finish(&mut heap, &functions) > 128);
+        assert_eq!(heap.finish_collection().unwrap(), [true, true, false]);
+        assert!(heap.get(&garbage).is_err());
+    }
+
+    #[test]
+    fn graph_mutations_invalidate_old_marks_before_any_sweep_and_retry_safely() {
+        for mutation in 0..8 {
+            let mut heap = Heap::new(64, 4 << 20);
+            let leaf = heap.alloc(Object::Eof).unwrap();
+            let pair = heap
+                .alloc(Object::Pair(Value::Nil, Value::Nil, true))
+                .unwrap();
+            let paged = heap.sequence_pair(Value::Nil, Value::Nil).unwrap();
+            let vector = heap
+                .alloc(Object::Vector(vec![Value::Nil; 8192], true))
+                .unwrap();
+            let env = heap
+                .alloc(Object::Env {
+                    parent: None,
+                    bindings: EnvBindings::default(),
+                })
+                .unwrap();
+            let roots = vec![pair.clone(), paged.clone(), vector.clone(), env.clone()];
+            heap.begin_collection(roots.clone().into(), Worklist::new(), 0, None)
+                .unwrap();
+            heap.advance_collection(&[], 1, None).unwrap();
+            match mutation {
+                0 => {
+                    heap.alloc(Object::Pair(leaf.clone(), Value::Nil, true))
+                        .unwrap();
+                }
+                1 => heap
+                    .set_vector_element(&vector, 8191, leaf.clone())
+                    .unwrap(),
+                2 => heap.writable_vector(&vector).unwrap()[0] = leaf.clone(),
+                3 => heap.set_binding(&env, "new", Some(leaf.clone())).unwrap(),
+                4 => heap
+                    .replace(&pair, Object::Pair(leaf.clone(), Value::Nil, true))
+                    .unwrap(),
+                5 => heap
+                    .replace(&paged, Object::Pair(leaf.clone(), Value::Nil, true))
+                    .unwrap(),
+                6 => {
+                    heap.sequence_pair(leaf.clone(), paged.clone()).unwrap();
+                }
+                7 => {
+                    heap.set_binding(&env, "old", None).unwrap();
+                    heap.set_binding(&env, "old", Some(leaf.clone())).unwrap();
+                }
+                _ => unreachable!(),
+            }
+            let before = (heap.collections, heap.live, heap.bytes, heap.free.len());
+            assert_eq!(
+                heap.advance_collection(&[], 1, None).unwrap(),
+                CollectionProgress::Invalidated,
+                "mutation {mutation}"
+            );
+            assert_eq!(
+                (heap.collections, heap.live, heap.bytes, heap.free.len()),
+                before
+            );
+            assert_eq!(heap.finish_collection().unwrap_err().kind, ErrorKind::State);
+            heap.begin_collection(roots.into(), Worklist::new(), 0, None)
+                .unwrap();
+            finish(&mut heap, &[]);
+            heap.finish_collection().unwrap();
+            if matches!(mutation, 1..=5 | 7) {
+                assert!(heap.get(&leaf).is_ok());
+            }
+            assert_eq!(heap.collections, 1);
+        }
+    }
+
+    #[test]
+    fn cancellation_poisoning_preserves_heap_and_fresh_attempt_ignores_old_marks() {
+        let mut heap = Heap::new(32, 4 << 20);
+        let root = heap
+            .alloc(Object::Vector(vec![Value::Nil; 8192], true))
+            .unwrap();
+        let garbage = heap.alloc(Object::Eof).unwrap();
+        heap.begin_collection(vec![root.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        heap.advance_collection(&[], 1, None).unwrap();
+        let before = (heap.live, heap.bytes, heap.collections);
+        let cancel = crate::Cancellation::default();
+        cancel.cancel();
+        assert_eq!(
+            heap.advance_collection(&[], 1, Some(&cancel))
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(
+            heap.advance_collection(&[], 1, None).unwrap_err().kind,
+            ErrorKind::State
+        );
+        assert_eq!((heap.live, heap.bytes, heap.collections), before);
+        heap.begin_collection(vec![garbage.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        finish(&mut heap, &[]);
+        heap.finish_collection().unwrap();
+        assert!(heap.get(&root).is_err() && heap.get(&garbage).is_ok());
+    }
+
+    #[test]
+    fn interrupted_wide_retirement_keeps_its_slot_charged_and_reclaims_it_once() {
+        for environment in [false, true] {
+            let mut heap = Heap::new(32, 8 << 20);
+            let keep = heap.alloc(Object::Eof).unwrap();
+            let dead = if environment {
+                let mut bindings = EnvBindings::default();
+                for index in 0..4096 {
+                    bindings
+                        .insert(&format!("v{index:05}"), Some(Value::Nil))
+                        .unwrap();
+                }
+                Object::Env {
+                    parent: None,
+                    bindings,
+                }
+            } else {
+                Object::Vector(vec![Value::Nil; 8192], true)
+            };
+            let dead = heap.alloc(dead).unwrap();
+            let Value::Object(id) = dead else {
+                unreachable!()
+            };
+            let source = crate::SourceText::new("retired.ss", "x").span(0, 1);
+            heap.set_source(&dead, Some(&source)).unwrap();
+            let before = heap.bytes;
+            heap.begin_collection(vec![keep.clone()].into(), Worklist::new(), 0, None)
+                .unwrap();
+            for _ in 0..32 {
+                heap.advance_collection(&[], 1, None).unwrap();
+                if heap.retiring.is_some() {
+                    break;
+                }
+            }
+            assert!(heap.retiring.is_some());
+            assert_eq!(heap.bytes, before);
+            assert_eq!(heap.live, 2);
+            assert!(!heap.free.contains(&id));
+            let token = crate::Cancellation::default();
+            token.cancel();
+            assert_eq!(
+                heap.advance_collection(&[], 1, Some(&token))
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Cancelled
+            );
+            assert!(heap.retiring.is_some());
+            let new = heap.alloc(Object::Eof).unwrap();
+            assert_ne!(new, dead);
+            heap.begin_collection(
+                vec![keep.clone(), new.clone()].into(),
+                Worklist::new(),
+                0,
+                None,
+            )
+            .unwrap();
+            assert!(finish(&mut heap, &[]) > 32);
+            heap.finish_collection().unwrap();
+            assert!(heap.retiring.is_none());
+            assert_eq!(heap.live, 2);
+            assert_eq!(heap.free.iter().filter(|&&v| v == id).count(), 1);
+            assert_eq!(
+                heap.bytes,
+                heap.slots.iter().map(|s| s.bytes).sum::<usize>()
+            );
+            assert!(heap.get(&keep).is_ok() && heap.get(&new).is_ok());
+            assert!(heap.source(&dead).is_none());
+            heap.collect(vec![]);
+            assert_eq!((heap.live, heap.bytes), (0, 0));
+        }
+    }
+
+    #[test]
+    fn epoch_reset_and_paged_sweep_are_resumable_without_stale_retention() {
+        let mut heap = Heap::new(2048, 8 << 20);
+        let mut keep = Value::Nil;
+        for _ in 0..900 {
+            keep = heap.sequence_pair(Value::Nil, keep).unwrap();
+        }
+        let mut garbage = Value::Nil;
+        for _ in 0..900 {
+            garbage = heap.sequence_pair(Value::Nil, garbage).unwrap();
+        }
+        heap.mark_epoch = u32::MAX;
+        heap.begin_collection(vec![keep.clone()].into(), Worklist::new(), 0, None)
+            .unwrap();
+        let mut sweeps = 0;
+        loop {
+            let old_live = heap.live;
+            let state = heap.advance_collection(&[], 1, None).unwrap();
+            assert!(old_live - heap.live <= 256);
+            sweeps += usize::from(heap.live < old_live);
+            if state == CollectionProgress::Complete {
+                break;
+            }
+        }
+        assert!(sweeps >= 4);
+        heap.finish_collection().unwrap();
+        assert_eq!(heap.live, 900);
+        assert!(heap.get(&keep).is_ok() && heap.get(&garbage).is_err());
+        assert_eq!(heap.mark_epoch, 1);
+        heap.collect(vec![]);
+        assert_eq!((heap.live, heap.bytes), (0, 0));
+    }
+}
