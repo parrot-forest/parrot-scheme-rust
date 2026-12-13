@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T08:52:47+08:00",
-  "scope_change": "完成 T04-04.1205 VM 编译器 Realm 启动共享表可失败发布并登记 compiler-realm-publication-20261213-r01；T04-04 继续进行中。",
-  "headline": "T04-04 新增 VM 编译器 Realm Resource 恢复证据；下一步继续审查 Realm 后续初始化和其他共享对象。",
+  "updated": "2026-12-13T09:23:00+08:00",
+  "scope_change": "完成 T04-04.1206 NativeExecutionDomain 共享排除标志可失败发布并登记 native-domain-publication-20261213-r01；T04-04 继续进行中。",
+  "headline": "T04-04 新增 NativeExecutionDomain Resource 恢复证据；下一步继续审查 VM 初始化后的共享对象。",
   "current_task_id": "T04-04",
-  "current_detail": "Realm::try_default 已让启动库表与记录表共享句柄可失败发布；定点 1/1、相关合批 6/6、allocator_recovery 144/144、no_std check 与 fmt 均通过。受控拒绝不创建 VM 半成品，解除拒绝后同一 VM 求值 42；继续处理剩余 VM 初始化容器。",
-  "boundary": "本批覆盖 Realm 启动库表/记录表共享控制块及相关专项回归，不扩大为 Realm 后续库导入、全域持续拒绝、真机或签名验收。",
+  "current_detail": "NativeExecutionDomain::try_new 已将公开共享活动标志改为可失败发布；定点 1/1、原生域单元 8/8、allocator_recovery 144/144、no_std check 与 fmt 均通过。受控拒绝不发布域对象，解除拒绝后同一域绑定 VM 求值 42；继续处理剩余 VM 初始化容器。",
+  "boundary": "本批覆盖 NativeExecutionDomain 共享活动标志及相关专项回归，不扩大为 NativeExecutionDomain 运行期全域 OOM、Realm 后续库导入、全域持续拒绝、真机或签名验收。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -139396,6 +139396,45 @@
       ],
       "verified_task_ids": [],
       "sha256": "f597809522492d24def1f74a3f939d63b5237b56940c3ad6cf3e7d0a26171db6"
+    },
+    {
+      "id": "code-directory-20261213-r57",
+      "title": "进度提交并推送后的权威 Rust/JVM/远端目录核对",
+      "detail": "Rust主仓 e18d5919 与 origin/main 同步且工作树清洁，语言源码最近提交 dca802c1；JVM 对标 be9e30cb 清洁；当前会话 worktree 排除；远端构建目录可访问且为非Git工作区。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r57/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b171690446f7418454a5a8e957d5902c8003802ff57bbb1202844594fc4de28"
+    },
+    {
+      "id": "native-domain-publication-20261213-r01",
+      "title": "NativeExecutionDomain 共享控制块可失败发布与恢复",
+      "detail": "公开 NativeExecutionDomain 共享活动标志改用 try_new；定点1/1、原生域单元8/8、allocator_recovery 144/144、no_std check 和 fmt 通过；只关闭该入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/native-domain-publication-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "421ce94df6df416fcf5f45cf267f37b757e4dacd039f97b59eae99f9ea4d8797"
+    },
+    {
+      "id": "code-directory-20261213-r58",
+      "title": "NativeExecutionDomain 修复提交后的权威 Rust/JVM/远端目录核对",
+      "detail": "Rust主仓 8b4e612d 与 origin/main 同步，源码工作树在核对时清洁；JVM 对标 be9e30cb 清洁；会话 worktree 排除；远端构建目录可访问且为非Git工作区。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r58/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70c2beda686b6b69beaaa39306e1c4d083601c45c50038b64cc9aa1291a84d11"
     }
   ],
   "limits": [
@@ -139462,13 +139501,13 @@
     "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T08:52:47+08:00",
+    "verified_at": "2026-12-13T09:23:00+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；HEAD 5f230ced9cb2fe9c1c307f035c925d25d2753ae1；与 origin/main 同步；语言源码工作树清洁；仓库待提交内容仅为进度文档和证据（4项）；语言源码最近提交 dca802c10627fe61bc82446baa76358e1d9b45c6；提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；HEAD 8b4e612d4481b5973e0aa1088f0d6d9dd86ac9a7；与 origin/main 同步；核对时源码工作树清洁；语言源码最近提交 dca802c10627fe61bc82446baa76358e1d9b45c6；提交身份 zshuo336 <zshuo336@gmail.com>。",
         "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
       },
       {
@@ -139493,7 +139532,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r56 的实际文件系统和 Git/SSH 核对；当前权威 Rust 主仓 HEAD 为 5f230ced9cb2fe9c1c307f035c925d25d2753ae1，语言源码最近提交为 dca802c1；所有构建测试仍在指定远端执行。",
+    "note": "目录清单依据 code-directory-20261213-r58 的实际文件系统和 Git/SSH 核对；NativeExecutionDomain 修复提交 8b4e612d 已推送，语言源码最近提交 dca802c1；所有构建测试仍在指定远端执行。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

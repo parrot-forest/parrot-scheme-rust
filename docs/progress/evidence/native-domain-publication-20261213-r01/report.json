@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "native-domain-publication-20261213-r01",
+  "verified_at": "2026-12-13T09:23:00+08:00",
+  "passed": true,
+  "purpose": "验证公开 NativeExecutionDomain 共享排除域的可失败发布：拒绝返回 Resource，不产生半成品；解除拒绝后同一进程创建域、绑定 VM 并求值 42。",
+  "repository": "main",
+  "source": {
+    "git_head": "8b4e612d4481b5973e0aa1088f0d6d9dd86ac9a7",
+    "origin_main": "8b4e612d4481b5973e0aa1088f0d6d9dd86ac9a7",
+    "commit": "8b4e612d4481b5973e0aa1088f0d6d9dd86ac9a7",
+    "commit_identity": "zshuo336 <zshuo336@gmail.com>",
+    "changed_scope": [
+      "crates/scheme/src/native.rs",
+      "crates/scheme/src/runtime_costs.rs",
+      "crates/scheme/src/lib.rs",
+      "crates/scheme/tests/native_domain_allocation.rs"
+    ],
+    "file_sha256": {
+      "crates/scheme/src/native.rs": "f16d5463fe30b4afb37e232add1ce2fbbe43630cdd61ce32f6b62b04dec1d111",
+      "crates/scheme/src/runtime_costs.rs": "1f34831fc59f5474cddbb7610f9a914239dbb17dafeea83c157dc77d65810f7a",
+      "crates/scheme/src/lib.rs": "71cb4dbaf73c4b8abf403cc176224f65b54265e7a9a04c112cde4da9b24d6a2e",
+      "crates/scheme/tests/native_domain_allocation.rs": "9c4c1a26244405ef2db7edb001ccef59aa7cc573488cd4edcb28214161da426f"
+    }
+  },
+  "remote": {
+    "host": "${SCHEME_REMOTE_HOST}:1922",
+    "root": "${SCHEME_REMOTE_ROOT}",
+    "git_boundary": "非 Git 工作树；源码通过 SSH 锁定同步后执行",
+    "build_policy": "所有编译、测试、check 和 fmt 均在此远端执行"
+  },
+  "changes": [
+    "NativeExecutionDomain 的共享活动标志从不可失败 alloc::sync::Arc 改为 triomphe::Arc::try_new。",
+    "新增 try_new()；new() 与 Default 保留为兼容入口，并在兼容入口明确失败时的使用建议。",
+    "test-support 增加一次性拒绝钩子和 integration 回归，验证 Resource、恢复创建和 VM 求值。"
+  ],
+  "checks": [
+    {
+      "name": "native_domain_allocation",
+      "command": "bash tools/env-run.sh cargo test --offline --locked -p parrot-scheme-rust --features test-support --test native_domain_allocation -- --exact native_domain_publication_reports_resource_and_next_domain_recovers --nocapture",
+      "exit_code": 0,
+      "result": "通过",
+      "summary": "1 passed, 0 failed"
+    },
+    {
+      "name": "native_domain_unit",
+      "command": "bash tools/env-run.sh cargo test --offline --locked -p parrot-scheme-rust --features test-support --lib native_domain -- --nocapture",
+      "exit_code": 0,
+      "result": "通过",
+      "summary": "8 passed, 0 failed"
+    },
+    {
+      "name": "allocator_recovery",
+      "command": "bash tools/env-run.sh cargo test --offline --locked -p parrot-scheme-rust --features test-support --test allocator_recovery -- --nocapture",
+      "exit_code": 0,
+      "result": "通过",
+      "summary": "144 passed, 0 failed"
+    },
+    {
+      "name": "no_std",
+      "command": "bash tools/env-run.sh cargo check --offline --locked -p parrot-scheme-rust --no-default-features",
+      "exit_code": 0,
+      "result": "通过",
+      "summary": "Finished dev profile"
+    },
+    {
+      "name": "fmt",
+      "command": "bash tools/env-run.sh cargo fmt --all -- --check",
+      "exit_code": 0,
+      "result": "通过",
+      "summary": "无格式差异"
+    }
+  ],
+  "results": {
+    "failure_path": "受控拒绝返回 ErrorKind::Resource，消息为 Native execution domain allocation failed；域对象不发布。",
+    "retry_path": "解除一次性拒绝后 NativeExecutionDomain::try_new 成功，同一域绑定 VM 并求值 42。",
+    "regression": "原生域 8/8、分配恢复 144/144、no_std check 和 fmt 全部通过。"
+  },
+  "limitations": [
+    "本批覆盖 NativeExecutionDomain 共享活动标志的公开构造入口，不裁定 T04-04 全域 OOM。",
+    "真实 MCU/RK3576、物理长期运行和生产签名退出条件仍按外部阻塞保留。"
+  ]
+}

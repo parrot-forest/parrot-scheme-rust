@@ -1,3 +1,11 @@
+## 2026-12-13 NativeExecutionDomain 共享控制块可失败发布
+
+本轮完成 T04-04.1206：公开宿主执行域的共享活动标志使用 `triomphe::Arc::try_new` 发布，故障注入点在 `test-support` 下只拒绝一次并传播 `ErrorKind::Resource`；兼容构造器继续保留。远端 `native_domain_allocation` 1/1、原生域单元 8/8、`allocator_recovery` 144/144、no_std check、fmt 均通过，提交 `8b4e612d4481b5973e0aa1088f0d6d9dd86ac9a7` 已推送。后续继续按 T04-04 清单审查 VM 初始化之后的共享对象；本批不关闭全域 OOM、真实设备或生产签名。证据：`native-domain-publication-20261213-r01`；目录核对：`code-directory-20261213-r58`。
+
+## 最新代码目录核对（2026-12-13，code-directory-20261213-r57）
+
+进度元数据提交并推送后，权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main`、HEAD 与 `origin/main` 同为 `e18d5919599dc471c6c41806ec24ba52418bf770`，工作树清洁；语言源码最近提交 `dca802c1`。当前会话 `${SCHEME_SESSION_WORKTREE}` 是不参与 Scheme 交付的 detached Parrot worktree；JVM 对标 `../languages/parrot-scheme-jvm` 的 HEAD 为 `be9e30cb6215fd127c0574f809f44c35e2348ec9` 且清洁。所有 Scheme 构建、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；远端目录存在且不是 Git 工作树。证据：`code-directory-20261213-r57`。
+
 ## 最新代码目录核对（2026-12-13，code-directory-20261213-r56）
 
 当前会话的 `pwd` 为 `${SCHEME_SESSION_WORKTREE}`，这是不参与 Scheme 交付的 Parrot detached worktree。权威 Rust 主仓为 `${SCHEME_PROJECT}`，`main`、HEAD 与 `origin/main` 同为 `5f230ced9cb2fe9c1c307f035c925d25d2753ae1`；语言源码工作树清洁，未提交内容仅为进度文档/证据，语言源码最近提交 `dca802c1`。JVM 行为对标为 `../languages/parrot-scheme-jvm`，HEAD `be9e30cb` 且清洁。所有 Scheme 构建、测试、格式化和证据采集继续在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；远端目录存在且不是 Git 工作树。证据：`code-directory-20261213-r56`。
