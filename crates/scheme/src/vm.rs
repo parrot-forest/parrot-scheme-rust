@@ -3186,7 +3186,7 @@ impl Vm {
                         args = a;
                     }
                     primitives::Action::Initialize(producer, result) => {
-                        self.push_frame(Frame::Preserve(vec![result]))?;
+                        self.push_frame(Frame::Preserve(return_bundle([result])?))?;
                         proc = producer;
                         args = Vec::new();
                     }

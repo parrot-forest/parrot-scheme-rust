@@ -975,6 +975,43 @@ fn syntax_template_constant_storage_failure_keeps_old_binding_and_context() {
 }
 
 #[test]
+fn environment_result_storage_failure_preserves_binding_and_retries() {
+    const PROGRAM: &str = "(set! retained (environment))";
+    let ready = || before_numeric_call(PROGRAM, "environment");
+    let (result, trace) = dispatch(&mut ready(), 0, false);
+    assert!(matches!(result, Ok(RunState::Yielded)));
+    assert!(trace.requests >= 2);
+    eprintln!(
+        "environment_requests={} final_bytes={}",
+        trace.requests, trace.last_size
+    );
+    for persistent in [false, true] {
+        for at in trace.requests - 1..=trace.requests {
+            let mut vm = ready();
+            let (outcome, injection) = dispatch(&mut vm, at, persistent);
+            assert!(injection.denied > 0);
+            let error = outcome.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            if !persistent {
+                assert_eq!(
+                    error.message,
+                    if at == trace.requests - 1 {
+                        "Return values allocation failed"
+                    } else {
+                        "Control stack allocation failed"
+                    }
+                );
+            }
+            assert!(!vm.is_running());
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            vm.eval(PROGRAM).unwrap();
+            assert_eq!(vm.eval("(eval '42 retained)").unwrap().values, ["42"]);
+        }
+    }
+}
+
+#[test]
 fn pending_numeric_state_recovers_when_its_box_cannot_be_allocated() {
     const PROGRAM: &str = "(set! retained (gcd 121393 196418))";
     let ready = || before_numeric_call(PROGRAM, "gcd");

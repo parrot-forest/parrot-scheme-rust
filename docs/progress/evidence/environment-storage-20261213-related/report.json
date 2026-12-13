@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 76,
+  "scope": "environment返回存储与控制栈两处单次/持续拒绝在双配置通过，相关JVM环境迁移各36项，共74项及2项工程检查通过；旧绑定、GC后重试保持正常，等待合批工作区及发行覆盖。",
+  "source_sha256": "cfcb337f25fd2cb1311c1791a1f72439e6867bddf35b33a2fab9f25332dcbef9",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ]
+}

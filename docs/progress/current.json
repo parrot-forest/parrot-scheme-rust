@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T06:34:45.982507+00:00",
-  "scope_change": "新增.1219模板共享存储拒绝恢复、.1561四包清单工具、.1562双配置候选接入；继承OOM与发行验收范围，保留全部失败，未删除需求。",
-  "headline": "公开四包扫描通过；模板OOM修复140项关联测试通过",
+  "updated": "2026-12-13T06:45:20.883690+00:00",
+  "scope_change": "新增.1219与.1220复现并修复两处真实OOM终止；新增.1563合批双配置全工作区回归，承接.1562发行覆盖，未删除范围。",
+  "headline": "模板与environment两处OOM修复已定点通过，正在合批全量回归",
   "current_task_id": "T04-04",
-  "current_detail": "已验运行时基线15866440的ARM64 7390项、RK3576解包1380项、M7包3配置与四包4045成员公开路径扫描通过；继续该基线7200秒长稳。新模板常量OOM修复仅在独立候选完成140项关联和2项工程检查，等待合批接入，不能声称已被当前发行包覆盖。",
+  "current_detail": "模板修复140项关联、environment修复74项关联及各自工程检查已通过。两项修复在同一独立候选做一次双配置全工作区逐名回归，预期3686/3050项；原15866440制品继续7200秒长稳，四包及校验清单已固定。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "environment-storage-20261213-related",
+      "title": "environment存储双配置74项通过",
+      "detail": "environment返回存储与控制栈两处单次/持续拒绝在双配置通过，相关JVM环境迁移各36项，共74项及2项工程检查通过；旧绑定、GC后重试保持正常，等待合批工作区及发行覆盖。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-storage-20261213-related/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0fe88272ff5e82e4e59c75cbc4213daee10cad66a76eaaeeb2eaba2832ab5634"
+    },
+    {
+      "id": "environment-storage-20261213-before",
+      "title": "environment返回值存储拒绝终止",
+      "detail": "旧版environment初始化返回值的24字节分配拒绝导致SIGABRT；首次只拒绝最后一次控制栈预留无法覆盖该缺陷，随后定位前一次申请并复现，保留失败原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-storage-20261213-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2f1fdb86ea8f1c44472330c3e38be8a97f83e89cc6fa5b40a8e1061a99ef879"
+    },
     {
       "id": "runtime-public-stack-contract-20261213",
       "title": "目标栈与分片证据合同正反例",
