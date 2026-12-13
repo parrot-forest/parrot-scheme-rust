@@ -191,17 +191,53 @@ impl BindingScope {
     /// [`Self::try_into_managed`]。保留它是为了兼容 0.2.x 宿主调用方。
     #[deprecated(note = "use try_into_managed to preserve Resource errors")]
     pub fn into_managed(self) -> ManagedScope {
-        let owner = Arc::new(self);
-        let control = owner.clone();
-        ManagedScope::new(move || control.revoke(), move |_| owner.close())
+        self.try_into_managed()
+            .expect("managed binding publication failed")
     }
 
     /// 将已打开的绑定作用域转换为托管作用域，并返回发布阶段的资源错误。
     pub fn try_into_managed(self) -> Result<ManagedScope> {
-        let owner = FallibleArc::try_new(self).map_err(|_| {
-            Error::allocation_failed("Managed host binding owner allocation failed")
-        })?;
+        // Reserve an empty owner before moving self. A refused allocation must
+        // not discard the opened scope without running factory retirement.
+        let mut owner = match FallibleArc::try_new(None::<Self>) {
+            Ok(owner) => owner,
+            Err(_) => {
+                return merge_cleanup(
+                    Err(Error::allocation_failed(
+                        "Managed host binding owner allocation failed",
+                    )),
+                    self.close(),
+                );
+            }
+        };
+        *FallibleArc::get_mut(&mut owner).expect("new binding owner is unique") = Some(self);
         let control = owner.clone();
-        ManagedScope::try_new(move || control.revoke(), move |_| owner.close())
+        let retirement = owner.clone();
+        match ManagedScope::try_new(
+            move || {
+                control
+                    .as_ref()
+                    .as_ref()
+                    .expect("initialized binding owner")
+                    .revoke()
+            },
+            move |_| {
+                retirement
+                    .as_ref()
+                    .as_ref()
+                    .expect("initialized binding owner")
+                    .close()
+            },
+        ) {
+            Ok(scope) => Ok(scope),
+            Err(error) => merge_cleanup(
+                Err(error),
+                owner
+                    .as_ref()
+                    .as_ref()
+                    .expect("initialized binding owner")
+                    .close(),
+            ),
+        }
     }
 }

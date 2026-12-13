@@ -68,10 +68,14 @@ pub(super) fn run(
 impl Repl {
     #[cfg(unix)]
     fn bind_interrupt(&mut self) -> Result<()> {
-        let next = signal_hook::flag::register(
-            signal_hook::consts::SIGINT,
-            self.session.cancellation()?.shared_flag(),
-        )
+        let signal = self.session.cancellation()?.signal_handle();
+        // SAFETY: the handler borrows an already-created handle and only performs
+        // an atomic bit write. It never allocates, takes a lock, or invokes Scheme.
+        // signal-hook owns the closure until unregistration is safe. Its platform
+        // registration allocations remain outside the VM's fallible allocator API.
+        let next = unsafe {
+            signal_hook::low_level::register(signal_hook::consts::SIGINT, move || signal.request())
+        }
         .map_err(Error::host)?;
         if let Some(old) = self.interrupt.replace(next) {
             signal_hook::low_level::unregister(old);

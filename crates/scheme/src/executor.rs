@@ -652,6 +652,17 @@ fn dispatch_loop(
                     continue;
                 }
             };
+            if active.try_reserve(1).is_err() {
+                let failure = crate::error::merge_cleanup::<()>(
+                    Err(Error::allocation_failed(
+                        "Active execution storage unavailable",
+                    )),
+                    fiber.close(),
+                )
+                .unwrap_err();
+                complete(Active { task, fiber, scope }, Err(failure));
+                continue;
+            }
             active.push(Active { task, fiber, scope });
         }
         let mut index = 0;
@@ -800,6 +811,53 @@ mod tests {
         assert_eq!(execution.wait(WAIT).unwrap().values, ["#t"]);
         assert!(executor.control.signal.waits() - before <= 2);
         callback.join().unwrap();
+        executor.close();
+        assert!(executor.await_termination(WAIT).unwrap());
+    }
+
+    #[test]
+    fn late_signal_handle_cancels_suspended_executor_and_allows_retry() {
+        let (sent, received) = mpsc::sync_channel(1);
+        let function = crate::NativeFunction::asynchronous(0, 0, move |context, _| {
+            let pending = context.pending(Duration::from_secs(30), || Ok(()), || Ok(()))?;
+            sent.send(context.cancellation()).unwrap();
+            Ok(crate::HostOutcome::Pending(pending))
+        })
+        .unwrap();
+        let config = EngineConfig {
+            native_libraries: alloc::vec![
+                crate::NativeLibrary::new(
+                    "test signal",
+                    alloc::vec![1],
+                    alloc::collections::BTreeMap::from([("wait".into(), function)])
+                )
+                .unwrap()
+            ],
+            ..Default::default()
+        };
+        let executor = SchemeExecutor::new(config, 4, 1, 128).unwrap();
+        let task = executor
+            .submit("(import (rnrs) (test signal)) (wait)")
+            .unwrap();
+        let token = received.recv_timeout(WAIT).unwrap();
+        let callback = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(30));
+            let signal = token.signal_handle();
+            thread::sleep(Duration::from_millis(30));
+            signal.request();
+        });
+        let outcome = task.wait(WAIT);
+        // Raw token cancellation retains the existing execution error mapping;
+        // only Execution::cancel marks the task-level cancelled outcome.
+        assert!(
+            matches!(&outcome, Err(AwaitError::Failure(error)) if error.kind == ErrorKind::Cancelled),
+            "{outcome:?}"
+        );
+        callback.join().unwrap();
+        assert_eq!(
+            executor.submit("42").unwrap().wait(WAIT).unwrap().values,
+            ["42"]
+        );
         executor.close();
         assert!(executor.await_termination(WAIT).unwrap());
     }

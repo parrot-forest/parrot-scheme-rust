@@ -3018,3 +3018,31 @@ fn retaining_a_large_import_phase_does_not_copy_its_integer_on_submission() {
         assert_eq!(vm.eval("(retained-add 31 11)").unwrap().values, ["42"]);
     }
 }
+
+#[test]
+fn signal_handle_first_export_clone_and_request_never_allocate() {
+    use parrot_scheme_rust::Cancellation;
+    use std::sync::{Arc, atomic::AtomicBool};
+
+    for mode in 0..3 {
+        let token = match mode {
+            0 => Cancellation::try_new().unwrap(),
+            1 => Cancellation::default(),
+            _ => Cancellation::try_with_shared_flag(Arc::new(AtomicBool::new(false))).unwrap(),
+        };
+        ACTIVE.set(Some(Injection {
+            at: 1,
+            persistent: true,
+            ..Injection::default()
+        }));
+        let signal = token.signal_handle();
+        let cloned = signal.clone();
+        cloned.request();
+        let observed = token.is_cancelled();
+        drop(signal);
+        drop(cloned);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert_eq!(trace.requests, 0);
+        assert!(observed);
+    }
+}

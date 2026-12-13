@@ -66,6 +66,8 @@ struct Gate {
     released: Condvar,
     cancelled: AtomicBool,
     revoke: Mutex<Option<Revoke>>,
+    // Published under the gate; only the execution owner invokes this callback.
+    retire: Mutex<Option<ExecutionScope>>,
 }
 
 struct Permit<'a>(&'a Gate);
@@ -137,20 +139,24 @@ impl HostExecution {
                         "Host execution cancelled before enrollment",
                     ));
                 }
-                let scope = open(fiber, &|| token.is_cancelled())?;
-                *lock(&enrollment.revoke) = Some(scope.revoke);
+                // Reserve the final wrapper before opening resources. After open
+                // succeeds, publishing its callbacks only writes existing slots.
                 let retirement = enrollment.clone();
                 let retirement_scope: ExecutionScope =
-                    <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
-                        move |fiber: &Fiber| {
-                            let _closing = retirement.enter()?;
-                            lock(&retirement.revoke).take();
-                            (scope.retire)(fiber)
-                        },
-                    )
+                    <Box<_> as FallibleBox<_>>::try_new(move |fiber: &Fiber| {
+                        let _closing = retirement.enter()?;
+                        lock(&retirement.revoke).take();
+                        let retire = lock(&retirement.retire)
+                            .take()
+                            .expect("successful enrollment publishes retirement");
+                        retire(fiber)
+                    })
                     .map_err(|_| {
                         Error::allocation_failed("Host retirement callback allocation failed")
                     })?;
+                let scope = open(fiber, &|| token.is_cancelled())?;
+                *lock(&enrollment.revoke) = Some(scope.revoke);
+                *lock(&enrollment.retire) = Some(scope.retire);
                 Ok(retirement_scope)
             })
             .map_err(|_| Error::allocation_failed("Host enrollment callback allocation failed"))?;

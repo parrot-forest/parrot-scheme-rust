@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 6778,
+  "scope": "同一409项来源完成std3713/no_std3065，逐名缺失0；双配置Clippy、fmt和生产MIR通过。生产Datum/Op不可失败深复制0；显式构造std7/no_std6，其中相同3处取消兼容申请边界保留。",
+  "source_sha256": "089bcb10df2ceaab144b0e789d7c2b0ee647357da6c7eb953f0779d4d080347d",
+  "verified_task_ids": [],
+  "source_files": 409,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "full-std",
+      "exit_code": 0
+    },
+    {
+      "name": "full-nostd",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-std",
+      "exit_code": 0
+    },
+    {
+      "name": "clippy-nostd",
+      "exit_code": 0
+    },
+    {
+      "name": "fmt",
+      "exit_code": 0
+    }
+  ],
+  "counts": {
+    "full-std": 3713,
+    "full-nostd": 3065
+  },
+  "missing": {
+    "full-std": {},
+    "full-nostd": {}
+  },
+  "inventory": {
+    "full-std": {
+      "added": [
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "cancellation::signal_tests::signal_requests_survive_mode_changes_and_owner_reset"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "cancellation::signal_tests::signal_only_mode_preserves_inline_cancel_and_reset"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "cancellation::signal_tests::concurrent_signal_and_legacy_export_do_not_lose_requests"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "engine::tests::interaction_signal_handle_survives_owner_submission_reset"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "executor::tests::late_signal_handle_cancels_suspended_executor_and_allows_retry"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "pending::tests::late_signal_handle_interrupts_pending_wait"
+        },
+        {
+          "target": "tests/operand_stack_allocation.rs @ operand_stack_allocation",
+          "name": "signal_handle_first_export_clone_and_request_never_allocate"
+        },
+        {
+          "target": "tests/managed_publication_allocation.rs @ managed_publication_allocation",
+          "name": "binding_scope_publication_denial_retires_on_owner_exactly_once"
+        },
+        {
+          "target": "tests/managed_publication_allocation.rs @ managed_publication_allocation",
+          "name": "execution_handoff_denial_does_not_lose_opened_scope"
+        },
+        {
+          "target": "tests/cancellation_allocation.rs @ cancellation_allocation",
+          "name": "formatting_reports_token_denial_and_retries"
+        },
+        {
+          "target": "tests/cancellation_allocation.rs @ cancellation_allocation",
+          "name": "document_retains_source_and_diagnostic_during_token_denial"
+        },
+        {
+          "target": "tests/cancellation_allocation.rs @ cancellation_allocation",
+          "name": "document_digest_failure_keeps_metadata_and_reports_resource"
+        },
+        {
+          "target": "tests/cancellation_allocation.rs @ cancellation_allocation",
+          "name": "document_does_not_allocate_a_redundant_shared_source_copy"
+        },
+        {
+          "target": "tests/java_cli.rs @ java_cli",
+          "name": "repl::sigint_after_reset_cancels_new_session_and_repeats_without_stale_handler"
+        }
+      ],
+      "relocated_doctests": {
+        "crates/scheme/src/host_execution.rs - host_execution::HostExecution::submit_managed (line 111) - compile fail": "crates/scheme/src/host_execution.rs - host_execution::HostExecution::submit_managed (line 113) - compile fail"
+      },
+      "removed": []
+    },
+    "full-nostd": {
+      "added": [
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "cancellation::signal_tests::signal_requests_survive_mode_changes_and_owner_reset"
+        },
+        {
+          "target": "unittests src/lib.rs @ parrot_scheme_rust",
+          "name": "cancellation::signal_tests::signal_only_mode_preserves_inline_cancel_and_reset"
+        },
+        {
+          "target": "tests/operand_stack_allocation.rs @ operand_stack_allocation",
+          "name": "signal_handle_first_export_clone_and_request_never_allocate"
+        }
+      ],
+      "relocated_doctests": {},
+      "removed": []
+    }
+  },
+  "remaining_constructor_counts": {
+    "std": 7,
+    "nostd": 6
+  },
+  "forbidden_deep_clones": [],
+  "mir_index_sha256": "ea583d22054cc8a07b05faafacdb4cbdd87d664145feea1552c1e66c2bf8ffcb"
+}

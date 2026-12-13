@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 32,
+  "scope": "托管包装修复后拒绝点后移到活动列表；192字节申请SIGABRT，GDB定位Vec<Active>::push，随后单列.1236修复。",
+  "source_sha256": "68f93e9219d1596689df77923a21380bc8a76992039292ce6675e4416dba56c9",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 1
+    }
+  ],
+  "source_unchanged": true,
+  "backtrace_sha256": "8c8fed03efbf749ea774b03ec02e5e514f63fdd56ff380d32b4cc14058f6c858"
+}

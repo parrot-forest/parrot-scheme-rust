@@ -329,3 +329,15 @@ fn inspect_at_pause(task: &Execution, observe: impl FnOnce()) -> Result<bool> {
 `SourceIdentity::try_text_digest(text: &str) -> Result<String>` 对原始 UTF-8 字节计算小写 SHA-256，不复制或持有整份原文；换行、空白和注释均参与摘要。结果字符串申请失败时返回 `Resource`，诊断正文在持续内存拒绝下可为空。需要完整名称、内容和切片关系的调用方继续使用源码修订接口。该方法可用于 `std` 和 `no_std`。
 
 CLI 静态文档只需要摘要的初始化阶段使用此接口，随后仍由 Reader 建立位置和语法树。摘要或初始化取消令牌失败时，返回保存原文、URI、版本和 `resource` 诊断的文档；若摘要尚未生成，摘要字段为空，但不会标记为无效编码。诊断所需存储在这些故障点之前准备。文档初始字段、索引与一般诊断的全部内存申请不在这项局部保证内。
+
+## 取消信号与托管资源交接
+
+需要内存失败恢复时，用 `Cancellation::try_new()?` 创建取消令牌。在普通线程调用 `token.signal_handle()` 得到 `CancellationSignal`；首次导出、克隆和 `request()` 均复用已有控制块，不申请堆空间。操作系统信号回调只借用已创建的句柄调用 `request()`，其实现仅做一次原子位写。不要在信号回调里调用会通知监听器的 `cancel()`，也不要在回调里创建或销毁句柄。
+
+`signal_handle()` 会通知已订阅的 std 等待者，从此采用最长 10ms 的检查间隔；这是等待策略，不是包含系统调度在内的最坏响应时间保证。裸机宿主继续在自己的运行片之间检查取消。REPL 的 SIGINT 已使用这个句柄；平台信号注册库自身的分配不属于 VM 可失败存储保证。
+
+兼容的 `shared_flag()` 仍返回同一个标准 `Arc<AtomicBool>`。`Default` 和已有外部标志的导出不再分配，但 `Default` 初始化本身有两次不可失败申请；`try_new()` 令牌首次调用 `shared_flag()` 还有一次不可失败申请。这三处在内存拒绝时可能终止进程。新信号来源与外部布尔标志互相独立：清空外部布尔值不能抹掉信号请求，总状态应读取 `is_cancelled()`。仅 VM 所有者在新提交边界清除请求；在运行中不支持外部清除。直接令牌取消沿用执行器原来的 `Failure(Cancelled)` 结果；任务级 `Execution::cancel()` 保留自己的结果映射。
+
+`BindingScope::try_into_managed()` 应在资源所有者线程上调用。它在移动作用域之前预留共享槽；共享槽或任一回调发布失败时，先关闭本作用域的绑定，再恰好一次调用工厂 `retire`，并合并清理错误。关闭绑定不会撤销其它绑定可能共享的整份宿主授权。持续内存拒绝时诊断可能无法保留全部次要错误，主错误类别和资源清理仍保留。
+
+`HostExecution::submit_managed()` 在调用宿主 `open` 前预留最终退休回调；成功打开后只向已存在的槽位转交回调。通用 `ManagedScope::try_new` 仅负责装箱，无法代替用户定义资源的回滚，调用者仍须处理构造失败和部分打开。已弃用的 `BindingScope::into_managed()` 转调可失败实现，但其签名不能返回错误，失败仍可能 panic；新调用方应使用 `try_into_managed()`。

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "作用域owner、revoke、retire三处及执行器退休包装一处申请拒绝均返回后漏调retire，实测次数0而期望1；来源不变。",
+  "source_sha256": "b62e2b23b1567bf07471bbb24fcbc7b9452361f5b2e4a1ce10f37346a0225128",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 1
+    }
+  ],
+  "source_unchanged": true
+}

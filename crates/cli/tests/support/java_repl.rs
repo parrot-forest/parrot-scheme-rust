@@ -320,3 +320,27 @@ fn sigint_cancels_code_and_same_process_accepts_next_expression() {
     assert!(process.output().contains("42\n"), "{}", process.output());
     assert!(process.output().contains("#t\n"), "{}", process.output());
 }
+
+#[cfg(unix)]
+#[test]
+fn sigint_after_reset_cancels_new_session_and_repeats_without_stale_handler() {
+    let mut process = LiveProcess::new(true);
+    process.wait_for("scheme> ", false);
+    for round in 0..3 {
+        process.write(&format!(":reset\n:budget 1000000000\n(let loop ((first #t)) (if first (begin (display \"READY-{round}\") (newline) (flush-output-port (current-output-port))) #f) (loop #f))\n"));
+        process.wait_for(&format!("READY-{round}\n"), false);
+        assert!(
+            Command::new("/bin/kill")
+                .args(["-INT", &process.child.id().to_string()])
+                .status()
+                .unwrap()
+                .success()
+        );
+        process.write(&format!("(display \"RECOVERED-{round}\") (newline)\n"));
+        process.wait_for(&format!("RECOVERED-{round}\n"), false);
+    }
+    process.write("(+ 20 22)\n:quit\n");
+    assert_eq!(process.wait(10), 0, "{}", process.errors());
+    assert_eq!(process.errors().matches("[cancelled]").count(), 3);
+    assert!(process.output().contains("42\n"));
+}

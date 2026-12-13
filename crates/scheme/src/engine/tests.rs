@@ -223,7 +223,7 @@ fn event_wake_observes_completion_without_periodic_polling() {
 
 #[test]
 fn event_wake_observes_cancellation_interrupt_and_late_raw_flag_exposure() {
-    for mode in 0..3 {
+    for mode in 0..4 {
         let (mut engine, fiber, token) = waiting_engine();
         let cancellation = fiber.cancellation();
         let interrupt = crate::ThreadInterrupt::current();
@@ -234,7 +234,8 @@ fn event_wake_observes_cancellation_interrupt_and_late_raw_flag_exposure() {
             match mode {
                 0 => cancellation.cancel(),
                 1 => signal.interrupt(),
-                _ => cancellation.shared_flag().store(true, Ordering::Release),
+                2 => cancellation.shared_flag().store(true, Ordering::Release),
+                _ => cancellation.signal_handle().request(),
             }
         });
         let outcome = engine.await_work(Duration::from_secs(2));
@@ -246,11 +247,32 @@ fn event_wake_observes_cancellation_interrupt_and_late_raw_flag_exposure() {
             assert!(outcome.unwrap());
             assert!(fiber.cancellation().is_cancelled());
         }
-        if mode != 2 {
+        if mode < 2 {
             assert!(engine.wake.waits() - before <= 1);
         }
         assert_eq!(token.state(), crate::PendingState::Pending);
         callback.join().unwrap();
         engine.close().unwrap();
     }
+}
+
+#[test]
+fn interaction_signal_handle_survives_owner_submission_reset() {
+    let mut engine = Engine::default();
+    let session = engine.interaction().unwrap();
+    let cancellation = session.cancellation().unwrap();
+    let signal = cancellation.signal_handle();
+    for _ in 0..3 {
+        signal.request();
+        assert_eq!(
+            session.inspect_input("preview", "42").unwrap(),
+            crate::InputStatus::Complete
+        );
+        assert!(!cancellation.is_cancelled());
+        session.start("loop", "(let loop () (loop))").unwrap();
+        signal.request();
+        let error = session.pump(128).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+    }
+    engine.close().unwrap();
 }

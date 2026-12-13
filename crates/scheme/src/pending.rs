@@ -641,6 +641,39 @@ mod tests {
         .unwrap()
     }
     #[test]
+    fn late_signal_handle_interrupts_pending_wait() {
+        let pending = PendingToken::new(
+            Duration::from_secs(30),
+            Arc::new(ManualClock::default()),
+            1,
+            Identity::new().unwrap(),
+            None,
+            || Ok(()),
+            || Ok(()),
+        )
+        .unwrap();
+        let token = crate::Cancellation::try_new().unwrap();
+        let (done, observed) = std::sync::mpsc::sync_channel(1);
+        let waiting = pending.clone();
+        let cancellation = token.clone();
+        let worker = std::thread::spawn(move || {
+            while waiting.state() == PendingState::Pending && !cancellation.is_cancelled() {
+                waiting.wait(&cancellation);
+            }
+            done.send(cancellation.is_cancelled()).unwrap();
+        });
+        std::thread::sleep(Duration::from_millis(20));
+        let signal = token.signal_handle();
+        std::thread::sleep(Duration::from_millis(20));
+        signal.request();
+        let result = observed.recv_timeout(Duration::from_secs(2));
+        // Unblock the worker even if the notification/periodic check regresses.
+        pending.succeed(Vec::new()).unwrap();
+        worker.join().unwrap();
+        assert!(result.unwrap());
+    }
+
+    #[test]
     fn late_completions_are_rejected_before_result_shape_validation() {
         let clock = Arc::new(ManualClock::default());
         for terminal in [

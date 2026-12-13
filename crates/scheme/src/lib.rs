@@ -292,7 +292,7 @@ mod wake;
 #[cfg(feature = "std")]
 pub use async_io::{AsyncByteChannel, Channels, IoCompletion, IoReply, OwnedChannels};
 pub use call_trace::{CallFrame, CallTrace};
-pub use cancellation::Cancellation;
+pub use cancellation::{Cancellation, CancellationSignal};
 pub use compilation_inspector::{
     CompilationInspector, ExpansionStep, Inspection, InspectionIdentifier,
 };

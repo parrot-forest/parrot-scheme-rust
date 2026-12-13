@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 10,
+  "scope": "直接取消令牌沿用Failure(Cancelled)，新测试误期望任务级Cancelled；保留失败并修正测试，生产映射未改。",
+  "source_sha256": "0df7c76edfe18619aa34a5f7b19efd71c1b108a9992312af8ab8b0cbaf1849d9",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 1
+    }
+  ],
+  "source_unchanged": true
+}

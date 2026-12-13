@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "passed": false,
+  "checks": 0,
+  "scope": "旧into_managed的共享块申请被拒绝时SIGABRT，来源不变。",
+  "source_sha256": "a5623b6b29ea92fcfe6b201d32b8df4ee5dd8cc648209fbfb1177acf0885c0c2",
+  "verified_task_ids": [],
+  "stages": [
+    {
+      "name": "限定范围核对",
+      "exit_code": 1
+    }
+  ],
+  "source_unchanged": true
+}
