@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T08:11:51+08:00",
+  "updated": "2026-12-13T08:14:40+08:00",
   "scope_change": "完成 T04-04.1204 EngineConfig/Engine 默认文件系统句柄可失败入口并登记 engine-default-publication-20261213-r01；T04-04 继续进行中。",
   "headline": "T04-04 新增 Engine 默认文件系统 Resource 恢复证据；下一步继续审查兼容默认入口及剩余 VM 初始化容器。",
   "current_task_id": "T04-04",
@@ -139288,6 +139288,25 @@
       "check_count": 3,
       "report_sha256": "b814c2c3de74e39ea8380843fb4796a905d42d9ad708654c7b21bc075537a5cd",
       "report_updated_at": "2026-12-13T08:11:51+08:00"
+    },
+    {
+      "id": "code-directory-20261213-r52",
+      "title": "Engine 默认入口提交后的权威 Rust/JVM/会话/远端代码目录核对",
+      "detail": "Rust主仓 5db47c0b 与 origin/main 同步且清洁，语言源码最近提交 99101e39；JVM 对标 be9e30cb 清洁；会话 worktree 205项改动排除；远端构建目录存在且为非Git工作区、可用约92.7 GiB。本批只更新目录展示。",
+      "repository": "main",
+      "report": "docs/progress/evidence/code-directory-20261213-r52/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95b944277e7b0c3e9c4c6adf4717f372111a24a4067e8a04487d32d7707e2657",
+      "report_exists": true,
+      "passed": true,
+      "failed_stages": [],
+      "check_count": 5,
+      "report_sha256": "95b944277e7b0c3e9c4c6adf4717f372111a24a4067e8a04487d32d7707e2657",
+      "report_updated_at": "2026-12-13T08:14:40+08:00"
     }
   ],
   "limits": [
@@ -139354,13 +139373,13 @@
     "本批 executor-task-publication-20261213-r01：SchemeExecutor 任务共享句柄拒绝返回 Resource 并可在同一执行器重试；T04-04 其余入口、全域 OOM、设备和签名退出条件继续开放。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T08:03:48+08:00",
+    "verified_at": "2026-12-13T08:14:40+08:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main; HEAD 947dc022e2a462a76f4505cd5f9884e8c1a58191；与 origin/main 同步；工作树 8 项未提交内容均为进度元数据/证据目录，语言源码提交已推送；最近提交 zshuo336 <zshuo336@gmail.com> fix(scheme): publish filesystem session fallibly。",
+        "git": "main; HEAD 5db47c0bb408be3ead453cb0b95086bd6079c7e7；与 origin/main 同步；工作树清洁；语言源码最近提交 99101e395defc7ced7e74d5794de83fb98c0aed4，最近提交身份 zshuo336 <zshuo336@gmail.com> 为进度记录提交。",
         "relation": "独立 GitHub 项目来源；语言源码、提交和进度页均以此目录为准。"
       },
       {
@@ -139385,7 +139404,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r51 的实际文件系统和 Git/SSH 核对；文件系统会话修复已提交为 947dc022 并推送，所有构建测试仍在指定远端执行。",
-    "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
+    "note": "目录清单依据 code-directory-20261213-r52 的实际文件系统和 Git/SSH 核对；Engine 默认可失败入口代码提交为 99101e39，进度记录提交为 5db47c0b，所有构建测试仍在指定远端执行。",
+    "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准."
   }
 }

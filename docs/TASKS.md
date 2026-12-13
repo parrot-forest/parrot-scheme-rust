@@ -1,8 +1,8 @@
 # parrot-scheme-rust 总任务清单
 
-## 当前目录复核：code-directory-20261213-r51（2026-12-13）
+## 当前目录复核：code-directory-20261213-r52（2026-12-13）
 
-权威 Rust 交付代码目录已确认是 `${SCHEME_PROJECT}`：`main` 与 `origin/main` 同为 `947dc022e2a462a76f4505cd5f9884e8c1a58191`，最近提交身份为 `zshuo336 <zshuo336@gmail.com>`；当前 8 项未提交内容全部是进度元数据/证据。JVM 行为对标目录是 `../languages/parrot-scheme-jvm`，`be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项 Parrot 改动的 detached worktree，不参与 Scheme 交付。所有 Scheme 编译、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；远端目录存在、不是 Git 工作树、根分区可用约 92.7 GiB。证据：`code-directory-20261213-r51`。
+权威 Rust 交付代码目录已确认是 `${SCHEME_PROJECT}`：`main` 与 `origin/main` 同为 `5db47c0bb408be3ead453cb0b95086bd6079c7e7`，工作树清洁，语言源码最近提交为 `99101e39`，提交身份为 `zshuo336 <zshuo336@gmail.com>`。JVM 行为对标目录是 `../languages/parrot-scheme-jvm`，`be9e30cb` 且清洁。当前会话 `${SCHEME_SESSION_WORKTREE}` 是有 205 项 Parrot 改动的 detached worktree，不参与 Scheme 交付。所有 Scheme 编译、测试、格式化和证据采集继续只在 `${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}` 执行；远端目录存在、不是 Git 工作树、根分区可用约 92.7 GiB。证据：`code-directory-20261213-r52`。
 
 ## 当前：权威 Rust 主仓为 `${SCHEME_PROJECT}`，main；HEAD `abd8247b` 与 origin/main 一致；源码工作树清洁，仅有进度元数据与证据
 
