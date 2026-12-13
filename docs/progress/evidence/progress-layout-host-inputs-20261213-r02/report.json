@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "checks": 11,
+  "tests": 11,
+  "execution_environment": "指定远端独立构建环境",
+  "source_report_sha256": "2179941e977b85276938dc2cceb89d8b5ab79c15fa65e10c28b04e06f317b538",
+  "source_files": {
+    "tools/progress_tracker.py": "14267d418551652799b5c3b397d2f31a95761d9251fab741f0be2781f93e2618",
+    "tools/test_progress_local_layout.py": "77c35a68cfba9426023bae30003d2c8efb1a17db5e236553a01efd1fd383cbee",
+    "tools/run_heap_allocation_review.py": "267b142ae0f321f54f573f9d6328796c5587e1f922dd441446f1e0b687b0e29b",
+    "tools/host_sdk_consumer.py": "47ffa3edb80665f1afb2d720175d80cabb1e1a7c045a56cc641fea59f368556d",
+    "tools/test_host_sdk_consumer.py": "d6bdec524b8c4a780016181a1722f2b9514beeda0debe2acfa4142c7280f069a"
+  },
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "本机目录展示隔离",
+      "exit_code": 0,
+      "tests": 5
+    },
+    {
+      "name": "SDK 包外依赖来源",
+      "exit_code": 0,
+      "tests": 6
+    }
+  ],
+  "schema_version": 1,
+  "verified_task_ids": []
+}

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T03:10:18.574809+00:00",
-  "scope_change": "新增包外堆探针依赖修复、真实失败记录和最新复数专项原件；纠正过滤计数；新增公开身份与历史清理小步，父任务未晋级。",
-  "headline": "堆探针 3/3、预算恢复 5/5、复数专项两配置各 24/24；全域 OOM、最新制品整合与外部门禁继续开放。",
+  "updated": "2026-12-13T03:32:16.467017+00:00",
+  "scope_change": "新增三个真实分配入口待验小步、两项已验证工具/身份审计小步及最终制品适用性小步；历史材料隔离，父任务范围和状态未改变。",
+  "headline": "权威目录已确认；主分支身份审计通过，继续完成真实分配入口与最新制品验收。",
   "current_task_id": "T04-04",
-  "current_detail": "包外探针已接入 SDK 依赖补丁并核对 Cargo metadata。首次编译失败原件保留。复数专项两配置各 24 项通过、1553 项过滤；400 个实际源码/依赖输入与主仓相符，另有 4 个不参与编译的文件系统元数据。正在清理公开材料中的旧用户路径及历史，实际绝对路径只在本机在线页显示。",
-  "boundary": "本批为工具修复与专项验收；不宣称全域 OOM、当前发行包、物理板、长期时延或生产签名已完成。",
+  "current_detail": "Git 历史已重写，语言源码未变；工具回归远端 11/11 通过，24,175 份私有原件已移到仓库外。目录原文仅在本机在线页显示。正在核对 GitHub 发布及旧对象清理；后续优先处理 Engine 与唤醒共享对象的真实分配拒绝。",
+  "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -67,6 +67,33 @@
     }
   ],
   "batches": [
+    {
+      "id": "public-history-cleanup-20261213-r01",
+      "title": "历史路径脱敏与主分支身份审计",
+      "detail": "586 次提交逐个检查；144 次重写、445 个文档对象脱敏；主分支可达对象和工作树零命中。远端推送与旧对象清理另行核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/public-history-cleanup-20261213-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6b6af1dadb87815a6c87016ee053ca15469d36977ddf634644deef630e00ed9f"
+    },
+    {
+      "id": "progress-layout-host-inputs-20261213-r02",
+      "title": "本机目录隔离与 SDK 依赖工具回归",
+      "detail": "指定远端 5 项目录隔离和 6 项包外依赖检查通过；不改变语言测试结论。",
+      "repository": "main",
+      "report": "docs/progress/evidence/progress-layout-host-inputs-20261213-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "803900a1cd835ac623a0022f152ccfb27bdbd0322869408812787d5d929049bb"
+    },
     {
       "id": "code-directory-20261213-r38",
       "title": "进度提交后的权威 Rust/JVM/会话/远端目录核对",
@@ -148,7 +175,7 @@
       "title": "VM 根句柄注册表共享控制块可失败发布与恢复",
       "detail": "指定远端 test-support 根注册表拒绝 1/1，拒绝返回 Resource；解除拒绝后下一次 VM 创建并求值 42。allocator_recovery 与 operand_stack_allocation 共 179/179、no_std cargo check 和 fmt check 通过；只关闭根注册表启动入口。",
       "repository": "main",
-      "report": "docs/evidence/root-registry-publication-20261213-r01/report.json",
+      "report": "docs/progress/evidence/root-registry-publication-20261213-r01/report.json",
       "document": "tasks",
       "task_ids": [
         "T04-04"
@@ -225,7 +252,7 @@
       "title": "宿主公开句柄候选后的 workspace 合批回归",
       "detail": "指定远端 workspace 回归45个结果块、3628项通过，失败/忽略/过滤/超时为0；本批确认候选无回归，不关闭全域OOM或设备/签名门禁。",
       "repository": "main",
-      "report": "docs/evidence/workspace-regression-20261212-r02.json",
+      "report": "docs/progress/evidence/workspace-regression-20261212-r02/report.json",
       "document": "tasks",
       "task_ids": [
         "T04-04"
@@ -238,7 +265,7 @@
       "title": "宿主身份、权限与 Fiber enrollment 公开句柄可失败发布",
       "detail": "指定远端验证 HostIdentity、HostAuthority、Fiber enrollment 单次拒绝与恢复；定点6/6，宿主关联回归33/33，std/no_std allocator_recovery 144/144、133/133，no_std check与fmt通过；只关闭这三个入口。",
       "repository": "main",
-      "report": "docs/evidence/host-identity-authority-enrollment-20261212-r01.json",
+      "report": "docs/progress/evidence/host-identity-authority-enrollment-20261212-r01/report.json",
       "document": "tasks",
       "task_ids": [
         "T04-04"
@@ -290,7 +317,7 @@
       "title": "当前源码 no_std 检查与格式门禁",
       "detail": "指定远端 no_std cargo check 与 cargo fmt check 均返回 0。",
       "repository": "main",
-      "report": "docs/evidence/no-std-gate-20261212-r01.json",
+      "report": "docs/progress/evidence/no-std-gate-20261212-r01/report.json",
       "document": "tasks",
       "task_ids": [
         "T04-04"
@@ -303,7 +330,7 @@
       "title": "当前源码 workspace 全量回归",
       "detail": "指定远端 cargo test workspace 全量：45 个结果块、3628 项通过，失败/忽略/过滤为 0。",
       "repository": "main",
-      "report": "docs/evidence/workspace-regression-20261212-r01.json",
+      "report": "docs/progress/evidence/workspace-regression-20261212-r01/report.json",
       "document": "tasks",
       "task_ids": [
         "T04-04"
@@ -139702,13 +139729,13 @@
     "2026-12-13：此前 JVM 4 个定向用例摘要的过滤 0 更正为每次 1576；新的复数类专项每配置 24 通过、1553 过滤。初次堆探针缺补丁构建失败与修复后结果分别保留。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T10:36:54+08:00",
+    "verified_at": "2026-12-13T03:32:16.467017+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；HEAD 5873ecfbde0de80b462fe2fe11708a5108aa963b；origin/main 5873ecfbde0de80b462fe2fe11708a5108aa963b；核对时工作树清洁；提交身份 zshuo336 <zshuo336@gmail.com>。",
+        "git": "main；独立 GitHub 仓库；作者与提交者统一为 zshuo336 <zshuo336@gmail.com>；当前 HEAD 和推送结果由本机在线目录栏核对。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -139733,7 +139760,7 @@
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       }
     ],
-    "note": "目录清单依据 code-directory-20261213-r62 实际文件系统和 Git/SSH 核对；最新双配置回归已登记，Rust 主仓 5873ecfb 清洁；所有构建测试仍在指定远端执行。",
+    "note": "公开仓库使用逻辑目录；本机在线页面从仓库外配置显示实际路径。历史提交 SHA 随身份清理改变，映射及原件已独立保存。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

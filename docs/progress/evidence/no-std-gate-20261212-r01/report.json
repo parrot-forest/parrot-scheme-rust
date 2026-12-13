@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "no-std-gate-20261212-r01",
+  "passed": true,
+  "command": "cargo check --offline --locked -p parrot-scheme-rust --no-default-features; cargo fmt --all -- --check",
+  "exit_code": 0,
+  "stages": [
+    {
+      "name": "no_std cargo check",
+      "exit_code": 0
+    },
+    {
+      "name": "fmt check",
+      "exit_code": 0
+    }
+  ],
+  "checks": [
+    {
+      "name": "no_std cargo check",
+      "passed": true
+    },
+    {
+      "name": "fmt",
+      "passed": true
+    }
+  ]
+}
