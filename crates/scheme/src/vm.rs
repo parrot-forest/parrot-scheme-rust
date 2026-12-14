@@ -14,6 +14,8 @@ pub(crate) mod invoke_inputs;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod invoke_successors;
 #[cfg(any(test, feature = "test-support"))]
+pub(crate) mod library_state_probe;
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) mod numeric_operand_probe;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod record_temporary_probe;
@@ -664,7 +666,7 @@ pub struct Vm {
     pub(crate) native_transcoder: Value,
     pub(crate) realm: compiler::Realm,
     pub(crate) expansion: compiler::Expansion,
-    library_states: BTreeMap<usize, bool>,
+    library_states: control_state::SparseTable<bool>,
     pub(crate) limits: Limits,
     pub(crate) heap: Heap,
     pub(crate) global: Value,
@@ -1143,10 +1145,27 @@ impl Vm {
             },
         };
         crate::runtime_costs::reserve(self, 1, core::mem::size_of::<(usize, bool)>() as u64)?;
+        self.library_states.try_reserve(1)?;
         self.push_frame(Frame::LibraryInitialized(library))?;
-        self.library_states.insert(library, false);
+        self.library_states.insert_reserved(library, false);
         self.control.pending = Some((procedure, Vec::new()));
         Ok(true)
+    }
+    fn complete_library_initialization(&mut self, library: usize) -> Result<()> {
+        if self.library_states.get(&library) == Some(&true) {
+            return Err(Error::try_message(
+                ErrorKind::Assertion,
+                "Library initialization continuation reentered",
+            ));
+        }
+        // Usually the entry was committed by invoke_library. A retained
+        // continuation can also encounter a freshly cleared state table.
+        if !self.library_states.contains_key(&library) {
+            crate::runtime_costs::reserve(self, 1, core::mem::size_of::<(usize, bool)>() as u64)?;
+            self.library_states.try_reserve(1)?;
+        }
+        self.library_states.insert_reserved(library, true);
+        Ok(())
     }
     pub(crate) fn call_expansion(
         &mut self,
@@ -1427,7 +1446,7 @@ impl Vm {
                 expansion.native_eol = native_eol;
                 expansion
             },
-            library_states: BTreeMap::new(),
+            library_states: control_state::SparseTable::default(),
             limits,
             heap,
             standard: global.clone(),
@@ -2791,13 +2810,7 @@ impl Vm {
                             let Frame::LibraryInitialized(library) = frame.take().unwrap() else {
                                 unreachable!()
                             };
-                            if self.library_states.get(&library) == Some(&true) {
-                                return Err(Error::try_message(
-                                    ErrorKind::Assertion,
-                                    "Library initialization continuation reentered",
-                                ));
-                            }
-                            self.library_states.insert(library, true);
+                            self.complete_library_initialization(library)?;
                         }
                         Frame::HandlerExit(_) => {
                             let Frame::HandlerExit(id) = frame.take().unwrap() else {

@@ -11193,3 +11193,124 @@ fn environment_publication_compiled_real_allocator_rejections_preserve_retry_and
         }
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn library_state_real_allocator_rejections_are_atomic_and_recoverable() {
+    use parrot_scheme_rust::test_support::LibraryStateProbe;
+    const NAME: &str = "library_state_real_allocator_rejections_are_atomic_and_recoverable";
+    const CHILD: &str = "PARROT_SCHEME_LIBRARY_STATE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for existing in [0, 4, 64] {
+        for empty_frames in [false, true] {
+            let mut probe = LibraryStateProbe::new(existing, empty_frames).unwrap();
+            reset(0);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let outcome = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert!(outcome.unwrap());
+            let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+            assert!(requests < 16);
+            if existing == 0 {
+                assert!(requests > 0);
+            }
+            probe.recover().unwrap();
+            for ordinal in 1..=requests {
+                eprintln!(
+                    "library state: existing {existing}, empty frames {empty_frames}, request {ordinal}/{requests}"
+                );
+                let mut probe = LibraryStateProbe::new(existing, empty_frames).unwrap();
+                reset(ordinal);
+                ACTIVE.store(true, Ordering::Relaxed);
+                let outcome = probe.perform();
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+                assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+                assert!(probe.rejected_without_publication());
+                if allocation_mode(&mode) == "drop" {
+                    reset(1);
+                    ACTIVE.store(true, Ordering::Relaxed);
+                    drop(probe);
+                    ACTIVE.store(false, Ordering::Relaxed);
+                    assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+                } else {
+                    probe.recover().unwrap();
+                }
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn library_state_completion_allocation_refusal_preserves_state_and_retry() {
+    use parrot_scheme_rust::test_support::LibraryStateProbe;
+    const NAME: &str = "library_state_completion_allocation_refusal_preserves_state_and_retry";
+    const CHILD: &str = "PARROT_SCHEME_LIBRARY_COMPLETION_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for existing in [0, 4, 64] {
+        let mut probe = LibraryStateProbe::new(existing, false).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = probe.complete();
+        ACTIVE.store(false, Ordering::Relaxed);
+        result.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!(requests > 0 && requests < 16);
+        probe.recover_completion().unwrap();
+        for ordinal in 1..=requests {
+            let mut probe = LibraryStateProbe::new(existing, false).unwrap();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.complete();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert!(!probe.completed());
+            assert!(probe.rejected_without_publication());
+            if allocation_mode(&mode) == "drop" {
+                reset(1);
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                probe.recover_completion().unwrap();
+            }
+        }
+        // The normal false -> true transition only changes an existing entry.
+        let mut probe = LibraryStateProbe::new(existing, false).unwrap();
+        assert!(probe.perform().unwrap());
+        reset(1);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = probe.complete();
+        ACTIVE.store(false, Ordering::Relaxed);
+        result.unwrap();
+        assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        assert!(probe.completed());
+    }
+}

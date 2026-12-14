@@ -36,21 +36,27 @@ pub(crate) struct State {
 // Library IDs are sparse after code collection. Sorted storage retains lookup
 // and iteration order while allowing reservation before publication. Mutation
 // may shift entries; cooperative table mutation is tracked separately.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Initializers(Vec<(usize, Value)>);
-impl Initializers {
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct SparseTable<T>(Vec<(usize, T)>);
+pub(crate) type Initializers = SparseTable<Value>;
+impl<T> Default for SparseTable<T> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+impl<T> SparseTable<T> {
     pub(crate) fn try_reserve(&mut self, additional: usize) -> Result<()> {
         self.0
             .try_reserve(additional)
-            .map_err(|_| Error::allocation_failed("Cannot reserve library initializer table"))
+            .map_err(|_| Error::allocation_failed("Cannot reserve library metadata table"))
     }
-    pub(crate) fn insert_reserved(&mut self, key: usize, value: Value) -> Option<Value> {
+    pub(crate) fn insert_reserved(&mut self, key: usize, value: T) -> Option<T> {
         match self.0.binary_search_by_key(&key, |entry| entry.0) {
             Ok(index) => Some(core::mem::replace(&mut self.0[index].1, value)),
             Err(index) => {
                 assert!(
                     self.0.len() < self.0.capacity(),
-                    "initializer capacity reserved before publication"
+                    "library metadata capacity reserved before publication"
                 );
                 self.0.insert(index, (key, value));
                 None
@@ -58,11 +64,11 @@ impl Initializers {
         }
     }
     #[cfg(test)]
-    pub(crate) fn insert(&mut self, key: usize, value: Value) -> Option<Value> {
+    pub(crate) fn insert(&mut self, key: usize, value: T) -> Option<T> {
         self.try_reserve(1).unwrap();
         self.insert_reserved(key, value)
     }
-    pub(crate) fn get(&self, key: &usize) -> Option<&Value> {
+    pub(crate) fn get(&self, key: &usize) -> Option<&T> {
         self.0
             .binary_search_by_key(key, |entry| entry.0)
             .ok()
@@ -71,11 +77,14 @@ impl Initializers {
     pub(crate) fn contains_key(&self, key: &usize) -> bool {
         self.get(key).is_some()
     }
-    pub(crate) fn remove(&mut self, key: &usize) -> Option<Value> {
+    pub(crate) fn remove(&mut self, key: &usize) -> Option<T> {
         self.0
             .binary_search_by_key(key, |entry| entry.0)
             .ok()
             .map(|i| self.0.remove(i).1)
+    }
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
     pub(crate) fn clear(&mut self) {
         self.0.clear();
@@ -88,19 +97,20 @@ impl Initializers {
     pub(crate) fn keys(&self) -> impl DoubleEndedIterator<Item = &usize> {
         self.0.iter().map(|entry| &entry.0)
     }
-    pub(crate) fn values(&self) -> InitializerValues<'_> {
-        InitializerValues(self.0.iter())
+    pub(crate) fn values(&self) -> TableValues<'_, T> {
+        TableValues(self.0.iter())
     }
 }
-impl core::ops::Index<&usize> for Initializers {
-    type Output = Value;
-    fn index(&self, key: &usize) -> &Value {
-        self.get(key).expect("existing initializer")
+impl<T> core::ops::Index<&usize> for SparseTable<T> {
+    type Output = T;
+    fn index(&self, key: &usize) -> &T {
+        self.get(key).expect("existing library metadata")
     }
 }
-pub(crate) struct InitializerValues<'a>(core::slice::Iter<'a, (usize, Value)>);
-impl<'a> Iterator for InitializerValues<'a> {
-    type Item = &'a Value;
+pub(crate) struct TableValues<'a, T>(core::slice::Iter<'a, (usize, T)>);
+pub(crate) type InitializerValues<'a> = TableValues<'a, Value>;
+impl<'a, T> Iterator for TableValues<'a, T> {
+    type Item = &'a T;
     fn next(&mut self) -> Option<Self::Item> {
         self.0.next().map(|entry| &entry.1)
     }

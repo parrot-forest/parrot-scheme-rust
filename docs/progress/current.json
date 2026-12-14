@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T02:58:35.954938+00:00",
-  "scope_change": ".697/.699/.700/.701/.707已验证；新增.1243库执行状态表拒绝验收，.698细分.702至.706；没有删除需求，父任务54/3/4。",
-  "headline": "环境发布已验收，6755项合批通过",
+  "updated": "2026-12-14T03:17:21.323383+00:00",
+  "scope_change": ".1243由进行中改为已验证；所有剩余要求保留，父任务54/3/4。",
+  "headline": "库执行状态表拒绝恢复已验收",
   "current_task_id": "T04-03",
-  "current_detail": "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。 .697/.699/.700/.701/.707已验证；.698五项对象清单、.625/.1241与最终发行继续。 下一项.1243独立库执行状态表OOM；候选已建立，未验收。",
+  "current_detail": "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。 下一步.698/.702至.706全对象边界，之后.625/.1241与最终发行。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,141 @@
     }
   ],
   "batches": [
+    {
+      "id": "library-state-20261214-formal-r01",
+      "title": "库执行状态表112字节OOM修复正式接入",
+      "detail": "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "864e60554417c0b3f37b3de2884910ad51a252d2fa7e9be3db9c2112298aea26"
+    },
+    {
+      "id": "library-state-20261214-r03",
+      "title": "库执行状态表相关回归",
+      "detail": "双配置完整单元、java_runtime、library_profiles和迁移语言中library过滤；此批不替代最终工作区、完整JVM差分或发行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fec51e585ccca9cf30d8f173580831b2e5bf94334e0717c43ed164e7c11350c6"
+    },
+    {
+      "id": "library-state-20261214-r05",
+      "title": "库执行状态表相关与定向复验",
+      "detail": "在最终候选来源复验相关与故障方法，保留所有先前失败报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9919a7c9d82d336db58b7430a4a9aa5027326488a195bc35eaa8473c1974fccd"
+    },
+    {
+      "id": "library-state-20261214-r06",
+      "title": "库执行状态表最终工程门禁",
+      "detail": "双配置Clippy、格式和no_std编译最终复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e752a86e87d33b467fed81ba2ecea4d729c2da68e5802bb33c80c74a3934c93"
+    },
+    {
+      "id": "library-state-20261214-r04",
+      "title": "库执行状态探针Clippy修正",
+      "detail": "严格Clippy拒绝测试探针的单分支match；改用if let，生产实现不变。此批未通过，后续新批次重新绑定最终探针来源。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8436da21ae428bd276c94b24158b8b7dae241c49c8c0e7de29229c7d01be6752"
+    },
+    {
+      "id": "library-state-20261214-r02",
+      "title": "相关验收执行器语法修正",
+      "detail": "新增执行器分支误写elif if，执行器解析失败，未运行编译测试；保留日志和候选来源，修正仓外执行器后用新批次继续。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6b1a28e60b4dcb6104515d2b956ddc320a05ca9452e255a0f857eb92adb63d1c"
+    },
+    {
+      "id": "library-state-20261214-r01",
+      "title": "库执行状态表双配置定向验收",
+      "detail": "std/no_std各3语义方法和2实际拒绝方法通过；包括稀疏ID、只初始化一次、帧预算拒绝、未完成及续延重入、逐申请失败原子性、同VM恢复、零申请销毁及正常完成零申请。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "68e3fbeb4a01c565bfcf58e7f4408fbaccf1576654dc099b755317e7f88f38b2"
+    },
+    {
+      "id": "library-state-20261214-before-r02",
+      "title": "原库执行状态表112字节OOM反例",
+      "detail": "校准夹具后3项语义方法通过；实际拒绝测试的单次/持续及恢复/销毁四模式全部在BTreeMap的112字节申请上abort。449项原来源归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8cfd13df09dace8058936b45ff04e6148c4ae584b4d2dde859fe96a4e3256c1"
+    },
+    {
+      "id": "library-state-20261214-before-r01",
+      "title": "初始化状态夹具校准",
+      "detail": "原生产实现未改动；夹具移除了库返回后必需的主代码帧，3方法均报Missing frame。恢复真实调用所需返回帧，失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/library-state-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8caf92360628fb8eaa7a085289680578914402ade70e7acb5b444ee33b4f32e2"
+    },
     {
       "id": "environment-publication-20261214-formal-r01",
       "title": "环境发布、导入表GC及初始化表OOM验收接入",
@@ -145930,6 +146065,7 @@
     }
   ],
   "limits": [
+    "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。 本批不关闭完整物理/累计账本，也不关闭数组移位与其它长操作时延。",
     "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。 初始化表排序数组的插入移位时延仍由.625验收，物理和累计分配由.1241验收；不宣称整个编译环境事务回滚或整体验收完成。",
     "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。 本批不等于完整工作区、当前JVM差分、四份制品、7200秒SDK长稳或真机验收。",
     "最新来源仅有一个test-support方法的局部参数改名。原6,724项全量组件/语言回归对应r11/r12；最终来源对应r13/r14的12项定向及4门禁，formal-r02逐文件核对生产源码完全不变并保存两份来源，不重复执行或计数全量回归。",
@@ -146036,13 +146172,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T02:58:35.954938+00:00",
+    "verified_at": "2026-12-14T03:17:21.323383+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；15文件限定验收接入；精确HEAD和推送状态由本机覆盖显示。",
+        "git": "main；库执行状态表5文件限定验收接入；精确HEAD由本机覆盖显示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -146063,7 +146199,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。",
+        "git": "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -146263,11 +146399,11 @@
         "relation": "15文件按白名单接入权威Rust主仓，候选与全部失败/成功归档保留。"
       },
       {
-        "name": "库执行状态表隔离候选（待实现）",
+        "name": "库执行状态表隔离候选（已接入正式）",
         "path": "独立候选/library-state-20261214",
         "role": "T04-04.1243：库执行初始化状态的可失败存储、提交顺序与重入语义。",
-        "git": "以环境发布448项冻结来源建立；尚未修改、尚未测试。",
-        "relation": "与正式主仓和上游隔离，所有编译测试仅在指定远端进行。"
+        "git": "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。",
+        "relation": "5文件限定验收后接入权威主仓；反例、失败与成功原件均保留。"
       }
     ],
     "note": "主仓和JVM参考仓经实地核对；正式来源以最新验收归档为准，精确HEAD及实际路径由仓外覆盖显示。",

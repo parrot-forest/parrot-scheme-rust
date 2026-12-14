@@ -127,6 +127,7 @@ pub mod test_support {
     };
     pub use crate::vm::invoke_inputs::InvokeInputProbe;
     pub use crate::vm::invoke_successors::InvocationSuccessorProbe;
+    pub use crate::vm::library_state_probe::LibraryStateProbe;
     pub use crate::vm::numeric_operand_probe::NumericOperandsProbe;
     pub use crate::vm::record_temporary_probe::RecordTemporaryProbe;
     pub use crate::vm::reset_retirement::{DeliveryRetirementProbe, ResetRetirementProbe};
