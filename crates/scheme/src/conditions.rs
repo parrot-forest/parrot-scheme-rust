@@ -311,6 +311,7 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
                 opaque: false,
                 declared_opaque: false,
                 depth: 1,
+                field_name_bytes: fields.iter().map(|(name, _)| name.len()).sum(),
                 fields,
                 offset: 0,
             },

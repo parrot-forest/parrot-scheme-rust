@@ -57,6 +57,7 @@ pub(crate) struct RecordType {
     pub declared_opaque: bool,
     pub depth: usize,
     pub fields: Vec<(Arc<str>, bool)>,
+    pub field_name_bytes: usize,
     pub offset: usize,
 }
 impl RecordType {
@@ -66,11 +67,8 @@ impl RecordType {
     pub fn bytes(&self) -> usize {
         self.name.len()
             + self.uid.as_ref().map_or(0, |s| s.len())
-            + self
-                .fields
-                .iter()
-                .map(|(n, _)| n.len() + core::mem::size_of::<(Arc<str>, bool)>())
-                .sum::<usize>()
+            + self.field_name_bytes
+            + self.fields.len() * core::mem::size_of::<(Arc<str>, bool)>()
     }
 }
 #[derive(Clone, Debug)]
@@ -201,94 +199,177 @@ fn symbol(value: &Value) -> Result<Arc<str>> {
         Err(assertion("Expected symbol"))
     }
 }
-pub(crate) fn make_type(vm: &mut Vm, t: RecordType) -> Result<Value> {
-    let mut object = Object::RecordType(t);
-    let outcome = (|| {
-        let Object::RecordType(t) = &mut object else {
-            unreachable!()
-        };
-        if let Some(parent) = &t.parent {
-            let parent = descriptor(vm, parent)?;
-            if parent.sealed {
-                return Err(assertion("Cannot extend sealed record type"));
-            }
-            t.offset = parent.total();
-            t.depth = parent.depth + 1;
-            t.opaque |= parent.opaque;
+enum Resolution {
+    Published(Value),
+    Existing(Value),
+}
+
+fn resolve_type(vm: &mut Vm, t: &mut RecordType) -> Result<Resolution> {
+    if let Some(parent) = &t.parent {
+        let parent = descriptor(vm, parent)?;
+        if parent.sealed {
+            return Err(assertion("Cannot extend sealed record type"));
         }
-        let mut vacant = None;
-        if let Some(uid) = &t.uid {
-            let existing = match vm
-                .control
-                .record_uids
-                .binary_search_by(|(key, _)| key.cmp(uid))
+        t.offset = parent.total();
+        t.depth = parent.depth + 1;
+        t.opaque |= parent.opaque;
+    }
+    let mut vacant = None;
+    if let Some(uid) = &t.uid {
+        let existing = match vm
+            .control
+            .record_uids
+            .binary_search_by(|(key, _)| key.cmp(uid))
+        {
+            Ok(index) => Some(&vm.control.record_uids[index].1),
+            Err(index) => {
+                vacant = Some(index);
+                None
+            }
+        }
+        .or_else(|| {
+            uid.strip_prefix("parrot:r6rs:")
+                .and_then(|name| vm.control.condition_types.get(name))
+        });
+        if let Some(existing) = existing {
+            let old = descriptor(vm, existing)?;
+            if old.parent != t.parent
+                || old.sealed != t.sealed
+                || old.declared_opaque != t.declared_opaque
+                || old.fields.len() != t.fields.len()
             {
-                Ok(index) => Some(&vm.control.record_uids[index].1),
-                Err(index) => {
-                    vacant = Some(index);
-                    None
-                }
+                return Err(assertion("Incompatible nongenerative record declaration"));
             }
-            .or_else(|| {
-                uid.strip_prefix("parrot:r6rs:")
-                    .and_then(|name| vm.control.condition_types.get(name))
-            });
-            if let Some(existing) = existing {
-                let old = descriptor(vm, existing)?;
-                if old.parent != t.parent
-                    || old.sealed != t.sealed
-                    || old.declared_opaque != t.declared_opaque
-                    || old
-                        .fields
-                        .iter()
-                        .map(|field| field.1)
-                        .ne(t.fields.iter().map(|field| field.1))
-                {
-                    return Err(assertion("Incompatible nongenerative record declaration"));
-                }
-                if old.fields != t.fields {
-                    return Err(assertion("Incompatible nongenerative record fields"));
-                }
-                return Ok(existing.clone());
-            }
+            return Ok(Resolution::Existing(existing.clone()));
         }
-        if t.depth > 128 || t.total() > 65536 {
+    }
+    if t.depth > 128 || t.total() > 65536 {
+        return Err(Error::try_message(
+            ErrorKind::Restriction,
+            "Record descriptor limit exceeded",
+        ));
+    }
+    let insert = t.uid.clone().zip(vacant);
+    if insert.is_some() {
+        if vm.control.record_uids.len() >= 4096 {
             return Err(Error::try_message(
                 ErrorKind::Restriction,
-                "Record descriptor limit exceeded",
+                "Record UID registry limit exceeded",
             ));
         }
-        let insert = t.uid.clone().zip(vacant);
-        if insert.is_some() {
-            if vm.control.record_uids.len() >= 4096 {
-                return Err(Error::try_message(
-                    ErrorKind::Restriction,
-                    "Record UID registry limit exceeded",
-                ));
-            }
-            vm.control
-                .record_uids
-                .try_reserve(1)
-                .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;
-        }
-        let value = vm.heap.alloc_retained(&mut object)?;
-        if let Some((uid, index)) = insert {
-            vm.control.record_uids.insert(index, (uid, value.clone()));
-        }
-        Ok(value)
-    })();
-    if let Object::RecordType(t) = object {
-        vm.retire_record_fields(t.fields);
+        vm.control
+            .record_uids
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;
     }
+    let fields = core::mem::take(&mut t.fields);
+    let mut object = Object::RecordType(RecordType {
+        fields,
+        ..t.clone()
+    });
+    let outcome = vm.heap.alloc_retained(&mut object);
+    if let Object::RecordType(retained) = object {
+        t.fields = retained.fields;
+    }
+    let value = outcome?;
+    if let Some((uid, index)) = insert {
+        vm.control.record_uids.insert(index, (uid, value.clone()));
+    }
+    Ok(Resolution::Published(value))
+}
+
+const NAME_BYTES_PER_SLICE: usize = 4096;
+
+#[derive(Default)]
+pub(crate) struct FieldComparison {
+    index: usize,
+    offset: usize,
+    different_name: bool,
+}
+
+impl FieldComparison {
+    fn advance(&mut self, old: &RecordType, new: &RecordType) -> Result<bool> {
+        let mut remaining = NAME_BYTES_PER_SLICE;
+        for _ in 0..CHUNK {
+            if self.index == old.fields.len() || remaining == 0 {
+                break;
+            }
+            let (a, mutable) = &old.fields[self.index];
+            let (b, other) = &new.fields[self.index];
+            // Declaration errors take precedence over any earlier name mismatch.
+            if mutable != other {
+                return Err(assertion("Incompatible nongenerative record declaration"));
+            }
+            if !self.different_name && !Arc::ptr_eq(a, b) {
+                if a.len() != b.len() {
+                    self.different_name = true;
+                } else {
+                    let n = remaining.min(a.len() - self.offset);
+                    let end = self.offset + n;
+                    remaining -= n;
+                    if a.as_bytes()[self.offset..end] != b.as_bytes()[self.offset..end] {
+                        self.different_name = true;
+                    } else if end < a.len() {
+                        self.offset = end;
+                        return Ok(false);
+                    }
+                }
+            }
+            self.index += 1;
+            self.offset = 0;
+        }
+        if self.index != old.fields.len() {
+            return Ok(false);
+        }
+        if self.different_name {
+            return Err(assertion("Incompatible nongenerative record fields"));
+        }
+        Ok(true)
+    }
+}
+
+pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
+    let outcome = (|| match resolve_type(vm, &mut t)? {
+        Resolution::Published(value) => Ok(value),
+        Resolution::Existing(value) => {
+            let old = descriptor(vm, &value)?;
+            let mut comparison = FieldComparison::default();
+            while !comparison.advance(old, &t)? {
+                vm.charge_work(0)?;
+            }
+            Ok(value)
+        }
+    })();
+    vm.retire_record_fields(t.fields);
     outcome
 }
+
+pub(crate) enum TypePhase {
+    Read {
+        cursor: Option<ListSpine>,
+        parts: [Option<Arc<str>>; 2],
+    },
+    Compare {
+        result: Bundle,
+        comparison: FieldComparison,
+    },
+    Restart,
+}
+
+impl TypePhase {
+    fn new() -> Self {
+        Self::Read {
+            cursor: None,
+            parts: [None, None],
+        }
+    }
+}
+
 pub(crate) enum RecordWork {
     Type {
         source: Value,
         descriptor: RecordType,
-        cursor: Option<ListSpine>,
-        parts: [Option<Arc<str>>; 2],
-        restarting: bool,
+        phase: TypePhase,
     },
     Instance {
         rtd: Value,
@@ -327,15 +408,19 @@ impl RecordWork {
             Self::Type {
                 source,
                 descriptor,
-                cursor,
-                ..
+                phase,
             } => {
                 sink.push(source.clone());
                 if let Some(parent) = &descriptor.parent {
                     sink.push(parent.clone());
                 }
-                if let Some(cursor) = cursor {
-                    cursor.roots(sink);
+                match phase {
+                    TypePhase::Read {
+                        cursor: Some(cursor),
+                        ..
+                    } => cursor.roots(sink),
+                    TypePhase::Compare { result, .. } => sink.push(result[0].clone()),
+                    _ => {}
                 }
             }
             Self::Instance { rtd, spine, .. } => {
@@ -375,16 +460,8 @@ impl RecordWork {
 
     pub(crate) fn restart(&mut self) {
         match self {
-            Self::Type {
-                cursor,
-                parts,
-                descriptor,
-                restarting,
-                ..
-            } => {
-                *cursor = None;
-                *parts = [None, None];
-                *restarting = !descriptor.fields.is_empty();
+            Self::Type { phase, .. } => {
+                *phase = TypePhase::Restart;
             }
             Self::Instance {
                 spine,
@@ -405,15 +482,26 @@ impl RecordWork {
             Self::Type {
                 source,
                 descriptor: ty,
-                cursor,
-                parts,
-                restarting,
+                phase,
             } => {
-                if *restarting {
-                    ty.fields.truncate(ty.fields.len().saturating_sub(CHUNK));
-                    *restarting = !ty.fields.is_empty();
-                    return Ok(None);
-                }
+                let (cursor, parts) = match phase {
+                    TypePhase::Restart => {
+                        ty.fields.truncate(ty.fields.len().saturating_sub(CHUNK));
+                        if ty.fields.is_empty() {
+                            ty.field_name_bytes = 0;
+                            *phase = TypePhase::new();
+                        }
+                        return Ok(None);
+                    }
+                    TypePhase::Compare { result, comparison } => {
+                        return if comparison.advance(descriptor(vm, &result[0])?, ty)? {
+                            Ok(Some(core::mem::take(result)))
+                        } else {
+                            Ok(None)
+                        };
+                    }
+                    TypePhase::Read { cursor, parts } => (cursor, parts),
+                };
                 let Object::Vector(input, _) = vm.heap.get(source)? else {
                     return Err(assertion("Expected record field vector"));
                 };
@@ -452,21 +540,30 @@ impl RecordWork {
                     let name = parts[1]
                         .take()
                         .ok_or_else(|| assertion("Expected symbol"))?;
+                    ty.field_name_bytes =
+                        ty.field_name_bytes.checked_add(name.len()).ok_or_else(|| {
+                            Error::allocation_failed("Record field name size overflow")
+                        })?;
                     ty.fields.push((name, mutable));
                     *cursor = None;
                     parts[0] = None;
                 }
                 // A fresh UID must never be visible if delivery storage is denied.
                 let mut result = crate::vm::return_bundle([Value::Unspecified])?;
-                let fields = core::mem::take(&mut ty.fields);
-                result[0] = make_type(
-                    vm,
-                    RecordType {
-                        fields,
-                        ..ty.clone()
-                    },
-                )?;
-                Ok(Some(result))
+                match resolve_type(vm, ty)? {
+                    Resolution::Published(value) => {
+                        result[0] = value;
+                        Ok(Some(result))
+                    }
+                    Resolution::Existing(value) => {
+                        result[0] = value;
+                        *phase = TypePhase::Compare {
+                            result,
+                            comparison: FieldComparison::default(),
+                        };
+                        Ok(None)
+                    }
+                }
             }
             Self::Instance {
                 rtd,
@@ -598,11 +695,10 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
                     declared_opaque: opaque,
                     depth: 1,
                     fields,
+                    field_name_bytes: 0,
                     offset: 0,
                 },
-                cursor: None,
-                parts: [None, None],
-                restarting: false,
+                phase: TypePhase::new(),
             };
             return vm.start_native_work(PendingWork::Record(work), true);
         }
@@ -801,6 +897,59 @@ mod tests {
     use alloc::format;
 
     #[test]
+    fn record_comparison_caps_bytes_and_preserves_declaration_precedence() {
+        let long = "界".repeat(4097);
+        let make = || RecordType {
+            name: Arc::from("test"),
+            uid: None,
+            parent: None,
+            sealed: false,
+            opaque: false,
+            declared_opaque: false,
+            depth: 1,
+            offset: 0,
+            fields: alloc::vec![(Arc::from(long.as_str()), false); 130],
+            field_name_bytes: long.len() * 130,
+        };
+        let old = make();
+        let mut new = make();
+        assert!(!Arc::ptr_eq(&old.fields[0].0, &new.fields[0].0));
+        let mut compare = FieldComparison::default();
+        let mut calls = 0;
+        loop {
+            let start = compare.index * long.len() + compare.offset;
+            let done = compare.advance(&old, &new).unwrap();
+            let end = compare.index * long.len() + compare.offset;
+            assert!((1..=4096).contains(&(end - start)));
+            calls += 1;
+            if done {
+                break;
+            }
+        }
+        assert_eq!(calls, (130 * long.len()).div_ceil(4096));
+        new.fields[0].0 = Arc::from("other");
+        new.fields[129].1 = true;
+        let mut compare = FieldComparison::default();
+        for step in [64, 128] {
+            assert!(!compare.advance(&old, &new).unwrap());
+            assert_eq!(compare.index, step);
+        }
+        assert_eq!(
+            compare.advance(&old, &new).unwrap_err().message,
+            "Incompatible nongenerative record declaration"
+        );
+        new.fields[129].1 = false;
+        let mut compare = FieldComparison::default();
+        for _ in 0..2 {
+            assert!(!compare.advance(&old, &new).unwrap());
+        }
+        assert_eq!(
+            compare.advance(&old, &new).unwrap_err().message,
+            "Incompatible nongenerative record fields"
+        );
+    }
+
+    #[test]
     fn registry_preserves_uids_through_gc_and_accepts_reuse_at_capacity() {
         fn record(uid: Arc<str>, sealed: bool) -> RecordType {
             RecordType {
@@ -812,6 +961,7 @@ mod tests {
                 declared_opaque: false,
                 depth: 1,
                 fields: Vec::new(),
+                field_name_bytes: 0,
                 offset: 0,
             }
         }

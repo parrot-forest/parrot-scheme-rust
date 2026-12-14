@@ -41,6 +41,7 @@ impl RecordTemporaryProbe {
             declared_opaque: false,
             depth: 1,
             fields: vec![(marker.clone(), false); length],
+            field_name_bytes: marker.len() * length,
             offset: 0,
         };
         let rtd = if matches!(kind, 2 | 3 | 5 | 6 | 7 | 10 | 11) {
@@ -167,6 +168,73 @@ mod tests {
     use super::*;
     use alloc::vec::Vec;
     #[test]
+    fn record_comparison_gc_restart_and_cancellation_keep_uid_intact() {
+        use crate::{
+            native_work::PendingWork,
+            records::{RecordWork, TypePhase},
+        };
+        for cancel in [false, true] {
+            let mut p = RecordTemporaryProbe::new(2, 257).unwrap();
+            let uid =
+                p.vm.control
+                    .record_uids
+                    .iter()
+                    .find(|(k, _)| k.as_ref() == "record-probe")
+                    .unwrap()
+                    .1
+                    .clone();
+            let args = p.arguments.take().unwrap();
+            let input = p.vm.roots.keep(args[5].clone()).unwrap();
+            p.vm.invoke(Value::Primitive(p.name), args).unwrap();
+            for _ in 0..10 {
+                p.vm.step(&mut None).unwrap();
+            }
+            assert!(matches!(
+                p.vm.native_work,
+                Some(PendingWork::Record(RecordWork::Type {
+                    phase: TypePhase::Compare { .. },
+                    ..
+                }))
+            ));
+            p.vm.try_collect_garbage().unwrap();
+            if !cancel {
+                let field =
+                    p.vm.list(
+                        &[
+                            Value::symbol("immutable").unwrap(),
+                            Value::symbol("different").unwrap(),
+                        ],
+                        Value::Nil,
+                        true,
+                    )
+                    .unwrap();
+                let replacement = p.vm.roots.keep(field).unwrap();
+                p.vm.set_vector_ref(&input, 0, &replacement).unwrap();
+                let mut steps = 0;
+                let error = loop {
+                    steps += 1;
+                    assert!(steps < 40);
+                    if let Err(error) = p.vm.step(&mut None) {
+                        break error;
+                    }
+                };
+                assert_eq!(error.message, "Incompatible nongenerative record fields");
+            }
+            p.recover().unwrap();
+            let original =
+                p.vm.control
+                    .record_uids
+                    .iter()
+                    .find(|(k, _)| k.as_ref() == "record-probe")
+                    .unwrap();
+            assert_eq!(original.1, uid);
+            let t = crate::records::descriptor(&p.vm, &uid).unwrap();
+            assert_eq!(t.fields.len(), 257);
+            assert_eq!(t.fields[0].0.as_ref(), "record-marker");
+        }
+    }
+
+    #[test]
     fn record_slices_bounded_progress_gc_and_cancel_at_multiple_offsets() {
         use crate::{native_work::PendingWork, records::RecordWork};
         for kind in [9, 10, 11] {
@@ -259,6 +327,15 @@ mod tests {
             match (&work, p.vm.heap.get(&value).unwrap()) {
                 (RecordWork::Type { .. }, Object::RecordType(t)) => {
                     assert_eq!(t.fields.len(), 257);
+                    let actual: usize = t.fields.iter().map(|(n, _)| n.len()).sum();
+                    assert_eq!(actual, t.field_name_bytes);
+                    assert_eq!(
+                        t.bytes(),
+                        t.name.len()
+                            + t.uid.as_ref().unwrap().len()
+                            + actual
+                            + 257 * core::mem::size_of::<(Arc<str>, bool)>()
+                    );
                     assert_eq!(t.fields[0].0.as_ref(), "changed");
                     assert!(t.fields[0].1);
                     assert_eq!(t.fields[256].0.as_ref(), "record-marker");
@@ -409,6 +486,7 @@ mod tests {
             declared_opaque: false,
             depth: 1,
             fields: vec![(marker.clone(), false); 4096],
+            field_name_bytes: marker.len() * 4096,
             offset: 0,
         }))
         .unwrap();
