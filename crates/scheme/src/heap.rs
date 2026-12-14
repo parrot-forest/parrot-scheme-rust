@@ -37,7 +37,8 @@ impl Value {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone))]
 pub(crate) enum Object {
     HostReference(crate::HostReference),
     Number(Number),

@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "checks": 7,
+  "raw_sha256": "46eee42935752bea78108d732f4f5bbe9e3b9978d27f123802c245ad8e6a88bc",
+  "stages": [
+    {
+      "name": "no_std 空用例集合",
+      "exit_code": 1
+    }
+  ],
+  "verified_task_ids": []
+}

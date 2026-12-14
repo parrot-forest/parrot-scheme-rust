@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "checks": 27,
+  "passed_cases": 27,
+  "base_profile": false,
+  "heap": {
+    "dropped_live_bytes": 0,
+    "peak_requested_bytes": 3179742
+  },
+  "stack": {
+    "reserved_bytes": 1048576,
+    "observed_used_bytes": 67152,
+    "untouched_bytes": 981424,
+    "guard_bytes": 256,
+    "guard_intact": true,
+    "corruption_self_check": true
+  },
+  "raw_sha256": "7e031c1d3ff899eff8bd43047f52a6a7495d0dfc129aca17577cf88225ac8761",
+  "verified_task_ids": [],
+  "stages": []
+}

@@ -34,20 +34,18 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
             value: None,
         });
     }
-    if !matches!(vm.heap.get(&args[0]), Ok(Object::Promise { .. })) {
+    let Ok(Object::Promise { thunk, value }) = vm.heap.get(&args[0]) else {
         return Err(Error::try_message(ErrorKind::Assertion, "Expected promise"));
-    }
-    let Object::Promise { thunk, value } = vm.heap.get(&args[0])?.clone() else {
-        unreachable!()
     };
     Ok(match name {
         "%promise-ready" => Value::Boolean(value.is_some()),
-        "%promise-thunk" => thunk,
-        "%promise-value" => {
-            value.ok_or_else(|| Error::try_message(ErrorKind::State, "Promise not yet forced"))?
-        }
+        "%promise-thunk" => thunk.clone(),
+        "%promise-value" => value
+            .as_ref()
+            .cloned()
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Promise not yet forced"))?,
         "%promise-commit" => {
-            let result = value.unwrap_or_else(|| args[1].clone());
+            let result = value.as_ref().unwrap_or(&args[1]).clone();
             vm.heap.replace(
                 &args[0],
                 Object::Promise {

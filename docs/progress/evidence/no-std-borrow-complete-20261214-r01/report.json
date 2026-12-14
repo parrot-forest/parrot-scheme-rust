@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "checks": 3363,
+  "raw_sha256": "531ed46d6a43d2448255b83df46eca144054174ac1099167df263ec4d18a3b62",
+  "summary_count": 57,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-fail-fast",
+    "-p",
+    "parrot-scheme-rust",
+    "--no-default-features",
+    "--features",
+    "test-support",
+    "--",
+    "--test-threads=8"
+  ],
+  "ignored": 0,
+  "filtered": 0,
+  "passed_tests": 3363,
+  "failed_tests": 0,
+  "execution_log_sha256": "2da5622f7d95bbbfc5e7922d67cd21c2a7296e8ca96df53288c8baa81aa7476f",
+  "stages": [],
+  "verified_task_ids": []
+}

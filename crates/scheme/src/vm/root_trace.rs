@@ -13,47 +13,11 @@ use core::task::{Context, Poll, Waker};
 use spin::Mutex;
 use triomphe::Arc;
 
-#[derive(Clone, Copy)]
-struct Control<'a> {
-    library_initializers: &'a super::control_state::Initializers,
-    record_uids: &'a [(Arc<str>, Value)],
-    condition_types: &'a alloc::collections::BTreeMap<alloc::string::String, Value>,
-    frames: &'a [Frame],
-    dynamic: &'a [Dynamic],
-    dynamic_update: &'a Option<super::dynamic_update::DynamicUpdate>,
-    activations: &'a [Activation],
-    expansion_escape: &'a Option<(Continuation, Bundle, Vec<Dynamic>)>,
-    result: &'a Option<Bundle>,
-    pending: &'a Option<(Value, Bundle)>,
-    debug_failure_frames: &'a [(usize, Value)],
-    last_code: Option<usize>,
-    diagnostic_frame: &'a Option<Frame>,
-}
-impl<'a> From<&'a State> for Control<'a> {
-    fn from(vm: &'a State) -> Self {
-        Self {
-            library_initializers: &vm.library_initializers,
-            record_uids: &vm.record_uids,
-            condition_types: &vm.condition_types,
-            frames: &vm.frames,
-            dynamic: &vm.dynamic,
-            dynamic_update: &vm.dynamic_update,
-            activations: &vm.activations,
-            expansion_escape: &vm.expansion_escape,
-            result: &vm.result,
-            pending: &vm.pending,
-            debug_failure_frames: &vm.debug_failure_frames,
-            last_code: vm.last_code,
-            diagnostic_frame: &vm.diagnostic_frame,
-        }
-    }
-}
-
 enum Node<'a> {
     Initializers(super::control_state::InitializerValues<'a>),
     Records(core::slice::Iter<'a, (Arc<str>, Value)>),
     Conditions(alloc::collections::btree_map::Values<'a, alloc::string::String, Value>),
-    Control(Control<'a>, u8),
+    Control(&'a State, u8),
     Activations(core::slice::Iter<'a, Activation>),
     Activation(&'a Activation),
     Pending(&'a Value, &'a [Value]),
@@ -175,7 +139,7 @@ impl<'a> Walk<'a> {
                     10 => self.add(Node::Records(vm.record_uids.iter()))?,
                     11 => self.add(Node::Conditions(vm.condition_types.values()))?,
                     12 => {
-                        if let Some(update) = vm.dynamic_update {
+                        if let Some(update) = &vm.dynamic_update {
                             self.add(Node::Dynamics(update.handlers().iter()))?;
                         }
                     }
@@ -235,13 +199,16 @@ impl<'a> Walk<'a> {
                     stack,
                     ..
                 } => {
-                    if self.mode.values() {
+                    if self.mode.values() && !stack.is_empty() {
                         self.add(Node::Bundles(stack.iter()))?;
-                        self.add(Node::Value(env))?;
                     }
                     if self.mode.code() {
-                        self.add(Node::Code(*function))?;
+                        if self.mode.values() {
+                            self.add(Node::Value(env))?;
+                        }
+                        return Ok(Some(Root::Code(*function)));
                     }
+                    return Ok(Some(Root::Value(env.clone())));
                 }
                 Frame::Receiver(value) => {
                     if self.mode.values() {
@@ -322,8 +289,14 @@ impl<'a> Walk<'a> {
             }
             Node::Bundles(mut bundles) => {
                 if let Some(bundle) = bundles.next() {
-                    self.add(Node::Bundles(bundles))?;
-                    self.add(Node::Values(bundle.iter()))?;
+                    if !bundles.as_slice().is_empty() {
+                        self.add(Node::Bundles(bundles))?;
+                    }
+                    match bundle.as_slice() {
+                        [] => {}
+                        [value] => return Ok(Some(Root::Value(value.clone()))),
+                        many => self.add(Node::Values(many.iter()))?,
+                    }
                 }
             }
             Node::Values(mut values) => {
@@ -411,7 +384,7 @@ pub(super) fn control(
     values.check()?;
     code.check()?;
     scan.checkpoint()?;
-    let mut walk = Walk::new(Node::Control(Control::from(&*vm.control), 0), Mode::Both)?;
+    let mut walk = Walk::new(Node::Control(&vm.control, 0), Mode::Both)?;
     while !walk.pending.is_empty() {
         scan.visit()?;
         match walk.step()? {
@@ -433,16 +406,36 @@ struct Page {
 impl Page {
     fn new() -> Self {
         Self {
-            roots: core::array::from_fn(|_| None),
+            roots: [const { None }; 64],
             len: 0,
             visits: 0,
         }
+    }
+
+    fn clear(&mut self) {
+        for slot in &mut self.roots[..self.len] {
+            *slot = None;
+        }
+        self.len = 0;
+    }
+
+    fn fill(&mut self, walk: &mut Walk<'_>) -> Result<()> {
+        debug_assert_eq!(self.len, 0);
+        self.visits = 0;
+        while self.visits < self.roots.len() && !walk.pending.is_empty() {
+            if let Some(root) = walk.step()? {
+                self.roots[self.len] = Some(root);
+                self.len += 1;
+            }
+            self.visits += 1;
+        }
+        Ok(())
     }
 }
 type Mailbox = Arc<CursorStorage>;
 struct CursorStorage {
     source: Source,
-    page: Mutex<Option<Page>>,
+    page: Mutex<Page>,
     retired: Option<super::retirement::RetiredContinuation>,
 }
 enum Source {
@@ -456,19 +449,11 @@ async fn walk_owned(mailbox: Mailbox) -> Result<()> {
     let node = match &mailbox.source {
         Source::Retired => unreachable!("retired cursor cannot start tracing"),
         Source::Continuation(source) => Node::Continuation(source),
-        Source::Control(source) => Node::Control(Control::from(&**source), 0),
+        Source::Control(source) => Node::Control(source, 0),
     };
     let mut walk = Walk::new(node, Mode::Both)?;
     loop {
-        let mut page = Page::new();
-        while page.visits < 64 && !walk.pending.is_empty() {
-            if let Some(root) = walk.step()? {
-                page.roots[page.len] = Some(root);
-                page.len += 1;
-            }
-            page.visits += 1;
-        }
-        *mailbox.page.lock() = Some(page);
+        mailbox.page.lock().fill(&mut walk)?;
         if walk.pending.is_empty() {
             return Ok(());
         }
@@ -503,7 +488,7 @@ impl OwnedRoots {
     fn from_source(source: Source) -> Result<Self> {
         let mailbox = Arc::try_new(CursorStorage {
             source,
-            page: Mutex::new(None),
+            page: Mutex::new(Page::new()),
             retired: None,
         })
         .map_err(|_| Error::allocation_failed("Continuation root page allocation failed"))?;
@@ -534,7 +519,7 @@ impl OwnedRoots {
             let storage = Arc::get_mut(&mut self.mailbox)
                 .expect("only the private future shares cursor storage");
             // At most one 64-root page; never combine it with tree traversal.
-            storage.page.get_mut().take();
+            storage.page.get_mut().clear();
             match core::mem::replace(&mut storage.source, Source::Retired) {
                 Source::Continuation(source) => {
                     if let Some(last) = Arc::into_unique(source) {
@@ -569,6 +554,7 @@ impl OwnedRoots {
         }
         let result = self.advance_inner(values, code, cancellation);
         if result.is_err() {
+            self.mailbox.page.lock().clear();
             self.failed = true;
         }
         result
@@ -600,20 +586,22 @@ impl OwnedRoots {
             }
             Poll::Pending => false,
         };
-        let page = self.mailbox.page.lock().take();
-        if let Some(page) = page {
+        {
+            let mut page = self.mailbox.page.lock();
             #[cfg(test)]
             {
                 self.visits += page.visits;
             }
-            for root in page.roots.into_iter().take(page.len).flatten() {
-                match root {
+            let len = page.len;
+            for slot in &mut page.roots[..len] {
+                match slot.take().expect("filled cursor page") {
                     Root::Value(value) => values.push(value),
                     Root::Code(function) => code.push(function),
                 }
                 values.check()?;
                 code.check()?;
             }
+            page.len = 0;
         }
         if let Some(token) = cancellation {
             token.check()?;

@@ -1442,6 +1442,34 @@ mod tests {
     }
 
     #[test]
+    fn fallback_library_closure_can_retry_after_heap_refusal() {
+        let mut vm = Vm::default();
+        let library = usize::MAX;
+        let live = vm.heap.live;
+        let frames = vm.control.frames.len();
+        let limit = vm.heap.set_test_object_limit(live);
+        assert_eq!(
+            vm.invoke_library(library, Some(0)).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert_eq!(vm.heap.live, live);
+        assert_eq!(vm.control.frames.len(), frames);
+        assert!(vm.control.pending.is_none());
+        assert!(!vm.library_states.contains_key(&library));
+
+        vm.heap.set_test_object_limit(limit);
+        assert!(vm.invoke_library(library, Some(0)).unwrap());
+        let (procedure, args) = vm.control.pending.as_ref().unwrap();
+        assert!(args.is_empty());
+        assert!(
+            matches!(vm.heap.get(procedure), Ok(Object::Closure { function: 0, env }) if *env == vm.global)
+        );
+        assert_eq!(vm.library_states.get(&library), Some(&false));
+        vm.complete_library_initialization(library).unwrap();
+        assert!(!vm.invoke_library(library, Some(0)).unwrap());
+    }
+
+    #[test]
     fn library_admission_frame_failure_allows_retry_before_initializer_runs() {
         let mut vm = Vm::default();
         let library = usize::MAX;

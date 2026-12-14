@@ -436,6 +436,12 @@ fn number(vm: &mut Vm, n: usize) -> Result<Value> {
 fn ret(v: Value) -> Result<Action> {
     Action::return_values([v])
 }
+// Port procedures taking an explicit port have at least one argument slot.
+fn return_port_result(args: &mut Bundle, result: Value) -> Action {
+    args.truncate(1);
+    args[0] = result;
+    Action::Return(core::mem::take(args))
+}
 pub(crate) fn result_data(vm: &mut Vm, data: &[u32], textual: bool) -> Result<Value> {
     if textual {
         vm.heap.alloc(Object::String(
@@ -912,22 +918,25 @@ fn read_unit(vm: &mut Vm, value: Value, name: &str) -> Result<Action> {
     if eof_query {
         return ret(Value::Boolean(unit.is_none()));
     }
+    let position = p.position;
+    let exhausted = p.exhausted;
     let Some(c) = unit else {
-        if consume && p.exhausted {
-            vm.heap.set_port_cursor(&value, p.position, false)?;
+        let result = ret(vm.eof.clone())?;
+        if consume && exhausted {
+            vm.heap.set_port_cursor(&value, position, false)?;
         }
-        return ret(vm.eof.clone());
+        return Ok(result);
     };
-    if consume {
-        vm.heap
-            .set_port_cursor(&value, p.position + 1, p.exhausted)?;
-    }
     let result = if textual {
         Value::Character(char::from_u32(c).expect("port scalar"))
     } else {
         number(vm, c as usize)?
     };
-    ret(result)
+    let result = ret(result)?;
+    if consume {
+        vm.heap.set_port_cursor(&value, position + 1, exhausted)?;
+    }
+    Ok(result)
 }
 
 /// 先分片寻找行尾或解码错误，再按实际行长分配结果。
@@ -2126,7 +2135,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                     p.exhausted = false;
                     store(vm, &value, p)?;
                 }
-                return ret(vm.eof.clone());
+                return Ok(return_port_result(a, vm.eof.clone()));
             }
             let end = p.position + count.min(p.data.len() - p.position);
             vm.charge((end - p.position) as u64)?;
@@ -2138,11 +2147,15 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                 store(vm, &value, p)?;
                 return io_failure(vm, value, "&i/o-decoding", vec![], false);
             }
-            let result = if into {
+            if into {
                 let start = integer(vm, &a[2], usize::MAX)?;
                 let units = &p.data[p.position..end];
-                let count = number(vm, units.len())?;
+                let result = number(vm, units.len())?;
                 let range = start..start + units.len();
+                // fill has already published any fetched input. Target kind,
+                // mutability and range were checked before filling the port.
+                vm.heap
+                    .set_port_cursor(&value, end, p.exhausted && units.len() == count)?;
                 if textual {
                     let target = &mut vm.heap.writable_chars(&a[1])?[range];
                     for (slot, &unit) in target.iter_mut().zip(units) {
@@ -2154,10 +2167,9 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                         *slot = unit as u8;
                     }
                 }
-                count
-            } else {
-                result_data(vm, &p.data[p.position..end], textual)?
-            };
+                return Ok(return_port_result(a, result));
+            }
+            let result = result_data(vm, &p.data[p.position..end], textual)?;
             let consumed = end - p.position;
             p.position = end;
             if all && consumed == count {
@@ -2180,7 +2192,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                 p.exhausted = false;
             }
             store(vm, &value, p)?;
-            return ret(result);
+            return Ok(return_port_result(a, result));
         }
         _ => {
             return Err(Error::try_message(
@@ -2214,6 +2226,40 @@ mod output_slice_tests {
             })
             .unwrap(),
         ));
+    }
+
+    #[test]
+    fn read_into_rejected_revision_preserves_destination_and_input() {
+        for textual in [true, false] {
+            let mut vm = Vm::default();
+            let mut p = Port::new(vec![65, 90], textual, true, false);
+            p.revision = u64::MAX;
+            let port = vm.heap.alloc(Object::Port(p)).unwrap();
+            let buffer = vm
+                .heap
+                .alloc(if textual {
+                    Object::String(vec!['.'], true)
+                } else {
+                    Object::Bytevector(vec![0], true)
+                })
+                .unwrap();
+            let zero = number(&mut vm, 0).unwrap();
+            let one = number(&mut vm, 1).unwrap();
+            let op = if textual {
+                "get-string-n!"
+            } else {
+                "get-bytevector-n!"
+            };
+            let result = call(&mut vm, op, vec![port.clone(), buffer.clone(), zero, one]);
+            assert!(matches!(result, Err(e) if e.kind == ErrorKind::Resource));
+            let input = port_ref(&vm, &port).unwrap();
+            assert_eq!((input.position, input.revision), (0, u64::MAX));
+            match vm.heap.get(&buffer).unwrap() {
+                Object::String(chars, true) => assert_eq!(chars, &['.']),
+                Object::Bytevector(bytes, true) => assert_eq!(bytes, &[0]),
+                _ => panic!("expected mutable buffer"),
+            }
+        }
     }
 
     #[test]

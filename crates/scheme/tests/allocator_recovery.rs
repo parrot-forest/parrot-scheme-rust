@@ -11877,3 +11877,73 @@ fn port_return_storage_preserves_cursor_and_extractor_contents_on_refusal() {
         &format!("(and (equal? saved {wanted}) (= (port-position p) 0))"),
     );
 }
+
+#[test]
+fn memory_port_chunk_refusal_preserves_cursor_and_destination() {
+    const NAME: &str = "memory_port_chunk_refusal_preserves_cursor_and_destination";
+    const CHILD: &str = "PARROT_SCHEME_MEMORY_PORT_CHUNK";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["text", "bytes", "text-into", "bytes-into", "char", "u8"],
+        );
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    if mode == "char" || mode == "u8" {
+        let (open, op, expected) = if mode == "char" {
+            ("(open-string-input-port \"λz\")", "get-char", "#\\λ")
+        } else {
+            (
+                "(open-bytevector-input-port #vu8(255 122))",
+                "get-u8",
+                "255",
+            )
+        };
+        check_call_recovery(
+            op,
+            &format!("(define p {open}) (define saved #f)"),
+            &format!("(set! saved ({op} p))"),
+            "(and (not saved) (= (port-position p) 0))",
+            &format!("(and (equal? saved {expected}) (= (port-position p) 1))"),
+        );
+        return;
+    }
+    let (source, destination, original, filled, chunk, get) = if mode.starts_with("text") {
+        (
+            "(open-string-input-port \"abz\")",
+            "(make-string 4 #\\.)",
+            "\"....\"",
+            "\".ab.\"",
+            "\"ab\"",
+            "get-string-n",
+        )
+    } else {
+        (
+            "(open-bytevector-input-port #vu8(97 98 122))",
+            "(make-bytevector 4 0)",
+            "#vu8(0 0 0 0)",
+            "#vu8(0 97 98 0)",
+            "#vu8(97 98)",
+            "get-bytevector-n",
+        )
+    };
+    let into = mode.ends_with("-into");
+    let setup = format!("(define p {source}) (define buf {destination}) (define saved #f)");
+    let op = if into {
+        format!("{get}!")
+    } else {
+        get.to_string()
+    };
+    let args = if into { "p buf 1 2" } else { "p 2" };
+    let expected = if into { "2" } else { chunk };
+    let content = if into { filled } else { original };
+    check_call_recovery(
+        &op,
+        &setup,
+        &format!("(set! saved ({op} {args}))"),
+        &format!("(and (not saved) (= (port-position p) 0) (equal? buf {original}))"),
+        &format!("(and (equal? saved {expected}) (= (port-position p) 2) (equal? buf {content}))"),
+    );
+}

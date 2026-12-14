@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T05:28:25.721131+00:00",
-  "scope_change": "本批新增 .714 至 .718 五个小步，移除 0 项。正式接入及候选验收分别记录。",
-  "headline": "Rust 主仓、端口返回与工作区回归",
+  "updated": "2026-12-14T05:58:43.196285+00:00",
+  "scope_change": "验证 .717、.718，新增并验证 .719、.720 和 T05-04.50。移除 0 项。",
+  "headline": "控制根、端口读取与堆对象复验",
   "current_task_id": "T04-03",
-  "current_detail": "操作数及 GC 分配拒绝套件通过 std 52 项、no_std 43 项，另通过格式与两种配置的 Clippy。 完整工作区 3965/3965 通过，JVM 1450 个方法的 4638/4638 个断言通过。嵌入探针用 opt-level=1，保留 20 秒门限。 cf309f1e 的 std 和 no_std 各测量 284 处。217 处有执行计数，3 处为零，64 处起点没有 LLVM 映射。源码区域执行次数与失败恢复的断言分别记录。 未优化深控制栈探针耗时仍待处理。",
+  "current_detail": "深控制栈未优化门限 20 秒，三次实测 14.54、14.52、14.45 秒。已接入端口返回修复、空语法尾部和库闭包测试，以及 Promise 借用修订。正式未优化工作区 3969/3969，JVM 1450 个方法的 4638/4638 个断言通过。 no_std 核心全套 3363 项通过、0 项失败、0 项忽略、0 项过滤。 Cortex-M7 仿真基础配置通过 14/14，完整配置通过 27/27。两种配置 VM 释放后存活字节均为 0。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,188 @@
     }
   ],
   "batches": [
+    {
+      "id": "mcu-borrow-full-20261214-r01",
+      "title": "Cortex-M7 固件分片与额度仿真",
+      "detail": "完整配置通过 27 项。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/mcu-borrow-full-20261214-r01/report.json",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "903faf7a6845c06d95e090edba804b719bfedafcab9d3681b6157973f4c316a3"
+    },
+    {
+      "id": "mcu-borrow-base-20261214-r03",
+      "title": "Cortex-M7 固件分片与额度仿真",
+      "detail": "基础配置 1 MiB 堆，14 项通过。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/mcu-borrow-base-20261214-r03/report.json",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4588013bfa895df352882f5a350ee4573fce3abe1ca5f01090831c41f7910e66"
+    },
+    {
+      "id": "mcu-borrow-base-20261214-r02",
+      "title": "Cortex-M7 固件分片与额度仿真",
+      "detail": "列表分片已通过，旧工作额度测试要求每次维护都增加额度而失败。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/mcu-borrow-base-20261214-r02/report.json",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c20662285cfbd2f94fc16e733aafd47fdb05b5998ab68c8483651d64aa830595"
+    },
+    {
+      "id": "mcu-borrow-base-20261214-r01",
+      "title": "Cortex-M7 固件分片与额度仿真",
+      "detail": "旧固件把维护调度计入列表处理用量，分片差值断言失败。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/mcu-borrow-base-20261214-r01/report.json",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "960cf67c9306d65482c7479567b0bb40c354f1292c5fec25017b197998f7f602"
+    },
+    {
+      "id": "no-std-borrow-complete-20261214-r01",
+      "title": "no_std 核心及 test-support 无过滤回归",
+      "detail": "no_std 核心全套 3363 项通过、0 项失败、0 项忽略、0 项过滤。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/no-std-borrow-complete-20261214-r01/report.json",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "af4da6cf5eaf1934fae98ba667704ff434d451d710b597a32c20f14357f5a57e"
+    },
+    {
+      "id": "java-current-borrow-final-20261214-r01",
+      "title": "最终合批源码的完整工作区与 JVM 断言",
+      "detail": "正式未优化工作区 3969/3969，JVM 1450 个方法的 4638/4638 个断言通过。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/java-current-borrow-final-20261214-r01/report.json",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b24cbcbd83c7cabc9cd6ab39b92e1359e6559ab61f7b8a8e7a08f8b5e80757e"
+    },
+    {
+      "id": "object-borrow-20261214-r01",
+      "title": "no_std 测试筛选的原始失败",
+      "detail": "一个仅 std 提供的调度用例在 no_std 下筛选出 0 项。修订后的批次改用两种配置均具备的 Promise 与分配恢复测试。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/object-borrow-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "897f3dd39c4767bf1b1b71aa1cd95c820ff171fc74cdff7a7fb761b6aacebc2c"
+    },
+    {
+      "id": "object-borrow-20261214-r02",
+      "title": "生产堆对象逐字段借用与源码清单复验",
+      "detail": "Promise 借用堆对象，只复制返回或缓存的值。生产配置移除了 29 个由通用 Clone 生成的变体构造位置，两种配置仍包含 29 种对象，当前清单各有 255 处。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/object-borrow-20261214-r02/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "40e6c4b2faecdbe1147a3d501c65ceb9bcacb126c805212c2dbcbbec1f938c5e"
+    },
+    {
+      "id": "port-scalar-initial-20261214-r01",
+      "title": "端口读取拒绝后状态改变的原始反例",
+      "detail": "原实现有 4 个子进程检出状态不一致。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-scalar-initial-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a42c71a95222d7afd897a50ff696d787bdf95374c1e4d7a02802c0a85b497963"
+    },
+    {
+      "id": "port-chunk-initial-20261214-r01",
+      "title": "端口读取拒绝后状态改变的原始反例",
+      "detail": "原实现有 8 个子进程检出状态不一致。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-chunk-initial-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bb40b364e75af2a725c4d41d147a107b3e4f33c0775de0bbbbecf6df7b0367c"
+    },
+    {
+      "id": "port-chunk-20261214-r01",
+      "title": "端口读取的游标和目标缓冲区原子性",
+      "detail": "字符、字节及四种分块读取在分配失败后保留输入位置和调用方缓冲区。两种配置各验证六种读取、两种拒绝策略，另测端口修订号上限。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-chunk-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e09942fc7c53c7ebc199075dd160d9b67923d92f2e7bfc691c019d872b418990"
+    },
+    {
+      "id": "java-current-control-roots-20261214-r01",
+      "title": "最新正式工作区和未优化 JVM 映射验收",
+      "detail": "两个恢复测试已合入正式工作区。两种配置均验证 3 个原零计数位置，每处各命中 2 次。 未优化原始探针连续三次用时 14.54、14.52、14.45 秒，门限为 20 秒。 正式工作区 3967/3967，JVM 1450 个方法的 4638/4638 个断言均通过。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/java-current-control-roots-20261214-r01/report.json",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8923cdd8a633678d5e8495f899ad2c31287b0e5078b44ecc0249392a6cbecf55"
+    },
+    {
+      "id": "control-root-perf-20261214-r01",
+      "title": "控制根扫描页复用与未优化耗时复验",
+      "detail": "未优化原始探针连续三次用时 14.54、14.52、14.45 秒，门限为 20 秒。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/control-root-perf-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d21d556f1a8626b2c65eb026872bd055dd1fbd5eb44bdd9c433b52e17f77ec84"
+    },
+    {
+      "id": "object-site-cases-20261214-formal-r01",
+      "title": "语法空尾与库初始化回退测试正式接入",
+      "detail": "两个恢复测试已合入正式工作区。两种配置均验证 3 个原零计数位置，每处各命中 2 次。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/object-site-cases-20261214-formal-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3aa34e46a211dcd2541755c4530285b273f64ed23ed5b9f3c7bf751ec564237f"
+    },
     {
       "id": "code-directory-port-20261214-r01",
       "title": "正式 Rust 主仓与进度页目录核对",
@@ -147392,14 +147574,14 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T05:28:25.721131+00:00",
+    "verified_at": "2026-12-14T05:58:43.196285+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "Rust 源码、Cargo 工作区、宿主 SDK 和进度文档的正式交付仓库。",
-        "git": "main 已接入本批修订，精确 HEAD 见本机在线目录。",
-        "relation": "远端已接入四个端口实现与测试文件，以及一个操作数测试文件。"
+        "git": "main，正式源码已包括控制根扫描性能修订，在线清单记录最新 HEAD。",
+        "relation": "主仓包含控制根、端口读取恢复、Promise 借用和补充测试，已与远端逐项核对。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -147412,7 +147594,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式构建根 453 项来源与流式读取最终归档逐项一致。",
+        "git": "使用独立构建目录对最终 453 份源码进行限定及合批验证。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -147423,11 +147605,11 @@
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
-        "name": "空语法尾部与库初始化闭包候选",
+        "name": "空语法尾部与库初始化闭包测试（已接入正式）",
         "path": "独立候选/object-site-cases-20261214",
         "role": "两个待接入的堆对象分配失败与恢复测试。",
-        "git": "双配置均确认了 3 个位置实际执行以及恢复断言。",
-        "relation": "本机保存两个测试文件，远端保存完整候选、MIR 清单与覆盖率报告。"
+        "git": "两个测试文件已与远端正式源码摘要核对。",
+        "relation": "正式 Rust 仓库已包含两个测试。"
       },
       {
         "name": "端口返回存储候选（已接入正式）",

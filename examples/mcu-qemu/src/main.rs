@@ -40,10 +40,19 @@ fn check_sliced_work_budget() {
     vm.start("(let loop () (loop))").unwrap();
     let mut used = vm.resources().work_units;
     let mut yields = 0;
+    let mut maintenance_polls = 0;
     loop {
+        let before = vm.statistics().instructions;
         match vm.run_slice(7) {
             Ok(RunState::Yielded) => {
                 let next = vm.resources().work_units;
+                if next == used {
+                    assert_eq!(vm.statistics().instructions, before);
+                    maintenance_polls += 1;
+                    assert!(maintenance_polls < 100_000);
+                    continue;
+                }
+                maintenance_polls = 0;
                 assert!(used < next && next <= WORK);
                 used = next;
                 yields += 1;
@@ -156,6 +165,20 @@ fn check_stream_recovery() {
     );
 }
 
+// A scheduler poll can retire storage or traverse GC roots without advancing
+// Scheme. Count the same language steps for both input sizes while giving
+// maintenance a bounded number of single-poll slices to finish.
+fn next_language_step(vm: &mut Vm) -> RunState {
+    let before = vm.statistics().instructions;
+    for _ in 0..100_000 {
+        let state = vm.run_slice(1).unwrap();
+        if !matches!(state, RunState::Yielded) || vm.statistics().instructions != before {
+            return state;
+        }
+    }
+    panic!("VM maintenance prevented Scheme progress");
+}
+
 fn check_utf_slices(vm: &mut Vm) {
     vm.eval("(define utf-input #f)").unwrap();
     for (width, encode, name) in [
@@ -184,7 +207,7 @@ fn check_utf_slices(vm: &mut Vm) {
                 .unwrap();
             vm.start(&program).unwrap();
             loop {
-                match vm.run_slice(1).unwrap() {
+                match next_language_step(vm) {
                     RunState::Complete(result) => {
                         assert_eq!(result.values, [alloc::format!("{expected}")]);
                         break;
@@ -213,7 +236,7 @@ fn check_normalization_slices(vm: &mut Vm) {
                 "(let ((s (string-normalize-{form} normalize-input))) (list (string-length s) (char->integer (string-ref s 0))))"
             )).unwrap();
             loop {
-                match vm.run_slice(1).unwrap() {
+                match next_language_step(vm) {
                     RunState::Complete(result) => {
                         assert_eq!(result.values, [alloc::format!("({} 769)", count + 1)]);
                         break;
@@ -248,7 +271,7 @@ fn check_bytevector_slices(vm: &mut Vm) {
         }
         vm.start("(bytevector=? left right)").unwrap();
         loop {
-            match vm.run_slice(1).unwrap() {
+            match next_language_step(vm) {
                 RunState::Yielded => {
                     yields[slot] += 1;
                     assert!(yields[slot] < 128);
@@ -279,7 +302,7 @@ fn check_bytevector_copy_slices(vm: &mut Vm) {
         vm.eval(&alloc::format!("(set! copy-source (make-bytevector {length} 73)) (bytevector-u8-set! copy-source 256 39)")).unwrap();
         vm.start("(let ((b (bytevector-copy copy-source))) (list (bytevector-length b) (bytevector-u8-ref b 256)))").unwrap();
         loop {
-            match vm.run_slice(1).unwrap() {
+            match next_language_step(vm) {
                 RunState::Yielded => {
                     yields[slot] += 1;
                     assert!(yields[slot] < 128);
@@ -313,7 +336,7 @@ fn check_list_shape_slices(vm: &mut Vm) {
             .unwrap();
             vm.start(&source).unwrap();
             loop {
-                match vm.run_slice(1).unwrap() {
+                match next_language_step(vm) {
                     RunState::Yielded => {
                         yields[index] += 1;
                         assert!(yields[index] < 64);
@@ -335,7 +358,7 @@ fn check_list_shape_slices(vm: &mut Vm) {
         vm.start(&source).unwrap();
         let mut inside = 0;
         for _ in 0..yields[1] {
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            assert!(matches!(next_language_step(vm), RunState::Yielded));
             if vm.debug_event().procedure == name {
                 inside += 1;
                 if inside == 3 {
@@ -372,7 +395,7 @@ fn check_list_conversion_slices(vm: &mut Vm) {
             vm.start(&alloc::format!("({inspect} ({op} conversion-source))"))
                 .unwrap();
             loop {
-                match vm.run_slice(1).unwrap() {
+                match next_language_step(vm) {
                     RunState::Yielded => {
                         yields[i] += 1;
                         assert!(yields[i] < 64);

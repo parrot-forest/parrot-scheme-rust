@@ -63,6 +63,27 @@ mod syntax_subtree_copy_tests {
     }
 
     #[test]
+    fn materializing_an_empty_suffix_preserves_its_context_after_heap_refusal() {
+        let mut vm = Vm::default();
+        let parent = triomphe::Arc::new(Wrapped {
+            datum: Datum::List(vec![Datum::Boolean(true, None)], None, None).into(),
+            context: triomphe::Arc::new(Context::default()),
+        });
+        let suffix = Cursor::Wrapped(parent.clone(), 1);
+        let live = vm.heap.live;
+        let limit = vm.heap.set_test_object_limit(live);
+        assert!(matches!(suffix.materialize(&mut vm), Err(e) if e.kind == ErrorKind::Resource));
+        assert_eq!(vm.heap.live, live);
+        vm.heap.set_test_object_limit(limit);
+        let value = suffix.materialize(&mut vm).unwrap();
+        let Object::Syntax(syntax) = vm.heap.get(&value).unwrap() else {
+            panic!("expected an empty syntax list");
+        };
+        assert!(matches!(syntax.datum.as_ref(), Datum::List(items, None, _) if items.is_empty()));
+        assert!(triomphe::Arc::ptr_eq(&syntax.context, &parent.context));
+    }
+
+    #[test]
     fn materializing_a_suffix_charges_only_its_retained_elements_and_tail() {
         let mut vm = Vm::default();
         let parent = triomphe::Arc::new(Wrapped {

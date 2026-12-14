@@ -1,0 +1,40 @@
+{
+  "passed": false,
+  "checks": 8,
+  "raw_sha256": "ff94e825193865a6842576f0b3e0401ce08307de4e0dfe830cca084422aac992",
+  "stages": [
+    {
+      "name": "text",
+      "exit_code": 101
+    },
+    {
+      "name": "text:persistent",
+      "exit_code": 101
+    },
+    {
+      "name": "bytes",
+      "exit_code": 101
+    },
+    {
+      "name": "bytes:persistent",
+      "exit_code": 101
+    },
+    {
+      "name": "text-into",
+      "exit_code": 101
+    },
+    {
+      "name": "text-into:persistent",
+      "exit_code": 101
+    },
+    {
+      "name": "bytes-into",
+      "exit_code": 101
+    },
+    {
+      "name": "bytes-into:persistent",
+      "exit_code": 101
+    }
+  ],
+  "verified_task_ids": []
+}

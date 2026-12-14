@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": 10,
+  "timings_seconds": [
+    14.535724367015064,
+    14.521819174056873,
+    14.453158154035918
+  ],
+  "test_opt_level": "0",
+  "tests": {
+    "std-gc-and-vm": 1231,
+    "std-retirement": 1,
+    "no_std-gc-and-vm": 1123,
+    "no_std-retirement": 1
+  },
+  "test_binary_sha256": "cf469ff9c564cb670a5b9b67b34d218951f2127c6602f805801caed94e5ac89f",
+  "raw_sha256": "256ad615070e0962c3d7d31a244407f3bb528db292ed7e2f8633548450e8249c",
+  "verified_task_ids": []
+}
