@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T21:35:28.231113+00:00",
-  "scope_change": "新增 2 项已验证步骤，更新 .1660。删除 0 项。",
-  "headline": "当前 JVM 的 R6RS 索引复验通过，8426 条关联已核对",
+  "updated": "2026-12-14T21:42:40.317942+00:00",
+  "scope_change": "更新 .1645、.1652 和 .1653。关闭 .1658、.1660，新增 1 个已验证步骤，删除 0 项。",
+  "headline": "宿主修复发行已核对 17 份收据，共 19 份",
   "current_task_id": "T06-04",
-  "current_detail": "当前 JVM be9e30cb。748 个声明、493 项义务，1220 个工作区测试和 4 个独立探针均可追溯。探针共 18 次进程执行。继续 .1652 四包重建，M7 完整固件已通过，重放包另验。",
+  "current_detail": "SDK 离线重建 7503 项逐名通过，CLI 原包 1400 项、六份输入 12 项、M7 三固件 14、1、1407 项重放通过。SDK 096ff068 已启动两小时长稳。ARM64 与 RK3576 仿真继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-host-account-20261215-r01-mid",
+      "title": "宿主修复发行已核对 17 份收据，共 19 份",
+      "detail": "SDK 离线重建 7503 项逐名通过，CLI 原包 1400 项、六份输入 12 项、M7 三固件 14、1、1407 项重放通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-host-account-20261215-r01-mid/report.json",
+      "sha256": "3ba0fb6c50b20c32d2e928ba54b703a100513215dcef91645343822e3ccbf048"
+    },
     {
       "id": "standard-index-be9e30cb-20261215-r01",
       "title": "当前 JVM 的 R6RS 索引复验通过，8426 条关联已核对",
@@ -148491,7 +148504,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T21:35:28.231113+00:00",
+    "verified_at": "2026-12-14T21:42:40.317942+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
