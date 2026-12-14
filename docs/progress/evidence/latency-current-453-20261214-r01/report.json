@@ -1,0 +1,64 @@
+{
+  "rounds": 16,
+  "tests": 112,
+  "source_unchanged": true,
+  "summary": {
+    "10000-live-pairs": {
+      "samples": 16,
+      "min_ns": 283232,
+      "median_ns": 288692,
+      "p95_ns": 294312,
+      "max_ns": 294312
+    },
+    "64-instructions": {
+      "samples": 51184,
+      "min_ns": 9411,
+      "median_ns": 10561,
+      "p95_ns": 27892,
+      "max_ns": 65083
+    },
+    "reader_source_identity": {
+      "samples": 16,
+      "min_ns": 1870,
+      "median_ns": 3460,
+      "p95_ns": 4400,
+      "max_ns": 4400
+    },
+    "retired-pairs": {
+      "samples": 16,
+      "min_ns": 79854,
+      "median_ns": 86344,
+      "p95_ns": 96793,
+      "max_ns": 96793
+    },
+    "runtime_decimal": {
+      "samples": 16,
+      "min_ns": 88833,
+      "median_ns": 92214,
+      "p95_ns": 98734,
+      "max_ns": 98734
+    },
+    "runtime_tail": {
+      "samples": 16,
+      "min_ns": 91703,
+      "median_ns": 95744,
+      "p95_ns": 102284,
+      "max_ns": 102284
+    },
+    "start_parse_expand_compile": {
+      "samples": 16,
+      "min_ns": 151016,
+      "median_ns": 204548,
+      "p95_ns": 243220,
+      "max_ns": 243220
+    }
+  },
+  "probe_sha256": "c431dbf374cdae6e16dc2ef519726c9bad939e65da98b76e1cadbc2403893302",
+  "driver_sha256": "03ca286da68f6f5d85add3652a163ffd9c265e1eb07f21ca1bfeb9dafcfe8921",
+  "binary_sha256": "c30f3aaab0e27c64db0409b95da5c88cc3a0fe117d45ec1030527c569591a268",
+  "passed": true,
+  "checks": 112,
+  "raw_sha256": "75b68a0072007bcbd9d2b697ed48ad854efbc8e5b8f201d065303bfe0b6d05e6",
+  "source_count": 453,
+  "verified_task_ids": []
+}
