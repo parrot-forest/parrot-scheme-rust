@@ -41,16 +41,17 @@ def build(work, profile):
     return binary
 
 
-def invoke(binary, full, start, end):
-    env = dict(os.environ, SWEEP_FULL=str(int(full)), SWEEP_START=str(start), SWEEP_END=str(end))
+def invoke(binary, full, libraries, start, end):
+    env = dict(os.environ, SWEEP_FULL=str(int(full)), SWEEP_START=str(start), SWEEP_END=str(end),
+               SWEEP_LIBRARIES="\n".join(libraries))
     return subprocess.run([binary, "--exact", "startup_sweep", "--nocapture", "--test-threads=1"],
                           env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, timeout=180)
 
 
 def check(job):
-    mode, binary, full, total, start, end = job
-    result = invoke(binary, full, start, end)
+    mode, binary, full, libraries, total, start, end = job
+    result = invoke(binary, full, libraries, start, end)
     trace = re.findall(r"at=(\d+) persistent=(true|false)", result.stdout)
     expected = [(str(i), flag) for i in range(start, end + 1) for flag in ("false", "true")]
     passed = (result.returncode == 0 and trace == expected
@@ -68,7 +69,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", required=True)
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--library", action="append", default=[], metavar="NAME",
+                        help="只验证指定库组合，默认包含 base。每个库传一次，例如 --library 'io ports'")
     args = parser.parse_args()
+    if any(not name.strip() or "\n" in name or "\r" in name for name in args.library):
+        parser.error("库名必须为非空单行文本")
     if (ROOT != Path.home() / "parrot/lang/scheme" or Path.cwd() != ROOT
             or not re.fullmatch("[a-z0-9-]{1,80}", args.batch) or not 1 <= args.jobs <= 32):
         parser.error("只允许指定远端目录，批次名使用小写字母、数字、短横线，并发 1 至 32")
@@ -88,18 +93,21 @@ def main():
     shutil.copyfile(PROBE, probe)
     initial = source_digests(work)
     jobs, bins, rows = [], {}, []
+    libraries = tuple(dict.fromkeys(args.library))
+    modes = (False,) if libraries else (False, True)
     for profile in ["std", "nostd"]:
         binary = build(work, profile)
         bins[profile] = dict(path=str(binary.relative_to(work)), sha256=digest(binary), counts={})
-        for full in (False, True):
-            run = invoke(binary, full, 0, 0)
-            run.check_returncode()
+        for full in modes:
+            run = invoke(binary, full, libraries, 0, 0)
+            if run.returncode:
+                raise RuntimeError(f"{profile} 初始化失败\n{run.stdout[-1200:]}")
             total, = re.findall(r"total=(\d+)", run.stdout)
             count = int(total)
             if count == 0:
                 raise ValueError("未测得启动分配")
             bins[profile]["counts"][str(int(full))] = count
-            jobs.extend((profile, binary, full, count, i, min(i + 255, count))
+            jobs.extend((profile, binary, full, libraries, count, i, min(i + 255, count))
                         for i in range(1, count + 1, 256))
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for future in as_completed([pool.submit(check, job) for job in jobs]):
@@ -114,7 +122,8 @@ def main():
     total = 2 * sum(sum(b["counts"].values()) for b in bins.values())
     success = unchanged and passed == total and len(rows) == len(jobs) and all(row["passed"] for row in rows)
     report = dict(success=success, tests=total, passed=passed, source_unchanged=unchanged,
-                  source_digests=inputs, harness_sha256=digest(probe), binaries=bins, blocks=rows)
+                  source_digests=inputs, harness_sha256=digest(probe), binaries=bins, blocks=rows,
+                  selected_libraries=list(libraries), driver_sha256=digest(Path(__file__)))
     with output.open("x") as stream:
         json.dump(report, stream, ensure_ascii=False, indent=2)
     print(output.name, passed, "/", total, flush=True)

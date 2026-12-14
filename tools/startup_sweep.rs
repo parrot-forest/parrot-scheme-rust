@@ -6,11 +6,15 @@ fn startup_sweep() {
     use parrot_scheme_rust::LibrarySet;
     let number = |name: &str| std::env::var(name).unwrap().parse::<usize>().unwrap();
     let full = number("SWEEP_FULL") != 0;
+    let requested = std::env::var("SWEEP_LIBRARIES").unwrap_or_default();
+    let names: Vec<_> = requested.split_terminator('\n').collect();
     let libs = if full {
+        assert!(names.is_empty());
         LibrarySet::default()
     } else {
-        LibrarySet::only(&[]).unwrap()
+        LibrarySet::only(&names).unwrap()
     };
+    assert!(names.iter().all(|name| libs.contains(name)));
     let measure = |at, persistent| {
         ACTIVE.set(Some(Injection {
             at,
