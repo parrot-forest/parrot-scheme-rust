@@ -10932,3 +10932,264 @@ fn condition_temporaries_semantic_failures_retain_payload_and_primary_error() {
         }
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn environment_publication_real_allocator_rejections_preserve_imports_recovery_and_drop() {
+    use parrot_scheme_rust::test_support::EnvironmentPublicationProbe;
+    const NAME: &str =
+        "environment_publication_real_allocator_rejections_preserve_imports_recovery_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_ENVIRONMENT_PUBLICATION_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for kind in 0..2 {
+        let mut probe = EnvironmentPublicationProbe::new(kind, 4096).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..64).contains(&requests));
+        probe.recover().unwrap();
+        for ordinal in 1..=requests {
+            eprintln!(
+                "environment publication rejection: kind {kind}, request {ordinal}/{requests}"
+            );
+            let mut probe = EnvironmentPublicationProbe::new(kind, 4096).unwrap();
+            let usage = probe.heap_usage();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert_eq!(probe.heap_usage(), usage);
+            assert_eq!(probe.references(), 4097);
+            if kind == 1 {
+                assert_eq!(probe.table_len(), 4096);
+            }
+            reset(1);
+            if allocation_mode(&mode) == "drop" {
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                let before = probe.references();
+                ACTIVE.store(true, Ordering::Relaxed);
+                let rejected = probe.advance();
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(rejected.unwrap_err().kind, ErrorKind::Resource);
+                assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+                assert_eq!(probe.references(), before);
+                // Retirement needs fallible workspace; rejection must preserve
+                // all owners. Resume after the allocator becomes available.
+                let mut done = false;
+                for _ in 0..4096 {
+                    let before = probe.references();
+                    done = probe.advance().unwrap();
+                    assert!(before.saturating_sub(probe.references()) <= 64);
+                    if done {
+                        break;
+                    }
+                }
+                assert!(done);
+                assert_eq!(probe.references(), 1);
+                probe.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn environment_publication_reports_real_allocator_rejections_preserve_recovery() {
+    use parrot_scheme_rust::test_support::ReportEnvironmentProbe;
+    const NAME: &str =
+        "environment_publication_reports_real_allocator_rejections_preserve_recovery";
+    const CHILD: &str = "PARROT_SCHEME_REPORT_ENVIRONMENT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for (restricted, syntax_only) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut probe = ReportEnvironmentProbe::new(restricted, syntax_only).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..16384).contains(&requests));
+        probe.recover().unwrap();
+        let mut ordinals = vec![1, requests.min(3)];
+        if requests > 3 {
+            ordinals.push(requests);
+        }
+        ordinals.sort_unstable();
+        ordinals.dedup();
+        if std::env::var_os("PARROT_SCHEME_REPORT_ENVIRONMENT_ALL_REQUESTS").is_some() {
+            ordinals = (1..=requests).collect();
+        }
+        for ordinal in ordinals {
+            eprintln!(
+                "report environment rejection: restricted={restricted}, syntax={syntax_only}, selected request {ordinal}/{requests}"
+            );
+            let mut probe = ReportEnvironmentProbe::new(restricted, syntax_only).unwrap();
+            let usage = probe.heap_usage();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let outcome = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert_eq!(probe.heap_usage(), usage);
+            let mut done = false;
+            for _ in 0..4096 {
+                done = probe.advance().unwrap();
+                if done {
+                    break;
+                }
+            }
+            assert!(done);
+            probe.recover().unwrap();
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn environment_publication_gc_real_allocator_rejections_preserve_charge_recovery_and_drop() {
+    use parrot_scheme_rust::test_support::EnvironmentGcProbe;
+    const NAME: &str =
+        "environment_publication_gc_real_allocator_rejections_preserve_charge_recovery_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_ENVIRONMENT_GC_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    {
+        let mut probe = EnvironmentGcProbe::new().unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..64).contains(&requests));
+        assert_eq!(probe.references(), 1);
+        for ordinal in 1..=requests {
+            eprintln!("environment publication rejection: GC request {ordinal}/{requests}");
+            let mut probe = EnvironmentGcProbe::new().unwrap();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert!(probe.retained_charge_is_exact());
+            assert!(probe.references() > 1);
+            reset(1);
+            if allocation_mode(&mode) == "drop" {
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                probe.recover().unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn environment_publication_compiled_real_allocator_rejections_preserve_retry_and_drop() {
+    use parrot_scheme_rust::test_support::CompiledEnvironmentProbe;
+    const NAME: &str =
+        "environment_publication_compiled_real_allocator_rejections_preserve_retry_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_COMPILED_ENVIRONMENT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for kind in [false, true] {
+        let mut probe = CompiledEnvironmentProbe::new(kind).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..256).contains(&requests));
+        probe.recover().unwrap();
+        for ordinal in 1..=requests {
+            eprintln!(
+                "environment publication rejection: kind {kind}, request {ordinal}/{requests}"
+            );
+            let mut probe = CompiledEnvironmentProbe::new(kind).unwrap();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            reset(1);
+            if allocation_mode(&mode) == "drop" {
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                let mut done = false;
+                for _ in 0..4096 {
+                    done = probe.advance().unwrap();
+                    if done {
+                        break;
+                    }
+                }
+                assert!(done);
+                probe.recover().unwrap();
+            }
+        }
+    }
+}

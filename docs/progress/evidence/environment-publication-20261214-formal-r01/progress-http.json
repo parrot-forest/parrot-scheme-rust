@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "http_status": 200,
+  "api_status": 200,
+  "layout_entries": 33,
+  "states": {
+    "已验证": 54,
+    "进行中": 3,
+    "受外部条件阻塞": 4
+  },
+  "headline": "环境发布已验收，6755项合批通过",
+  "service_restart": "previous local listener exited; restarted detached process"
+}

@@ -113,12 +113,15 @@ pub mod test_support {
     pub use crate::compiler::record_allocation_probe::RealmRecordProbe;
     pub use crate::compiler::syntax_rules::retirement::SyntaxRetirementProbe;
     pub use crate::heap::ContinuationCursorProbe;
-    pub use crate::heap::SyntaxCursorProbe;
+    pub use crate::heap::{EnvironmentGcProbe, SyntaxCursorProbe};
     pub use crate::source_retirement::SourceRetirementProbe;
     pub use crate::vm::admission_retirement::AdmissionRetirementProbe;
     pub use crate::vm::condition_temporary_probe::ConditionTemporaryProbe;
     pub use crate::vm::dynamic_successor_probe::DynamicSuccessorProbe;
     pub use crate::vm::dynamic_update::DynamicUpdateProbe;
+    pub use crate::vm::environment_publication_probe::{
+        CompiledEnvironmentProbe, EnvironmentPublicationProbe, ReportEnvironmentProbe,
+    };
     pub use crate::vm::environment_temporary_probe::{
         EnvironmentInputProbe, EnvironmentTemporaryProbe,
     };

@@ -514,7 +514,8 @@ impl Task {
             let Self::SharedImports(value) = core::mem::replace(self, Self::Empty) else {
                 unreachable!()
             };
-            if let Ok(value) = Arc::try_unwrap(value) {
+            if let Some(value) = Arc::into_unique(value) {
+                let value = UniqueArc::into_inner(value);
                 *self = Self::Imports(value.into_iter());
             }
             Step::PROGRESS
@@ -651,7 +652,8 @@ impl Task {
         let Self::SharedBigInts(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(value) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(value);
             *self = Self::BigInts(value);
         }
         Step::PROGRESS
@@ -685,6 +687,17 @@ impl RetiredSyntax {
             spare: None,
             bytes: 0,
         }
+    }
+    pub(crate) fn shared_imports(value: crate::libraries::SharedImports) -> Self {
+        Self::new(Task::SharedImports(value))
+    }
+    pub(crate) fn imports(value: crate::libraries::Imports) -> Self {
+        Self::new(Task::Imports(value.into_iter()))
+    }
+    pub(crate) fn import_entries(
+        value: crate::name_table::IntoEntries<crate::libraries::Binding>,
+    ) -> Self {
+        Self::new(Task::Imports(value))
     }
     pub(crate) fn runtime(value: RuntimeDatum) -> Self {
         Self::new(Task::Runtime(value))

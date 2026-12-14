@@ -1121,7 +1121,7 @@ mod syntax_gc_tests;
 mod sweep_tests;
 
 #[cfg(feature = "test-support")]
-pub use collection::SyntaxCursorProbe;
+pub use collection::{EnvironmentGcProbe, SyntaxCursorProbe};
 
 #[cfg(test)]
 mod tests {

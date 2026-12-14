@@ -228,7 +228,7 @@ pub(crate) enum Action {
     Suspend,
     Return(Bundle),
     Apply(Value, Bundle),
-    Initialize(Value, Value),
+    Initialize(Value, Bundle),
     Values(Value, Value),
     Capture(Value),
     Wind(Value, Value, Value),

@@ -127,3 +127,41 @@ Vm::condition覆盖未知类型与Record发布失败，compound_condition统一�
 12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。
 
 本批只裁定T04-03.696；.697环境对象与SharedImports最后所有者、.698其它对象/同步入口、完整分配账本及最终发行仍开放。
+
+## 全部Object发布入口清单（2026-12-14，待闭合）
+
+当前Object共29种变体。本节是源码审查清单，不是完成验收：环境发布候选仍与正式主仓隔离，.698新增.702至.706五个可独立检查的小步，没有删除既定要求。
+
+- 已有专项但仍需核对内部调用覆盖：Number、Vector、RecordType、Record、Condition；分别连接.690、.689、.692、.696。普通原语入口通过不能自动覆盖其它模块直接heap.alloc创建同一变体的路径。
+- 本轮.697：EvaluationEnvironment，包含报告环境、缓存用户库环境、编译环境、返回Bundle、Imports/SharedImports与唯一导入表GC。retain_program、环境对象、词法Env、Closure和Preserve帧不是整体事务，已成功阶段保持GC管理；必须验证未执行的库初始化可在重试时正确运行。
+- .702：Hashtable、Enumeration及其内部Vector。hashtables::snapshot依次发布keys、values和pair，hashtable-copy持有克隆表；enumerations创建universe时持有names。它们仍有直接heap.alloc入口，须检查部分输出和每次后继失败，不能继承外部vector原语的结论。
+- .703：CaseClosure、Env、Closure及运行时import递归Vector。vm::step的CaseLambda逐个pop到closures，最后直接发布；其部分收集及push后继仍待核对。Env的不同入口须区分空绑定表与已经填充的表，不能按空Env的常数大小概括所有情况。
+- .704/.625：Port、PortPosition、ReaderToken、HostReference。端口snapshot、custom position回调、ahead缓冲、底层流状态和宿主资源Drop要逐项检查。连续原始缓冲释放和任意宿主析构的时间不等于VM调度单位，不能声称硬实时。
+- .705：Continuation、Syntax、SyntaxPlan的共享所有者。导入表与phase数组已改为into_unique的原子最后所有者交接；其它try_unwrap后丢弃失败返回值的路径尚未据此获得保证。包括GC、执行退休、语法退休及无分配销毁边界，使用独立数据交接测试，不开展Actor独占VM专项。
+- .706：String、Bytevector、Pair、PagedPair、ConstructorDescriptor、Native、Eof、Codec、Transcoder、VariableTransformer、Promise。上述11种剩余变体逐一记录固定字段、连续原始存储或间接共享负载；核对发布前申请、后继返回/栈接纳、类型与资源错误顺序，并连接原有有效测试。不能只凭名称将Native或共享引用认定为无成本。
+
+最终退出时，以生产调用清单和有效测试摘要闭合全部29种变体，再合批相关/语言测试及最终发行。全域物理与累计分配账本仍由.1241独立验收；源码清单和子任务数量不当作验收进度百分比。
+
+## 环境发布候选的实现边界（2026-12-14，尚未接入）
+
+本轮15个变更文件，448项冻结来源；候选归档SHA-256：4d710d4b513d5ba22188bdbf8076636463306f60653f235a6c6a4dcfec38d393。正式主仓仍是上一批condition验收源码；本节不把候选等同交付。
+
+快捷用户库环境和R5RS报告环境共用environment_result：先准备返回Bundle，再使用alloc_retained借用Object提交。失败时唯一SharedImports保留到当前activation的evaluation_metadata退休槽。编译环境使用compiled_environment_result：在retain_program前持有imports，预留返回Bundle后依次提交EvaluationEnvironment、空Env、Closure，Action::Initialize携带已预留的Bundle，Preserve不再额外创建返回存储。堆成功阶段与已提交代码仍保留其既有GC边界，不声称整个环境调用回滚；单元夹具限制每一个可成功的堆槽数，并验证GC、取消、重试与用户库计数41/42。retain_program代码限额与Preserve帧拒绝另行覆盖。
+
+报告环境的all、staged、未消费entries始终由外层持有；标准表直接填入调用方容器，共享包装先建立空Arc再移动表。失败时最多两个非空所有者交给退休槽。导出筛选保持原名单与五库合并顺序，选择库的隐式RunExpand行为保持原规则。筛选遍历与导入构建本身仍不是全部分片算法，连接.625，不宣称硬实时。
+
+GC对EvaluationEnvironment使用RetiredSyntax，原堆槽不提前释放/减账，工作区单独计入；取消、游标丢弃与重启继续保留未完成槽。shared imports和phase数组使用Arc::into_unique原子决定最后所有者，避免try_unwrap失败分支与其它线程同时丢弃时绕过分片。新增32轮交接验证只覆盖共享表数据，不开展Actor独占VM专项。其余共享类型继续由.705核对。
+
+实际分配器发现用户库初始化表的BTreeMap插入为不可失败申请，拒绝368字节会abort。候选将该表改为排序稀疏数组，发布前try_reserve，写入、回滚移除和根迭代保持顺序；异步代码发布及同步展开安装都经过该预留。查找二分，插入/移除可能移动连续条目，其时延与全部物理/累计账本仍分别由.625/.1241验收。这个取舍必须保留在后续执行计划，不能把内存失败恢复通过等同调度时延通过。
+
+r10共21项定向通过，覆盖std7/no_std6单元方法及双配置各4故障方法。编译发布、共享包装、直接发布与GC工作区的完整申请序号、单次/持续拒绝及零申请销毁通过；报告环境这里只是四组合各三个拒绝点。相关/语言回归及报告环境完整逐申请批次在冻结来源上执行，完成前不关闭.697。r06中断且运行期间来源变化，明确不用于验收；所有失败和后继报告保留。
+
+## 运行期库初始化状态表的剩余边界
+
+.707修复control.library_initializers，它保存已发布的库过程入口。vm.library_states是另一张BTreeMap<usize,bool>，在invoke_library写入false，并在LibraryInitialized返回帧写入true；当前代码仍使用不可失败insert。环境发布的实际拒绝窗口结束后才执行用户库，因此不能把.707的通过记录当作这张运行期状态表的OOM证据。新增T04-04.1243细化既有.1241，覆盖实际申请拒绝、帧/状态接纳顺序、失败初始化与续延重入。该项未完成，不缩减全域可靠性交付范围。
+
+## 环境发布正式限定验收（2026-12-14）
+
+15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。
+
+r12输出管道中断，但源码不变，r15逐阶段验证复用后完成；r06探索批次来源失效不纳入验收。完整报告环境拒绝使用ALL_REQUESTS模式并核对命令及两个配置，不以抽样代替完整验收。正式接入逐文件白名单、归档与源码摘要一致。已公开说明的时延、同步入口与物理账本限制继续保留，未将相邻父任务提前关闭。

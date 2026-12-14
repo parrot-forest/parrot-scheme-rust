@@ -59,6 +59,10 @@ impl Retired {
                 }
                 Err(value) => Object::Continuation(value),
             },
+            Object::EvaluationEnvironment(imports) => {
+                syntax = Some(RetiredSyntax::shared_imports(imports));
+                Object::Eof
+            }
             Object::Syntax(value) => {
                 syntax = Some(RetiredSyntax::wrapped(value));
                 Object::Eof
@@ -1489,3 +1493,204 @@ mod syntax_probe {
 }
 #[cfg(feature = "test-support")]
 pub use syntax_probe::SyntaxCursorProbe;
+
+#[cfg(test)]
+mod environment_publication_tests {
+    use super::*;
+    use crate::libraries::{self, Binding, Imports, Phases};
+    use alloc::{format, vec};
+    use num_bigint::BigInt;
+    use triomphe::Arc;
+    fn wide_imports(width: usize) -> (libraries::SharedImports, Arc<Vec<BigInt>>) {
+        let phases = Arc::new(vec![BigInt::from(7)]);
+        let mut imports = Imports::new();
+        for i in 0..width {
+            imports
+                .try_insert(
+                    format!("v{i:05}"),
+                    Binding {
+                        canonical: format!("v{i:05}"),
+                        syntax: false,
+                        phases: Phases::Levels(phases.clone()),
+                    },
+                )
+                .unwrap();
+        }
+        (libraries::share_imports(imports).unwrap(), phases)
+    }
+    #[test]
+    fn environment_publication_gc_retires_unique_imports_in_bounded_steps() {
+        let mut heap = Heap::new(100, 8 << 20);
+        let (imports, phases) = wide_imports(4096);
+        heap.alloc(Object::EvaluationEnvironment(imports)).unwrap();
+        let charged = heap.bytes;
+        heap.begin_collection(Worklist::new(), Worklist::new(), 0, None)
+            .unwrap();
+        let mut interrupted = false;
+        let mut done = false;
+        for _ in 0..10000 {
+            let before = Arc::strong_count(&phases);
+            let state = heap.advance_collection(&[], 1, None).unwrap();
+            let remaining = Arc::strong_count(&phases);
+            assert!(
+                before - remaining <= 64,
+                "released {} import bindings in one step",
+                before - remaining
+            );
+            if remaining > 1 {
+                let workspace = heap.retiring.as_ref().map_or(0, Retired::workspace_bytes);
+                assert_eq!((heap.live, heap.bytes), (1, charged + workspace));
+                if let Some(retired) = &heap.retiring {
+                    assert_eq!(heap.slots[retired.slot].bytes, charged);
+                }
+            }
+            if !interrupted && (2..4097).contains(&remaining) {
+                let token = crate::Cancellation::try_new().unwrap();
+                token.cancel();
+                assert_eq!(
+                    heap.advance_collection(&[], 1, Some(&token))
+                        .unwrap_err()
+                        .kind,
+                    ErrorKind::Cancelled
+                );
+                assert_eq!(Arc::strong_count(&phases), remaining);
+                heap.discard_collection();
+                heap.begin_collection(Worklist::new(), Worklist::new(), 0, None)
+                    .unwrap();
+                interrupted = true;
+            }
+            if state == CollectionProgress::Complete {
+                done = true;
+                break;
+            }
+        }
+        assert!(done && interrupted);
+        heap.finish_collection().unwrap();
+        assert_eq!(Arc::strong_count(&phases), 1);
+        assert_eq!((heap.live, heap.bytes), (0, 0));
+    }
+    #[test]
+    fn environment_publication_partial_compiled_heap_commits_remain_collectible_and_retryable() {
+        for user_library in [false, true] {
+            // A user library stages one initializer closure before publishing
+            // the environment, lexical Env and dispatch closure.
+            let publications = if user_library { 4 } else { 3 };
+            for allowance in 0..=publications {
+                let mut vm = crate::Vm::default();
+                vm.add_library_source_named("retry-environment.sls", "(library (retry environment) (export next) (import (rnrs base)) (define n 40) (define (next) (set! n (+ n 1)) n))").unwrap();
+                vm.enable_interaction().unwrap();
+                vm.eval(if user_library {
+                    "(define spec '(retry environment)) (define kept 42)"
+                } else {
+                    "(define spec '(rnrs base)) (define kept 42)"
+                })
+                .unwrap();
+                let specification = vm.lookup(&vm.global, "spec").unwrap();
+                vm.start("kept").unwrap();
+                let before = vm.heap.live;
+                let old_limit = vm.heap.max_objects;
+                vm.heap.max_objects = before + allowance;
+                let outcome =
+                    crate::evaluation::call_retained(&mut vm, "environment", &[specification]);
+                if allowance < publications {
+                    assert_eq!(outcome.err().unwrap().kind, ErrorKind::Resource);
+                } else {
+                    assert!(matches!(
+                        outcome.unwrap(),
+                        crate::primitives::Action::Initialize(_, _)
+                    ));
+                }
+                // Existing successful stages are heap-managed, not rolled
+                // back as one transaction. They must remain collectible.
+                assert_eq!(vm.heap.live, before + allowance);
+                vm.heap.max_objects = old_limit;
+                vm.cancel();
+                assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+                vm.try_collect_garbage().unwrap();
+                assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+                if user_library {
+                    assert_eq!(
+                        vm.eval("(eval '(next) (environment '(retry environment)))")
+                            .unwrap()
+                            .values,
+                        ["41"]
+                    );
+                    assert_eq!(
+                        vm.eval("(eval '(next) (environment '(retry environment)))")
+                            .unwrap()
+                            .values,
+                        ["42"]
+                    );
+                } else {
+                    assert_eq!(
+                        vm.eval("(eval '(+ 20 22) (environment '(rnrs base)))")
+                            .unwrap()
+                            .values,
+                        ["42"]
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+pub struct EnvironmentGcProbe {
+    heap: Heap,
+    phases: triomphe::Arc<Vec<num_bigint::BigInt>>,
+    original_bytes: usize,
+}
+#[cfg(feature = "test-support")]
+impl EnvironmentGcProbe {
+    pub fn new() -> Result<Self> {
+        let mut heap = Heap::new(100, 8 << 20);
+        let (imports, phases) = crate::vm::environment_publication_probe::wide_imports(4096);
+        heap.alloc(Object::EvaluationEnvironment(imports))?;
+        let original_bytes = heap.bytes;
+        heap.begin_empty_collection(0, None)?;
+        for _ in 0..100 {
+            heap.advance_collection(&[], 1, None)?;
+            if heap.retiring.is_some() {
+                break;
+            }
+        }
+        assert!(heap.retiring.is_some());
+        assert_eq!(triomphe::Arc::strong_count(&phases), 4097);
+        Ok(Self {
+            heap,
+            phases,
+            original_bytes,
+        })
+    }
+    pub fn perform(&mut self) -> Result<()> {
+        for _ in 0..10000 {
+            let before = self.references();
+            let state = self.heap.advance_collection(&[], 1, None)?;
+            assert!(before - self.references() <= 64);
+            if state == CollectionProgress::Complete {
+                self.heap.finish_collection()?;
+                return Ok(());
+            }
+        }
+        panic!("bounded environment collection did not finish")
+    }
+    pub fn references(&self) -> usize {
+        triomphe::Arc::strong_count(&self.phases)
+    }
+    pub fn retained_charge_is_exact(&self) -> bool {
+        let Some(retired) = &self.heap.retiring else {
+            return false;
+        };
+        self.heap.live == 1
+            && self.heap.slots[retired.slot].bytes == self.original_bytes
+            && self.heap.bytes == self.original_bytes + retired.workspace_bytes()
+    }
+    pub fn recover(&mut self) -> Result<()> {
+        self.heap.discard_collection();
+        self.heap.begin_empty_collection(0, None)?;
+        self.perform()?;
+        assert_eq!(self.references(), 1);
+        assert_eq!((self.heap.live, self.heap.bytes), (0, 0));
+        Ok(())
+    }
+}

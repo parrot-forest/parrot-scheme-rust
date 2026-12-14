@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T01:38:51.178984+00:00",
-  "scope_change": ".696完成，范围未缩减；没有删除任务，父任务54已验证/3进行中/4等待外部。",
-  "headline": "condition已验收，6734项合批通过",
+  "updated": "2026-12-14T02:58:35.954938+00:00",
+  "scope_change": ".697/.699/.700/.701/.707已验证；新增.1243库执行状态表拒绝验收，.698细分.702至.706；没有删除需求，父任务54/3/4。",
+  "headline": "环境发布已验收，6755项合批通过",
   "current_task_id": "T04-03",
-  "current_detail": "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。 .696已验证，.697环境对象/共享导入表GC和.698完整变体/同步入口继续。",
+  "current_detail": "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。 .697/.699/.700/.701/.707已验证；.698五项对象清单、.625/.1241与最终发行继续。 下一项.1243独立库执行状态表OOM；候选已建立，未验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,276 @@
     }
   ],
   "batches": [
+    {
+      "id": "environment-publication-20261214-formal-r01",
+      "title": "环境发布、导入表GC及初始化表OOM验收接入",
+      "detail": "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "24e38ab73966efbf3f05cd9496f377a74b49b98256928f3507cb743dc62cd3f0"
+    },
+    {
+      "id": "environment-publication-20261214-r13",
+      "title": "环境发布标准语言回归",
+      "detail": "当前冻结候选std/no_std的java_language与language全部方法，不等于最新JVM运行差分或最终工作区发行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r13/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0f1f2e20b408e1c190c6615e32fb1454f387aa6ca8244aea180f9d4d9b452489"
+    },
+    {
+      "id": "environment-publication-20261214-r16",
+      "title": "报告环境逐申请断点续跑",
+      "detail": "仅在r14终止且来源不变时核对报告并续接；保留中断批次与原始来源，完整双配置报告环境逐申请覆盖。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r16/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd14c9bc109a86cf26cd6b1a5c2d5f69f28656ab096231e4cc6121b102777666"
+    },
+    {
+      "id": "environment-publication-20261214-r14",
+      "title": "std报告环境全部申请拒绝通过，输出管道中断",
+      "detail": "冻结来源上std完整/裁剪库、普通/纯语法四组合及单次/持续拒绝全部申请序号通过；打印结果时BrokenPipeError中断，整体失败但源码不变。r16核对来源和命令复用std，继续no_std。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r14/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57cf5b43a90570b3bb90fc506be3e1754da85a8ded257ed1d7a00f6df89f055a"
+    },
+    {
+      "id": "environment-publication-20261214-r15",
+      "title": "环境发布相关回归断点续跑",
+      "detail": "逐命令和448项源码摘要核对r12后复用通过阶段，余下阶段在同一冻结来源继续。只计算一次测试方法；完整报告环境拒绝另批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f16dd808031299d6297ec2c5e60bf3f2623dcdcd2c2d103ae89c6ad31babfb5a"
+    },
+    {
+      "id": "environment-publication-20261214-r12",
+      "title": "相关回归输出管道中断，完成部分保留",
+      "detail": "12个阶段、1909项方法及4工程门禁全部通过，之后进度输出BrokenPipeError中断；来源保持不变。本批整体失败，r15逐命令和源码摘要核对后复用已完成部分，继续剩余阶段。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d34f0b7280ed98301f22f7996537cf5584d0c88f958207e1fa57af852053138"
+    },
+    {
+      "id": "environment-publication-20261214-r11",
+      "title": "测试探针Clippy门禁修正",
+      "detail": "ok().expect()违反Clippy严格门禁，本批不进入回归。探针改用into_unique及UniqueArc::into_inner，与共享所有者边界一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "22524ee790b8acf927c595b549f3a44df68501226127cdbbf355a838236d3190"
+    },
+    {
+      "id": "environment-publication-20261214-r06",
+      "title": "逐申请探索批次中断且来源失效",
+      "detail": "std阶段与no_std单元曾输出通过，但本批在no_std逐申请阶段中断，且结束前候选来源被更新；报告没有完整来源绑定，不接受通过数量或验收结论。记录保留，后续完整批次必须在冻结来源上重跑。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b463b419c56c3d308d89ca43da2593dc82da85c76bad4b3b6222acc02cc9ab2"
+    },
+    {
+      "id": "environment-publication-20261214-r10",
+      "title": "环境与编译发布真实拒绝定向复验",
+      "detail": "7/std与6/no_std单元边界，加双配置各4个实际故障方法。编译环境恢复完整逐申请拒绝和零申请销毁；报告环境仅每组合3点抽样，完整覆盖继续。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f02ef1377d30be42649ff04280321dab090f44da75f66d605f697229fe3dc158"
+    },
+    {
+      "id": "environment-publication-20261214-r09",
+      "title": "可失败初始化表候选编译夹具修正",
+      "detail": "替换为可预留有序存储后，旧GC单元夹具仍需要keys迭代接口。编译失败，补cfg(test)接口；生产路径未通过本批验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r09/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2ec631d90c41d73718ba4757f1da2a664e66652e2166d617e3abbe00532cb30"
+    },
+    {
+      "id": "environment-publication-20261214-r08",
+      "title": "用户库初始化表真实OOM终止反例",
+      "detail": "std7单元方法通过，4个实际拒绝方法中3个通过；含用户库的编译发布第4次368字节申请在BTreeMap插入触发abort，单次/持续及恢复/销毁四模式均重现。已定位生产初始化表，不缩减此方法的拒绝覆盖。报告环境本批是每组合3点抽样，并非逐申请覆盖。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r08/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73ec2521b6ec01fa42032ca44bb5e4ad2683ea18681485e93879c0262c619bcc"
+    },
+    {
+      "id": "environment-publication-20261214-r07",
+      "title": "GC故障探针编译入口修正",
+      "detail": "std7个单元方法通过；test-support探针调用了仅cfg(test)存在的begin_collection，编译失败。改为生产begin_empty_collection。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f33687da5cb939501da84ff108435cff508422f695fbb6e1581c26b9cf750be"
+    },
+    {
+      "id": "environment-publication-20261214-r05",
+      "title": "报告环境语义通过，错误顺序夹具校准",
+      "detail": "std五方法中四项通过，包括完整/选择库报告环境、用户库初始化与slice一致、32轮共享最后所有者交接。错误优先级夹具误期望Assertion：原有数字复制预算先于版本比较，应为Resource；未修改该生产顺序，补充有预算和预算耗尽两组断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d48e8dea4ab6e4ae5851ce7f63a3cb02dffb34e2e30ca934933898447cb7f82"
+    },
+    {
+      "id": "environment-publication-20261214-r04",
+      "title": "同步路径错误导致重放旧夹具",
+      "detail": "远端相对路径截断未按预期生效，新增夹具被放在候选内的嵌套目录，本批重跑r03旧源码且同样失败；不计作新增验收。已清理两份误放副本并从正确候选工作目录重新同步。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "94ff8aa073481388389dbdb5741d6c09f3a9543bdae65458f35731669c44c4cb"
+    },
+    {
+      "id": "environment-publication-20261214-r03",
+      "title": "实际拒绝夹具发现清理工作区前置条件",
+      "detail": "发布及共享包装拒绝已进入真实分配器；夹具错误地要求分片清理零申请，首次清理返回工作区Resource，unwrap在持续拒绝下触发测试进程abort。生产所有权尚未丢失；改为显式核验工作区拒绝保留、恢复后继续及无申请销毁。失败原件保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "920041a76f8b156d59515fd685862cd40c9f62e7a1af5510484be095d6939ecb"
+    },
+    {
+      "id": "environment-publication-20261214-r02",
+      "title": "环境发布与GC双配置定向通过",
+      "detail": "std/no_std各2方法：4096绑定拒绝保留、每片最多64项、同VM恢复；GC原槽与工作区分别计费，取消重启保留未完成负载。真实拒绝、报告环境和合批仍待验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb6aad4e7b82ef7e033cb981fdedae74b38befd040c1eeb54e302f1bc79e8cc8"
+    },
+    {
+      "id": "environment-publication-20261214-r01",
+      "title": "发布拒绝已保留，GC账本夹具遗漏工作区",
+      "detail": "2方法中发布拒绝通过；GC已分片，夹具仍要求heap.bytes等于原槽字节，遗漏新增清理工作区640字节。将账本断言移至可直接核对原槽及工作区的位置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "faee192a7a7868c07ae834d8749cd58351b062c631091c2b39f9db00ed112d18"
+    },
+    {
+      "id": "environment-publication-20261214-before-r01",
+      "title": "环境发布与GC的4096绑定反例",
+      "detail": "2方法均失败：发布预算拒绝释放唯一导入表，GC单步释放4096个绑定。仅提取原有发布表达式到共用函数作为探针入口，生产行为未修正。原源码归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-publication-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "61d84c26df31f967a2f41718144b95e2c842fddfcc2340118bcc6dc818aaefdd"
+    },
     {
       "id": "condition-temporaries-20261214-formal-r01",
       "title": "复合condition所有权与发布验收接入",
@@ -145660,6 +145930,7 @@
     }
   ],
   "limits": [
+    "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。 初始化表排序数组的插入移位时延仍由.625验收，物理和累计分配由.1241验收；不宣称整个编译环境事务回滚或整体验收完成。",
     "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。 本批不等于完整工作区、当前JVM差分、四份制品、7200秒SDK长稳或真机验收。",
     "最新来源仅有一个test-support方法的局部参数改名。原6,724项全量组件/语言回归对应r11/r12；最终来源对应r13/r14的12项定向及4门禁，formal-r02逐文件核对生产源码完全不变并保存两份来源，不重复执行或计数全量回归。",
     "当前446项来源：9文件（含1个新探针模块）已接入，446项来源同摘要；std3553/no_std3171共6724项相关与语言回归、4工程门禁通过。旧6712项逐名保留，本轮新增双配置各6方法。 本批只覆盖动态datum及environment/eval输入生命周期；输入遍历/编译本身的分片、其它堆对象发布及同步调用、全域OOM/物理和累计账本、最终发行仍待验收。",
@@ -145765,13 +146036,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T01:38:51.178984+00:00",
+    "verified_at": "2026-12-14T02:58:35.954938+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；12文件限定验收接入；精确HEAD和推送状态由本机覆盖显示。",
+        "git": "main；15文件限定验收接入；精确HEAD和推送状态由本机覆盖显示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -145785,14 +146056,14 @@
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
-        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；205项独立改动，未纳入Scheme交付。",
+        "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；205项独立改动；不是Scheme交付主仓。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。",
+        "git": "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -145983,9 +146254,23 @@
         "role": "T04-03.696：宽组件、条件字段和返回数组的失败所有权。",
         "git": "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。",
         "relation": "12文件通过白名单接入权威主仓；失败/成功原件和前后源码归档均保留。"
+      },
+      {
+        "name": "环境对象发布隔离候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/environment-publication-candidate",
+        "role": "T04-03.697及.699/.700/.701/.707限定验收来源；其它对象、时延和物理账本仍开放。",
+        "git": "15文件（含1个新探针模块）已接入，448项来源同摘要；std3569/no_std3186共6755项相关与语言回归、4工程门禁通过。旧6734项逐名保留；报告环境另有双配置完整逐申请拒绝证据，重复方法不重复计数。",
+        "relation": "15文件按白名单接入权威Rust主仓，候选与全部失败/成功归档保留。"
+      },
+      {
+        "name": "库执行状态表隔离候选（待实现）",
+        "path": "独立候选/library-state-20261214",
+        "role": "T04-04.1243：库执行初始化状态的可失败存储、提交顺序与重入语义。",
+        "git": "以环境发布448项冻结来源建立；尚未修改、尚未测试。",
+        "relation": "与正式主仓和上游隔离，所有编译测试仅在指定远端进行。"
       }
     ],
-    "note": "已重新核对主仓Git根、main/e8801425与GitHub一致；JVM main/be9e30cb干净。当前会话worktree独立，不用于Scheme交付；绝对路径由仓外覆盖显示。",
+    "note": "主仓和JVM参考仓经实地核对；正式来源以最新验收归档为准，精确HEAD及实际路径由仓外覆盖显示。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

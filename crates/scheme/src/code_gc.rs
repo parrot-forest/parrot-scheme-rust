@@ -278,6 +278,9 @@ impl Vm {
         initializers: Vec<(usize, Value)>,
         slice: &mut compiler::CompileSlice,
     ) -> Result<()> {
+        self.control
+            .library_initializers
+            .try_reserve(initializers.len())?;
         let mut pending = CodePublication {
             old_len: self.functions.len(),
             old_instructions: self.installed_instructions,
@@ -301,7 +304,7 @@ impl Vm {
                 .vm
                 .control
                 .library_initializers
-                .insert(*library, value.clone());
+                .insert_reserved(*library, value.clone());
             pending.initializers_written += 1;
         }
         pending.committed = true;

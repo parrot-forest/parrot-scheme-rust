@@ -97,6 +97,7 @@ impl LibrarySet {
             .collect()
     }
 
+    #[cfg(feature = "test-support")]
     pub(crate) fn import_set(
         &self,
         form: &Datum,
@@ -117,17 +118,37 @@ impl LibrarySet {
         cancellation: &crate::Cancellation,
     ) -> Result<crate::libraries::Imports> {
         let mut imports = crate::libraries::Imports::new();
+        let mut staged = crate::libraries::Imports::new();
+        let mut entries = crate::libraries::Imports::new().into_iter();
+        self.implicit_imports_retained(cancellation, &mut imports, &mut staged, &mut entries)?;
+        Ok(imports)
+    }
+
+    pub(crate) fn implicit_imports_retained(
+        &self,
+        cancellation: &crate::Cancellation,
+        imports: &mut crate::libraries::Imports,
+        staged: &mut crate::libraries::Imports,
+        entries: &mut crate::name_table::IntoEntries<crate::libraries::Binding>,
+    ) -> Result<()> {
         for name in self.enabled_names() {
             cancellation.check()?;
-            let mut parts = alloc::vec![Datum::symbol("rnrs")];
-            parts.extend(name.split(' ').map(Datum::symbol));
-            // Implicit sessions expose all enabled bindings in both phases, as the full session does.
-            for (name, mut binding) in self.import_set(&Datum::list(parts), cancellation)? {
+            let mut parts = Vec::new();
+            parts
+                .try_reserve_exact(name.split(' ').count() + 1)
+                .map_err(|_| Error::allocation_failed("Cannot retain implicit library name"))?;
+            parts.push("rnrs");
+            parts.extend(name.split(' '));
+            crate::libraries::standard_imports_into(&parts, None, self, staged)?;
+            *entries = core::mem::take(staged).into_iter();
+            // Standard-library phases here are only Run, Expand or RunExpand;
+            // an individual rejected entry cannot own an arbitrary phase tree.
+            for (name, mut binding) in entries.by_ref() {
                 binding.phases = binding.phases.union(&crate::libraries::Phases::RunExpand)?;
                 imports.try_insert(name, binding)?;
             }
         }
-        Ok(imports)
+        Ok(())
     }
 
     pub(crate) fn bootstrap(&self) -> Result<Bootstrap> {

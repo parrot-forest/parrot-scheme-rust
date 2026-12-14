@@ -45,6 +45,13 @@ pub(crate) fn share_imports(imports: Imports) -> Result<SharedImports> {
     SharedImports::try_new(imports)
         .map_err(|_| Error::allocation_failed("Cannot retain import bindings"))
 }
+pub(crate) fn share_imports_retained(imports: &mut Imports) -> Result<SharedImports> {
+    let mut shared = SharedImports::try_new(Imports::new())
+        .map_err(|_| Error::allocation_failed("Cannot retain import bindings"))?;
+    *triomphe::Arc::get_mut(&mut shared).expect("new import owner") = core::mem::take(imports);
+    Ok(shared)
+}
+
 pub(crate) fn library_slot(name: &str) -> Option<usize> {
     name.strip_prefix("\0library:")?
         .split(':')
@@ -267,6 +274,18 @@ pub(crate) fn standard_imports(
     version: Option<&Datum>,
     selection: &crate::LibrarySet,
 ) -> Result<Imports> {
+    let mut out = Imports::new();
+    standard_imports_into(names, version, selection, &mut out)?;
+    Ok(out)
+}
+
+// Runtime report environments retain the caller-owned partial table on failure.
+pub(crate) fn standard_imports_into(
+    names: &[&str],
+    version: Option<&Datum>,
+    selection: &crate::LibrarySet,
+    out: &mut Imports,
+) -> Result<()> {
     let selected_name = match names {
         ["rnrs"] => None,
         ["rnrs", suffix @ ..] => Some(
@@ -304,7 +323,6 @@ pub(crate) fn standard_imports(
         ));
     }
     let composite = selected_name.is_none();
-    let mut out = Imports::new();
     for &(library, values, syntax) in libraries {
         for (is_syntax, names) in [(false, values), (true, syntax)] {
             for &name in names {
@@ -318,7 +336,7 @@ pub(crate) fn standard_imports(
                     Phases::Run
                 };
                 insert(
-                    &mut out,
+                    out,
                     crate::syntax::identifier_text(name)?,
                     Binding {
                         canonical: crate::syntax::identifier_text(name)?,
@@ -329,7 +347,7 @@ pub(crate) fn standard_imports(
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 pub(crate) fn import_set(
     form: &Datum,

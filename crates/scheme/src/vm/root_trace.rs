@@ -15,7 +15,7 @@ use triomphe::Arc;
 
 #[derive(Clone, Copy)]
 struct Control<'a> {
-    library_initializers: &'a alloc::collections::BTreeMap<usize, Value>,
+    library_initializers: &'a super::control_state::Initializers,
     record_uids: &'a [(Arc<str>, Value)],
     condition_types: &'a alloc::collections::BTreeMap<alloc::string::String, Value>,
     frames: &'a [Frame],
@@ -50,7 +50,7 @@ impl<'a> From<&'a State> for Control<'a> {
 }
 
 enum Node<'a> {
-    Initializers(alloc::collections::btree_map::Values<'a, usize, Value>),
+    Initializers(super::control_state::InitializerValues<'a>),
     Records(core::slice::Iter<'a, (Arc<str>, Value)>),
     Conditions(alloc::collections::btree_map::Values<'a, alloc::string::String, Value>),
     Control(Control<'a>, u8),

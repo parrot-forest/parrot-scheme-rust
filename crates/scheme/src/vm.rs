@@ -6,6 +6,8 @@ pub(crate) mod dynamic_successor;
 pub(crate) mod dynamic_successor_probe;
 pub(crate) mod dynamic_update;
 #[cfg(any(test, feature = "test-support"))]
+pub(crate) mod environment_publication_probe;
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) mod environment_temporary_probe;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod invoke_inputs;
@@ -1006,7 +1008,14 @@ impl Vm {
             source_start,
             &mut compiler::CompileSlice::new(NonZeroUsize::MAX),
         ))?;
-        self.control.library_initializers.extend(staged);
+        self.control
+            .library_initializers
+            .try_reserve(staged.len())?;
+        for (library, value) in staged {
+            self.control
+                .library_initializers
+                .insert_reserved(library, value);
+        }
         Ok(())
     }
     async fn stage_library_initializers(
@@ -3404,7 +3413,7 @@ impl Vm {
                     primitives::Action::Return(values) => self.deliver(values),
                     primitives::Action::Apply(p, a) => self.defer_invocation(p, a),
                     primitives::Action::Initialize(producer, result) => {
-                        self.push_frame(Frame::Preserve(return_bundle([result])?))?;
+                        self.push_frame(Frame::Preserve(result))?;
                         self.defer_invocation(producer, Vec::new())
                     }
                     primitives::Action::Values(producer, consumer) => {

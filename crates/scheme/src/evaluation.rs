@@ -142,9 +142,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 specs.push(core::mem::replace(&mut pending, Datum::Unspecified));
             }
             if let Some(imports) = vm.realm.initialized_environment(&specs, vm)? {
-                return Action::return_values([vm
-                    .heap
-                    .alloc(Object::EvaluationEnvironment(imports))?]);
+                return environment_result(vm, imports);
             }
             let mut expansion = vm.expansion.take_for_compilation();
             let limits = vm.limits.clone();
@@ -157,7 +155,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 Some(vm),
             );
             vm.expansion = expansion;
-            let mut program = program.map_err(|mut e| {
+            let program = program.map_err(|mut e| {
                 if e.kind == ErrorKind::Library {
                     // Runtime import specifications originate at the call to environment.
                     e.span = None;
@@ -179,18 +177,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                     failure
                 }
             })?;
-            let imports = match program.imports.take() {
-                Some(imports) => imports,
-                None => libraries::share_imports(Imports::new())?,
-            };
-            let function = vm.retain_program(program, false)?;
-            let environment = vm.heap.alloc(Object::EvaluationEnvironment(imports))?;
-            let env = vm.heap.alloc(Object::Env {
-                parent: None,
-                bindings: Default::default(),
-            })?;
-            let closure = vm.heap.alloc(Object::Closure { function, env })?;
-            Ok(Action::Initialize(closure, environment))
+            compiled_environment_result(vm, program)
         })();
         vm.retire_evaluation_input(Datum::Vector(specs));
         vm.retire_evaluation_input(pending);
@@ -210,38 +197,9 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 "Report environment version must be exactly five",
             ));
         }
-        let mut all = Imports::new();
-        for name in [
-            vec![Datum::symbol("rnrs")],
-            vec![Datum::symbol("rnrs"), Datum::symbol("r5rs")],
-            vec![Datum::symbol("rnrs"), Datum::symbol("eval")],
-            vec![Datum::symbol("rnrs"), Datum::symbol("mutable-pairs")],
-            vec![Datum::symbol("rnrs"), Datum::symbol("mutable-strings")],
-        ] {
-            let spec = Datum::list(name);
-            if vm.realm.library_set.is_full() {
-                all.try_extend(libraries::import_set(&spec, 0, &vm.cancellation)?)?;
-            } else {
-                all.try_extend(vm.realm.library_set.implicit_imports(&vm.cancellation)?)?;
-                break;
-            }
-        }
-        let syntax_only = name == "null-environment";
-        all.retain(|name, _| {
-            REPORT_SYNTAX.split_whitespace().any(|n| n == name)
-                || !syntax_only
-                    && (REPORT_PROCEDURES.split_whitespace().any(|n| n == name)
-                        || name.starts_with('c')
-                            && name.ends_with('r')
-                            && (4..=6).contains(&name.len())
-                            && name[1..name.len() - 1]
-                                .chars()
-                                .all(|c| matches!(c, 'a' | 'd')))
-        });
-        return Action::return_values([vm.heap.alloc(Object::EvaluationEnvironment(
-            libraries::share_imports(all)?,
-        ))?]);
+        return report_environment(vm, name == "null-environment");
     }
+
     let imports = match vm.heap.get_optional(&args[1]) {
         Some(Object::EvaluationEnvironment(imports)) => imports.clone(),
         _ => {
@@ -295,4 +253,105 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
     })?;
     let closure = vm.heap.alloc(Object::Closure { function, env })?;
     Ok(Action::Apply(closure, vec![]))
+}
+
+// Code installation and the three heap objects keep their existing staged
+// commit semantics. Retain imports independently until environment publication.
+pub(crate) fn compiled_environment_result(
+    vm: &mut Vm,
+    mut program: compiler::Program,
+) -> Result<Action> {
+    let mut pending_imports = program.imports.take();
+    let outcome = (|| {
+        if pending_imports.is_none() {
+            pending_imports = Some(libraries::share_imports(Imports::new())?);
+        }
+        let function = vm.retain_program(program, false)?;
+        let mut result = return_bundle([Value::Unspecified])?;
+        let mut object = Object::EvaluationEnvironment(pending_imports.take().unwrap());
+        let published = vm.heap.alloc_retained(&mut object);
+        if let Object::EvaluationEnvironment(imports) = object {
+            pending_imports = Some(imports);
+        }
+        let environment = published?;
+        let env = vm.heap.alloc(Object::Env {
+            parent: None,
+            bindings: Default::default(),
+        })?;
+        let closure = vm.heap.alloc(Object::Closure { function, env })?;
+        result[0] = environment;
+        Ok(Action::Initialize(closure, result))
+    })();
+    if let Some(imports) = pending_imports {
+        vm.retire_evaluation_imports(imports);
+    }
+    outcome
+}
+
+// Shared publication boundary for cached and report environments.
+pub(crate) fn environment_result(vm: &mut Vm, imports: libraries::SharedImports) -> Result<Action> {
+    let mut object = Object::EvaluationEnvironment(imports);
+    let outcome = (|| {
+        let mut result = return_bundle([Value::Unspecified])?;
+        result[0] = vm.heap.alloc_retained(&mut object)?;
+        Ok(Action::Return(result))
+    })();
+    if let Object::EvaluationEnvironment(imports) = object {
+        vm.retire_evaluation_imports(imports);
+    }
+    outcome
+}
+
+fn report_environment(vm: &mut Vm, syntax_only: bool) -> Result<Action> {
+    let mut all = Imports::new();
+    let mut staged = Imports::new();
+    let mut entries = Imports::new().into_iter();
+    let outcome = (|| {
+        if vm.realm.library_set.is_full() {
+            for names in [
+                &["rnrs"][..],
+                &["rnrs", "r5rs"],
+                &["rnrs", "eval"],
+                &["rnrs", "mutable-pairs"],
+                &["rnrs", "mutable-strings"],
+            ] {
+                vm.cancellation.check()?;
+                libraries::standard_imports_into(names, None, &vm.realm.library_set, &mut staged)?;
+                if all.is_empty() {
+                    all = core::mem::take(&mut staged);
+                } else {
+                    entries = core::mem::take(&mut staged).into_iter();
+                    for (name, binding) in entries.by_ref() {
+                        all.try_insert(name, binding)?;
+                    }
+                }
+            }
+        } else {
+            vm.realm.library_set.implicit_imports_retained(
+                &vm.cancellation,
+                &mut all,
+                &mut staged,
+                &mut entries,
+            )?;
+        }
+        all.retain(|name, _| {
+            REPORT_SYNTAX.split_whitespace().any(|n| n == name)
+                || !syntax_only
+                    && (REPORT_PROCEDURES.split_whitespace().any(|n| n == name)
+                        || name.starts_with('c')
+                            && name.ends_with('r')
+                            && (4..=6).contains(&name.len())
+                            && name[1..name.len() - 1]
+                                .chars()
+                                .all(|c| matches!(c, 'a' | 'd')))
+        });
+        let imports = libraries::share_imports_retained(&mut all)?;
+        environment_result(vm, imports)
+    })();
+    // At a failure either staged or entries owns the second partial table.
+    // After sharing, all is empty and the result helper owns the rejected Arc.
+    vm.retire_evaluation_entries(entries);
+    vm.retire_evaluation_table(staged);
+    vm.retire_evaluation_table(all);
+    outcome
 }

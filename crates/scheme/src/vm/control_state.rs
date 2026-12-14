@@ -15,7 +15,7 @@ pub(crate) struct State {
     pub(super) retired_admission: super::admission_retirement::Slots,
     pub(super) retired_native: [Option<crate::native_work::PendingWork>;
         super::execution_retirement::MAX_EXPANSION_DEPTH + 1],
-    pub(super) library_initializers: BTreeMap<usize, Value>,
+    pub(super) library_initializers: Initializers,
     pub(crate) record_uids: Vec<(Arc<str>, Value)>,
     pub(crate) condition_types: BTreeMap<String, Value>,
     pub(super) frames: Vec<Frame>,
@@ -31,6 +31,79 @@ pub(crate) struct State {
     pub(super) debug_failure_frames: Vec<(usize, Value)>,
     pub(super) last_code: Option<usize>,
     pub(super) diagnostic_frame: Option<Frame>,
+}
+
+// Library IDs are sparse after code collection. Sorted storage retains lookup
+// and iteration order while allowing reservation before publication. Mutation
+// may shift entries; cooperative table mutation is tracked separately.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Initializers(Vec<(usize, Value)>);
+impl Initializers {
+    pub(crate) fn try_reserve(&mut self, additional: usize) -> Result<()> {
+        self.0
+            .try_reserve(additional)
+            .map_err(|_| Error::allocation_failed("Cannot reserve library initializer table"))
+    }
+    pub(crate) fn insert_reserved(&mut self, key: usize, value: Value) -> Option<Value> {
+        match self.0.binary_search_by_key(&key, |entry| entry.0) {
+            Ok(index) => Some(core::mem::replace(&mut self.0[index].1, value)),
+            Err(index) => {
+                assert!(
+                    self.0.len() < self.0.capacity(),
+                    "initializer capacity reserved before publication"
+                );
+                self.0.insert(index, (key, value));
+                None
+            }
+        }
+    }
+    #[cfg(test)]
+    pub(crate) fn insert(&mut self, key: usize, value: Value) -> Option<Value> {
+        self.try_reserve(1).unwrap();
+        self.insert_reserved(key, value)
+    }
+    pub(crate) fn get(&self, key: &usize) -> Option<&Value> {
+        self.0
+            .binary_search_by_key(key, |entry| entry.0)
+            .ok()
+            .map(|i| &self.0[i].1)
+    }
+    pub(crate) fn contains_key(&self, key: &usize) -> bool {
+        self.get(key).is_some()
+    }
+    pub(crate) fn remove(&mut self, key: &usize) -> Option<Value> {
+        self.0
+            .binary_search_by_key(key, |entry| entry.0)
+            .ok()
+            .map(|i| self.0.remove(i).1)
+    }
+    pub(crate) fn clear(&mut self) {
+        self.0.clear();
+    }
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.0.len()
+    }
+    #[cfg(test)]
+    pub(crate) fn keys(&self) -> impl DoubleEndedIterator<Item = &usize> {
+        self.0.iter().map(|entry| &entry.0)
+    }
+    pub(crate) fn values(&self) -> InitializerValues<'_> {
+        InitializerValues(self.0.iter())
+    }
+}
+impl core::ops::Index<&usize> for Initializers {
+    type Output = Value;
+    fn index(&self, key: &usize) -> &Value {
+        self.get(key).expect("existing initializer")
+    }
+}
+pub(crate) struct InitializerValues<'a>(core::slice::Iter<'a, (usize, Value)>);
+impl<'a> Iterator for InitializerValues<'a> {
+    type Item = &'a Value;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next().map(|entry| &entry.1)
+    }
 }
 
 // The only second owner is our private trace future. A mutable borrow drops

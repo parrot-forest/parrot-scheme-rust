@@ -28,6 +28,7 @@ pub(super) struct RetiredReset {
     condition_values: Option<Bundle>,
     export_workspace: Option<super::export_datum::ExportWorkspace>,
     evaluation_inputs: [Option<crate::compiler::syntax_rules::retirement::RetiredSyntax>; 2],
+    evaluation_metadata: [Option<crate::compiler::syntax_rules::retirement::RetiredSyntax>; 2],
     transfer_target: Option<Continuation>,
     transfer_values: Option<Bundle>,
     transfer_entering: Option<Dynamic>,
@@ -48,6 +49,12 @@ impl RetiredReset {
                 .map_or(0, super::export_datum::ExportWorkspace::workspace_bytes)
             + self
                 .evaluation_inputs
+                .iter()
+                .flatten()
+                .map(crate::compiler::syntax_rules::retirement::RetiredSyntax::workspace_bytes)
+                .sum::<usize>()
+            + self
+                .evaluation_metadata
                 .iter()
                 .flatten()
                 .map(crate::compiler::syntax_rules::retirement::RetiredSyntax::workspace_bytes)
@@ -78,6 +85,22 @@ impl RetiredReset {
                 .advance(64, limit.saturating_sub(other))?
             {
                 self.evaluation_inputs[index] = None;
+            }
+            return Ok(false);
+        }
+        if let Some(index) = self.evaluation_metadata.iter().position(Option::is_some) {
+            let other = self.workspace_bytes().saturating_sub(
+                self.evaluation_metadata[index]
+                    .as_ref()
+                    .unwrap()
+                    .workspace_bytes(),
+            );
+            if self.evaluation_metadata[index]
+                .as_mut()
+                .unwrap()
+                .advance(64, limit.saturating_sub(other))?
+            {
+                self.evaluation_metadata[index] = None;
             }
             return Ok(false);
         }
@@ -207,6 +230,45 @@ impl Drop for RetiredReset {
     }
 }
 impl Vm {
+    fn retire_evaluation_metadata(
+        &mut self,
+        metadata: crate::compiler::syntax_rules::retirement::RetiredSyntax,
+    ) {
+        if !self.is_running() {
+            return;
+        }
+        let slot = self
+            .reset_slot()
+            .evaluation_metadata
+            .iter_mut()
+            .find(|slot| slot.is_none())
+            .expect("at most two environment metadata owners per dispatch");
+        *slot = Some(metadata);
+    }
+    pub(crate) fn retire_evaluation_imports(&mut self, imports: crate::libraries::SharedImports) {
+        if !imports.is_empty() {
+            self.retire_evaluation_metadata(
+                crate::compiler::syntax_rules::retirement::RetiredSyntax::shared_imports(imports),
+            );
+        }
+    }
+    pub(crate) fn retire_evaluation_table(&mut self, imports: crate::libraries::Imports) {
+        if !imports.is_empty() {
+            self.retire_evaluation_metadata(
+                crate::compiler::syntax_rules::retirement::RetiredSyntax::imports(imports),
+            );
+        }
+    }
+    pub(crate) fn retire_evaluation_entries(
+        &mut self,
+        entries: crate::name_table::IntoEntries<crate::libraries::Binding>,
+    ) {
+        if entries.len() != 0 {
+            self.retire_evaluation_metadata(
+                crate::compiler::syntax_rules::retirement::RetiredSyntax::import_entries(entries),
+            );
+        }
+    }
     pub(crate) fn retire_evaluation_input(&mut self, input: crate::Datum) {
         use crate::compiler::syntax_rules::retirement::RetiredSyntax;
         if matches!(&input, crate::Datum::Unspecified)
