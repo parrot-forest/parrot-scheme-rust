@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T08:26:21.439743+00:00",
-  "scope_change": "T04-04.1246 从待执行更新为已验证。新增 0 项，移除 0 项。T04-04.1241 继续审查。",
-  "headline": "编码异常和无效端口位置的内存拒绝恢复",
-  "current_task_id": "T04-04",
-  "current_detail": "三条异常路径双配置共 40 个分配点，80 次拒绝后均能回收并在同一 VM 重试。std 406 项、no_std 397 项和 3 项工程检查通过。正式目录 453 个输入同摘要，10 项复验已在上述回归中计数。",
+  "updated": "2026-12-14T09:05:43.590546+00:00",
+  "scope_change": "新增并验证 T04-03.736 至 .739，.631 从待执行转为进行中，更新 .626 至 .630。移除 0 项。",
+  "headline": "GC 联合回归与异常恢复",
+  "current_task_id": "T04-03",
+  "current_detail": "工作区 4,061 项、无默认特性 3,381 项，零失败、零忽略、零过滤。逐名核对 38 项 GC 执行记录。JVM 1,450 个方法的 4,638 条断言全部通过。Cortex-M7 仿真基础 14 项、完整 27 项、耗尽终止 1 项。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "gc-joint-284713ec-20261214-r01-joint",
+      "title": "GC 联合回归与异常恢复",
+      "detail": "工作区 4,061 项、无默认特性 3,381 项，零失败、零忽略、零过滤。逐名核对 38 项 GC 执行记录。JVM 1,450 个方法的 4,638 条断言全部通过。Cortex-M7 仿真基础 14 项、完整 27 项、耗尽终止 1 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/gc-joint-284713ec-20261214-r01-joint/report.json",
+      "sha256": "0e838ef9b6e2120ff2c8a75244c29fd42be2fc4bb28964b2e1cd1563bf65e00e"
+    },
+    {
+      "id": "gc-joint-284713ec-20261214-r01-restore",
+      "title": "独立工具链与固定仿真器恢复",
+      "detail": "Rust 1.93.0、Temurin 21.0.13、三种交叉目标和两个仿真器已恢复。执行环境 12 项、仿真工具 5 项及工具单测 10 项通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/gc-joint-284713ec-20261214-r01-restore/report.json",
+      "sha256": "cf624689f6219679bb54bbbfc1b2a7bb5424cdd5c75ce8d1bf075d66131211ac"
+    },
+    {
+      "id": "gc-joint-20261214-r01-mcu-setup",
+      "title": "保留首次恢复模拟器的失败记录",
+      "detail": "当前包索引缺少原版 QEMU，未安装或执行固件。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/gc-joint-20261214-r01-mcu-setup/report.json",
+      "sha256": "dfece27835e35a59f79a4150c3ee391171df15da5d186dd44b101ccff8a186c7"
+    },
     {
       "id": "io-fields-20261214-formal-r01",
       "title": "编码异常和无效端口位置的内存拒绝恢复",
@@ -147860,7 +147899,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T08:26:21.439743+00:00",
+    "verified_at": "2026-12-14T09:05:43.590546+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -147887,8 +147926,8 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式目录 453 份构建输入与最新端口异常修订一致，双配置复验 10 项。",
-        "relation": "所有编译和测试在独立远端环境运行。发行与长稳仍待合批验收。"
+        "git": "Rust 核心输入 453 份同摘要，GC 联合回归 7,442 项，JVM 断言 4,638 条。",
+        "relation": "本批重建了 Rust 1.93.0、JDK 与仿真工具。最终制品、长期运行和板测分别验收。"
       },
       {
         "name": "当前会话隔离worktree",

@@ -1,5 +1,24 @@
 # Cortex-M 无OS固件验证
 
+## 在独立环境恢复固定模拟器
+
+系统索引移除旧版本时，在指定远端根目录使用已冻结的 2026 年 11 月 24 日 Ubuntu 快照。
+每次创建新的批次名，保留旧批次的失败记录。
+
+```sh
+bash tools/env-run.sh --release python3 tools/provision_mcu_emulator.py --frozen --id "$batch" --report "docs/evidence/$batch-setup.json"
+```
+
+固定模式先从 `.env/downloads` 复制包，缺失时只从指定快照下载。包名、版本或
+SHA-256 不符即失败。校验后使用 `dpkg-deb --extract` 解包到项目私有目录，
+不运行系统包管理器的安装脚本。2026 年 12 月 14 日复验使用了 3 个 QEMU 包和 3 个依赖包。
+这些包及运行库的实际摘要保存在远端清单中。
+
+同轮 Cortex-M7 仿真的基础和完整配置观察到栈分别使用 55,440 和 67,152 字节，
+堆请求峰值分别为 377,520 和 3,179,742 字节。两份固件的栈保护区均完整，
+销毁后活跃请求为零。独立内存耗尽固件实际拒绝 1,024 字节，运行时文本显示 0，
+返回码为 1。该批只包括固件内建场景，未重放共享语料。
+
 ## 1 MiB 堆上选择 VM 构造器
 
 在 Cortex-M7 的 1 MiB 固定堆仿真中，完整库配置初始化到 Reader 时遇到内存不足。`Vm::default()` 在初始化错误时调用 `expect`，固件随即 panic。在相同配置下，`Vm::new(Limits::default())` 返回 `ErrorKind::Resource`，释放错误对象后的活跃堆为零。需要处理启动失败的宿主可以匹配这个返回值。[默认构造器的执行记录](progress/evidence/jvm-library-phases-worktree-r01-compiler-m7-default-limit/report.json)

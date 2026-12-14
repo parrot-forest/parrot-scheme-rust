@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "checks": 27,
+  "environment": 12,
+  "arm64": 3,
+  "cortex_m7": 2,
+  "unit": 10,
+  "packages": [
+    {
+      "package": "qemu-system-arm",
+      "version": "1:8.2.2+ds-0ubuntu1.18",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20261124T000000Z/pool/main/q/qemu/qemu-system-arm_8.2.2+ds-0ubuntu1.18_amd64.deb",
+      "sha256": "06184a21b9c8dc573ab6d255e9826cc4732df90e56bd65c52e92ad640af4d60a",
+      "bytes": 10963018,
+      "source": "cache"
+    },
+    {
+      "package": "qemu-system-common",
+      "version": "1:8.2.2+ds-0ubuntu1.18",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20261124T000000Z/pool/main/q/qemu/qemu-system-common_8.2.2+ds-0ubuntu1.18_amd64.deb",
+      "sha256": "0a0b744f31e87d72dd0465436b8dfbb1ef9f574ecd0d5a2e9dd8c5cb7d0fef1f",
+      "bytes": 1255316,
+      "source": "cache"
+    },
+    {
+      "package": "qemu-system-data",
+      "version": "1:8.2.2+ds-0ubuntu1.18",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20261124T000000Z/pool/main/q/qemu/qemu-system-data_8.2.2+ds-0ubuntu1.18_all.deb",
+      "sha256": "a14b88d864859bd61c8a3274971da4ecb7da6cec15be6c265d0d411f783d5f2e",
+      "bytes": 1796342,
+      "source": "cache"
+    },
+    {
+      "package": "libfdt1",
+      "version": "1.7.0-2build1",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20261124T000000Z/pool/main/d/device-tree-compiler/libfdt1_1.7.0-2build1_amd64.deb",
+      "sha256": "274d20dfab9d6b216b5de85446a93f6ce5b2cd82c847b8dfdc508577f76eb96a",
+      "bytes": 20128,
+      "source": "cache"
+    },
+    {
+      "package": "libslirp0",
+      "version": "4.7.0-1ubuntu3.1",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20261124T000000Z/pool/main/libs/libslirp/libslirp0_4.7.0-1ubuntu3.1_amd64.deb",
+      "sha256": "4efa2d1c509de4d10fe965e86a3d864bf542996caf476d9111fd882c73857164",
+      "bytes": 63830,
+      "source": "cache"
+    },
+    {
+      "package": "liburing2",
+      "version": "2.5-1build1",
+      "url": "https://snapshot.ubuntu.com/ubuntu/20261124T000000Z/pool/main/libu/liburing/liburing2_2.5-1build1_amd64.deb",
+      "sha256": "c2aef62accee92a06263c3ad4ef46132c13e409b54296c44792a20491830a7b0",
+      "bytes": 21092,
+      "source": "cache"
+    }
+  ],
+  "files": {
+    "tools/provision_mcu_emulator.py": "b8f74aa5f1d47d4ee5cb712f1985a1e029fa9046e55474d6538d62cf15001f4d",
+    "tools/test_frozen_mcu.py": "121afe7bf4bd8ace97a4d51962a9519574b374310fc879560bd5ef3b2a76b43d",
+    "tools/check_gc_joint.py": "d9d669f6e3956ce29d03ac56095d34a0cef972cfa262f03a1212451d513dc010",
+    "tools/test_check_gc_joint.py": "c65cf1830a704c1cf5325752e5de8cbb9e7ef2fc68751f05351ed29f9011138d"
+  },
+  "raw_sha256": {
+    "gc-joint-284713ec-20261214-environment": "88812daa616c81c4963e384989a8bf33e6b96015a0bb73417d27d4544a3c9271",
+    "gc-joint-20261214-r01-arm-setup": "db8d9df9bc89a5bf92c6355597b7da0771c92f613ef89dd26b751722ba522709",
+    "gc-joint-20261214-r02-mcu-setup": "9ba66614bc3e9ab8c035553fe91c580c1ab871af0fd7899b52f4cbd66e56121c",
+    "gc-joint-284713ec-20261214-r01-tools": "47332602d956857b05651bede77d9f0d27e1775d764b3aec4fca69d95313dc46"
+  },
+  "verified_task_ids": []
+}
