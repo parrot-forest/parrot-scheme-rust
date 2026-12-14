@@ -12,6 +12,8 @@ use crate::{
 use alloc::vec::Vec;
 use triomphe::Arc;
 
+pub(crate) mod uid;
+
 pub(crate) const NAMES: &[&str] = &[
     "make-record-type-descriptor",
     "record-type-descriptor?",
@@ -200,11 +202,12 @@ fn symbol(value: &Value) -> Result<Arc<str>> {
     }
 }
 enum Resolution {
+    Pending,
     Published(Value),
     Existing(Value),
 }
 
-fn resolve_type(vm: &mut Vm, t: &mut RecordType) -> Result<Resolution> {
+fn resolve_type(vm: &mut Vm, t: &mut RecordType, search: &mut uid::Search) -> Result<Resolution> {
     if let Some(parent) = &t.parent {
         let parent = descriptor(vm, parent)?;
         if parent.sealed {
@@ -216,23 +219,18 @@ fn resolve_type(vm: &mut Vm, t: &mut RecordType) -> Result<Resolution> {
     }
     let mut vacant = None;
     if let Some(uid) = &t.uid {
-        let existing = match vm
-            .control
-            .record_uids
-            .binary_search_by(|(key, _)| key.cmp(uid))
-        {
-            Ok(index) => Some(&vm.control.record_uids[index].1),
-            Err(index) => {
-                vacant = Some(index);
-                None
+        let existing = match search.advance(&vm.control.record_uids, uid) {
+            None => return Ok(Resolution::Pending),
+            Some(uid::Position::Found(value)) => Some(value),
+            Some(uid::Position::Vacant(page, index)) => {
+                vacant = Some((page, index));
+                uid.strip_prefix("parrot:r6rs:")
+                    .and_then(|name| vm.control.condition_types.get(name))
+                    .cloned()
             }
-        }
-        .or_else(|| {
-            uid.strip_prefix("parrot:r6rs:")
-                .and_then(|name| vm.control.condition_types.get(name))
-        });
+        };
         if let Some(existing) = existing {
-            let old = descriptor(vm, existing)?;
+            let old = descriptor(vm, &existing)?;
             if old.parent != t.parent
                 || old.sealed != t.sealed
                 || old.declared_opaque != t.declared_opaque
@@ -240,7 +238,7 @@ fn resolve_type(vm: &mut Vm, t: &mut RecordType) -> Result<Resolution> {
             {
                 return Err(assertion("Incompatible nongenerative record declaration"));
             }
-            return Ok(Resolution::Existing(existing.clone()));
+            return Ok(Resolution::Existing(existing));
         }
     }
     if t.depth > 128 || t.total() > 65536 {
@@ -249,19 +247,14 @@ fn resolve_type(vm: &mut Vm, t: &mut RecordType) -> Result<Resolution> {
             "Record descriptor limit exceeded",
         ));
     }
-    let insert = t.uid.clone().zip(vacant);
-    if insert.is_some() {
-        if vm.control.record_uids.len() >= 4096 {
-            return Err(Error::try_message(
-                ErrorKind::Restriction,
-                "Record UID registry limit exceeded",
-            ));
-        }
-        vm.control
-            .record_uids
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;
-    }
+    let insert = if let Some((page, index)) = vacant {
+        Some((
+            t.uid.as_ref().unwrap().clone(),
+            vm.control.record_uids.reserve(page, index)?,
+        ))
+    } else {
+        None
+    };
     let fields = core::mem::take(&mut t.fields);
     let mut object = Object::RecordType(RecordType {
         fields,
@@ -272,8 +265,8 @@ fn resolve_type(vm: &mut Vm, t: &mut RecordType) -> Result<Resolution> {
         t.fields = retained.fields;
     }
     let value = outcome?;
-    if let Some((uid, index)) = insert {
-        vm.control.record_uids.insert(index, (uid, value.clone()));
+    if let Some((uid, slot)) = insert {
+        vm.control.record_uids.commit(slot, (uid, value.clone()));
     }
     Ok(Resolution::Published(value))
 }
@@ -329,15 +322,19 @@ impl FieldComparison {
 }
 
 pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
-    let outcome = (|| match resolve_type(vm, &mut t)? {
-        Resolution::Published(value) => Ok(value),
-        Resolution::Existing(value) => {
-            let old = descriptor(vm, &value)?;
-            let mut comparison = FieldComparison::default();
-            while !comparison.advance(old, &t)? {
-                vm.charge_work(0)?;
+    let mut search = uid::Search::new(&vm.control.record_uids);
+    let outcome = (|| loop {
+        match resolve_type(vm, &mut t, &mut search)? {
+            Resolution::Pending => vm.charge_work(0)?,
+            Resolution::Published(value) => break Ok(value),
+            Resolution::Existing(value) => {
+                let old = descriptor(vm, &value)?;
+                let mut comparison = FieldComparison::default();
+                while !comparison.advance(old, &t)? {
+                    vm.charge_work(0)?;
+                }
+                break Ok(value);
             }
-            Ok(value)
         }
     })();
     vm.retire_record_fields(t.fields);
@@ -348,6 +345,10 @@ pub(crate) enum TypePhase {
     Read {
         cursor: Option<ListSpine>,
         parts: [Option<Arc<str>>; 2],
+    },
+    Lookup {
+        result: Bundle,
+        search: uid::Search,
     },
     Compare {
         result: Bundle,
@@ -476,6 +477,27 @@ impl RecordWork {
         }
     }
 
+    fn publish(vm: &mut Vm, ty: &mut RecordType, phase: &mut TypePhase) -> Result<Option<Bundle>> {
+        let TypePhase::Lookup { result, search } = phase else {
+            unreachable!()
+        };
+        match resolve_type(vm, ty, search)? {
+            Resolution::Pending => Ok(None),
+            Resolution::Published(value) => {
+                result[0] = value;
+                Ok(Some(core::mem::take(result)))
+            }
+            Resolution::Existing(value) => {
+                result[0] = value;
+                *phase = TypePhase::Compare {
+                    result: core::mem::take(result),
+                    comparison: FieldComparison::default(),
+                };
+                Ok(None)
+            }
+        }
+    }
+
     pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<Bundle>> {
         vm.charge_work(0)?;
         match self {
@@ -493,6 +515,7 @@ impl RecordWork {
                         }
                         return Ok(None);
                     }
+                    TypePhase::Lookup { .. } => return Self::publish(vm, ty, phase),
                     TypePhase::Compare { result, comparison } => {
                         return if comparison.advance(descriptor(vm, &result[0])?, ty)? {
                             Ok(Some(core::mem::take(result)))
@@ -548,22 +571,12 @@ impl RecordWork {
                     *cursor = None;
                     parts[0] = None;
                 }
-                // A fresh UID must never be visible if delivery storage is denied.
-                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
-                match resolve_type(vm, ty)? {
-                    Resolution::Published(value) => {
-                        result[0] = value;
-                        Ok(Some(result))
-                    }
-                    Resolution::Existing(value) => {
-                        result[0] = value;
-                        *phase = TypePhase::Compare {
-                            result,
-                            comparison: FieldComparison::default(),
-                        };
-                        Ok(None)
-                    }
-                }
+                // Reserve delivery before a fresh UID becomes visible.
+                *phase = TypePhase::Lookup {
+                    result: crate::vm::return_bundle([Value::Unspecified])?,
+                    search: uid::Search::new(&vm.control.record_uids),
+                };
+                Self::publish(vm, ty, phase)
             }
             Self::Instance {
                 rtd,

@@ -125,6 +125,57 @@ impl RecordTemporaryProbe {
             marker,
         })
     }
+    pub fn seed_uids(&mut self, count: usize) -> Result<()> {
+        for i in 0..count {
+            let prefix = if count == 64 && i < 32 {
+                "prior"
+            } else {
+                "seed"
+            };
+            let key: Arc<str> = Arc::from(alloc::format!("{prefix}-{i:04}"));
+            crate::records::make_type(
+                &mut self.vm,
+                RecordType {
+                    name: key.clone(),
+                    uid: Some(key),
+                    parent: None,
+                    sealed: false,
+                    opaque: false,
+                    declared_opaque: false,
+                    depth: 1,
+                    fields: vec![],
+                    field_name_bytes: 0,
+                    offset: 0,
+                },
+            )?;
+        }
+        Ok(())
+    }
+    pub fn check_uids(&self, count: usize) {
+        let table = &self.vm.control.record_uids;
+        assert_eq!(table.len(), count);
+        for (i, (key, value)) in table.iter().enumerate() {
+            let prefix = if count == 64 && i < 32 {
+                "prior"
+            } else {
+                "seed"
+            };
+            assert_eq!(key.as_ref(), alloc::format!("{prefix}-{i:04}"));
+            assert_eq!(
+                crate::records::descriptor(&self.vm, value)
+                    .unwrap()
+                    .uid
+                    .as_ref(),
+                Some(key)
+            );
+        }
+    }
+    pub fn retry_uid(&mut self, count: usize) -> Result<()> {
+        self.check_uids(count);
+        assert_eq!(self.vm.eval("(let ((make (lambda () (make-record-type-descriptor 'p #f 'record-probe #f #f '#())))) (eq? (make) (make)))")?.values,["#t"]);
+        assert_eq!(self.vm.control.record_uids.len(), count + 1);
+        Ok(())
+    }
     pub fn perform(&mut self) -> Result<()> {
         self.vm
             .invoke(Value::Primitive(self.name), self.arguments.take().unwrap())?;
@@ -167,6 +218,54 @@ impl RecordTemporaryProbe {
 mod tests {
     use super::*;
     use alloc::vec::Vec;
+    #[test]
+    fn record_uid_pending_lookup_gc_cancel_and_retry() {
+        use crate::{
+            native_work::PendingWork,
+            records::{RecordWork, TypePhase},
+        };
+        for steps in [1, 4, 8] {
+            let mut p = RecordTemporaryProbe::new(9, 2).unwrap();
+            let key: Arc<str> = Arc::from("界".repeat(16384));
+            let original = crate::records::make_type(
+                &mut p.vm,
+                RecordType {
+                    name: key.clone(),
+                    uid: Some(key.clone()),
+                    parent: None,
+                    declared_opaque: false,
+                    opaque: false,
+                    sealed: false,
+                    depth: 1,
+                    fields: vec![(p.marker.clone(), false); 2],
+                    field_name_bytes: 2 * p.marker.len(),
+                    offset: 0,
+                },
+            )
+            .unwrap();
+            let mut args = p.arguments.take().unwrap();
+            args[2] = Value::Symbol(Arc::from(key.as_ref()));
+            p.vm.invoke(Value::Primitive(p.name), args).unwrap();
+            for _ in 1..steps {
+                p.vm.step(&mut None).unwrap();
+            }
+            assert!(matches!(
+                p.vm.native_work,
+                Some(PendingWork::Record(RecordWork::Type {
+                    phase: TypePhase::Lookup { .. },
+                    ..
+                }))
+            ));
+            p.vm.try_collect_garbage().unwrap();
+            p.recover().unwrap();
+            assert_eq!(p.vm.control.record_uids.len(), 1);
+            let ty = crate::records::descriptor(&p.vm, &original)
+                .unwrap()
+                .clone();
+            assert_eq!(crate::records::make_type(&mut p.vm, ty).unwrap(), original);
+        }
+    }
+
     #[test]
     fn record_comparison_gc_restart_and_cancellation_keep_uid_intact() {
         use crate::{

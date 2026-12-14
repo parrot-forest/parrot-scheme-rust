@@ -15,7 +15,7 @@ use triomphe::Arc;
 
 enum Node<'a> {
     Initializers(super::control_state::InitializerValues<'a>),
-    Records(core::slice::Iter<'a, (Arc<str>, Value)>),
+    Records(crate::records::uid::Entries<'a>),
     Conditions(crate::name_table::Entries<'a, Value>),
     Control(&'a State, u8),
     Activations(core::slice::Iter<'a, Activation>),

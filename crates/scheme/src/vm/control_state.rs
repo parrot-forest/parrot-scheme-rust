@@ -18,7 +18,7 @@ pub(crate) struct State {
     pub(super) retired_native: [Option<crate::native_work::PendingWork>;
         super::execution_retirement::MAX_EXPANSION_DEPTH + 1],
     pub(super) library_initializers: Initializers,
-    pub(crate) record_uids: Vec<(Arc<str>, Value)>,
+    pub(crate) record_uids: crate::records::uid::Registry,
     pub(crate) condition_types: NameTable<Value>,
     pub(super) frames: Vec<Frame>,
     pub(super) dynamic: Vec<Dynamic>,
@@ -243,7 +243,7 @@ mod tests {
                 0 => {
                     state.library_initializers.insert(0, Value::Object(20000));
                 }
-                1 => state.record_uids[0].1 = Value::Object(20001),
+                1 => state.record_uids.first_mut().1 = Value::Object(20001),
                 _ => {
                     state
                         .condition_types
@@ -290,7 +290,7 @@ mod tests {
             assert!(vm.heap.get(value).is_ok());
         }
         vm.control.library_initializers.remove(&usize::MAX);
-        vm.control.record_uids.pop();
+        vm.control.record_uids.clear();
         vm.control
             .condition_types
             .retain(|name, _| name != "table-root-tail");

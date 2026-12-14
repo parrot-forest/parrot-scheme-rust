@@ -10595,8 +10595,12 @@ fn record_temporaries_real_allocator_rejections_preserve_recovery_and_drop() {
         FAILED_BYTES.store(0, Ordering::Relaxed);
         LATER_DENIALS.store(0, Ordering::Relaxed);
     }
-    for (kind, width) in (9..12).flat_map(|kind| [(kind, 17), (kind, 257)]) {
+    for (kind, width, seed) in (9..12)
+        .flat_map(|kind| [(kind, 17, 0), (kind, 257, 0)])
+        .chain([(9, 17, 64), (9, 17, 4095)])
+    {
         let mut probe = RecordTemporaryProbe::new(kind, width).unwrap();
+        probe.seed_uids(seed).unwrap();
         reset(0);
         ACTIVE.store(true, Ordering::Relaxed);
         let outcome = probe.perform();
@@ -10607,9 +10611,10 @@ fn record_temporaries_real_allocator_rejections_preserve_recovery_and_drop() {
         probe.recover().unwrap();
         for ordinal in 1..=requests {
             eprintln!(
-                "record temporary rejection: kind {kind}, width {width}, request {ordinal}/{requests}"
+                "record temporary rejection: kind {kind}, width {width}, seed {seed}, request {ordinal}/{requests}"
             );
             let mut probe = RecordTemporaryProbe::new(kind, width).unwrap();
+            probe.seed_uids(seed).unwrap();
             let usage = probe.heap_usage();
             reset(ordinal);
             ACTIVE.store(true, Ordering::Relaxed);
@@ -10618,6 +10623,9 @@ fn record_temporaries_real_allocator_rejections_preserve_recovery_and_drop() {
             assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
             assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
             probe.assert_unpublished(usage);
+            if seed > 0 {
+                probe.check_uids(seed);
+            }
             reset(1);
             if allocation_mode(&mode) == "drop" {
                 ACTIVE.store(true, Ordering::Relaxed);
@@ -10637,6 +10645,9 @@ fn record_temporaries_real_allocator_rejections_preserve_recovery_and_drop() {
                 assert!(done);
                 assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
                 probe.recover().unwrap();
+                if seed > 0 {
+                    probe.retry_uid(seed).unwrap();
+                }
             }
         }
     }

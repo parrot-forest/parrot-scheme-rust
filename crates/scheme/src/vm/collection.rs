@@ -913,7 +913,8 @@ mod plan_retirement_tests {
     fn real_control_root_pages_survive_invalidated_scan_without_double_sweep() {
         let mut vm = Vm::default();
         let symbol = Arc::<str>::from("actual-control-root");
-        vm.control.record_uids = alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096];
+        vm.control.record_uids =
+            alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096].into();
         vm.begin_vm_collection(None).unwrap();
         for _ in 0..100_000 {
             if Arc::strong_count(&symbol) >= 8705 {
@@ -990,7 +991,8 @@ mod heap_roots_retirement_tests {
     use core::num::NonZeroUsize;
     use triomphe::Arc;
     fn fill_heap(vm: &mut Vm, symbol: &Arc<str>) -> usize {
-        vm.control.record_uids = alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096];
+        vm.control.record_uids =
+            alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096].into();
         vm.begin_vm_collection(None).unwrap();
         for _ in 0..100_000 {
             if vm.collection.as_ref().unwrap().phase == Phase::Heap {

@@ -325,7 +325,7 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
         vm.heap.set_binding(&vm.global, d.name, Some(rtd))?;
     }
     // Standard condition descriptors do not occupy the user nongenerative registry.
-    vm.control.record_uids = Vec::new();
+    vm.control.record_uids = Default::default();
     Ok(())
 }
 pub(crate) fn simple_conditions(vm: &mut Vm, args: &[Value]) -> Result<crate::primitives::Action> {
