@@ -83,6 +83,76 @@ unsafe impl GlobalAlloc for Allocator {
 
 const SOURCE: &str = "(set! retained #t)";
 
+#[cfg(feature = "test-support")]
+#[test]
+fn construction_prefix_recovers_from_each_allocation_denial() {
+    use parrot_scheme_rust::test_support::observe_condition_initialization;
+    ACTIVE.set(Some(Injection::default()));
+    let mut before = None;
+    let initial = observe_condition_initialization(|| before = ACTIVE.replace(None), || {});
+    drop(initial.unwrap());
+    let count = before.unwrap().requests;
+    eprintln!("construction prefix requests = {count}");
+    assert!(count > 0);
+    for persistent in [false, true] {
+        for at in 1..=count {
+            eprintln!("prefix denial request {at}");
+            ACTIVE.set(Some(Injection {
+                at,
+                persistent,
+                ..Injection::default()
+            }));
+            let result = Vm::new(Default::default());
+            let trace = ACTIVE.replace(None).unwrap();
+            assert!(trace.denied > 0);
+            assert_eq!(
+                result.err().unwrap().kind,
+                ErrorKind::Resource,
+                "allocation {at}"
+            );
+        }
+        assert_eq!(
+            Vm::new(Default::default())
+                .unwrap()
+                .eval("42")
+                .unwrap()
+                .values,
+            ["42"]
+        );
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn construction_reader_allocation_boundaries() {
+    use parrot_scheme_rust::test_support::BootstrapProbe;
+    ACTIVE.set(Some(Injection::default()));
+    let initial = BootstrapProbe::prepare();
+    let count = ACTIVE.replace(None).unwrap().requests;
+    drop(initial.unwrap());
+    eprintln!("construction reader requests = {count}");
+    assert!(count > 64);
+    for persistent in [false, true] {
+        for at in 1..=count {
+            eprintln!("reader denial request {at}");
+            ACTIVE.set(Some(Injection {
+                at,
+                persistent,
+                ..Injection::default()
+            }));
+            let result = BootstrapProbe::prepare();
+            let trace = ACTIVE.replace(None).unwrap();
+            assert!(trace.denied > 0);
+            assert_eq!(
+                result.err().unwrap().kind,
+                ErrorKind::Resource,
+                "allocation {at}"
+            );
+        }
+        drop(BootstrapProbe::prepare().unwrap());
+    }
+}
+
 #[cfg(feature = "std")]
 #[test]
 fn deadline_poll_without_snapshot_storage_rechecks_every_live_binding() {
