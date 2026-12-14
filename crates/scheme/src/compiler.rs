@@ -708,7 +708,7 @@ impl core::ops::Deref for Instructions {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 impl From<Vec<Op>> for Instructions {
     fn from(code: Vec<Op>) -> Self {
         // This conversion is retained for internal fixtures and tests. Production

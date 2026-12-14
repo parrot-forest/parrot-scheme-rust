@@ -1,4 +1,4 @@
-use crate::hashtables::SnapshotStorage;
+use crate::vm::construction::ConstructionStorage;
 use crate::{
     Error, ErrorKind, Number, Result,
     heap::{Object, Value},
@@ -162,7 +162,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
             let universe = vm.heap.alloc_vector(&mut names, false)?;
             vm.heap.alloc(Object::Enumeration { universe, members })
         })();
-        vm.retire_collection_snapshot(SnapshotStorage::Columns(input, names));
+        vm.retire_construction(ConstructionStorage::Columns(input, names));
         return result;
     }
     let index = usize::from(name == "enum-set-member?");
@@ -184,7 +184,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
                 }
                 Ok(())
             })();
-            vm.retire_collection_snapshot(SnapshotStorage::Columns(input, Vec::new()));
+            vm.retire_construction(ConstructionStorage::Columns(input, Vec::new()));
             result?;
             vm.heap.alloc(Object::Enumeration {
                 universe,

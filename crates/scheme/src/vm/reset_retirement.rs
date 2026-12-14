@@ -25,7 +25,7 @@ pub(super) struct RetiredReset {
     numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
     record_fields: Option<Vec<(triomphe::Arc<str>, bool)>>,
     record_values: Option<Bundle>,
-    collection_snapshot: Option<crate::hashtables::SnapshotStorage>,
+    construction: Option<super::construction::ConstructionStorage>,
     condition_values: Option<Bundle>,
     export_workspace: Option<super::export_datum::ExportWorkspace>,
     evaluation_inputs: [Option<crate::compiler::syntax_rules::retirement::RetiredSyntax>; 2],
@@ -105,9 +105,9 @@ impl RetiredReset {
             }
             return Ok(false);
         }
-        if let Some(snapshot) = &mut self.collection_snapshot {
+        if let Some(snapshot) = &mut self.construction {
             if snapshot.advance() {
-                self.collection_snapshot = None;
+                self.construction = None;
             }
             return Ok(false);
         }
@@ -315,16 +315,13 @@ impl Vm {
         );
         slot.export_workspace = Some(workspace);
     }
-    pub(crate) fn retire_collection_snapshot(
+    pub(crate) fn retire_construction(
         &mut self,
-        storage: crate::hashtables::SnapshotStorage,
+        storage: super::construction::ConstructionStorage,
     ) {
         if self.is_running() && storage.needs_retirement() {
-            let slot = &mut self.reset_slot().collection_snapshot;
-            assert!(
-                slot.is_none(),
-                "one collection snapshot per primitive dispatch"
-            );
+            let slot = &mut self.reset_slot().construction;
+            assert!(slot.is_none(), "one construction workspace per dispatch");
             *slot = Some(storage);
         }
     }
@@ -536,11 +533,16 @@ impl Vm {
         slot.transfer_entering = entering;
     }
     pub(super) fn has_reset_retirement(&self) -> bool {
-        self.control.retired_reset.iter().any(Option::is_some)
+        !self.control.import_buffers.is_empty()
+            || self.control.retired_reset.iter().any(Option::is_some)
     }
     pub(super) fn advance_reset_retirement(&mut self, token: Option<&Cancellation>) -> Result<()> {
         if let Some(token) = token {
             token.check()?;
+        }
+        if !self.control.import_buffers.is_empty() {
+            super::construction::release_bundles(&mut self.control.import_buffers);
+            return Ok(());
         }
         let Some(index) = self.control.retired_reset.iter().position(Option::is_some) else {
             return Ok(());

@@ -11377,3 +11377,114 @@ fn collection_snapshots_every_allocation_failure_can_recover_or_drop() {
         }
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn bytecode_objects_real_allocation_failure_returns_resource_and_preserves_session() {
+    use parrot_scheme_rust::test_support::BytecodeObjectsProbe;
+    const NAME: &str =
+        "bytecode_objects_real_allocation_failure_returns_resource_and_preserves_session";
+    const CHILD: &str = "PARROT_SCHEME_BYTECODE_OBJECT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(n: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(n, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for kind in 0..4 {
+        let mut probe = BytecodeObjectsProbe::new(kind, 8).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        result.unwrap();
+        let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..256).contains(&count));
+        for ordinal in 1..=count {
+            eprintln!("construction {kind}, request {ordinal}/{count}");
+            let mut probe = BytecodeObjectsProbe::new(kind, 8).unwrap();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let outcome = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            reset(1);
+            if allocation_mode(&mode) == "drop" {
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+            } else {
+                let mut done = false;
+                ACTIVE.store(true, Ordering::Relaxed);
+                for _ in 0..2048 {
+                    done = probe.advance().unwrap();
+                    if done {
+                        break;
+                    }
+                }
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert!(done);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+                probe.recover().unwrap();
+                continue;
+            }
+            assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn port_objects_valid_token_allocation_refusal_is_recoverable() {
+    use parrot_scheme_rust::test_support::InvokeInputProbe;
+    const NAME: &str = "port_objects_valid_token_allocation_refusal_is_recoverable";
+    const CHILD: &str = "PARROT_SCHEME_PORT_TOKEN_START_REFUSAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    let arm = |ordinal| {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+    };
+    let mut original = InvokeInputProbe::token_start(129).unwrap();
+    arm(0);
+    let result = original.perform();
+    ACTIVE.store(false, Ordering::Relaxed);
+    result.unwrap();
+    let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!((1..256).contains(&requests));
+    for ordinal in 1..=requests {
+        let mut probe = InvokeInputProbe::token_start(129).unwrap();
+        arm(ordinal);
+        let result = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(
+            result.unwrap_err().kind,
+            ErrorKind::Resource,
+            "request {ordinal}"
+        );
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        if allocation_mode(&mode) == "drop" {
+            arm(1);
+            drop(probe);
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        } else {
+            probe.recover().unwrap();
+        }
+    }
+}

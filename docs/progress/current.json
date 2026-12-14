@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T03:36:24.042297+00:00",
-  "scope_change": ".702已验证，.703进入实施，新增两个隔离候选目录，未移除任务。",
-  "headline": "哈希表快照与枚举构造已验收",
+  "updated": "2026-12-14T04:09:10.610759+00:00",
+  "scope_change": ".703 已验证，.704 进入实施。新增端口与宿主对象候选目录，未移除任务。",
+  "headline": "字节码构造与 ReaderToken 低内存修复进入正式主仓",
   "current_task_id": "T04-03",
-  "current_detail": "8个文件已接入，450项源码摘要一致。std 1894项、no_std 1522项，共3416项去重定向和相关回归通过，另通过4项工程检查。原192字节分配终止反例和失败报告已保留。 .703已启动，CaseClosure首项双配置定向通过。",
+  "current_detail": "字节码对象构造 .703 通过 6,446 项去重相关回归。 ReaderToken 字符前缀分配被拒绝时原会终止进程。三文件修订已接入，双配置各 15 项去重定向与相关测试、另 4 项工程检查通过。端口位置快照与宿主最后一个引用的发布、回收仍在验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,246 @@
     }
   ],
   "batches": [
+    {
+      "id": "port-objects-20261214-token-formal-r01",
+      "title": "ReaderToken 字符前缀构造正式接入",
+      "detail": "ReaderToken 字符前缀分配被拒绝时原会终止进程。三文件修订已接入，双配置各 15 项去重定向与相关测试、另 4 项工程检查通过。端口位置快照与宿主最后一个引用的发布、回收仍在验收。",
+      "report": "docs/progress/evidence/port-objects-20261214-token-formal-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "771340fb9f6655dffdabc0d8a7c4065aafa6c77349e6e52542f2147cd64db927"
+    },
+    {
+      "id": "port-objects-20261214-r03",
+      "title": "端口与宿主对象 r03（通过）",
+      "detail": "修正源码复跑两种配置下的全部端口与宿主基线，并覆盖新增 token 顺序测试。",
+      "report": "docs/progress/evidence/port-objects-20261214-r03/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98480a752649ccead77fcbe4e943f09a003282b581b4d5b2624a3f05b3c2cfa3"
+    },
+    {
+      "id": "port-objects-20261214-r02",
+      "title": "端口与宿主对象 r02（通过）",
+      "detail": "双配置工程检查、格式及 no_std 构建。",
+      "report": "docs/progress/evidence/port-objects-20261214-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "88428d39317feeb9b4088800cf0a268f30115b1c32dd0d5632692437e43dc504"
+    },
+    {
+      "id": "port-objects-20261214-r01",
+      "title": "端口与宿主对象 r01（通过）",
+      "detail": "核对 ReaderToken 的内存拒绝、错误顺序、读取顺序与恢复。",
+      "report": "docs/progress/evidence/port-objects-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "08b4214950295c67a8d89f913b7550605fba85dfefc0380e6134b6b4930a5129"
+    },
+    {
+      "id": "port-objects-20261214-before-r01",
+      "title": "端口与宿主对象 before-r01（失败记录）",
+      "detail": "使用真实字符列表逐次拒绝 ReaderToken 构造分配，记录初版结果。",
+      "report": "docs/progress/evidence/port-objects-20261214-before-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93842d57fcf3b73055d363d35f7b5e7c24945448b9fbf0679d31edc817fdad67"
+    },
+    {
+      "id": "port-objects-20261214-baseline-r02",
+      "title": "端口与宿主对象 baseline-r02（通过）",
+      "detail": "校准方法名后，两种特性配置的端口快照、读写位置、宿主类型及释放、读取取消基线通过。",
+      "report": "docs/progress/evidence/port-objects-20261214-baseline-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "491658e22f6d27c13794f44172337ca8996711f8bd4659ccf459122ae44a6f7b"
+    },
+    {
+      "id": "port-objects-20261214-baseline-r01",
+      "title": "端口与宿主对象 baseline-r01（失败记录）",
+      "detail": "前八项通过，ReaderToken 单元方法筛选名称错误，命中零项，批次判定失败。",
+      "report": "docs/progress/evidence/port-objects-20261214-baseline-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c7783999c27e8327eadfccc5cd53c117273420672118bd6782e6ddf515535844"
+    },
+    {
+      "id": "bytecode-objects-20261214-formal-r01",
+      "title": "字节码对象构造正式验收",
+      "detail": "字节码对象构造已接入正式主仓。453 个源码文件与归档摘要一致，std 3409 项、no_std 3037 项去重回归通过，另通过 4 项工程检查。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-formal-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "428ff7a7e24da4b1f9491a4c510079dd4fa79b6cbcd430b419de184491df7b14"
+    },
+    {
+      "id": "bytecode-objects-20261214-r08",
+      "title": "字节码构造 r08（通过）",
+      "detail": "双配置完整库单元、java_runtime、java_language 与 language 相关回归。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r08/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf6b6e43c8c7694920c35c4f50a506fa4eef3421de749f583bfaba68fedbf4c7"
+    },
+    {
+      "id": "bytecode-objects-20261214-r07",
+      "title": "字节码构造 r07（通过）",
+      "detail": "双配置严格 Clippy、格式和 no_std 编译。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r07/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "72157b41e29fc62da63a1192ac13fa29f1b4230d28215979e3accd253e38a1bd"
+    },
+    {
+      "id": "bytecode-objects-20261214-r06",
+      "title": "字节码构造 r06（通过）",
+      "detail": "按对象头校准夹具。覆盖已发布结果的压栈拒绝、连续 32 次导入失败后的重试、两种调度片下闭包与绑定顺序。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r06/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e242cf26b6ac9fdc986105f57150c3230316064072c6e4a96f6c28f4fb301749"
+    },
+    {
+      "id": "bytecode-objects-20261214-r05",
+      "title": "字节码构造 r05（失败记录）",
+      "detail": "新增六项方法中的五项通过。结果压栈夹具少计 32 字节对象头，拒绝发生在对象发布之前。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r05/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d1b84d6708c9a2fd1afb05675909f7c7df100e2ab6659600f76dca2383c8c75"
+    },
+    {
+      "id": "bytecode-objects-20261214-r04",
+      "title": "字节码构造 r04（通过）",
+      "detail": "std 和 no_std 各三项单元与一项分配拒绝方法通过。覆盖四种构造路径及单次、持续拒绝后的恢复和销毁。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r04/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "047dcfcd56a526569a2193cf0913ecbf0e3a4a72307c1a67f6423b5cb6ffb4cc"
+    },
+    {
+      "id": "bytecode-objects-20261214-r03",
+      "title": "字节码构造 r03（失败记录）",
+      "detail": "std 三项单元通过，分配拒绝探针构建失败。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r03/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "36296a1c3db6adbf6a3b633d4d63579a5c307803b6cc09c9a2a16ae15a3ad391"
+    },
+    {
+      "id": "bytecode-objects-20261214-r02",
+      "title": "字节码构造 r02（失败记录）",
+      "detail": "首次修订被 Rust 借用检查拒绝。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03f75ff530e0a1afd036262fc1b4a191d07cfe18fe754160043923ee4f0db098"
+    },
+    {
+      "id": "bytecode-objects-20261214-before-r02",
+      "title": "字节码构造 before-r02（失败记录）",
+      "detail": "let-values 后组参数数量错误时，当次派发释放了先前构造的绑定与操作数，共 12,288 个引用。",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-before-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb56c7ea9709a1dd75fceaae2b3be766de13c50f2502cb6684244230840d6a32"
+    },
     {
       "id": "bytecode-objects-20261214-r01",
       "title": "CaseLambda操作数清理定向复验",
@@ -146304,20 +146544,20 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T03:36:24.042297+00:00",
+    "verified_at": "2026-12-14T04:09:10.610759+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；库执行状态表5文件限定验收接入；精确HEAD由本机覆盖显示。",
-        "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
+        "git": "main，已接入字节码对象构造修订。精确提交见在线目录清单。",
+        "relation": "正式交付通过 GitHub main 管理，已包含当前候选正式验收的全部源码。"
       },
       {
         "name": "JVM行为对标参考仓",
         "path": "../languages/parrot-scheme-jvm",
         "role": "parrot-scheme-jvm最新非FlowBot、非Android语言行为与语义参考。",
-        "git": "main；HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9；工作树清洁；只读参考。",
+        "git": "main，HEAD be9e30cb6215fd127c0574f809f44c35e2348ec9，与 GitHub main 一致，工作树干净。",
         "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
       },
       {
@@ -146331,7 +146571,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "8个文件已接入，450项源码摘要一致。std 1894项、no_std 1522项，共3416项去重定向和相关回归通过，另通过4项工程检查。原192字节分配终止反例和失败报告已保留。",
+        "git": "正式源码清单与 ReaderToken 归档一致，.env/port-objects-20261214 保存当前验证副本。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -146545,11 +146785,18 @@
         "relation": "仅在指定远端编译并执行，成功后按文件摘要接入主仓。"
       },
       {
-        "name": "字节码对象构造候选（进行中）",
+        "name": "字节码对象构造候选（已接入正式）",
         "path": "独立候选/bytecode-objects-20261214",
         "role": "T04-03.703，CaseClosure、Env和嵌套数据导入。",
-        "git": "CaseClosure堆拒绝复验通过，尚待环境绑定与嵌套导入的完整修复和回归。",
-        "relation": "候选基于哈希表快照修正版，在远端隔离编译验收。"
+        "git": "字节码对象构造已接入正式主仓。453 个源码文件与归档摘要一致，std 3409 项、no_std 3037 项去重回归通过，另通过 4 项工程检查。",
+        "relation": "来源为已接入的哈希表与枚举修订。此候选已归档，可从正式主仓取得验收源码。"
+      },
+      {
+        "name": "端口与宿主对象候选（进行中）",
+        "path": "独立候选/port-objects-20261214",
+        "role": "端口与宿主对象验收副本，已接入的 ReaderToken 修订由主仓交付。",
+        "git": "ReaderToken 字符前缀分配被拒绝时原会终止进程。三文件修订已接入，双配置各 15 项去重定向与相关测试、另 4 项工程检查通过。端口位置快照与宿主最后一个引用的发布、回收仍在验收。",
+        "relation": "基于 .703 正式归档，远端副本位于构建根的 .env/port-objects-20261214。"
       }
     ],
     "note": "主仓和JVM参考仓经实地核对；正式来源以最新验收归档为准，精确HEAD及实际路径由仓外覆盖显示。",

@@ -55,6 +55,34 @@ pub(crate) fn atom(vm: &mut Vm, owner: Value, text: &str) -> Result<Action> {
         _ => crate::ports::lexical_failure(vm, owner, "Invalid datum in input port"),
     }
 }
+fn initial_characters(vm: &Vm, list: &Value) -> Result<Vec<char>> {
+    let mut spine = crate::vm::list_spine::ListSpine::new(list.clone());
+    let mut chars = Vec::new();
+    let mut invalid_character = false;
+    // Validate the entire list spine before reporting an invalid element.
+    while !spine.visit_chunk(vm, |element| {
+        if let Value::Character(c) = element {
+            if !invalid_character {
+                chars.try_reserve(1).map_err(|_| {
+                    Error::allocation_failed("Reader token buffer allocation failed")
+                })?;
+                chars.push(*c);
+            }
+        } else {
+            invalid_character = true;
+        }
+        Ok(())
+    })? {}
+    if invalid_character {
+        return Err(Error::try_message(
+            ErrorKind::Type,
+            "Reader token requires characters",
+        ));
+    }
+    chars.reverse();
+    Ok(chars)
+}
+
 pub(crate) fn call(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
     let count = match name {
         "%port-token-start" => 7,
@@ -68,18 +96,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
         ));
     }
     if name == "%port-token-start" {
-        let mut chars = vm
-            .elements(&a[1])?
-            .into_iter()
-            .map(|v| match v {
-                Value::Character(c) => Ok(c),
-                _ => Err(Error::try_message(
-                    ErrorKind::Type,
-                    "Reader token requires characters",
-                )),
-            })
-            .collect::<Result<Vec<_>>>()?;
-        chars.reverse();
+        let chars = initial_characters(vm, &a[1])?;
         let progress = Progress {
             size: vm.number(&a[2])?.as_index(65536)?,
             prefix: a[3].truth(),
@@ -228,6 +245,32 @@ mod cancellation_tests {
 
     fn expect_symbol(value: Value, name: &str) {
         assert!(matches!(value, Value::Symbol(actual) if actual.as_ref() == name));
+    }
+
+    #[test]
+    fn port_objects_token_prefix_preserves_order_and_error_precedence() {
+        let mut vm = Vm::default();
+        let list = vm
+            .list(
+                &[Value::Character('中'), Value::Character('λ')],
+                Value::Nil,
+                true,
+            )
+            .unwrap();
+        assert_eq!(initial_characters(&vm, &list).unwrap(), ['λ', '中']);
+        let improper = vm
+            .list(&[Value::Boolean(false)], Value::Boolean(true), true)
+            .unwrap();
+        let error = initial_characters(&vm, &improper).unwrap_err();
+        assert_eq!(error.message.as_str(), "Expected pair");
+        let invalid = vm.list(&[Value::Boolean(false)], Value::Nil, true).unwrap();
+        assert_eq!(
+            initial_characters(&vm, &invalid)
+                .unwrap_err()
+                .message
+                .as_str(),
+            "Reader token requires characters"
+        );
     }
 
     #[test]

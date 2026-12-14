@@ -122,6 +122,24 @@ impl InvokeInputProbe {
         probe.proc = Value::Primitive(name);
         Ok(probe)
     }
+    pub fn token_start(width: usize) -> Result<Self> {
+        let mut probe = Self::primitive("%port-token-start", 0)?;
+        let list = probe
+            .vm
+            .list(&vec![Value::Character('a'); width], Value::Nil, true)?;
+        let size = probe.vm.num(crate::Number::integer(width as i64))?;
+        probe.input = Some(vec![
+            Value::Nil,
+            list,
+            size.clone(),
+            Value::Boolean(false),
+            Value::Boolean(false),
+            Value::Boolean(false),
+            size,
+        ]);
+        probe.vm.heap.prepare_vector_allocation_probe()?;
+        Ok(probe)
+    }
     pub fn vector_publication(kind: u8, width: usize) -> Result<Self> {
         let mut probe = Self::primitive(
             match kind {

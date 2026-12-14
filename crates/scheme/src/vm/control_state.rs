@@ -10,6 +10,7 @@ pub(crate) struct State {
     // Reserve error ownership slots in this existing heap block, not in the
     // by-value Vm carried through nested compiler/expansion stack frames.
     pub(super) retired_debug: super::debug_retirement::Slots,
+    pub(super) import_buffers: Vec<Bundle>,
     pub(super) retired_reset: super::reset_retirement::Slots,
     pub(super) retired_execution: super::execution_retirement::Slots,
     pub(super) retired_admission: super::admission_retirement::Slots,

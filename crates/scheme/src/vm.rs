@@ -1,8 +1,11 @@
 pub(crate) mod admission_retirement;
 #[cfg(any(test, feature = "test-support"))]
+pub(crate) mod bytecode_objects_probe;
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) mod collection_snapshot_probe;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod condition_temporary_probe;
+pub(crate) mod construction;
 pub(crate) mod dynamic_successor;
 #[cfg(feature = "test-support")]
 pub(crate) mod dynamic_successor_probe;
@@ -2653,15 +2656,19 @@ impl Vm {
     }
     fn pop(&mut self) -> Result<Value> {
         let mut values = self.pop_bundle()?;
+        let value = Self::single_operand(&mut values)?;
+        self.recycle_operand(values);
+        Ok(value)
+    }
+
+    fn single_operand(values: &mut Bundle) -> Result<Value> {
         if values.len() != 1 {
             return Err(Error::try_formatted_message(
                 ErrorKind::Values,
                 format_args!("Expected one value, got {}", values.len()),
             ));
         }
-        let value = values.pop().unwrap();
-        self.recycle_operand(values);
-        Ok(value)
+        Ok(values.pop().unwrap())
     }
     fn recycle_operand(&mut self, mut values: Bundle) {
         if values.capacity() == 1 && self.spare_operand_count < self.spare_operands.len() {
@@ -3277,13 +3284,7 @@ impl Vm {
                 self.stack()?.push(a);
             }
             Op::CaseLambda(n) => {
-                let n = *n;
-                let mut closures = self.operand_workspace(n)?;
-                for _ in 0..n {
-                    closures.push(self.pop()?);
-                }
-                closures.reverse();
-                let value = self.heap.alloc(Object::CaseClosure(closures))?;
+                let value = self.case_closure(*n)?;
                 self.push(value)?;
             }
             Op::CaseMatch(datums) => {
@@ -3303,40 +3304,13 @@ impl Vm {
                 groups,
                 tail,
             } => {
-                let mut bundles = self.operand_workspace(groups.len())?;
-                self.heap.check_environment(
-                    groups
-                        .iter()
-                        .flat_map(|(fixed, rest)| fixed.iter().chain(rest)),
-                    |work| self.charge_work(work),
-                )?;
-                for _ in groups.iter() {
-                    bundles.push(self.pop_bundle()?);
-                }
-                bundles.reverse();
-                let mut bindings = EnvBindings::default();
-                for ((names, rest), values) in groups.iter().zip(bundles) {
-                    if values.len() < names.len() || (rest.is_none() && values.len() != names.len())
-                    {
-                        return Err(Error::try_message(
-                            ErrorKind::Arity,
-                            "Values binding count mismatch",
-                        ));
-                    }
-                    for (name, value) in names.iter().zip(&values) {
-                        bindings.insert_owned(copy_formal(name)?, Some(value.clone()))?;
-                    }
-                    if let Some(name) = rest {
-                        let value = self.list(&values[names.len()..], Value::Nil, true)?;
-                        bindings.insert_owned(copy_formal(name)?, Some(value))?;
-                    }
-                }
-                let env = self.heap.alloc(Object::Env {
-                    parent: Some(env),
-                    bindings,
-                })?;
+                let env = self.bind_values_environment(groups, env)?;
                 if *tail {
-                    self.pop_frame();
+                    if let Some(frame @ Frame::Code { .. }) = self.pop_frame() {
+                        if matches!(&frame, Frame::Code { stack, .. } if !stack.is_empty()) {
+                            self.retire_return_frame(frame);
+                        }
+                    }
                 }
                 self.push_frame(Frame::Code {
                     function: *function,
@@ -3516,33 +3490,7 @@ impl Vm {
                 },
                 Callable::Closure { function, env } => {
                     let args = args.as_ref().unwrap();
-                    let f = &self.functions[function];
-                    if args.len() < f.params.len()
-                        || (f.rest.is_none() && args.len() != f.params.len())
-                    {
-                        return Err(Error::try_message(
-                            ErrorKind::Arity,
-                            "Procedure argument count mismatch",
-                        ));
-                    }
-                    self.heap
-                        .check_environment(f.params.iter().chain(&f.rest), |work| {
-                            self.charge_work(work)
-                        })?;
-                    let mut bindings = EnvBindings::default();
-                    for (name, value) in f.params.iter().zip(args) {
-                        bindings.insert_owned(copy_formal(name)?, Some(value.clone()))?;
-                    }
-                    let rest = f.rest.as_deref().map(copy_formal).transpose()?;
-                    let required = f.params.len();
-                    if let Some(name) = rest {
-                        let value = self.list(&args[required..], Value::Nil, true)?;
-                        bindings.insert_owned(name, Some(value))?;
-                    }
-                    let env = self.heap.alloc(Object::Env {
-                        parent: Some(env),
-                        bindings,
-                    })?;
+                    let env = self.call_environment(function, env, args)?;
                     self.push_frame(Frame::Code {
                         function,
                         ip: 0,
@@ -3772,15 +3720,23 @@ impl Vm {
         Ok(values)
     }
 
-    fn import_items(&mut self, data: &[Datum], mutable: bool, depth: usize) -> Result<Vec<Value>> {
-        let mut values = Self::datum_buffer(data.len())?;
-        for item in data {
-            values.push(self.import(item, mutable, depth)?);
-        }
-        Ok(values)
+    pub(crate) fn import(&mut self, d: &Datum, mutable: bool, depth: usize) -> Result<Value> {
+        // A host may submit several imports between slices. Preserve any failed
+        // groups below this operation's stack and never traverse them to retry.
+        let mut buffers =
+            construction::ImportWorkspace::new(core::mem::take(&mut self.control.import_buffers));
+        let result = self.import_datum(d, mutable, depth, &mut buffers);
+        self.control.import_buffers = buffers.finish();
+        result
     }
 
-    pub(crate) fn import(&mut self, d: &Datum, mutable: bool, depth: usize) -> Result<Value> {
+    fn import_datum(
+        &mut self,
+        d: &Datum,
+        mutable: bool,
+        depth: usize,
+        buffers: &mut construction::ImportWorkspace,
+    ) -> Result<Value> {
         if self.running {
             self.cancellation.check()?;
         }
@@ -3797,7 +3753,7 @@ impl Vm {
             Datum::Symbol(n) => self.import_symbol(n)?,
             Datum::Number(n) => {
                 self.check_allocation(n.bytes(), 1)?;
-                return self.num(n.clone());
+                return self.num(n.try_copy()?);
             }
             Datum::String(s) => {
                 let length = s.chars().count();
@@ -3816,22 +3772,48 @@ impl Vm {
                 }
                 self.heap.alloc(Object::Bytevector(bytes, mutable))?
             }
-            Datum::Vector(v) => {
-                self.check_vector_allocation(v.len())?;
-                let xs = self.import_items(v, mutable, depth + 1)?;
-                self.heap.alloc(Object::Vector(xs, mutable))?
+            Datum::Vector(items) => {
+                self.check_vector_allocation(items.len())?;
+                self.import_group(items, mutable, depth, buffers)?;
+                let vector = self
+                    .heap
+                    .alloc_vector(buffers.active.last_mut().unwrap(), mutable)?;
+                buffers.active.pop();
+                vector
             }
-            Datum::List(xs, tail) => {
-                self.check_allocation(xs.len(), 32)?;
-                let values = self.import_items(xs, mutable, depth + 1)?;
-                let tail = tail
-                    .as_deref()
-                    .map(|d| self.import(d, mutable, depth + 1))
-                    .transpose()?
-                    .unwrap_or(Value::Nil);
-                self.list(&values, tail, mutable)?
+            Datum::List(items, tail) => {
+                self.check_allocation(items.len(), 32)?;
+                self.import_group(items, mutable, depth, buffers)?;
+                let mut result = match tail.as_deref() {
+                    Some(tail) => self.import_datum(tail, mutable, depth + 1, buffers)?,
+                    None => Value::Nil,
+                };
+                let values = buffers.active.last_mut().unwrap();
+                while let Some(value) = values.pop() {
+                    self.charge_work(1)?;
+                    result = self.heap.alloc(Object::Pair(value, result, mutable))?;
+                }
+                buffers.active.pop();
+                result
             }
         })
+    }
+
+    fn import_group(
+        &mut self,
+        items: &[Datum],
+        mutable: bool,
+        depth: usize,
+        buffers: &mut construction::ImportWorkspace,
+    ) -> Result<()> {
+        let values = Self::datum_buffer(items.len())?;
+        let index = buffers.active.len();
+        buffers.open(values)?;
+        for item in items {
+            let value = self.import_datum(item, mutable, depth + 1, buffers)?;
+            buffers.push(index, value);
+        }
+        Ok(())
     }
     pub(crate) fn export(&self, value: &Value) -> Result<Datum> {
         export_datum::export(self, value, false)
@@ -4903,3 +4885,6 @@ mod invoke_successor_baseline {
         assert_eq!(triomphe::Arc::strong_count(&marker), 1);
     }
 }
+
+#[cfg(test)]
+mod bytecode_objects_tests;

@@ -1,3 +1,4 @@
+use crate::vm::construction::ConstructionStorage;
 use crate::{
     Error, ErrorKind, Number, Result,
     heap::{Object, Value},
@@ -39,34 +40,6 @@ pub(crate) const INTERNAL: &[&str] = &[
     "%table-hash-code",
     "%table-entries",
 ];
-
-/// A single collection primitive owns either two value columns or one copied table.
-pub(crate) enum SnapshotStorage {
-    Columns(Vec<Value>, Vec<Value>),
-    Entries(Vec<(Value, Value, Value)>),
-}
-impl SnapshotStorage {
-    pub(crate) fn needs_retirement(&self) -> bool {
-        match self {
-            Self::Columns(a, b) => a.len() + b.len() > 4,
-            Self::Entries(entries) => entries.len() > 1,
-        }
-    }
-    pub(crate) fn advance(&mut self) -> bool {
-        match self {
-            Self::Columns(a, b) => {
-                let take = a.len().min(64);
-                a.truncate(a.len() - take);
-                b.truncate(b.len().saturating_sub(64 - take));
-                a.is_empty() && b.is_empty()
-            }
-            Self::Entries(entries) => {
-                entries.truncate(entries.len().saturating_sub(21));
-                entries.is_empty()
-            }
-        }
-    }
-}
 
 #[derive(Clone, Debug)]
 pub(crate) struct Table {
@@ -157,7 +130,7 @@ fn table(vm: &mut Vm, value: &Value) -> Result<Table> {
         .map_err(|_| Error::allocation_failed("Hashtable copy workspace allocation failed"))?;
     for entry in &source.entries {
         if let Err(error) = vm.charge_work(0) {
-            vm.retire_collection_snapshot(SnapshotStorage::Entries(entries));
+            vm.retire_construction(ConstructionStorage::Entries(entries));
             return Err(error);
         }
         entries.push(entry.clone());
@@ -201,7 +174,7 @@ fn enumerate(vm: &mut Vm, value: &Value, include_values: bool) -> Result<Value> 
         let pair = crate::vm::return_bundle([keys, values])?;
         vm.heap.alloc(Object::Vector(pair, true))
     })();
-    vm.retire_collection_snapshot(SnapshotStorage::Columns(keys, values));
+    vm.retire_construction(ConstructionStorage::Columns(keys, values));
     result
 }
 
@@ -216,7 +189,7 @@ fn publish_table(vm: &mut Vm, table: Table, target: Option<&Value>) -> Result<Va
         None => vm.heap.alloc_retained(&mut object),
     };
     if let Object::Hashtable(table) = object {
-        vm.retire_collection_snapshot(SnapshotStorage::Entries(table.entries));
+        vm.retire_construction(ConstructionStorage::Entries(table.entries));
     }
     result
 }
@@ -529,7 +502,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
     match edit_entries(vm, &mut t, name, args) {
         Ok(true) => publish_table(vm, t, Some(&args[0])),
         result => {
-            vm.retire_collection_snapshot(SnapshotStorage::Entries(t.entries));
+            vm.retire_construction(ConstructionStorage::Entries(t.entries));
             result.map(|_| Value::Unspecified)
         }
     }
