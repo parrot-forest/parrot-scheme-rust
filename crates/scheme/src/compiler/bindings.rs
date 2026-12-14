@@ -120,7 +120,7 @@ impl Compiler<'_> {
         let id = self.push_function_slot()?;
         self.push_scope(scope)?;
         for &(name, _) in bindings {
-            self.emit(id, Op::Declare(self.slot(name)))?;
+            self.emit(id, Op::Declare(self.try_slot(name)?))?;
         }
         let nesting = self.nesting;
         if sequential {
@@ -128,7 +128,7 @@ impl Compiler<'_> {
                 self.at_nesting(nesting + 3, |compiler| {
                     compiler.expr(id, value, false, depth + 1)
                 })?;
-                self.emit(id, Op::Initialize(self.slot(name)))?;
+                self.emit(id, Op::Initialize(self.try_slot(name)?))?;
                 self.emit(id, Op::Pop)?;
             }
         } else {
@@ -138,7 +138,7 @@ impl Compiler<'_> {
                 })?;
             }
             for &(name, _) in bindings.iter().rev() {
-                self.emit(id, Op::Initialize(self.slot(name)))?;
+                self.emit(id, Op::Initialize(self.try_slot(name)?))?;
                 self.emit(id, Op::Pop)?;
             }
         }
@@ -170,6 +170,29 @@ impl Compiler<'_> {
         result
     }
 
+    // 将作用域和参数的分配留在准备阶段，递归编译主体时不再保留这些栈帧。
+    fn prepare_sequential_functions(
+        &mut self,
+        bindings: &[(&str, &Datum)],
+        nesting: usize,
+    ) -> Result<Vec<usize>> {
+        let mut functions = Vec::new();
+        functions
+            .try_reserve_exact(bindings.len())
+            .map_err(|_| Error::allocation_failed("Cannot retain sequential binding functions"))?;
+        for (index, &(name, _)) in bindings.iter().enumerate() {
+            self.expansion_tick()?;
+            self.at_nesting(nesting + 2 * index + 2, |_| Ok(()))?;
+            let id = self.push_function_slot()?;
+            self.push_scope([crate::syntax::identifier_text(name)?])?;
+            self.functions[id].params =
+                super::single_item(self.try_slot(name)?, "Cannot allocate let* formal")?;
+            self.push_scope(BTreeSet::new())?;
+            functions.push(id);
+        }
+        Ok(functions)
+    }
+
     // 迭代生成闭包，独立保留JVM合成application/lambda的嵌套额度。
     pub(super) fn compile_sequential_bindings(
         &mut self,
@@ -182,19 +205,7 @@ impl Compiler<'_> {
         let scopes = self.scopes.len();
         let nesting = self.nesting;
         let result = (|| {
-            let mut functions = Vec::new();
-            functions.try_reserve_exact(bindings.len()).map_err(|_| {
-                Error::allocation_failed("Cannot retain sequential binding functions")
-            })?;
-            for (index, &(name, _)) in bindings.iter().enumerate() {
-                self.expansion_tick()?;
-                self.at_nesting(nesting + 2 * index + 2, |_| Ok(()))?;
-                let id = self.push_function_slot()?;
-                self.push_scope([crate::syntax::identifier_text(name)?])?;
-                self.functions[id].params = vec![self.slot(name)];
-                self.push_scope(BTreeSet::new())?;
-                functions.push(id);
-            }
+            let functions = self.prepare_sequential_functions(bindings, nesting)?;
             let last = self.push_function_slot()?;
             self.push_scope(BTreeSet::new())?;
             self.at_nesting(nesting + 2 * bindings.len() + 2, |compiler| {

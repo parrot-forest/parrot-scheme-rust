@@ -1214,12 +1214,12 @@ fn compiler_runtime_dotted_tail_failure_keeps_the_session_usable() {
     const NAME: &str = "compiler_runtime_dotted_tail_failure_keeps_the_session_usable";
     const CHILD: &str = "PARROT_SCHEME_COMPILER_RUNTIME_TAIL";
     let Ok(mode) = std::env::var(CHILD) else {
-        // Exact sequence reservation adds one Datum-sized buffer before the
-        // dotted-tail box. Keep the precise diagnostic below to detect drift.
+        // case 的子句和内层列表都精确预留元素，随后才申请点对尾部。
+        // 下方继续验证单次拒绝的精确诊断，防止误中元素缓冲区。
         let modes = if cfg!(feature = "std") {
-            ["tail:21", "tail-persistent:21"]
+            ["tail:22", "tail-persistent:22"]
         } else {
-            ["tail:20", "tail-persistent:20"]
+            ["tail:21", "tail-persistent:21"]
         };
         run_container_children(NAME, CHILD, &modes);
         return;
@@ -1810,7 +1810,7 @@ fn source_snapshot_and_index_allocation_failures_preserve_public_entry_points() 
     ACTIVE.store(false, Ordering::Relaxed);
     let error = attempt.unwrap_err();
     assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
-    assert_eq!(error.kind, ErrorKind::Restriction);
+    assert_eq!(error.kind, ErrorKind::Resource);
     check_diagnostic(&error, Some(diagnostic));
     submit().unwrap();
     vm.try_collect_garbage().unwrap();

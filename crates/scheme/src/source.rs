@@ -594,9 +594,8 @@ impl SourceText {
     }
     fn source_buffer(bytes: usize) -> crate::Result<String> {
         let mut text = String::new();
-        text.try_reserve_exact(bytes).map_err(|_| {
-            crate::Error::try_message(crate::ErrorKind::Restriction, "Cannot allocate source text")
-        })?;
+        text.try_reserve_exact(bytes)
+            .map_err(|_| crate::Error::allocation_failed("Cannot allocate source text"))?;
         Ok(text)
     }
     fn build(
@@ -609,10 +608,7 @@ impl SourceText {
         index
             .try_reserve_exact(text.len().div_ceil(BLOCK_BYTES))
             .map_err(|_| {
-                crate::Error::try_message(
-                    crate::ErrorKind::Restriction,
-                    "Cannot allocate source position index",
-                )
+                crate::Error::allocation_failed("Cannot allocate source position index")
             })?;
         let mut block = PositionBlock::new(1, 1);
         let mut block_start = 0;

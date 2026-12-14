@@ -1280,7 +1280,7 @@ pub(crate) async fn compile_libraries_sliced(
     reserve_located_inputs(sources, expansion, steps).await?;
     let mut realm = Realm {
         library_set: expansion.library_set.clone(),
-        ..Realm::default()
+        ..Realm::try_default()?
     };
     realm.add_native_libraries(native, expansion, steps).await?;
     realm.add_libraries(sources, expansion, steps).await?;
@@ -3221,6 +3221,9 @@ impl Compiler<'_> {
         let scope = self.macro_scopes.pop().unwrap();
         result.map(|value| (value, scope))
     }
+    fn try_slot(&self, name: &str) -> Result<String> {
+        crate::syntax::identifier_text(self.slot_ref(name))
+    }
     fn slot(&self, name: &str) -> String {
         self.slot_ref(name).into()
     }
@@ -3324,7 +3327,7 @@ impl Compiler<'_> {
         }
         if body.local || !self.interactive || self.namespace.is_some() {
             for name in body.definitions.keys() {
-                self.emit(f, Op::Declare(self.slot(name)))?;
+                self.emit(f, Op::Declare(self.try_slot(name)?))?;
             }
         }
         Ok(body.forms)
@@ -3435,7 +3438,11 @@ impl Compiler<'_> {
             }
             self.globals.set(&name, (), &self.expansion.cancellation)?;
         }
-        self.remember_region_binding(&name, IdentifierBinding::Runtime(self.slot(&name)), true)?;
+        self.remember_region_binding(
+            &name,
+            IdentifierBinding::Runtime(self.try_slot(&name)?),
+            true,
+        )?;
         Ok(())
     }
     fn expand_body(
@@ -3445,7 +3452,11 @@ impl Compiler<'_> {
         nesting: usize,
         input_start: Option<usize>,
     ) -> Result<()> {
-        self.advance_body(&mut vec![(forms, nesting, input_start)], body, usize::MAX)
+        let mut pending = single_item(
+            (forms, nesting, input_start),
+            "Cannot allocate body expansion stack",
+        )?;
+        self.advance_body(&mut pending, body, usize::MAX)
     }
     async fn expand_body_sliced(
         &mut self,
@@ -3455,7 +3466,10 @@ impl Compiler<'_> {
         input_start: Option<usize>,
         steps: core::num::NonZeroUsize,
     ) -> Result<()> {
-        let mut pending = vec![(forms, nesting, input_start)];
+        let mut pending = single_item(
+            (forms, nesting, input_start),
+            "Cannot allocate body expansion stack",
+        )?;
         loop {
             self.advance_body(&mut pending, body, steps.get())?;
             if pending.is_empty() {
@@ -3507,6 +3521,9 @@ impl Compiler<'_> {
                             (2 * core::mem::size_of::<(&[Datum], usize, Option<usize>)>()) as u64,
                         )?;
                     }
+                    pending.try_reserve(2).map_err(|_| {
+                        Error::allocation_failed("Cannot grow body expansion stack")
+                    })?;
                     pending.push((
                         &forms[index + 1..],
                         nesting,
@@ -3789,11 +3806,20 @@ impl Compiler<'_> {
                 _ => {}
             }
             let names = if let Datum::RecordSetup(setup) = form {
-                vec![setup.rtd.clone(), setup.rcd.clone()]
+                let mut names = Vec::new();
+                names
+                    .try_reserve_exact(2)
+                    .map_err(|_| Error::allocation_failed("Cannot allocate record names"))?;
+                names.push(crate::syntax::identifier_text(&setup.rtd)?);
+                names.push(crate::syntax::identifier_text(&setup.rcd)?);
+                names
             } else if kind.as_deref() == Some("define") {
-                vec![self.definition(&form.proper()?[1..])?.0]
+                single_item(
+                    self.definition(&form.proper()?[1..])?.0,
+                    "Cannot allocate definition name",
+                )?
             } else {
-                vec![]
+                Vec::new()
             };
             if names.is_empty() {
                 if kind.as_deref() != Some("import") {
@@ -4032,8 +4058,11 @@ impl Compiler<'_> {
             self.compile_sequential_values(f, bindings, &args[1..], tail, depth)?;
         } else {
             let nesting = self.nesting;
-            let mut scope = BTreeSet::new();
+            let mut scope = Vec::new();
             let mut groups = Vec::new();
+            groups
+                .try_reserve_exact(bindings.len())
+                .map_err(|_| Error::allocation_failed("Cannot allocate values groups"))?;
             for (index, binding) in bindings.iter().enumerate() {
                 let binding = binding.proper()?;
                 if binding.len() != 2 {
@@ -4043,6 +4072,9 @@ impl Compiler<'_> {
                 let rest = match &binding[0] {
                     d if d.as_symbol().is_some() => Some(symbol(d)?),
                     Datum::List(xs, rest, _) => {
+                        names.try_reserve_exact(xs.len()).map_err(|_| {
+                            Error::allocation_failed("Cannot allocate values formals")
+                        })?;
                         for x in xs {
                             names.push(symbol(x)?);
                         }
@@ -4051,9 +4083,14 @@ impl Compiler<'_> {
                     _ => return Err(error("Invalid values formals")),
                 };
                 for name in names.iter().chain(rest.iter()) {
-                    if !scope.insert(name.clone()) {
-                        return Err(error("Duplicate values binding"));
-                    }
+                    let index = scope
+                        .binary_search(name)
+                        .err()
+                        .ok_or_else(|| error("Duplicate values binding"))?;
+                    scope
+                        .try_reserve(1)
+                        .map_err(|_| Error::allocation_failed("Cannot grow values scope"))?;
+                    scope.insert(index, crate::syntax::identifier_text(name)?);
                 }
                 self.at_nesting(
                     nesting
@@ -4067,10 +4104,10 @@ impl Compiler<'_> {
             self.push_scope(scope)?;
             for (names, rest) in &mut groups {
                 for name in names {
-                    *name = self.slot(name);
+                    *name = self.try_slot(name)?;
                 }
                 if let Some(name) = rest {
-                    *name = self.slot(name);
+                    *name = self.try_slot(name)?;
                 }
             }
             let result = self.at_nesting(
@@ -4102,6 +4139,8 @@ impl Compiler<'_> {
         fallback: Option<&Datum>,
     ) -> Result<()> {
         let mut ends = Vec::new();
+        ends.try_reserve_exact(args.len())
+            .map_err(|_| Error::allocation_failed("Cannot allocate cond jumps"))?;
         let mut has_else = false;
         for (i, clause) in args.iter().enumerate() {
             let clause = clause.proper()?;
@@ -4181,7 +4220,9 @@ impl Compiler<'_> {
         }
         // case 的键作为一个实参传入。即使只有 else，也必须检查键的值数。
         let name = self.fresh_syntax_key()?;
-        let dispatch = self.prepare_closure(&list(vec![s(&name)]))?;
+        let formal = Datum::Symbol(crate::syntax::identifier_text(&name)?, None);
+        let dispatch =
+            self.prepare_closure(&list(single_item(formal, "Cannot allocate case formal")?))?;
         let result = self.compile_case_dispatch(dispatch, &name, &bodies, depth);
         self.pop_scope();
         result?;
@@ -4200,16 +4241,15 @@ impl Compiler<'_> {
         clauses: &[(Option<&[Datum]>, &[Datum])],
         depth: usize,
     ) -> Result<()> {
-        self.emit(f, Op::Load(self.slot(name)))?;
+        self.emit(f, Op::Load(self.try_slot(name)?))?;
         let nesting = self.nesting;
         let mut ends = Vec::new();
+        ends.try_reserve_exact(clauses.len())
+            .map_err(|_| Error::allocation_failed("Cannot allocate case jumps"))?;
         let mut has_else = false;
         for (i, &(datums, body)) in clauses.iter().enumerate() {
             let failed = if let Some(datums) = datums {
-                let datums = datums
-                    .iter()
-                    .map(Datum::runtime)
-                    .collect::<Result<Vec<_>>>()?;
+                let datums = Datum::runtime_items(datums)?;
                 self.emit(f, Op::Dup)?;
                 self.emit(f, Op::CaseMatch(datums))?;
                 Some(self.emit(f, Op::JumpFalse(0))?)
@@ -4510,20 +4550,20 @@ impl Compiler<'_> {
         depth: usize,
     ) -> Result<()> {
         self.expr(f, &setup.type_expression, false, depth + 1)?;
-        self.emit(f, self.definition_op(&setup.rtd))?;
+        self.emit(f, self.definition_op(&setup.rtd)?)?;
         self.emit(f, Op::Pop)?;
         self.expr(f, &setup.constructor_expression, false, depth + 1)?;
-        self.emit(f, self.definition_op(&setup.rcd))?;
+        self.emit(f, self.definition_op(&setup.rcd)?)?;
         Ok(())
     }
-    fn definition_op(&self, name: &str) -> Op {
+    fn definition_op(&self, name: &str) -> Result<Op> {
         if self.scopes.is_empty()
             && self.namespace.is_none()
             && (self.interactive || self.imports.is_none())
         {
-            Op::Define(self.slot(name))
+            Ok(Op::Define(self.try_slot(name)?))
         } else {
-            Op::Initialize(self.slot(name))
+            Ok(Op::Initialize(self.try_slot(name)?))
         }
     }
     fn compile_atom(&mut self, f: usize, d: &Datum) -> Result<()> {
@@ -4763,7 +4803,7 @@ impl Compiler<'_> {
                 }
                 let (name, rhs) = self.definition(args)?;
                 self.expr(f, &rhs, false, depth + 1)?;
-                self.emit(f, self.definition_op(&name))?;
+                self.emit(f, self.definition_op(&name)?)?;
             }
             Some("set!") => {
                 if args.len() != 2 {
@@ -4811,17 +4851,18 @@ impl Compiler<'_> {
                     if let IdentifierBinding::Runtime(slot) = binding {
                         slot
                     } else {
-                        self.slot(&name)
+                        self.try_slot(&name)?
                     }
                 } else {
-                    self.slot(&name)
+                    self.try_slot(&name)?
                 };
                 self.emit(f, Op::Set(slot))?;
             }
             Some("case-lambda") => {
                 for clause in args {
                     let clause = clause.proper()?;
-                    let mut lambda = vec![core_form("lambda")];
+                    let mut lambda =
+                        single_item(core_form("lambda"), "Cannot allocate case-lambda form")?;
                     Datum::extend_copies(&mut lambda, clause, &self.expansion.cancellation)?;
                     self.expr(f, &list(lambda), false, depth + 1)?;
                 }
@@ -4833,6 +4874,9 @@ impl Compiler<'_> {
                     self.emit(f, Op::Constant(RuntimeDatum::Boolean(and)))?;
                 } else {
                     let mut ends = Vec::new();
+                    ends.try_reserve_exact(args.len()).map_err(|_| {
+                        Error::allocation_failed("Cannot allocate short-circuit jumps")
+                    })?;
                     for (i, x) in args.iter().enumerate() {
                         self.expr(f, x, tail && i + 1 == args.len(), depth + 1)?;
                         if i + 1 < args.len() {
@@ -4907,24 +4951,22 @@ impl Compiler<'_> {
         if args.len() < 2 {
             return Err(error("Conditional body missing"));
         }
-        let mut body = vec![core_form("begin")];
+        let mut body = single_item(core_form("begin"), "Cannot allocate conditional body")?;
         Datum::extend_copies(&mut body, &args[1..], &self.expansion.cancellation)?;
         let body = list(body);
-        let expanded = if when {
-            list(vec![
-                core_form("if"),
-                args[0].try_copy(&self.expansion.cancellation)?,
-                body,
-                Datum::Unspecified,
-            ])
+        let mut form = Vec::new();
+        form.try_reserve_exact(4)
+            .map_err(|_| Error::allocation_failed("Cannot allocate conditional form"))?;
+        form.push(core_form("if"));
+        form.push(args[0].try_copy(&self.expansion.cancellation)?);
+        let (yes, no) = if when {
+            (body, Datum::Unspecified)
         } else {
-            list(vec![
-                core_form("if"),
-                args[0].try_copy(&self.expansion.cancellation)?,
-                Datum::Unspecified,
-                body,
-            ])
+            (Datum::Unspecified, body)
         };
+        form.push(yes);
+        form.push(no);
+        let expanded = list(form);
         self.expr(f, &expanded, tail, depth + 1)
     }
 }

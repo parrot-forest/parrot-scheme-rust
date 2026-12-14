@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T12:55:35.820252+00:00",
-  "scope_change": "更新 .1600、.1603、.1605、.1609 至 .1611。删除 0 项。",
-  "headline": "e3959363 四包复验通过，编译期拒绝分配另批修复",
+  "updated": "2026-12-14T13:09:24.704708+00:00",
+  "scope_change": "新增 .1616 和 .1617，保留首次失败与修正证据。移除 0 项。",
+  "headline": "逐序号独立重放通过，重验两项分配故障断言",
   "current_task_id": "T06-04",
-  "current_detail": "ARM64 仿真 7915 项、RK3576 解包 1380 项通过，三种 Cortex-M7 固件重放一致。四包摘要与保存点 20261214T125456Z-943bb4f2 相符。长稳仍在运行，四包不包含后续启动修复。",
+  "current_detail": "独立入口再次通过 384300 次拒绝。首次工作区出现 2 项失败，已按契约修正源码缓冲区错误类别断言及 case 尾部申请位置，双配置定向 4 项通过。共享程序首次 1380 项通过，更新测试后另起一批。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,46 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-startup-20261214-r02-inputs",
+      "title": "逐序号独立重放通过，重验两项分配故障断言",
+      "detail": "独立入口再次通过 384300 次拒绝。首次工作区出现 2 项失败，已按契约修正源码缓冲区错误类别断言及 case 尾部申请位置，双配置定向 4 项通过。共享程序首次 1380 项通过，更新测试后另起一批。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-startup-20261214-r02-inputs/report.json",
+      "sha256": "e99f5b2466a88d1a6bb1b1e3c9a202e60bd785029c813c9790dbffb70315a631"
+    },
+    {
+      "id": "startup-sweep-e3959363-20261214-r01-patch5",
+      "title": "VM 启动逐序号拒绝 384300 次通过，正式工作区复验中",
+      "detail": "完整库、基础库和两种编译配置覆盖 192150 个申请位置，单次及持续拒绝共 384300 次，752 个区间均复验重新启动和求值。默认线程栈的嵌套语法及双配置 Clippy 通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/startup-sweep-e3959363-20261214-r01-patch5/report.json",
+      "sha256": "e7ec786b6435974b05ceddbb3167fc9e85d7cf6a5d71335448b39200666fd0d9"
+    },
+    {
+      "id": "startup-sweep-e3959363-20261214-r01-patch5-before",
+      "title": "启动申请拒绝及候选递归栈失败",
+      "detail": "首次 324 个区间未通过，第四轮 let* 默认栈失败。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/startup-sweep-e3959363-20261214-r01-patch5-before/report.json",
+      "sha256": "5acbf065fa1279d59b17e8855c7397f43b752c57a0f5554c36f30c4716ac011d"
+    },
     {
       "id": "release-e3959363-20261214-r01-verified",
       "title": "e3959363 四包复验通过，编译期拒绝分配另批修复",
@@ -148195,7 +148235,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T12:55:35.820252+00:00",
+    "verified_at": "2026-12-14T13:09:24.704708+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -148222,8 +148262,8 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "453 份输入核对通过，递归分派修复变更 1 份文件。",
-        "relation": "旧 SDK 长稳使用独立归档。新源码须重新生成并验证四包。"
+        "git": "453 份源码输入核对，修复涉及 3 份文件。",
+        "relation": "前版 SDK 与本轮启动修复分开验收。"
       },
       {
         "name": "当前会话隔离worktree",

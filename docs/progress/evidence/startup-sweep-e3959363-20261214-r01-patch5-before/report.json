@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "checks": 752,
+  "verified_task_ids": [],
+  "failures": 324,
+  "abort_blocks": 294,
+  "assertion_blocks": 30,
+  "stack_failure_sha256": "37e74f6df82fb845cb05ec454cbdd8a219e849f5424459907327941a9004c4e5",
+  "prior_sha256": "2b265502643c502aacba6d7a074128f19c3cd0782a9df209cf8a97c9281a30a8",
+  "description": "原来源 324 段未通过。第 4 轮通过拒绝复验，默认栈 let* 第 84 层溢出。第 5 轮重新验证两项。"
+}
