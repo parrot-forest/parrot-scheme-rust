@@ -1,3 +1,9 @@
+# 堆构造、发布与替换的 255 个位置已逐项核对（2026-12-14）
+
+两种配置各通过 11 个专项测试，覆盖最后 14 处。255/255 个位置包含 198 处直接命中、22 处调用路径关联、21 处生成函数审查和 14 处独立专项。双配置此前各完成 98 个场景和 524 次拒绝恢复。
+
+在远端构建根执行 `bash tools/env-run.sh --release python3 tools/probe_heap_transitions.py --inventory .env/object-borrow-20261214/object-borrow-inventory.json --work .env/heap-transitions-r02 --report docs/evidence/heap-transitions-20261214-r02.json` 可复验。上一批实际报告为 r01。继续核对同步原语临时内存、最终源码的取消时延及低内存账本，随后按当前 JVM 快照复验发行制品。
+
 # 堆入口、文本缓冲和库初始化（2026-12-14）
 
 每种配置通过 98 个场景、524 次拒绝恢复。112 个堆入口中 110 个直接命中，2 个由委托路径核对。255 处生产位置共核实 241 处，含 198 处直接命中、22 处关联和 21 处生成函数。余 14 处独立专项。
