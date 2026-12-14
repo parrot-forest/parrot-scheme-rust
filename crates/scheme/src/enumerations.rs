@@ -1,9 +1,10 @@
+use crate::hashtables::SnapshotStorage;
 use crate::{
     Error, ErrorKind, Number, Result,
     heap::{Object, Value},
     vm::Vm,
 };
-use alloc::{collections::BTreeSet, vec::Vec};
+use alloc::vec::Vec;
 
 pub(crate) const NAMES: &[&str] = &[
     "make-enumeration",
@@ -35,21 +36,21 @@ fn symbols<'a>(vm: &'a Vm, universe: &Value) -> Result<&'a [Value]> {
         _ => Err(assertion("Invalid enumeration universe")),
     }
 }
-fn symbol_list(vm: &Vm, value: &Value) -> Result<Vec<Value>> {
-    let names = vm.elements(value).map_err(|error| {
+fn symbol_list_into(vm: &Vm, value: &Value, names: &mut Vec<Value>) -> Result<()> {
+    vm.append_elements(value, names).map_err(|error| {
         if error.kind == ErrorKind::Type {
             assertion("Expected proper symbol list")
         } else {
             error
         }
     })?;
-    for name in &names {
+    for name in names.iter() {
         vm.charge_work(1)?;
         if !matches!(name, Value::Symbol(_)) {
             return Err(assertion("Expected symbol in enumeration list"));
         }
     }
-    Ok(names)
+    Ok(())
 }
 fn find_symbol(vm: &Vm, names: &[Value], needle: &Value) -> Result<Option<usize>> {
     for (i, name) in names.iter().enumerate() {
@@ -118,32 +119,51 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
     }
     vm.charge_work(0)?;
     if name == "make-enumeration" {
-        let mut seen = BTreeSet::new();
+        let mut input = Vec::new();
         let mut names = Vec::new();
-        for symbol in symbol_list(vm, &args[0])? {
-            vm.charge_work(1)?;
-            let Value::Symbol(spelling) = &symbol else {
-                unreachable!()
-            };
-            if seen.insert(spelling.clone()) {
+        let result = (|| {
+            symbol_list_into(vm, &args[0], &mut input)?;
+            // The index borrows validated spellings. Only the output column owns
+            // another reference to each first occurrence.
+            let mut seen = hashbrown::HashTable::<(u64, &str)>::new();
+            for symbol in &input {
+                vm.charge_work(1)?;
+                let Value::Symbol(spelling) = symbol else {
+                    unreachable!()
+                };
+                use sha2::{Digest, Sha256};
+                let digest = Sha256::digest(spelling.as_bytes());
+                let hash = u64::from_le_bytes(digest[..8].try_into().expect("eight hash bytes"));
+                if seen
+                    .find(hash, |entry| entry.1 == spelling.as_ref())
+                    .is_some()
+                {
+                    continue;
+                }
                 if names.len() == 65536 {
                     return Err(Error::try_message(
                         ErrorKind::Restriction,
                         "Enumeration universe limit exceeded",
                     ));
                 }
+                seen.try_reserve(1, |entry| entry.0).map_err(|_| {
+                    Error::allocation_failed("Enumeration symbol index allocation failed")
+                })?;
+                seen.insert_unique(hash, (hash, spelling.as_ref()), |entry| entry.0);
                 vm.check_vector_allocation(names.len() + 1)?;
                 names.try_reserve(1).map_err(|_| {
                     Error::allocation_failed("Enumeration universe allocation failed")
                 })?;
-                names.push(symbol);
+                names.push(symbol.clone());
             }
-        }
-        let mut members = member_buffer(vm, names.len())?;
-        vm.charge_work(names.len() as u64)?;
-        members.resize(names.len(), true);
-        let universe = vm.heap.alloc(Object::Vector(names, false))?;
-        return vm.heap.alloc(Object::Enumeration { universe, members });
+            let mut members = member_buffer(vm, names.len())?;
+            vm.charge_work(names.len() as u64)?;
+            members.resize(names.len(), true);
+            let universe = vm.heap.alloc_vector(&mut names, false)?;
+            vm.heap.alloc(Object::Enumeration { universe, members })
+        })();
+        vm.retire_collection_snapshot(SnapshotStorage::Columns(input, names));
+        return result;
     }
     let index = usize::from(name == "enum-set-member?");
     let (universe, members) = set(vm, &args[index])?;
@@ -154,11 +174,18 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
             let mut selected = member_buffer(vm, names.len())?;
             vm.charge_work(names.len() as u64)?;
             selected.resize(names.len(), false);
-            for name in symbol_list(vm, &args[1])? {
-                let i = find_symbol(vm, names, &name)?
-                    .ok_or_else(|| assertion("Symbol outside enumeration universe"))?;
-                selected[i] = true;
-            }
+            let mut input = Vec::new();
+            let result: Result<()> = (|| {
+                symbol_list_into(vm, &args[1], &mut input)?;
+                for name in &input {
+                    let i = find_symbol(vm, names, name)?
+                        .ok_or_else(|| assertion("Symbol outside enumeration universe"))?;
+                    selected[i] = true;
+                }
+                Ok(())
+            })();
+            vm.retire_collection_snapshot(SnapshotStorage::Columns(input, Vec::new()));
+            result?;
             vm.heap.alloc(Object::Enumeration {
                 universe,
                 members: selected,

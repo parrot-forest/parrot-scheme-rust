@@ -1,5 +1,7 @@
 pub(crate) mod admission_retirement;
 #[cfg(any(test, feature = "test-support"))]
+pub(crate) mod collection_snapshot_probe;
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) mod condition_temporary_probe;
 pub(crate) mod dynamic_successor;
 #[cfg(feature = "test-support")]

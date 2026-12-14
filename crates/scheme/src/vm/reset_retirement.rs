@@ -25,6 +25,7 @@ pub(super) struct RetiredReset {
     numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
     record_fields: Option<Vec<(triomphe::Arc<str>, bool)>>,
     record_values: Option<Bundle>,
+    collection_snapshot: Option<crate::hashtables::SnapshotStorage>,
     condition_values: Option<Bundle>,
     export_workspace: Option<super::export_datum::ExportWorkspace>,
     evaluation_inputs: [Option<crate::compiler::syntax_rules::retirement::RetiredSyntax>; 2],
@@ -101,6 +102,12 @@ impl RetiredReset {
                 .advance(64, limit.saturating_sub(other))?
             {
                 self.evaluation_metadata[index] = None;
+            }
+            return Ok(false);
+        }
+        if let Some(snapshot) = &mut self.collection_snapshot {
+            if snapshot.advance() {
+                self.collection_snapshot = None;
             }
             return Ok(false);
         }
@@ -307,6 +314,19 @@ impl Vm {
             "one failed export per dispatch"
         );
         slot.export_workspace = Some(workspace);
+    }
+    pub(crate) fn retire_collection_snapshot(
+        &mut self,
+        storage: crate::hashtables::SnapshotStorage,
+    ) {
+        if self.is_running() && storage.needs_retirement() {
+            let slot = &mut self.reset_slot().collection_snapshot;
+            assert!(
+                slot.is_none(),
+                "one collection snapshot per primitive dispatch"
+            );
+            *slot = Some(storage);
+        }
     }
     pub(crate) fn retire_record_fields(&mut self, fields: Vec<(triomphe::Arc<str>, bool)>) {
         if !self.is_running() || fields.len() <= 1 {

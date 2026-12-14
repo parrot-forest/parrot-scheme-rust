@@ -11314,3 +11314,66 @@ fn library_state_completion_allocation_refusal_preserves_state_and_retry() {
         assert!(probe.completed());
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn collection_snapshots_every_allocation_failure_can_recover_or_drop() {
+    use parrot_scheme_rust::test_support::CollectionSnapshotProbe;
+    const NAME: &str = "collection_snapshots_every_allocation_failure_can_recover_or_drop";
+    const CHILD: &str = "PARROT_SCHEME_COLLECTION_SNAPSHOT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for kind in [0, 1, 2, 3, 5, 6, 7] {
+        let mut probe = CollectionSnapshotProbe::new(kind, 65).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.unwrap();
+        let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..64).contains(&count));
+        for ordinal in 1..=count {
+            eprintln!("kind {kind}, request {ordinal}/{count}");
+            let mut probe = CollectionSnapshotProbe::new(kind, 65).unwrap();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let outcome = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            reset(1);
+            if allocation_mode(&mode) == "drop" {
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+            } else {
+                let mut done = false;
+                ACTIVE.store(true, Ordering::Relaxed);
+                for _ in 0..512 {
+                    done = probe.advance().unwrap();
+                    if done {
+                        break;
+                    }
+                }
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert!(done);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+                probe.perform().unwrap();
+                probe.recover().unwrap();
+                continue;
+            }
+            assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+        }
+    }
+}

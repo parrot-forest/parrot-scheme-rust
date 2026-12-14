@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T03:17:21.323383+00:00",
-  "scope_change": ".1243由进行中改为已验证；所有剩余要求保留，父任务54/3/4。",
-  "headline": "库执行状态表拒绝恢复已验收",
+  "updated": "2026-12-14T03:36:24.042297+00:00",
+  "scope_change": ".702已验证，.703进入实施，新增两个隔离候选目录，未移除任务。",
+  "headline": "哈希表快照与枚举构造已验收",
   "current_task_id": "T04-03",
-  "current_detail": "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。 下一步.698/.702至.706全对象边界，之后.625/.1241与最终发行。",
+  "current_detail": "8个文件已接入，450项源码摘要一致。std 1894项、no_std 1522项，共3416项去重定向和相关回归通过，另通过4项工程检查。原192字节分配终止反例和失败报告已保留。 .703已启动，CaseClosure首项双配置定向通过。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,138 @@
     }
   ],
   "batches": [
+    {
+      "id": "bytecode-objects-20261214-r01",
+      "title": "CaseLambda操作数清理定向复验",
+      "detail": "同一反例在std/no_std均通过，4096个引用保持到分片清理阶段，每片最多64个。已有会话恢复到42。环境绑定和递归导入仍待验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2f81511eaafb016d38898f4deac3251d8ec77a5620ec93d1660602f2ead0ad0"
+    },
+    {
+      "id": "bytecode-objects-20261214-before-r01",
+      "title": "CaseLambda发布失败反例",
+      "detail": "CaseLambda堆槽拒绝时4096个操作数引用在一次派发内释放，观察到引用数从4097降到1。",
+      "repository": "main",
+      "report": "docs/progress/evidence/bytecode-objects-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3ad1389fad9eafd789651faeea1a8282faeb6858cfbcf87f9d0732a9e3b00d83"
+    },
+    {
+      "id": "collection-snapshots-20261214-formal-r01",
+      "title": "哈希表快照与枚举构造已验收",
+      "detail": "8个文件已接入，450项源码摘要一致。std 1894项、no_std 1522项，共3416项去重定向和相关回归通过，另通过4项工程检查。原192字节分配终止反例和失败报告已保留。",
+      "report": "docs/progress/evidence/collection-snapshots-20261214-formal-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6221e1ab3dbebe96b74e2c998f30663abcc832f4aed8c0c81c173451ca67f0f6"
+    },
+    {
+      "id": "collection-snapshots-20261214-r05",
+      "title": "哈希表和枚举相关语言回归",
+      "detail": "两种配置的完整库单元、java_runtime、language及迁移语言套件中的hashtable与enumeration方法。",
+      "report": "docs/progress/evidence/collection-snapshots-20261214-r05/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "375185b2772eb5c02b6c80556a85d094809978fdd0115b0e43c06bca9cc747b8"
+    },
+    {
+      "id": "collection-snapshots-20261214-r04",
+      "title": "快照修复工程检查",
+      "detail": "默认及无默认特性严格Clippy、格式、无默认特性编译共四项。",
+      "report": "docs/progress/evidence/collection-snapshots-20261214-r04/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "af5e748250068afcf12d480b593d0a46c18707320f13a30b6cb260bae066ff1d"
+    },
+    {
+      "id": "collection-snapshots-20261214-r03",
+      "title": "七种原语逐申请拒绝和多步发布验收",
+      "detail": "两种配置各四项单元方法和一项真实拒绝方法。覆盖七种原语、四种故障模式、每个堆发布阶段、无申请清理及同VM重试。",
+      "report": "docs/progress/evidence/collection-snapshots-20261214-r03/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e86547dacb7e5316d76810d0856cc9461c9f603b05524ff4f7953c8a003c5972"
+    },
+    {
+      "id": "collection-snapshots-20261214-r02",
+      "title": "重复枚举与哈希表实际分配拒绝的首次复验",
+      "detail": "两种配置的两项宽负载方法及四种构造入口的逐次分配拒绝通过。后续扩大到对象发布、修改和部分清理。",
+      "report": "docs/progress/evidence/collection-snapshots-20261214-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee7bbc88e8c747a68806865f724a9138eac1ae5c251620e586544b280c3b8bdd"
+    },
+    {
+      "id": "collection-snapshots-20261214-r01",
+      "title": "枚举构造借用边界的首次编译",
+      "detail": "候选在持有现有枚举的不可变借用时进入修改堆的闭包，编译器拒绝。将最终堆发布移到借用结束之后。",
+      "report": "docs/progress/evidence/collection-snapshots-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bccc57b5c94c3890e5043a719f8a2668598a9a3040bde5abb7e0e68b2d5c80c6"
+    },
+    {
+      "id": "collection-snapshots-20261214-before-r01",
+      "title": "枚举去重存储的真实分配拒绝反例",
+      "detail": "65个重复符号的make-enumeration在第7次192字节申请拒绝时终止。单次及持续拒绝的恢复和销毁四模式均复现。",
+      "repository": "main",
+      "report": "docs/progress/evidence/collection-snapshots-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b136f1c15b5887131f3fc1e4e306784fba17707b3b3358af20171b85b889f03"
+    },
     {
       "id": "library-state-20261214-formal-r01",
       "title": "库执行状态表112字节OOM修复正式接入",
@@ -146172,7 +146304,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T03:17:21.323383+00:00",
+    "verified_at": "2026-12-14T03:36:24.042297+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -146199,7 +146331,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。",
+        "git": "8个文件已接入，450项源码摘要一致。std 1894项、no_std 1522项，共3416项去重定向和相关回归通过，另通过4项工程检查。原192字节分配终止反例和失败报告已保留。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -146404,6 +146536,20 @@
         "role": "T04-04.1243：库执行初始化状态的可失败存储、提交顺序与重入语义。",
         "git": "库执行状态表5文件已接入，449项来源同摘要；std1976/no_std1602共3578项去重的定向与相关回归、4工程门禁通过。双配置完整单元、运行时、库裁剪及library过滤语言方法逐名保留；完整语言与发行在后续合批，不将旧6755项宣称为当前全量验收。",
         "relation": "5文件限定验收后接入权威主仓；反例、失败与成功原件均保留。"
+      },
+      {
+        "name": "哈希表快照与枚举构造候选（已接入正式）",
+        "path": "独立候选/collection-snapshots-20261214",
+        "role": "T04-03.702，验证部分构造、发布拒绝及分片清理。",
+        "git": "8个文件已接入，450项源码摘要一致。std 1894项、no_std 1522项，共3416项去重定向和相关回归通过，另通过4项工程检查。原192字节分配终止反例和失败报告已保留。",
+        "relation": "仅在指定远端编译并执行，成功后按文件摘要接入主仓。"
+      },
+      {
+        "name": "字节码对象构造候选（进行中）",
+        "path": "独立候选/bytecode-objects-20261214",
+        "role": "T04-03.703，CaseClosure、Env和嵌套数据导入。",
+        "git": "CaseClosure堆拒绝复验通过，尚待环境绑定与嵌套导入的完整修复和回归。",
+        "relation": "候选基于哈希表快照修正版，在远端隔离编译验收。"
       }
     ],
     "note": "主仓和JVM参考仓经实地核对；正式来源以最新验收归档为准，精确HEAD及实际路径由仓外覆盖显示。",

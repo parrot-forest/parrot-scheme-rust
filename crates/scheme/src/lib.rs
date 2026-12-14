@@ -116,6 +116,7 @@ pub mod test_support {
     pub use crate::heap::{EnvironmentGcProbe, SyntaxCursorProbe};
     pub use crate::source_retirement::SourceRetirementProbe;
     pub use crate::vm::admission_retirement::AdmissionRetirementProbe;
+    pub use crate::vm::collection_snapshot_probe::CollectionSnapshotProbe;
     pub use crate::vm::condition_temporary_probe::ConditionTemporaryProbe;
     pub use crate::vm::dynamic_successor_probe::DynamicSuccessorProbe;
     pub use crate::vm::dynamic_update::DynamicUpdateProbe;

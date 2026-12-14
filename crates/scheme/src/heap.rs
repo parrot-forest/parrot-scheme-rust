@@ -382,6 +382,11 @@ impl Heap {
         self.free.shrink_to_fit();
         Ok(())
     }
+    #[cfg(test)]
+    pub(crate) fn set_test_object_limit(&mut self, limit: usize) -> usize {
+        core::mem::replace(&mut self.max_objects, limit)
+    }
+
     pub fn get(&self, value: &Value) -> Result<&Object> {
         self.get_optional(value)
             .ok_or_else(|| Error::try_message(ErrorKind::Type, "Unexpected value type"))
@@ -916,7 +921,7 @@ impl Heap {
         Ok(())
     }
 
-    pub fn replace(&mut self, value: &Value, object: Object) -> Result<()> {
+    pub fn replace(&mut self, value: &Value, mut object: Object) -> Result<()> {
         self.collection_dirty = true;
         let Value::Object(id) = value else {
             return Err(Error::try_message(ErrorKind::Type, "Expected heap object"));
@@ -930,6 +935,15 @@ impl Heap {
             };
             return self.pages.edit_fields(*id, car, cdr);
         }
+        self.exchange_slot(value, &mut object)
+    }
+
+    /// On success the caller receives the displaced object, on error it keeps the input.
+    pub(crate) fn exchange_slot(&mut self, value: &Value, object: &mut Object) -> Result<()> {
+        self.collection_dirty = true;
+        let Value::Object(id) = value else {
+            return Err(Error::try_message(ErrorKind::Type, "Expected heap object"));
+        };
         let mut size = object.bytes();
         let logical_bytes = object.logical_bytes();
         let slot = self
@@ -958,7 +972,7 @@ impl Heap {
         self.bytes = total + size;
         slot.bytes = size;
         slot.logical_bytes = logical_bytes;
-        slot.object = Some(object);
+        core::mem::swap(slot.object.as_mut().expect("checked occupied slot"), object);
         Ok(())
     }
     /// 一次提交解码器和底层端口，两个位置共用同一次内存额度预检。
