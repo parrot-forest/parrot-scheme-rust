@@ -1643,6 +1643,112 @@ fn reader_peek_continuation_arguments_failure_retains_buffer_and_retries() {
     reject_reader_peek_storage(true);
 }
 
+fn before_port_dispatch(program: &str) -> Vm {
+    let mut vm = Vm::default();
+    vm.eval(
+        r#"
+        (define calls 0)
+        (define (record n) (set! calls (+ calls 1)) n)
+        (define input (make-custom-textual-input-port "in"
+          (lambda (b start count) (record 0))
+          (lambda () (record 7)) (lambda (pos) (record pos)) #f))
+        (define (output)
+          (make-custom-binary-output-port "out"
+            (lambda (b start count) (record count)) #f #f #f))
+        (define raw (output))
+        (define text (transcoded-port (output) (native-transcoder)))
+        (define buf (make-string 1 #\x))
+        "#,
+    )
+    .unwrap();
+    let op = program[1..].split_whitespace().next().unwrap();
+    let event = format!("CALL {op}");
+    vm.start(program).unwrap();
+    for _ in 0..64 {
+        if vm.debug_event().operation == event {
+            return vm;
+        }
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    panic!("{event} was not reached");
+}
+
+fn check_port_dispatch(program: &str, calls: &str) {
+    let (result, trace) = dispatch(&mut before_port_dispatch(program), 0, false);
+    assert!(matches!(result.unwrap(), RunState::Yielded));
+    assert!(trace.requests > 0, "{program}");
+    for at in 1..=trace.requests {
+        for persistent in [false, true] {
+            let mut vm = before_port_dispatch(program);
+            let (result, denied) = dispatch(&mut vm, at, persistent);
+            assert!(denied.denied > 0);
+            assert_eq!(
+                result.unwrap_err().kind,
+                ErrorKind::Resource,
+                "{program} at {at}"
+            );
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("calls").unwrap().values, ["0"]);
+            vm.eval(program).unwrap();
+            assert_eq!(vm.eval("calls").unwrap().values, [calls], "{program}");
+            assert_eq!(
+                vm.eval("(char=? #\\x (string-ref buf 0))").unwrap().values,
+                ["#t"]
+            );
+        }
+    }
+}
+
+#[test]
+fn port_dispatch_position() {
+    check_port_dispatch("(port-position input)", "1");
+}
+
+#[test]
+fn port_dispatch_set_position() {
+    check_port_dispatch("(set-port-position! input 7)", "1");
+}
+
+#[test]
+fn port_dispatch_read_line() {
+    check_port_dispatch("(get-line input)", "1");
+}
+
+#[test]
+fn port_dispatch_read_all() {
+    check_port_dispatch("(get-string-all input)", "1");
+}
+
+#[test]
+fn port_dispatch_read_count() {
+    check_port_dispatch("(get-string-n input 1)", "1");
+}
+
+#[test]
+fn port_dispatch_read_into() {
+    check_port_dispatch("(get-string-n! input buf 0 1)", "1");
+}
+
+#[test]
+fn port_dispatch_read_datum() {
+    check_port_dispatch("(get-datum input)", "1");
+}
+
+#[test]
+fn port_dispatch_write() {
+    check_port_dispatch("(put-u8 raw 42)", "1");
+}
+
+#[test]
+fn port_dispatch_transcoded_write() {
+    check_port_dispatch("(put-char text #\\A)", "1");
+}
+
+#[test]
+fn port_dispatch_flush() {
+    check_port_dispatch("(flush-output-port text)", "0");
+}
+
 fn before_custom_close(transcoded: bool, with_callback: bool) -> Vm {
     let mut vm = Vm::default();
     vm.eval(

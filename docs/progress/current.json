@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T07:53:55.609612+00:00",
-  "scope_change": "新增并验证 T04-04.1244，补充 VM 源码目录。移除 0 项。T04-04.1241 继续审查。",
-  "headline": "自定义端口关闭时的内存拒绝与重试",
+  "updated": "2026-12-14T08:05:43.696609+00:00",
+  "scope_change": "新增 T04-04.1245 已验证、T04-04.1246 待执行，移除 0 项。T04-04.1241 继续审查。",
+  "headline": "自定义端口定位、读写与刷新时的内存拒绝恢复",
   "current_task_id": "T04-04",
-  "current_detail": "关闭端口前先准备回调参数或返回值。远端 std 通过 86 项，no_std 通过 77 项，另通过格式检查和两项 Clippy。正式工作区双配置各复验 3 项，已包含在上述计数内。453 份构建输入与主仓一致。",
+  "current_detail": "旧版 10 个入口在两种配置中均终止。修复后 std 96 项、no_std 87 项通过，另通过 3 项工程检查。正式目录重跑的 20 项已包含在回归计数内，453 个构建输入与主仓一致。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "port-dispatch-20261214-formal-r01",
+      "title": "自定义端口定位、读写与刷新时的内存拒绝恢复",
+      "detail": "旧版 10 个入口在两种配置中均终止。修复后 std 96 项、no_std 87 项通过，另通过 3 项工程检查。正式目录重跑的 20 项已包含在回归计数内，453 个构建输入与主仓一致。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-dispatch-20261214-formal-r01/report.json",
+      "sha256": "7e5f2b8e4904288b35737a67b5c4938f77c238fb4a772fcbced4f243b64826ed"
+    },
+    {
+      "id": "port-dispatch-20261214-before",
+      "title": "修复前的 20 个端口派发失败场景",
+      "detail": "拒绝 24、48、72 或 96 字节时进程异常终止。保留日志摘要。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-dispatch-20261214-before/report.json",
+      "sha256": "3c2ef71d3899bdee992092991ff7ce71aad9201d7203eb78d901b5705b345818"
+    },
     {
       "id": "close-retry-20261214-formal-r01",
       "title": "自定义端口关闭时的内存拒绝与重试",
@@ -147795,7 +147821,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T07:53:55.609612+00:00",
+    "verified_at": "2026-12-14T08:05:43.696609+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -147822,7 +147848,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "本批 453 份构建输入与正式源码一致，双配置端口专项已通过。",
+        "git": "端口定位、读写及刷新修订已在正式构建目录复验，453 份构建输入与主仓同摘要。",
         "relation": "所有编译和测试在独立远端环境运行。发行与长稳仍待合批验收。"
       },
       {

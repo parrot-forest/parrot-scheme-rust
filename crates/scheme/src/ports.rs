@@ -2,7 +2,7 @@ use crate::{
     Error, ErrorKind, Number, Result,
     heap::{Object, Value},
     primitives::Action,
-    vm::{Bundle, Vm},
+    vm::{Bundle, Vm, return_bundle},
 };
 use alloc::{
     string::{String, ToString},
@@ -737,7 +737,7 @@ fn write_data(vm: &mut Vm, value: &Value, data: &[u32], textual: bool) -> Result
             return crate::custom_ports::scheme(
                 vm,
                 "%transcoded-write",
-                vec![value.clone(), backing, text],
+                return_bundle([value.clone(), backing, text])?,
             );
         }
         let host = raw.host;
@@ -751,9 +751,9 @@ fn write_data(vm: &mut Vm, value: &Value, data: &[u32], textual: bool) -> Result
                         vm,
                         value.clone(),
                         "&i/o-encoding",
-                        vec![Value::Character(
+                        return_bundle([Value::Character(
                             char::from_u32(cp).expect("encoder scalar"),
-                        )],
+                        )])?,
                         false,
                     );
                 }
@@ -1225,7 +1225,7 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
                             vm,
                             a[0].clone(),
                             "&i/o-encoding",
-                            vec![a[1].clone()],
+                            return_bundle([a[1].clone()])?,
                             false,
                         );
                     }
@@ -1344,7 +1344,11 @@ fn custom_write(
     }
     let start = number(vm, range.start)?;
     let end = number(vm, range.end)?;
-    crate::custom_ports::scheme(vm, "%custom-write", vec![port.clone(), buffer, start, end])
+    crate::custom_ports::scheme(
+        vm,
+        "%custom-write",
+        return_bundle([port.clone(), buffer, start, end])?,
+    )
 }
 fn output_range(vm: &Vm, len: usize, indices: &[Value]) -> Result<core::ops::Range<usize>> {
     let start = indices.first().map_or(Ok(0), |v| integer(vm, v, len))?;
@@ -1830,7 +1834,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                 return crate::custom_ports::scheme(
                     vm,
                     "%custom-set-position",
-                    vec![value, a[1].clone()],
+                    return_bundle([value, a[1].clone()])?,
                 );
             }
             if p.closed || p.standard || p.backing.is_some() {
@@ -1849,7 +1853,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                         vm,
                         value,
                         "&i/o-invalid-position",
-                        vec![a[1].clone()],
+                        return_bundle([a[1].clone()])?,
                         false,
                     );
                 }
@@ -1877,7 +1881,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                     if port_ref(vm, backing)?.custom.is_some() {
                         return Ok(Action::Apply(
                             Value::Primitive("flush-output-port"),
-                            vec![backing.clone()],
+                            return_bundle([backing.clone()])?,
                         ));
                     }
                 }
@@ -1917,7 +1921,11 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                         eof: false,
                     })?);
                 }
-                return crate::custom_ports::scheme(vm, "%custom-position", vec![value]);
+                return crate::custom_ports::scheme(
+                    vm,
+                    "%custom-position",
+                    return_bundle([value])?,
+                );
             }
             if p.closed || p.standard || p.backing.is_some() {
                 return Err(fail("Port has no position"));
@@ -1998,12 +2006,17 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                     .transpose()?
                     .unwrap_or(false);
             if callbacks(vm, &p)? || streaming {
+                let action = crate::custom_ports::scheme(
+                    vm,
+                    "%port-datum",
+                    return_bundle([value.clone()])?,
+                )?;
                 p.reader_line = 1;
                 p.reader_column = 1;
                 p.reader_byte = 0;
                 p.reader_cr = false;
                 store(vm, &value, p)?;
-                return crate::custom_ports::scheme(vm, "%port-datum", vec![value]);
+                return Ok(action);
             }
             fill(vm, &value, &mut p, usize::MAX)?;
             let scalars = p.data[p.position..]
@@ -2115,20 +2128,28 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
             };
             if callbacks(vm, &p)? {
                 if name == "get-line" {
-                    return crate::custom_ports::scheme(vm, "%custom-line", vec![value]);
+                    return crate::custom_ports::scheme(
+                        vm,
+                        "%custom-line",
+                        return_bundle([value])?,
+                    );
                 }
                 if all {
-                    return crate::custom_ports::scheme(vm, "%custom-read-all", vec![value]);
+                    return crate::custom_ports::scheme(
+                        vm,
+                        "%custom-read-all",
+                        return_bundle([value])?,
+                    );
                 }
                 let n = number(vm, count)?;
                 return if into {
                     crate::custom_ports::scheme(
                         vm,
                         "%custom-read-into",
-                        vec![value, a[1].clone(), a[2].clone(), n],
+                        return_bundle([value, a[1].clone(), a[2].clone(), n])?,
                     )
                 } else {
-                    crate::custom_ports::scheme(vm, "%custom-read", vec![value, n])
+                    crate::custom_ports::scheme(vm, "%custom-read", return_bundle([value, n])?)
                 };
             }
             if name == "get-line" {
