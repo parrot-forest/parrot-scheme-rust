@@ -136,6 +136,12 @@ pub mod test_support {
     pub use crate::vm::reset_retirement::{DeliveryRetirementProbe, ResetRetirementProbe};
     pub use crate::vm::return_locals_probe::ReturnLocalsProbe;
 
+    pub use crate::library_set::BootstrapProbe;
+
+    pub fn resolve_selected_bootstrap(selection: &crate::LibrarySet) -> crate::Result<usize> {
+        selection.bootstrap().map(|b| b.forms.len())
+    }
+
     /// 在真实 VM 构造中，仅对标准条件类型初始化启用调用方的分配器探针。
     pub fn observe_condition_initialization(
         begin: impl FnOnce(),

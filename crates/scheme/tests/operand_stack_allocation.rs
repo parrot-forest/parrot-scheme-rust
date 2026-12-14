@@ -85,6 +85,61 @@ const SOURCE: &str = "(set! retained #t)";
 
 #[cfg(feature = "test-support")]
 #[test]
+fn selected_bootstrap_allocation_denial_is_recoverable() {
+    use parrot_scheme_rust::{LibrarySet, test_support::resolve_selected_bootstrap};
+
+    let selection = LibrarySet::only(&["io ports", "records syntactic", "conditions"]).unwrap();
+    for persistent in [false, true] {
+        ACTIVE.set(Some(Injection {
+            at: 1,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = resolve_selected_bootstrap(&selection);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert!(trace.denied > 0);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        assert!(resolve_selected_bootstrap(&selection).unwrap() > 0);
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn selected_bootstrap_recovers_at_every_dependency_allocation() {
+    use parrot_scheme_rust::{LibrarySet, test_support::BootstrapProbe};
+
+    let prepared = BootstrapProbe::prepare().unwrap();
+    let selection = LibrarySet::only(&["io ports", "records syntactic", "conditions"]).unwrap();
+    let resolve = |at, persistent| {
+        ACTIVE.set(Some(Injection {
+            at,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = prepared.resolve(&selection);
+        (result, ACTIVE.replace(None).unwrap())
+    };
+    let (baseline, trace) = resolve(0, false);
+    let count = baseline.unwrap();
+    assert!(count > 0 && trace.requests > 0);
+    eprintln!(
+        "bootstrap graph requests = {} forms = {count}",
+        trace.requests
+    );
+    for persistent in [false, true] {
+        for at in 1..=trace.requests {
+            let (result, denied) = resolve(at, persistent);
+            assert!(denied.denied > 0);
+            let err = result.unwrap_err();
+            assert_eq!(err.kind, ErrorKind::Resource, "allocation {at}");
+            assert_eq!(err.message.is_empty(), persistent, "allocation {at}");
+        }
+        assert_eq!(prepared.resolve(&selection).unwrap(), count);
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn condition_initialization_recovers_from_each_allocation_denial() {
     use parrot_scheme_rust::test_support::observe_condition_initialization;
 

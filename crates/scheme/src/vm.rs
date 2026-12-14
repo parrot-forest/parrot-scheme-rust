@@ -1527,7 +1527,7 @@ impl Vm {
             let parent = parent.clone();
             let mut selected = EnvBindings::default();
             for (name, value) in bindings.iter() {
-                if bootstrap.needed.contains(name) || name.starts_with('%') {
+                if bootstrap.needs(name) || name.starts_with('%') {
                     selected.insert(name, value.clone())?;
                 }
             }
@@ -1544,7 +1544,7 @@ impl Vm {
         vm.limits.syntax_depth = old_depth;
         vm.limits.syntax_nodes = old_nodes;
         let mut bindings = EnvBindings::default();
-        let exported = |name: &str| bootstrap.as_ref().is_none_or(|b| b.exports.contains(name));
+        let exported = |name: &str| bootstrap.as_ref().is_none_or(|b| b.exports(name));
         for name in primitives::NAMES
             .iter()
             .copied()

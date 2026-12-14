@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T10:51:41.977650+00:00",
-  "scope_change": "T04-04.1250、.1251 转为已验证。新增 .1252 和 .1253 跟踪选库启动。更新 .1241、T06-04.1541、.1562。旧版失败保留，移除 0 项。",
-  "headline": "标准错误消息与条件类型初始化的内存拒绝恢复",
+  "updated": "2026-12-14T10:59:05.950181+00:00",
+  "scope_change": "T04-04.1252、.1253 和 T06-04.1592 转为已验证。新增 .1254、.1255。保留旧版失败，移除 0 项。",
+  "headline": "精简标准库依赖图的分配恢复与原始定义校验",
   "current_task_id": "T04-04",
-  "current_detail": "旧版拒绝 31 字节错误消息或首次 24 字节条件申请会终止进程。双配置合计 6,512 项通过，条件初始化从 210 次申请降至 170 次，680 次逐点拒绝通过。正式目录复验 4 项，格式与双配置 Clippy 通过。",
+  "current_detail": "双配置 46 项通过，选库样本加载 80 条定义。依赖图 498 处申请、单次和持续拒绝共 1,992 次，正式目录复验 4 项。旧 SDK 长稳前 295 个样本已复核，23,909 轮、436,967 次求值，尚未到时长门槛。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,33 @@
     }
   ],
   "batches": [
+    {
+      "id": "bootstrap-diagnostics-20261214-r01",
+      "title": "精简标准库依赖图的分配恢复与原始定义校验",
+      "detail": "双配置 46 项通过，选库样本加载 80 条定义。依赖图 498 处申请、单次和持续拒绝共 1,992 次，正式目录复验 4 项。旧 SDK 长稳前 295 个样本已复核，23,909 轮、436,967 次求值，尚未到时长门槛。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/bootstrap-diagnostics-20261214-r01/report.json",
+      "sha256": "46906811ecfb90adb8b9930d265d0f681de82e51d106adf7d95c9dd83be4164c"
+    },
+    {
+      "id": "bootstrap-diagnostics-20261214-r01-before",
+      "title": "旧版选库首个导出名拒绝终止",
+      "detail": "标准及无默认特性配置拒绝首个导出名时均触发 SIGABRT。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/bootstrap-diagnostics-20261214-r01-before/report.json",
+      "sha256": "fb275e08130c2ea663f29c655b9d3e8e564a74be17f127740573043c564dab16"
+    },
     {
       "id": "diagnostics-fd4066d8-20261214-r01",
       "title": "标准错误消息与条件类型初始化的内存拒绝恢复",
@@ -147995,7 +148022,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T10:51:41.977650+00:00",
+    "verified_at": "2026-12-14T10:59:05.950181+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -148022,7 +148049,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "453 份输入核对通过，标准错误与条件类型修复变更 9 份文件。",
+        "git": "453 份输入核对通过，精简库启动变更 4 份文件。",
         "relation": "旧 SDK 长稳使用独立归档。新源码须重新生成并验证四包。"
       },
       {
