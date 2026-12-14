@@ -147,18 +147,25 @@ impl Roots {
         registry
             .slots
             .try_reserve(additional.saturating_sub(retired))
-            .map_err(|_| Error::allocation_failed("Host root registry allocation failed"))
+            .map_err(|_| Error::allocation_failed("Host root registry allocation failed"))?;
+        // Importers reserve their root before making a heap object observable.
+        // A full publication counter must reject at the same boundary as storage.
+        registry
+            .publication
+            .checked_add(additional as u64)
+            .ok_or_else(|| {
+                Error::try_message(
+                    ErrorKind::Resource,
+                    "Host root publication identity exhausted",
+                )
+            })?;
+        Ok(())
     }
     pub(crate) fn keep(&mut self, value: Value) -> Result<Root> {
         self.reserve(1)?;
         let mut registry = self.owner.lock();
-        // Never let an old cursor accept a newly published root after wraparound.
-        let publication = registry.publication.checked_add(1).ok_or_else(|| {
-            Error::try_message(
-                ErrorKind::Resource,
-                "Host root publication identity exhausted",
-            )
-        })?;
+        // Only this VM publishes. Root handles on other threads only release or clone.
+        let publication = registry.publication + 1;
         let entry = Slot::Live {
             value,
             references: 1,
@@ -448,11 +455,75 @@ impl Vm {
     }
 }
 
+#[cfg(feature = "test-support")]
+pub fn prepare_host_reference_publication(vm: &mut Vm) -> Result<Vec<Root>> {
+    let available = {
+        let registry = vm.roots.owner.lock();
+        registry.slots.capacity() - registry.live
+    };
+    let mut held = Vec::new();
+    held.try_reserve_exact(available)
+        .map_err(|_| Error::allocation_failed("Probe root preparation failed"))?;
+    for _ in 0..available {
+        held.push(vm.roots.keep(Value::Boolean(true))?);
+    }
+    vm.heap.prepare_vector_allocation_probe()?;
+    Ok(held)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
     #[cfg(feature = "std")]
     use alloc::sync::Arc;
+
+    #[test]
+    fn port_objects_reference_refusal_releases_only_the_last_owner() {
+        use alloc::sync::Arc;
+        use core::sync::atomic::{AtomicUsize, Ordering};
+        struct Payload(Arc<AtomicUsize>);
+        impl Drop for Payload {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        let ty = crate::HostType::<Payload>::new("reference-drop").unwrap();
+        for exhausted_identity in [false, true] {
+            for shared in [false, true] {
+                let drops = Arc::new(AtomicUsize::new(0));
+                let mut vm = Vm::default();
+                let payload = ty.wrap(Payload(drops.clone())).unwrap();
+                let other = shared.then(|| payload.clone());
+                let old = vm.heap.live;
+                let limit = vm.heap.set_test_object_limit(if exhausted_identity {
+                    usize::MAX
+                } else {
+                    old
+                });
+                let generation = vm.roots.owner.lock().publication;
+                if exhausted_identity {
+                    vm.roots.owner.lock().publication = u64::MAX;
+                }
+                assert_eq!(
+                    vm.import_reference(payload).unwrap_err().kind,
+                    ErrorKind::Resource
+                );
+                assert_eq!(vm.heap.live, old, "failed reference became a heap object");
+                assert_eq!(drops.load(Ordering::SeqCst), usize::from(!shared));
+                vm.roots.owner.lock().publication = generation;
+                vm.heap.set_test_object_limit(limit);
+                if let Some(other) = other {
+                    let root = vm.import_reference(other).unwrap();
+                    let exported = vm.export_reference(&root).unwrap();
+                    drop(root);
+                    vm.try_collect_garbage().unwrap();
+                    assert_eq!(drops.load(Ordering::SeqCst), 0);
+                    drop(exported);
+                }
+                drop(vm);
+                assert_eq!(drops.load(Ordering::SeqCst), 1);
+            }
+        }
+    }
 
     #[test]
     fn sliced_root_scan_bounds_sparse_slots_and_resumes_without_duplicates() {

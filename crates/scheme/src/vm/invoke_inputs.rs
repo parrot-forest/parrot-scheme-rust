@@ -140,6 +140,73 @@ impl InvokeInputProbe {
         probe.vm.heap.prepare_vector_allocation_probe()?;
         Ok(probe)
     }
+    pub fn custom_position(name: &'static str) -> Result<(Self, crate::Root)> {
+        let mut probe = Self::primitive(name, 0)?;
+        let vm = &mut probe.vm;
+        let mut port = crate::ports::Port::new(vec![97; 129], true, true, true);
+        port.position = 1;
+        port.revision = 17;
+        port.custom = Some(vec![Value::Primitive("values"); 5]);
+        port.enable_duplex()?;
+        let cookie = Value::symbol("opaque-cookie")?;
+        port.save_bookmark(&mut vm.heap, &cookie)?;
+        let port = vm.heap.alloc(Object::Port(port))?;
+        let root = vm.roots.keep(port.clone())?;
+        let revision = vm.num(crate::Number::integer(17))?;
+        let input = match name {
+            "%custom-position-result" => {
+                vec![port, revision, vm.list(&[cookie], Value::Nil, true)?]
+            }
+            "%custom-seek-result" => {
+                let saved = vm.heap.alloc(Object::PortPosition {
+                    owner: port.clone(),
+                    cookie,
+                    ahead: vec![98; 71],
+                    eof: true,
+                })?;
+                vec![port, revision, saved, Value::Unspecified]
+            }
+            "%custom-marked-result" => {
+                let count = vm.num(crate::Number::integer(1))?;
+                let chars = vm.heap.alloc(Object::String(vec!['b'], true))?;
+                vec![
+                    port,
+                    revision,
+                    chars,
+                    vm.list(&[count], Value::Nil, true)?,
+                    cookie,
+                ]
+            }
+            _ => unreachable!("unknown custom position probe"),
+        };
+        probe.input = Some(input);
+        vm.heap.prepare_vector_allocation_probe()?;
+        Ok((probe, root))
+    }
+    pub fn check_position(
+        &self,
+        root: &crate::Root,
+        operation: &str,
+        committed: bool,
+    ) -> Result<()> {
+        let value = self.vm.roots.get(root)?;
+        let port = crate::ports::port_ref(&self.vm, &value)?;
+        assert_eq!(port.revision, 17 + u64::from(committed));
+        if operation == "%custom-seek-result" && committed {
+            assert_eq!(port.position, 0);
+            assert_eq!(port.data.as_slice(), &[98; 71]);
+            assert!(port.exhausted);
+            assert!(port.first_text_mark().is_none());
+        } else {
+            assert_eq!(port.position, 1);
+            assert_eq!(
+                port.data.len(),
+                129 + usize::from(committed && operation == "%custom-marked-result")
+            );
+            assert!(port.first_text_mark().is_some());
+        }
+        Ok(())
+    }
     pub fn vector_publication(kind: u8, width: usize) -> Result<Self> {
         let mut probe = Self::primitive(
             match kind {

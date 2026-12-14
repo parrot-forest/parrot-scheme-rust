@@ -198,13 +198,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                     return Err(fail("Expected a single marked character"));
                 }
                 // An EOF mark restores the source cursor even if a later write grows the port.
-                let marks = p
-                    .bookmarks_mut()
-                    .ok_or_else(|| fail("Expected a textual duplex cursor"))?;
-                marks.try_reserve(1).map_err(|_| {
-                    Error::try_message(ErrorKind::Resource, "Port bookmark limit exceeded")
-                })?;
-                marks.push_back(a[4].clone());
+                p.save_bookmark(&mut vm.heap, &a[4])?;
             }
             store(vm, &a[0], p)?;
             Value::Unspecified

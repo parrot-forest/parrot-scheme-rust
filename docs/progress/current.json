@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T04:09:10.610759+00:00",
-  "scope_change": ".703 已验证，.704 进入实施。新增端口与宿主对象候选目录，未移除任务。",
-  "headline": "字节码构造与 ReaderToken 低内存修复进入正式主仓",
+  "updated": "2026-12-14T04:25:08.816043+00:00",
+  "scope_change": ".704 已验证，.705 进入实施；新增共享所有者隔离目录。未移除任务。",
+  "headline": "端口、位置快照与宿主引用已验收",
   "current_task_id": "T04-03",
-  "current_detail": "字节码对象构造 .703 通过 6,446 项去重相关回归。 ReaderToken 字符前缀分配被拒绝时原会终止进程。三文件修订已接入，双配置各 15 项去重定向与相关测试、另 4 项工程检查通过。端口位置快照与宿主最后一个引用的发布、回收仍在验收。",
+  "current_detail": "7 个文件已接入正式源码。std 3424 项、no_std 3052 项去重相关回归和 4 项工程检查通过。端口快照取消重复持有符号，GC 每批遍历最多 32 个书签；宿主根预留、堆槽和回收表的三处真实分配拒绝均验证了最后所有者析构次数。 .705 已复现两个游标都错过最后所有权的续延反例。候选通过 5 项定向与 4 项工程检查，含 8 线程 32 轮指令缓冲交接。剩余语法树紧急析构、相关回归及正式接入。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,261 @@
     }
   ],
   "batches": [
+    {
+      "id": "shared-owners-20261214-r04",
+      "title": "共享所有者 r04（通过）",
+      "detail": "已冻结候选通过两种配置的严格 Clippy、格式检查与 no_std 编译。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r04/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea029b1b3b78c961c22a43fdd913bdfe90234f4124bdbaae0f518f22e8c9f5f5"
+    },
+    {
+      "id": "shared-owners-20261214-r03",
+      "title": "共享所有者 r03（通过）",
+      "detail": "8 个线程同时消费同一个 4096 指令缓冲，连续 32 轮均恰有一个线程获得完整缓冲。两种配置覆盖单元方法共 5 项。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r03/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7819b1873cf45e852040dcd5a72c8ada1a1c303dea1050d5fe22b108a578b988"
+    },
+    {
+      "id": "shared-owners-20261214-r02",
+      "title": "共享所有者 r02（通过）",
+      "detail": "改用 shareable 后，两种配置下的共有所有者和最后一个续延分片验收通过。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbd6407ab0c01665a0666c680ec00a4642434b158cc66d5d3486a1187fea5b4b"
+    },
+    {
+      "id": "shared-owners-20261214-r01",
+      "title": "共享所有者 r01（失败记录）",
+      "detail": "修订首次构建因 UniqueArc 转回 Arc 的接口选错失败。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8843964e9a3231d10540a79313f2c2f7e764109ce547b4c486983ef8b34491bc"
+    },
+    {
+      "id": "shared-owners-20261214-before-r01",
+      "title": "共享所有者 before-r01（失败记录）",
+      "detail": "两个回收游标依次接管同一 continuation，原实现没有让最后一个游标接管子树。",
+      "report": "docs/progress/evidence/shared-owners-20261214-before-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "545f32af1f97bf3de365821519d3129f6bedf88f1eee8417ecd8399e2ce02a83"
+    },
+    {
+      "id": "port-objects-20261214-formal-r01",
+      "title": "端口、位置快照与宿主引用已验收",
+      "detail": "7 个文件已接入正式源码。std 3424 项、no_std 3052 项去重相关回归和 4 项工程检查通过。端口快照取消重复持有符号，GC 每批遍历最多 32 个书签；宿主根预留、堆槽和回收表的三处真实分配拒绝均验证了最后所有者析构次数。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-formal-r01/report.json",
+      "sha256": "c5d17a8da954299b076809f5a6fbc9c08e4d824da4f9b36603911e267cd3049f"
+    },
+    {
+      "id": "port-objects-20261214-r13",
+      "title": "端口与宿主引用 r13（通过）",
+      "detail": "最终候选的端口快照、宿主、位置写入失败及恢复回归。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r13/report.json",
+      "sha256": "21fae0de29fb47880e1392072d459bfbe32905b3e7317caf47f49bacc02f1eac"
+    },
+    {
+      "id": "port-objects-20261214-r12",
+      "title": "端口与宿主引用 r12（通过）",
+      "detail": "双配置完整库、JVM 迁移语言与运行时、语言集成套件。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r12/report.json",
+      "sha256": "04f3bc66bec2687103dc9273d9c1079595bb20c52f966c29ac51120a2b0b25af"
+    },
+    {
+      "id": "port-objects-20261214-r11",
+      "title": "端口与宿主引用 r11（通过）",
+      "detail": "最终候选的四项工程检查。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r11/report.json",
+      "sha256": "91ee98134ca7d40a32f24210b2a40df7cb648b7c012063ef8cd7338724f16ca1"
+    },
+    {
+      "id": "port-objects-20261214-r10",
+      "title": "端口与宿主引用 r10（通过）",
+      "detail": "恢复原诊断顺序后，双配置的 14 项定向测试通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r10/report.json",
+      "sha256": "f8332cc8152575b6caba23a07d25bc4ee3ee32f385acb571e5040e5ae2a59e2c"
+    },
+    {
+      "id": "port-objects-20261214-r09",
+      "title": "端口与宿主引用 r09（通过）",
+      "detail": "两种配置校验端口、宿主引用及文本位置保存与恢复的既有测试。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r09/report.json",
+      "sha256": "56b60e663feb41c76a5ff9e6c9b673b3fb0d904ab4e9cd8ba3d84156a97b4781"
+    },
+    {
+      "id": "port-objects-20261214-r08",
+      "title": "端口与宿主引用 r08（失败记录）",
+      "detail": "完整库测试发现一个回归，根预留同时超过存储和标识上限时错误诊断顺序改变。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r08/report.json",
+      "sha256": "c6fc86a03045633924b87738d54f7fc9129f716825d514fa1500351bc4fd8dd6"
+    },
+    {
+      "id": "port-objects-20261214-r07",
+      "title": "端口与宿主引用 r07（通过）",
+      "detail": "两种配置严格 Clippy、格式和 no_std 编译。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r07/report.json",
+      "sha256": "f93de559cfffc7292dfd0e404f782302d252f3a9e2b13fb0e44aebb1b5eb5abb"
+    },
+    {
+      "id": "port-objects-20261214-r06",
+      "title": "端口与宿主引用 r06（通过）",
+      "detail": "两种特性下各四项单元与三项逐次拒绝方法通过，覆盖位置保存、恢复、带书签回调和宿主引用。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r06/report.json",
+      "sha256": "208026adde0e450f1f2ffe4ef2ff569b938ab60b7d9ae0e503cb8883f5f07575"
+    },
+    {
+      "id": "port-objects-20261214-r05",
+      "title": "端口与宿主引用 r05（失败记录）",
+      "detail": "有效回调参数的端口位置逐分配拒绝通过。宿主夹具没有填满根表，观测到两次申请，预期三次。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r05/report.json",
+      "sha256": "b8f938022fb867c4aeddd6976cef08f7f70f61b24712e5f383a19eaf19c0d5bd"
+    },
+    {
+      "id": "port-objects-20261214-r04",
+      "title": "端口与宿主引用 r04（通过）",
+      "detail": "两个反例在两种配置下修复，ReaderToken 分配拒绝回归通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-r04/report.json",
+      "sha256": "40623964e65ee3d64eadf03f910c522035b6476e4f0a8a621986fb296fffb36f"
+    },
+    {
+      "id": "port-objects-20261214-before-r02",
+      "title": "端口与宿主引用 before-r02（失败记录）",
+      "detail": "两个原实现反例。端口快照复制 4096 个符号引用，宿主根标识耗尽时已拒绝的对象仍然入堆。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/port-objects-20261214-before-r02/report.json",
+      "sha256": "b9e13305e40db935dcf9993f9433d6aed7a54077785e844057098e6c72689059"
+    },
     {
       "id": "port-objects-20261214-token-formal-r01",
       "title": "ReaderToken 字符前缀构造正式接入",
@@ -146544,14 +146799,14 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T04:09:10.610759+00:00",
+    "verified_at": "2026-12-14T04:25:08.816043+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main，已接入字节码对象构造修订。精确提交见在线目录清单。",
-        "relation": "正式交付通过 GitHub main 管理，已包含当前候选正式验收的全部源码。"
+        "git": "main 已包含端口快照、宿主引用与字节码修订。精确 HEAD 见在线目录。",
+        "relation": "Rust 正式交付与独立 GitHub 项目的权威目录。最新 .705 编辑见共享所有者候选。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -146792,11 +147047,18 @@
         "relation": "来源为已接入的哈希表与枚举修订。此候选已归档，可从正式主仓取得验收源码。"
       },
       {
-        "name": "端口与宿主对象候选（进行中）",
+        "name": "端口与宿主对象候选（已接入正式）",
         "path": "独立候选/port-objects-20261214",
-        "role": "端口与宿主对象验收副本，已接入的 ReaderToken 修订由主仓交付。",
-        "git": "ReaderToken 字符前缀分配被拒绝时原会终止进程。三文件修订已接入，双配置各 15 项去重定向与相关测试、另 4 项工程检查通过。端口位置快照与宿主最后一个引用的发布、回收仍在验收。",
+        "role": "端口位置、ReaderToken 与宿主引用验收源码。",
+        "git": "7 个文件已接入正式源码。std 3424 项、no_std 3052 项去重相关回归和 4 项工程检查通过。端口快照取消重复持有符号，GC 每批遍历最多 32 个书签；宿主根预留、堆槽和回收表的三处真实分配拒绝均验证了最后所有者析构次数。",
         "relation": "基于 .703 正式归档，远端副本位于构建根的 .env/port-objects-20261214。"
+      },
+      {
+        "name": "共享所有者并发释放候选（进行中）",
+        "path": "独立候选/shared-owners-20261214",
+        "role": "当前 .705 的最新源码、并发测试与分片回收验证。",
+        "git": "已复现两个游标都错过最后所有权的续延反例。候选通过 5 项定向与 4 项工程检查，含 8 线程 32 轮指令缓冲交接。剩余语法树紧急析构、相关回归及正式接入。",
+        "relation": "远端对应 .env/shared-owners-20261214，隔离验证后按摘要接入主仓。"
       }
     ],
     "note": "主仓和JVM参考仓经实地核对；正式来源以最新验收归档为准，精确HEAD及实际路径由仓外覆盖显示。",

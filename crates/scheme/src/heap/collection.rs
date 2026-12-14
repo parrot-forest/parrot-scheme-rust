@@ -550,6 +550,9 @@ impl Collection {
                             _ => object.direct_children(&mut self.roots, cancellation)?,
                         }
                         match object {
+                            Object::Port(p) if p.first_text_mark().is_some() => {
+                                self.children.push((id, 0));
+                            }
                             Object::Vector(_, _)
                             | Object::CaseClosure(_)
                             | Object::Condition(_)
@@ -574,6 +577,7 @@ impl Collection {
                         self.roots.extend_from_slice(&xs[start..end]);
                         (end < xs.len()).then_some(end)
                     }
+                    Object::Port(p) => p.trace_bookmarks(start, &mut self.roots),
                     Object::Hashtable(table) => table.trace_entries(start, &mut self.roots),
                     Object::Env { bindings, .. } => {
                         let end = start.saturating_add(32).min(bindings.len());

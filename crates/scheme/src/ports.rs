@@ -44,7 +44,42 @@ pub(crate) struct DuplexCursor {
     delivered: u64,
     writing: bool,
     ends: alloc::collections::VecDeque<u64>,
-    text_marks: alloc::collections::VecDeque<Value>,
+    text_marks: alloc::collections::VecDeque<Bookmark>,
+}
+/// Only the heap owns the cookie. Copying or abandoning a cursor snapshot
+/// cannot run a variable number of symbol reference-count releases.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Bookmark {
+    Object(usize),
+    Cell(usize),
+}
+impl Bookmark {
+    fn capture(heap: &mut crate::heap::Heap, value: &Value) -> Result<Self> {
+        if let Value::Object(id) = value {
+            return Ok(Self::Object(*id));
+        }
+        let Value::Object(id) = heap.alloc(Object::Pair(value.clone(), Value::Nil, false))? else {
+            unreachable!("heap publication returns an object handle");
+        };
+        Ok(Self::Cell(id))
+    }
+    fn root(self) -> Value {
+        match self {
+            Self::Object(id) | Self::Cell(id) => Value::Object(id),
+        }
+    }
+    fn cookie(self, heap: &crate::heap::Heap) -> Result<Value> {
+        match self {
+            Self::Object(id) => Ok(Value::Object(id)),
+            Self::Cell(id) => match heap.get(&Value::Object(id))? {
+                Object::Pair(value, _, false) => Ok(value.clone()),
+                _ => Err(Error::try_message(
+                    ErrorKind::State,
+                    "Invalid port bookmark",
+                )),
+            },
+        }
+    }
 }
 fn snapshot_error(_: alloc::collections::TryReserveError) -> Error {
     Error::allocation_failed("Port snapshot allocation failed")
@@ -123,11 +158,35 @@ impl Port {
         );
         Ok(())
     }
-    pub(crate) fn bookmarks_mut(&mut self) -> Option<&mut alloc::collections::VecDeque<Value>> {
+    pub(crate) fn bookmarks_mut(&mut self) -> Option<&mut alloc::collections::VecDeque<Bookmark>> {
         self.duplex.as_mut().map(|d| &mut d.text_marks)
     }
-    pub(crate) fn first_text_mark(&self) -> Option<&Value> {
-        self.duplex.as_ref()?.text_marks.front()
+    pub(crate) fn first_text_mark(&self) -> Option<Bookmark> {
+        self.duplex.as_ref()?.text_marks.front().copied()
+    }
+    pub(crate) fn save_bookmark(
+        &mut self,
+        heap: &mut crate::heap::Heap,
+        cookie: &Value,
+    ) -> Result<()> {
+        let marks = self
+            .bookmarks_mut()
+            .ok_or_else(|| fail("Expected a textual duplex cursor"))?;
+        marks
+            .try_reserve(1)
+            .map_err(|_| Error::try_message(ErrorKind::Resource, "Port bookmark limit exceeded"))?;
+        marks.push_back(Bookmark::capture(heap, cookie)?);
+        Ok(())
+    }
+    pub(crate) fn trace_bookmarks(
+        &self,
+        start: usize,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+    ) -> Option<usize> {
+        let marks = &self.duplex.as_ref()?.text_marks;
+        let end = start.saturating_add(32).min(marks.len());
+        out.extend(marks.range(start..end).map(|mark| mark.root()));
+        (end < marks.len()).then_some(end)
     }
     pub(crate) fn rewindable_custom(&self) -> bool {
         self.input
@@ -169,7 +228,7 @@ impl Port {
             + self.duplex.as_ref().map_or(0, |d| {
                 core::mem::size_of::<DuplexCursor>()
                     + d.ends.capacity() * core::mem::size_of::<u64>()
-                    + d.text_marks.capacity() * core::mem::size_of::<Value>()
+                    + d.text_marks.capacity() * core::mem::size_of::<Bookmark>()
             })
     }
     pub fn buffered_bytes(&self) -> usize {
@@ -211,9 +270,6 @@ impl Port {
     pub fn roots(&self, out: &mut impl crate::gc_work::TraceSink<Value>) {
         out.extend(self.transcoder.iter().cloned());
         out.extend(self.backing.iter().cloned());
-        if let Some(d) = &self.duplex {
-            out.extend(d.text_marks.iter().cloned());
-        }
         if let Some(handlers) = &self.custom {
             out.extend_from_slice(handlers);
         }
@@ -1824,10 +1880,11 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
             arity(a, 1, 1)?;
             if p.custom.is_some() {
                 check(p, p.input, p.textual)?;
-                if let Some(cookie) = p.first_text_mark() {
+                if let Some(mark) = p.first_text_mark() {
+                    let cookie = mark.cookie(&vm.heap)?;
                     return ret(vm.heap.alloc(Object::PortPosition {
                         owner: value,
-                        cookie: cookie.clone(),
+                        cookie,
                         ahead: Vec::new(),
                         eof: false,
                     })?);
@@ -2792,5 +2849,71 @@ mod interaction_input_tests {
         assert_eq!(vm.interaction_read_line().unwrap_err().kind, ErrorKind::Io);
         assert!(vm.interaction_input.is_none());
         assert_eq!(vm.interaction_read_line().unwrap().as_deref(), Some("b"));
+    }
+}
+
+#[cfg(test)]
+mod bookmark_tests {
+    use super::*;
+    #[test]
+    fn port_objects_bookmark_trace_visits_each_cookie_in_pages() {
+        let mut vm = Vm::default();
+        let mut port = Port::new(Vec::new(), true, true, true);
+        port.enable_duplex().unwrap();
+        let mut expected = Vec::new();
+        for i in 0..131 {
+            let value = match i % 3 {
+                0 => vm.heap.alloc(Object::String(vec!['x'], true)).unwrap(),
+                1 => Value::Character('λ'),
+                _ => Value::symbol("same").unwrap(),
+            };
+            port.save_bookmark(&mut vm.heap, &value).unwrap();
+            expected.push(value);
+        }
+        let mut start = 0;
+        let mut visited = Vec::new();
+        loop {
+            let before = visited.len();
+            let next = port.trace_bookmarks(start, &mut visited);
+            assert!((1..=32).contains(&(visited.len() - before)));
+            let Some(offset) = next else { break };
+            start = offset;
+        }
+        assert_eq!(visited.len(), expected.len());
+        let value = vm.heap.alloc(Object::Port(port)).unwrap();
+        let root = vm.roots.keep(value.clone()).unwrap();
+        let snapshot = super::port(&vm, &value).unwrap();
+        vm.try_collect_garbage().unwrap();
+        for (i, expected) in expected.iter().enumerate() {
+            let mark = snapshot.duplex.as_ref().unwrap().text_marks[i];
+            assert_eq!(mark.root(), visited[i]);
+            assert_eq!(mark.cookie(&vm.heap).unwrap(), *expected);
+            if let Value::Object(_) = expected {
+                assert!(vm.heap.get(expected).is_ok());
+            }
+        }
+        drop(root);
+    }
+    #[test]
+    fn port_objects_bookmark_snapshot_does_not_duplicate_cookie_owners() {
+        let mut vm = Vm::default();
+        let marker = triomphe::Arc::<str>::from("saved-cookie");
+        let mut p = Port::new(Vec::new(), true, true, true);
+        p.enable_duplex().unwrap();
+        for _ in 0..4096 {
+            p.save_bookmark(&mut vm.heap, &Value::Symbol(marker.clone()))
+                .unwrap();
+        }
+        let before = triomphe::Arc::strong_count(&marker);
+        let snapshot = p.snapshot().unwrap();
+        assert_eq!(triomphe::Arc::strong_count(&marker), before);
+        let value = vm.heap.alloc(Object::Port(p)).unwrap();
+        drop(snapshot);
+        let root = vm.roots.keep(value).unwrap();
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(triomphe::Arc::strong_count(&marker), before);
+        drop(root);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(triomphe::Arc::strong_count(&marker), 1);
     }
 }

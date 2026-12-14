@@ -11488,3 +11488,121 @@ fn port_objects_valid_token_allocation_refusal_is_recoverable() {
         }
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn port_objects_position_publication_recovers_at_each_allocation() {
+    use parrot_scheme_rust::test_support::InvokeInputProbe;
+    const TEST: &str = "port_objects_position_publication_recovers_at_each_allocation";
+    const CHILD: &str = "PARROT_SCHEME_CUSTOM_POSITION_PUBLICATION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    let arm = |ordinal| {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+    };
+    for name in [
+        "%custom-position-result",
+        "%custom-seek-result",
+        "%custom-marked-result",
+    ] {
+        let (mut probe, root) = InvokeInputProbe::custom_position(name).unwrap();
+        arm(0);
+        let result = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        result.unwrap();
+        probe.check_position(&root, name, true).unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..128).contains(&requests));
+        for ordinal in 1..=requests {
+            let (mut probe, root) = InvokeInputProbe::custom_position(name).unwrap();
+            arm(ordinal);
+            let result = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(
+                result.unwrap_err().kind,
+                ErrorKind::Resource,
+                "{name} #{ordinal}"
+            );
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            probe.check_position(&root, name, false).unwrap();
+            if allocation_mode(&mode) == "drop" {
+                arm(1);
+                drop(root);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                probe.recover().unwrap();
+                probe.check_position(&root, name, false).unwrap();
+            }
+        }
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn port_objects_host_reference_last_owner_survives_all_publication_stages() {
+    use parrot_scheme_rust::test_support::prepare_host_reference_publication;
+    use std::sync::Arc;
+    const TEST: &str = "port_objects_host_reference_last_owner_survives_all_publication_stages";
+    const CHILD: &str = "PARROT_SCHEME_HOST_REFERENCE_PUBLICATION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["unique", "shared"]);
+        return;
+    };
+    struct Payload(Arc<AtomicUsize>);
+    impl Drop for Payload {
+        fn drop(&mut self) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    let kind = HostType::<Payload>::new("drop-probe").unwrap();
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    let mut requests = 0;
+    for ordinal in 0..16 {
+        let mut vm = Vm::default();
+        let _held = prepare_host_reference_publication(&mut vm).unwrap();
+        let drops = Arc::new(AtomicUsize::new(0));
+        let reference = kind.wrap(Payload(drops.clone())).unwrap();
+        let alias = (allocation_mode(&mode) == "shared").then(|| reference.clone());
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.import_reference(reference);
+        ACTIVE.store(false, Ordering::Relaxed);
+        if ordinal == 0 {
+            requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+            assert_eq!(requests, 3, "root table, managed slot, sweep bookkeeping");
+            drop(result.unwrap());
+        } else {
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert_eq!(drops.load(Ordering::SeqCst), usize::from(alias.is_none()));
+        }
+        if let Some(alias) = alias {
+            let root = vm.import_reference(alias).unwrap();
+            vm.try_collect_garbage().unwrap();
+            assert!(kind.accepts(&vm.export_reference(&root).unwrap()));
+            drop(root);
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(drops.load(Ordering::SeqCst), 1);
+        drop(vm);
+        assert_eq!(drops.load(Ordering::SeqCst), 1);
+        if ordinal == requests {
+            break;
+        }
+    }
+}
