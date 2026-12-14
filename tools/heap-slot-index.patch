@@ -1,0 +1,564 @@
+--- a/crates/scheme/src/heap.rs
++++ b/crates/scheme/src/heap.rs
+@@ -4,7 +4,9 @@
+ mod continuation_cursor_probe;
+ #[cfg(feature = "test-support")]
+ pub use continuation_cursor_probe::ContinuationCursorProbe;
++mod free_index;
+ mod pair_pages;
++mod slots;
+ use crate::env_bindings::EnvBindings;
+ use crate::gc_work::{TraceSink, Worklist};
+ use crate::vm::Continuation;
+@@ -239,9 +241,9 @@
+ }
+ pub(crate) struct Heap {
+     pub budget: Option<crate::resources::ResourceBudget>,
+-    slots: Vec<Slot>,
++    slots: slots::Slots,
+     pages: pair_pages::Pages,
+-    free: Vec<usize>,
++    free: free_index::FreeIndex,
+     pub live: usize,
+     pub bytes: usize,
+     pub collections: usize,
+@@ -256,9 +258,9 @@
+     pub fn new(max_objects: usize, max_bytes: usize) -> Self {
+         Self {
+             budget: None,
+-            slots: Vec::new(),
++            slots: slots::Slots::default(),
+             pages: pair_pages::Pages::default(),
+-            free: Vec::new(),
++            free: free_index::FreeIndex::default(),
+             live: 0,
+             bytes: 0,
+             collections: 0,
+@@ -331,11 +333,11 @@
+         // leaves the object table and its cumulative ledger unchanged.
+         if self.free.is_empty() {
+             self.slots
+-                .try_reserve(1)
++                .reserve_slot()
+                 .map_err(|_| Error::allocation_failed("Managed heap slot allocation failed"))?;
+             // Every slot can become free in one sweep. Reserve its bookkeeping
+             // here, where allocation failure can still reject the new object.
+-            self.free.try_reserve(self.slots.len() + 1).map_err(|_| {
++            self.free.reserve_for(self.slots.len() + 1).map_err(|_| {
+                 Error::allocation_failed("Managed heap slot bookkeeping allocation failed")
+             })?;
+         }
+@@ -380,7 +382,7 @@
+         }
+         // Force both slot and free-list reservations in the next publication.
+         // Only called before enabling the test allocator's rejection window.
+-        self.free.shrink_to_fit();
++        self.free.trim_unused(self.slots.len());
+         Ok(())
+     }
+     #[cfg(test)]
+@@ -487,12 +489,10 @@
+         let (Value::Object(s), Value::Object(t)) = (source, target) else {
+             return Err(Error::try_message(ErrorKind::Type, "Expected bytevector"));
+         };
+-        let (low, high) = self.slots.split_at_mut((*s).max(*t));
+-        let (src, dst) = if s < t {
+-            (&low[*s], &mut high[0])
+-        } else {
+-            (&high[0], &mut low[*t])
+-        };
++        let (src, dst) = self
++            .slots
++            .distinct(*s, *t)
++            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid heap reference"))?;
+         let Some(Object::Bytevector(bytes, _)) = &src.object else {
+             return Err(Error::try_message(ErrorKind::Type, "Expected bytevector"));
+         };
+@@ -1287,7 +1287,7 @@
+         }
+         let survivor = Value::Object(191);
+         heap.mark_epoch = u32::MAX;
+-        for slot in &mut heap.slots {
++        for slot in heap.slots.iter_mut() {
+             slot.mark_epoch = 1;
+         }
+         let token = crate::Cancellation::after_polls(3).0;
+@@ -1432,7 +1432,12 @@
+                     1 => heap.max_bytes = 0,
+                     _ => heap.budget = Some(budget.clone()),
+                 }
+-                let before = (heap.live, heap.bytes, heap.free.clone(), heap.slots.len());
++                let before = (
++                    heap.live,
++                    heap.bytes,
++                    heap.free.iter().copied().collect::<Vec<_>>(),
++                    heap.slots.len(),
++                );
+                 let usage = budget.usage();
+                 for _ in 0..2 {
+                     assert_eq!(
+@@ -1444,7 +1449,12 @@
+                     assert_eq!(values.len(), 4096);
+                     assert_eq!(triomphe::Arc::strong_count(&marker), 4097);
+                     assert_eq!(
+-                        (heap.live, heap.bytes, heap.free.clone(), heap.slots.len()),
++                        (
++                            heap.live,
++                            heap.bytes,
++                            heap.free.iter().copied().collect::<Vec<_>>(),
++                            heap.slots.len()
++                        ),
+                         before
+                     );
+                     assert_eq!(budget.usage(), usage);
+--- a/crates/scheme/src/heap/collection.rs
++++ b/crates/scheme/src/heap/collection.rs
+@@ -437,9 +437,7 @@
+                 }
+                 Phase::ResetSlots(start) => {
+                     let end = start.saturating_add(64).min(heap.slots.len());
+-                    for slot in &mut heap.slots[start..end] {
+-                        slot.mark_epoch = 0;
+-                    }
++                    heap.slots.reset_epochs(start, end);
+                     if end == heap.slots.len() {
+                         heap.mark_epoch = 1;
+                         self.epoch = 1;
+@@ -455,31 +453,29 @@
+                         return Ok(());
+                     }
+                     let mut index = start;
+-                    for _ in 0..64 {
+-                        let Some(slot) = heap.slots.get_mut(index) else {
+-                            self.phase = Phase::SweepPages(0);
++                    let limit = start.saturating_add(64);
++                    let end = limit.min(heap.slots.len());
++                    while let Some((id, object)) = heap.slots.take_dead(index, end, self.epoch) {
++                        heap.retiring = Some(Retired::new(id, object));
++                        index = id + 1;
++                        self.phase = Phase::SweepSlots(index);
++                        // Continuations always start on their own unit: at most
++                        // 64 retirement operations, regardless of tree depth.
++                        if heap.retiring.as_ref().unwrap().continuation.is_some()
++                            || heap.retiring.as_ref().unwrap().syntax.is_some()
++                        {
+                             return Ok(());
+-                        };
+-                        if slot.object.is_some() && slot.mark_epoch != self.epoch {
+-                            heap.retiring = Some(Retired::new(index, slot.object.take().unwrap()));
+-                            index += 1;
+-                            self.phase = Phase::SweepSlots(index);
+-                            // Continuations always start on their own unit: at most
+-                            // 64 retirement operations, regardless of tree depth.
+-                            if heap.retiring.as_ref().unwrap().continuation.is_some()
+-                                || heap.retiring.as_ref().unwrap().syntax.is_some()
+-                            {
+-                                return Ok(());
+-                            }
+-                            // Wide payloads consume their own next scheduling unit.
+-                            if !heap.retire_slot_step()? {
+-                                return Ok(());
+-                            }
+-                        } else {
+-                            index += 1;
++                        }
++                        // Wide payloads consume their own next scheduling unit.
++                        if !heap.retire_slot_step()? {
++                            return Ok(());
+                         }
+                     }
+-                    self.phase = Phase::SweepSlots(index);
++                    self.phase = if end < limit {
++                        Phase::SweepPages(0)
++                    } else {
++                        Phase::SweepSlots(end)
++                    };
+                     return Ok(());
+                 }
+                 Phase::SweepPages(index) => {
+--- /dev/null
++++ b/crates/scheme/src/heap/free_index.rs
+@@ -0,0 +1,119 @@
++//! A sweep can release every allocated slot. Reserve room before publishing
++//! each slot and retain empty blocks for the next collection.
++use alloc::{collections::TryReserveError, vec::Vec};
++
++const BLOCK: usize = 1024;
++
++#[derive(Default)]
++pub(super) struct FreeIndex {
++    blocks: Vec<Vec<usize>>,
++    len: usize,
++    reserved: usize,
++}
++
++impl FreeIndex {
++    pub(super) fn is_empty(&self) -> bool {
++        self.len == 0
++    }
++
++    pub(super) fn reserve_for(&mut self, count: usize) -> Result<(), TryReserveError> {
++        if count <= self.reserved {
++            return Ok(());
++        }
++        debug_assert_eq!(count, self.reserved + 1);
++        debug_assert_eq!(self.len, 0);
++        let offset = self.reserved % BLOCK;
++        if offset == 0 {
++            self.blocks.try_reserve(1)?;
++            let mut page = Vec::new();
++            let size = if self.blocks.is_empty() { 32 } else { BLOCK };
++            page.try_reserve_exact(size)?;
++            self.blocks.push(page);
++            self.reserved += size;
++        } else {
++            let page = self.blocks.last_mut().unwrap();
++            let next = (offset * 2).min(BLOCK);
++            page.try_reserve_exact(next)?;
++            self.reserved += next - offset;
++        }
++        Ok(())
++    }
++
++    pub(super) fn push(&mut self, id: usize) {
++        debug_assert!(self.len < self.reserved);
++        let block = &mut self.blocks[self.len / BLOCK];
++        debug_assert!(block.len() < block.capacity());
++        block.push(id);
++        self.len += 1;
++    }
++
++    pub(super) fn pop(&mut self) -> Option<usize> {
++        let next = self.len.checked_sub(1)?;
++        self.len = next;
++        Some(self.blocks[next / BLOCK].pop().unwrap())
++    }
++
++    #[cfg(any(test, feature = "test-support"))]
++    pub(super) fn trim_unused(&mut self, count: usize) {
++        assert!(self.is_empty() && count <= self.reserved);
++        self.blocks.truncate(count.div_ceil(BLOCK));
++        if count % BLOCK != 0 {
++            self.blocks.last_mut().unwrap().shrink_to(count % BLOCK);
++        }
++        self.reserved = count;
++    }
++
++    #[cfg(test)]
++    pub(super) fn len(&self) -> usize {
++        self.len
++    }
++    #[cfg(test)]
++    pub(super) fn capacity(&self) -> usize {
++        self.blocks.iter().map(Vec::capacity).sum()
++    }
++    #[cfg(test)]
++    pub(super) fn iter(&self) -> impl Iterator<Item = &usize> {
++        self.blocks.iter().flatten()
++    }
++    #[cfg(test)]
++    pub(super) fn contains(&self, id: &usize) -> bool {
++        self.iter().any(|value| value == id)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn free_index_reserves_before_publication_and_recycles_blocks() {
++        let mut index = FreeIndex::default();
++        for count in 1..=3 * BLOCK + 1 {
++            index.reserve_for(count).unwrap();
++            index.reserve_for(count).unwrap();
++            assert!(index.capacity() >= count);
++            assert!(index.blocks.iter().all(|p| p.capacity() <= BLOCK));
++        }
++        let old: Vec<_> = index
++            .blocks
++            .iter()
++            .map(|p| (p.as_ptr(), p.capacity()))
++            .collect();
++        for count in [3 * BLOCK + 1, BLOCK - 1, BLOCK, BLOCK + 1, 3 * BLOCK] {
++            for i in 0..count {
++                index.push(i);
++            }
++            assert!(index.iter().copied().eq(0..count));
++            for i in (0..count).rev() {
++                assert_eq!(index.pop(), Some(i));
++            }
++            assert_eq!(index.pop(), None);
++            assert!(
++                index
++                    .blocks
++                    .iter()
++                    .map(|p| (p.as_ptr(), p.capacity()))
++                    .eq(old.iter().copied())
++            );
++        }
++    }
++}
+--- /dev/null
++++ b/crates/scheme/src/heap/slots.rs
+@@ -0,0 +1,159 @@
++//! Slot ordinals are stable across growth. Reserve a page before the caller
++//! charges its resource budget, so publishing the object cannot allocate.
++use super::Slot;
++use alloc::{collections::TryReserveError, vec::Vec};
++use core::ops::{Index, IndexMut};
++
++const PAGE: usize = 32;
++
++#[derive(Default)]
++pub(super) struct Slots {
++    pages: Vec<Vec<Slot>>,
++    len: usize,
++}
++
++impl Slots {
++    pub(super) fn len(&self) -> usize {
++        self.len
++    }
++    pub(super) fn capacity(&self) -> usize {
++        self.pages.len() * PAGE
++    }
++    pub(super) fn reserve_slot(&mut self) -> Result<(), TryReserveError> {
++        if self.len == self.capacity() {
++            self.pages.try_reserve(1)?;
++            let mut page = Vec::new();
++            page.try_reserve_exact(PAGE)?;
++            self.pages.push(page);
++        }
++        Ok(())
++    }
++    pub(super) fn push(&mut self, slot: Slot) {
++        let page = &mut self.pages[self.len / PAGE];
++        debug_assert!(page.len() < PAGE && page.capacity() >= PAGE);
++        page.push(slot);
++        self.len += 1;
++    }
++    pub(super) fn get(&self, i: usize) -> Option<&Slot> {
++        self.pages.get(i / PAGE)?.get(i % PAGE)
++    }
++    pub(super) fn get_mut(&mut self, i: usize) -> Option<&mut Slot> {
++        self.pages.get_mut(i / PAGE)?.get_mut(i % PAGE)
++    }
++    pub(super) fn reset_epochs(&mut self, mut start: usize, end: usize) {
++        while start < end {
++            let stop = (start + PAGE - start % PAGE).min(end);
++            let offset = start % PAGE;
++            for slot in &mut self.pages[start / PAGE][offset..offset + stop - start] {
++                slot.mark_epoch = 0;
++            }
++            start = stop;
++        }
++    }
++
++    pub(super) fn take_dead(
++        &mut self,
++        mut start: usize,
++        end: usize,
++        epoch: u32,
++    ) -> Option<(usize, super::Object)> {
++        while start < end {
++            let offset = start % PAGE;
++            let count = (PAGE - offset).min(end - start);
++            let block = &mut self.pages[start / PAGE][offset..offset + count];
++            for (i, slot) in block.iter_mut().enumerate() {
++                if slot.mark_epoch != epoch {
++                    if let Some(object) = slot.object.take() {
++                        return Some((start + i, object));
++                    }
++                }
++            }
++            start += count;
++        }
++        None
++    }
++
++    pub(super) fn distinct(&mut self, a: usize, b: usize) -> Option<(&Slot, &mut Slot)> {
++        if a == b || a.max(b) >= self.len {
++            return None;
++        }
++        let (lo, hi) = (a.min(b), a.max(b));
++        let (left, right) = if lo / PAGE == hi / PAGE {
++            let (first, last) = self.pages[lo / PAGE].split_at_mut(hi % PAGE);
++            (&mut first[lo % PAGE], &mut last[0])
++        } else {
++            let (first, last) = self.pages.split_at_mut(hi / PAGE);
++            (&mut first[lo / PAGE][lo % PAGE], &mut last[0][hi % PAGE])
++        };
++        if a < b {
++            Some((left, right))
++        } else {
++            Some((right, left))
++        }
++    }
++    #[cfg(test)]
++    pub(super) fn iter(&self) -> impl Iterator<Item = &Slot> {
++        self.pages.iter().flatten()
++    }
++    #[cfg(test)]
++    pub(super) fn iter_mut(&mut self) -> impl Iterator<Item = &mut Slot> {
++        self.pages.iter_mut().flatten()
++    }
++}
++impl Index<usize> for Slots {
++    type Output = Slot;
++    fn index(&self, i: usize) -> &Slot {
++        &self.pages[i / PAGE][i % PAGE]
++    }
++}
++impl IndexMut<usize> for Slots {
++    fn index_mut(&mut self, i: usize) -> &mut Slot {
++        &mut self.pages[i / PAGE][i % PAGE]
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::heap::{Heap, Object, Value};
++    use alloc::vec;
++
++    #[test]
++    fn paged_slots_keep_ids_and_copy_in_both_directions() {
++        let mut heap = Heap::new(1000, 1 << 20);
++        for i in 0..(PAGE * 5 + 1) {
++            let id = heap
++                .alloc(Object::Bytevector(vec![0, 1, 2, 3], true))
++                .unwrap();
++            assert_eq!(id, Value::Object(i));
++        }
++        for (i, j) in [
++            (0, 1),
++            (1, 0),
++            (PAGE - 1, PAGE),
++            (PAGE, PAGE - 1),
++            (0, PAGE * 5),
++            (PAGE * 5, 0),
++        ] {
++            let (a, b) = (Value::Object(i), Value::Object(j));
++            heap.writable_bytes(&a)
++                .unwrap()
++                .copy_from_slice(&[7, 8, 9, 10]);
++            heap.writable_bytes(&b).unwrap().fill(0);
++            heap.copy_bytes(&a, 1, &b, 0, 3).unwrap();
++            assert_eq!(heap.writable_bytes(&b).unwrap(), &[8, 9, 10, 0]);
++            assert_eq!(heap.writable_bytes(&a).unwrap(), &[7, 8, 9, 10]);
++        }
++        let root = Value::Object(PAGE);
++        heap.copy_bytes(&root, 0, &root, 1, 3).unwrap();
++        assert_eq!(heap.writable_bytes(&root).unwrap(), &[7, 7, 8, 9]);
++        heap.collect(vec![root.clone()]);
++        assert_eq!(heap.live, 1);
++        let n = heap.slots.len();
++        for _ in 1..n {
++            assert_ne!(heap.alloc(Object::Eof).unwrap(), root);
++        }
++        assert_eq!(heap.slots.len(), n);
++        assert_eq!(heap.writable_bytes(&root).unwrap(), &[7, 7, 8, 9]);
++    }
++}
+--- a/crates/scheme/src/heap_sweep_tests.rs
++++ b/crates/scheme/src/heap_sweep_tests.rs
+@@ -64,9 +64,11 @@
+     assert_eq!(count.load(Ordering::SeqCst), 8192);
+     assert!(heap.get(&new).is_ok() && heap.get(&keep).is_ok());
+     assert_eq!(heap.live, 2);
+-    heap.free.sort_unstable();
++    let mut unused: alloc::vec::Vec<_> = heap.free.iter().copied().collect();
++    unused.sort_unstable();
+     assert_eq!(heap.free.len(), prior_slots - 2);
+-    assert!(heap.free.windows(2).all(|pair| pair[0] < pair[1]));
++    assert_eq!(unused.len(), heap.free.len());
++    assert!(unused.windows(2).all(|pair| pair[0] < pair[1]));
+ }
+ 
+ #[test]
+--- a/crates/scheme/tests/allocator_recovery.rs
++++ b/crates/scheme/tests/allocator_recovery.rs
+@@ -7636,9 +7636,7 @@
+         );
+         if site == "vm" {
+             EXACT_BYTES.store(token_bytes, Ordering::Relaxed);
+-            // In the core profile the first equally-sized block belongs to heap slot bookkeeping.
+-            #[cfg(not(feature = "std"))]
+-            SKIP_EXACT_MATCHES.store(1, Ordering::Relaxed);
++            // The segmented free index no longer allocates a token-sized block first.
+         }
+     } else {
+         assert_eq!(site, "arguments");
+--- a/crates/scheme/tests/fixtures/heap_allocation_probe.rs
++++ b/crates/scheme/tests/fixtures/heap_allocation_probe.rs
+@@ -19,7 +19,9 @@
+ static IMPORTS: AtomicUsize = AtomicUsize::new(0);
+ static PERSISTENT: AtomicBool = AtomicBool::new(false);
+ static INDEX_BYTES: AtomicUsize = AtomicUsize::new(0);
+-static SLOT_GROWN: AtomicBool = AtomicBool::new(false);
++static PAGE_BUDGET: AtomicUsize = AtomicUsize::new(0);
++static PAGE_BYTES: AtomicUsize = AtomicUsize::new(0);
++static PREVIOUS_PAGE: AtomicBool = AtomicBool::new(false);
+ static LATER_DENIALS: AtomicUsize = AtomicUsize::new(0);
+ static COUNT_PRINT_ALLOCATIONS: AtomicBool = AtomicBool::new(false);
+ static PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
+@@ -89,11 +91,21 @@
+         return false;
+     }
+     let index = INDEX_BYTES.load(Ordering::Relaxed);
+-    if index != 0 {
+-        if size >= index * 32 {
+-            SLOT_GROWN.store(true, Ordering::Relaxed);
+-        }
+-        if size != index || !SLOT_GROWN.load(Ordering::Relaxed) {
++    let budget = PAGE_BUDGET.load(Ordering::Relaxed);
++    if budget != 0 {
++        // A slot page is a non-power-of-two block. The free index and
++        // root table grow in powers of two. Verify the victim below.
++        let page = size >= 8192 && !size.is_power_of_two();
++        if page {
++            PAGE_BYTES.fetch_add(size, Ordering::Relaxed);
++        }
++        let bytes = PAGE_BYTES.load(Ordering::Relaxed);
++        if index != 0 {
++            let follows_page = PREVIOUS_PAGE.swap(page, Ordering::Relaxed);
++            if size != index || !follows_page {
++                return false;
++            }
++        } else if !page || bytes < budget {
+             return false;
+         }
+     }
+@@ -164,7 +176,7 @@
+     if index {
+         INDEX_BYTES.store(threshold, Ordering::Relaxed);
+     }
+-    THRESHOLD.store(threshold, Ordering::Relaxed);
++    PAGE_BUDGET.store(threshold, Ordering::Relaxed);
+     let mut vm = Vm::default();
+     let host_type = HostType::<usize>::new("allocation-probe").unwrap();
+     let reference = host_type.wrap(42).unwrap();
+@@ -177,6 +189,9 @@
+         ACTIVE.store(true, Ordering::Relaxed);
+         for _ in 0..8192 {
+             let before = context.resources();
++            // Root reservation starts a new import and can match the free
++            // index's size. Only pair allocations within the same import.
++            PREVIOUS_PAGE.store(false, Ordering::Relaxed);
+             match context.import_reference(reference.clone()) {
+                 Ok(value) => {
+                     held.push(value);
+@@ -218,7 +233,12 @@
+     let failure = outcome.unwrap_err();
+     assert_eq!(failure.kind, ErrorKind::Resource);
+     assert_eq!(persistent, LATER_DENIALS.load(Ordering::Relaxed) > 0);
+-    assert!(FAILED_BYTES.load(Ordering::Relaxed) >= threshold);
++    if index {
++        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), threshold);
++    } else {
++        let total = PAGE_BYTES.load(Ordering::Relaxed);
++        assert!(total >= threshold && total - FAILED_BYTES.load(Ordering::Relaxed) < threshold);
++    }
+     vm.collect_garbage();
+     assert_eq!(
+         *host_type
