@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T20:13:25.307451+00:00",
-  "scope_change": "更新 .1282、.1241 和 .1632。新增 5 项，4 项已验证，1 项进行中，删除 0 项。",
-  "headline": "堆槽和空闲索引候选通过 7491 项，保留原运行时",
-  "current_task_id": "T04-04",
-  "current_detail": "三种布局和 16 个规模，48 组申请记录重建后一致。10 万槽峰值由 58720256 降至 30504192 字节，但首槽申请和大列表时延增加。两种配置 4085 加 3406 项逐名通过。SDK 86b6e0e3 样本为 3775 秒、28693 轮。仍需 7200 秒、36000 轮及终态校验。",
+  "updated": "2026-12-14T20:26:06.549164+00:00",
+  "scope_change": "更新 .1287 和 .1632。新增 5 步，3 项已验证，2 项待执行。删除 0 项。",
+  "headline": "默认单元测试补齐，双配置 7499 项与共享程序 1380 项通过",
+  "current_task_id": "T06-04",
+  "current_detail": "455 项输入。测试模块新增 6 项，4089 加 3410 项逐名保留原覆盖。严格 Clippy 四种配置、Rust 1.85 两种配置和 Cortex-M7 检查通过。SDK 86b6e0e3 样本为 4539 秒、34761 轮。仍需 7200 秒、36000 轮及终态校验。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,20 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-probe-contracts-20261215-r01",
+      "title": "默认单元测试补齐，双配置 7499 项与共享程序 1380 项通过",
+      "detail": "455 项输入。测试模块新增 6 项，4089 加 3410 项逐名保留原覆盖。严格 Clippy 四种配置、Rust 1.85 两种配置和 Cortex-M7 检查通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-probe-contracts-20261215-r01/report.json",
+      "sha256": "a5ed95eb50c121fbb48e5a15d4effff2c0077053016640daf5e594e26facb9f7"
+    },
     {
       "id": "heap-index-20261215-r01",
       "title": "堆槽和空闲索引候选通过 7491 项，保留原运行时",
@@ -148395,7 +148409,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T20:13:25.307451+00:00",
+    "verified_at": "2026-12-14T20:26:06.549164+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

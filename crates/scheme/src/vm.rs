@@ -98,6 +98,8 @@ mod dynamic_priority_baseline {
         }
     }
 }
+#[cfg(test)]
+mod probe_contract_tests;
 #[cfg(feature = "test-support")]
 pub(crate) mod return_locals_probe;
 #[cfg(test)]
