@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T13:39:43.168549+00:00",
-  "scope_change": "更新 .1614 和 .1615，新增 T06-04.1618、T04-04.1263 和 .1264，移除 0 项。",
-  "headline": "工作区 7473 项与 JVM 差分 1380 项通过，启动拒绝 724446 次通过",
+  "updated": "2026-12-14T14:16:42.166959+00:00",
+  "scope_change": "新增 T06-04.1619 至 .1623，更新 .1541、.1562 和 .1608。移除 0 项。",
+  "headline": "新版 SDK 离线复建 7473 项通过，独立长稳进行中",
   "current_task_id": "T06-04",
-  "current_detail": "第二批逐名核对标准配置 4076 项、无默认特性 3397 项，无缺失。Rust 1.85 两种配置全目标检查通过。端口、记录与条件组合 340146 次，加上默认和基础库 384300 次，合计 1418 个区间。",
+  "current_detail": "两次归档摘要均为 5fe3b778 开头。空缓存复建与独立 CLI 逐字节相同，无失败、忽略或过滤。JVM 4638 条断言与 493 项标准义务已关联验证，完整 R6RS 符合性仍待确认。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-673073fb-20261214-r01-sdk-validation",
+      "title": "新版 SDK 离线复建 7473 项通过，独立长稳进行中",
+      "detail": "两次归档摘要均为 5fe3b778 开头。空缓存复建与独立 CLI 逐字节相同，无失败、忽略或过滤。JVM 4638 条断言与 493 项标准义务已关联验证，完整 R6RS 符合性仍待确认。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-673073fb-20261214-r01-sdk-validation/report.json",
+      "sha256": "bf0fd81f2f61daf6f724d5792ee3770c01e1b1629bf7e2b7ca012500f1f4f381"
+    },
     {
       "id": "startup-coverage-0fb86bea-20261214-r01",
       "title": "工作区 7473 项与 JVM 差分 1380 项通过，启动拒绝 724446 次通过",
@@ -148249,7 +148262,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T13:39:43.168549+00:00",
+    "verified_at": "2026-12-14T14:16:42.166959+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
