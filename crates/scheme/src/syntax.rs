@@ -1481,7 +1481,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Acti
                 let who = vm.condition("&who", return_bundle([who])?)?;
                 return_bundle([syntax, message, who])?
             };
-            let condition = vm.heap.alloc(Object::Condition(parts))?;
+            let condition = vm.compound_condition(parts)?;
             return Ok(Action::RaiseCoded(condition, ErrorKind::Syntax));
         }
         _ => {

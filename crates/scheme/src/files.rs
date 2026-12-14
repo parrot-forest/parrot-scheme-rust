@@ -494,9 +494,7 @@ fn close_failure(vm: &mut Vm, port: Value, output: bool, cause: FileError) -> Er
         let port = vm.condition("&i/o-port", crate::vm::return_bundle([port])?)?;
         let message = file_message(vm, &error.message)?;
         let message = vm.condition("&message", crate::vm::return_bundle([message])?)?;
-        vm.heap.alloc(Object::Condition(crate::vm::return_bundle([
-            category, port, message,
-        ])?))
+        vm.compound_condition(crate::vm::return_bundle([category, port, message])?)
     })();
     match condition.and_then(|condition| vm.roots.keep_condition(condition)) {
         Ok(condition) => error.condition = Some(condition),
@@ -558,9 +556,7 @@ fn failure(vm: &mut Vm, operation: &str, filename: Value, error: FileError) -> R
     let message = file_message(vm, &error.message)?;
     let message = vm.condition("&message", crate::vm::return_bundle([message])?)?;
     Ok(Action::Raise(
-        vm.heap.alloc(Object::Condition(crate::vm::return_bundle([
-            condition, message,
-        ])?))?,
+        vm.compound_condition(crate::vm::return_bundle([condition, message])?)?,
         false,
     ))
 }

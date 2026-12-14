@@ -1,7 +1,4 @@
-use crate::{
-    Error, ErrorKind, Result, Vm,
-    heap::{Object, Value},
-};
+use crate::{Error, ErrorKind, Result, Vm, heap::Value};
 use alloc::{boxed::Box, sync::Arc, vec::Vec};
 
 #[derive(Clone, Copy, Default)]
@@ -167,9 +164,7 @@ impl Vm {
             let port = self.condition("&i/o-port", crate::vm::return_bundle([port])?)?;
             let operation =
                 self.condition(if read { "&i/o-read" } else { "&i/o-write" }, Vec::new())?;
-            self.heap.alloc(Object::Condition(crate::vm::return_bundle([
-                port, operation,
-            ])?))
+            self.compound_condition(crate::vm::return_bundle([port, operation])?)
         })();
         if let Ok(condition) = condition {
             match self.roots.keep_condition(condition) {

@@ -590,7 +590,7 @@ fn io_condition(vm: &mut Vm, p: Value, kind: &str, mut fields: Vec<Value>) -> Re
             vm.condition(kind, fields)?,
         ])?
     };
-    vm.heap.alloc(Object::Condition(parts))
+    vm.compound_condition(parts)
 }
 
 pub(crate) fn reader_message(
@@ -636,13 +636,13 @@ fn lexical_condition(vm: &mut Vm, port: Value, text: Value) -> Result<Action> {
             p.reader_column,
         ));
     }
-    let parts = vec![
-        vm.condition("&lexical", vec![])?,
-        vm.condition("&i/o-read", vec![])?,
-        vm.condition("&i/o-port", vec![port])?,
-        vm.condition("&message", vec![text])?,
-    ];
-    let condition = vm.heap.alloc(Object::Condition(parts))?;
+    let parts = crate::vm::return_bundle([
+        vm.condition("&lexical", Vec::new())?,
+        vm.condition("&i/o-read", Vec::new())?,
+        vm.condition("&i/o-port", crate::vm::return_bundle([port])?)?,
+        vm.condition("&message", crate::vm::return_bundle([text])?)?,
+    ])?;
+    let condition = vm.compound_condition(parts)?;
     Ok(Action::RaiseCoded(condition, ErrorKind::Reader))
 }
 fn write_data(vm: &mut Vm, value: &Value, data: &[u32], textual: bool) -> Result<Action> {

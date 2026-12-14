@@ -282,9 +282,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 "&syntax",
                 return_bundle([args[0].clone(), Value::Boolean(false)])?,
             )?;
-            let failure = vm
-                .heap
-                .alloc(Object::Condition(return_bundle([syntax, message])?))?;
+            let failure = vm.compound_condition(return_bundle([syntax, message])?)?;
             return Ok(Action::RaiseCoded(failure, ErrorKind::Syntax));
         }
         Err(e) => return Err(e),

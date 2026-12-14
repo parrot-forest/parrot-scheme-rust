@@ -1178,7 +1178,9 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
             return crate::bytevectors::call_retained(vm, name, a);
         }
         "simple-conditions" => return crate::conditions::simple_conditions(vm, a),
-        _ if crate::conditions::names().any(|n| n == name) => crate::conditions::call(vm, name, a)?,
+        _ if crate::conditions::names().any(|n| n == name) => {
+            return crate::conditions::call(vm, name, a);
+        }
         _ if crate::records::NAMES.contains(&name) || crate::records::INTERNAL.contains(&name) => {
             return crate::records::call_retained(vm, name, a);
         }

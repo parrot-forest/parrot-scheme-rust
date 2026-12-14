@@ -25,6 +25,7 @@ pub(super) struct RetiredReset {
     numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
     record_fields: Option<Vec<(triomphe::Arc<str>, bool)>>,
     record_values: Option<Bundle>,
+    condition_values: Option<Bundle>,
     export_workspace: Option<super::export_datum::ExportWorkspace>,
     evaluation_inputs: [Option<crate::compiler::syntax_rules::retirement::RetiredSyntax>; 2],
     transfer_target: Option<Continuation>,
@@ -105,6 +106,17 @@ impl RetiredReset {
             }
             if values.is_empty() {
                 self.record_values = None;
+            }
+            return Ok(false);
+        }
+        if let Some(values) = &mut self.condition_values {
+            for _ in 0..64 {
+                if values.pop().is_none() {
+                    break;
+                }
+            }
+            if values.is_empty() {
+                self.condition_values = None;
             }
             return Ok(false);
         }
@@ -244,6 +256,20 @@ impl Vm {
             "one record field owner per dispatch"
         );
         slot.record_fields = Some(fields);
+    }
+    pub(crate) fn retire_condition_values(&mut self, values: Bundle) {
+        // Internal standard errors hold at most four components. Compound
+        // construction has one partial or one rejected complete owner, never
+        // both; nested expansion activations have independent slots.
+        if !self.is_running() || values.len() <= 4 {
+            return;
+        }
+        let slot = self.reset_slot();
+        assert!(
+            slot.condition_values.is_none(),
+            "one condition value owner per dispatch"
+        );
+        slot.condition_values = Some(values);
     }
     pub(crate) fn retire_record_values(&mut self, values: Bundle) {
         // A well-formed field specification owns exactly two fixed values.

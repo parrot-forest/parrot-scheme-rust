@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T01:10:53.826568+00:00",
-  "scope_change": "本轮细分并完成.694/.695及其聚合项.693/.691；新增.696 condition、.697环境对象/GC、.698变体/同步入口，细分已有.666。没有删除需求，父任务54/3/4不变。",
-  "headline": "环境输入验收及提交前命名清理通过",
+  "updated": "2026-12-14T01:38:51.178984+00:00",
+  "scope_change": ".696完成，范围未缩减；没有删除任务，父任务54已验证/3进行中/4等待外部。",
+  "headline": "condition已验收，6734项合批通过",
   "current_task_id": "T04-03",
-  "current_detail": "446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。 .694/.695/.693/.691已验证；.696/.697/.698及全域账本/最终发行继续。",
+  "current_detail": "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。 .696已验证，.697环境对象/共享导入表GC和.698完整变体/同步入口继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,126 @@
     }
   ],
   "batches": [
+    {
+      "id": "condition-temporaries-20261214-formal-r01",
+      "title": "复合condition所有权与发布验收接入",
+      "detail": "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "09232ae9023b1d4801996e8a03b3e68fb0b1e71001d38ceb311adef35f9c4f3e"
+    },
+    {
+      "id": "condition-temporaries-20261214-r06",
+      "title": "condition语言合批回归",
+      "detail": "双配置JVM语言迁移与语言套件；最终接入另核来源及旧用例逐名保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5322db3afa257b01fe4436852fe7d0d5b9ff8f483a4927f163e355608f859e51"
+    },
+    {
+      "id": "condition-temporaries-20261214-r05",
+      "title": "condition相关合批与工程门禁",
+      "detail": "双配置核心、运行时迁移、分配恢复、新旧真实拒绝和计费套件，含四工程门禁。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "28d1f1b03ea39f3f3a7c6b823f08900efb39591cc38289a08ae0cfa3e0c2fb85"
+    },
+    {
+      "id": "condition-temporaries-20261214-r04",
+      "title": "condition所有权和真实拒绝定向复验",
+      "detail": "双配置单元、逐申请单次/持续拒绝、恢复与无分配销毁；结果以原报告为准，合批回归另验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab5303739bfe9f8f15ba3f8c8317cbad73ebf0860cacf2f74f59d2e74b9d6c8e"
+    },
+    {
+      "id": "condition-temporaries-20261214-r03",
+      "title": "真实拒绝夹具使用伪端口",
+      "detail": "std3单元及语义拒绝方法通过；词法错误夹具使用非端口，端口检查的可选诊断分配失败被忽略，违反夹具所有拒绝都返回Resource的假设。改为真实输入端口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "74d44aa1298b9a26c34518be4bd0e9f6a6ba5ecb82ee3c524be6ccc78e97234b"
+    },
+    {
+      "id": "condition-temporaries-20261214-r02",
+      "title": "新增嵌套异常夹具括号错误",
+      "detail": "3方法执行2通过，嵌套guard夹具多一个闭括号导致Reader错误；修正夹具，不修改语言实现。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2e7e90ea1fa88f5b61cf8f8f273f2ae6ee1d3ca9c913673881f5eb70b72fad7"
+    },
+    {
+      "id": "condition-temporaries-20261214-r01",
+      "title": "六类所有权与分片清理定向复验",
+      "detail": "双配置各1方法通过，核对六类失败堆账本不变、每片最多64项、指令计数与同VM恢复；尚未覆盖真实拒绝和语言合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b3a2f05649e533c541ba875b96ea0de8cb5576e9596c349b293fe139ab061352"
+    },
+    {
+      "id": "condition-temporaries-20261214-before-r01",
+      "title": "六类宽condition临时数据提前释放反例",
+      "detail": "原实现六类退出均提前释放：后续类型错误、65536限制、stack_values限制、compound发布预算、未知条件类型和字段发布预算；保留原源码归档。",
+      "repository": "main",
+      "report": "docs/progress/evidence/condition-temporaries-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0866f78427a8afc8638df6eaaa1b6fef30be0eeca99e945fa5ea1cac4fc752b3"
+    },
     {
       "id": "environment-temporaries-20261214-formal-r02",
       "title": "命名清理后的最终来源与证据接续",
@@ -145540,6 +145660,7 @@
     }
   ],
   "limits": [
+    "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。 本批不等于完整工作区、当前JVM差分、四份制品、7200秒SDK长稳或真机验收。",
     "最新来源仅有一个test-support方法的局部参数改名。原6,724项全量组件/语言回归对应r11/r12；最终来源对应r13/r14的12项定向及4门禁，formal-r02逐文件核对生产源码完全不变并保存两份来源，不重复执行或计数全量回归。",
     "当前446项来源：9文件（含1个新探针模块）已接入，446项来源同摘要；std3553/no_std3171共6724项相关与语言回归、4工程门禁通过。旧6712项逐名保留，本轮新增双配置各6方法。 本批只覆盖动态datum及environment/eval输入生命周期；输入遍历/编译本身的分片、其它堆对象发布及同步调用、全域OOM/物理和累计账本、最终发行仍待验收。",
     "当前445项来源：7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。 本批只裁定record字段、类型复用及发布/GC字段退休；环境导入、其它堆对象、同步内部调用、全域OOM/资源账本与最终发行仍需验收。",
@@ -145644,13 +145765,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T01:10:53.826568+00:00",
+    "verified_at": "2026-12-14T01:38:51.178984+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；9文件限定验收接入；精确HEAD与推送状态由本机覆盖展示。",
+        "git": "main；12文件限定验收接入；精确HEAD和推送状态由本机覆盖显示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -145671,7 +145792,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。",
+        "git": "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -145855,9 +145976,16 @@
         "role": "T04-03.693/.694/.695：部分datum、环境spec及编译输入退出所有权。",
         "git": "446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。",
         "relation": "9文件按白名单接入权威Rust主仓；候选、所有失败/成功证据及原实现与最终源码归档保留。"
+      },
+      {
+        "name": "复合condition临时组件隔离候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/condition-temporaries-candidate",
+        "role": "T04-03.696：宽组件、条件字段和返回数组的失败所有权。",
+        "git": "12文件（含1个新探针模块）已接入，447项来源同摘要；std3558/no_std3176共6734项相关与语言回归、4工程门禁通过。旧6724项逐名保留，新增双配置各5方法。",
+        "relation": "12文件通过白名单接入权威主仓；失败/成功原件和前后源码归档均保留。"
       }
     ],
-    "note": "已实地核对主仓Git根、分支、HEAD、工作树与GitHub；9e6fa613为本次目录核对基线。JVM be9e30cb；实际路径由仓外覆盖层显示。独立候选的新修改不等同于正式交付来源。",
+    "note": "已重新核对主仓Git根、main/e8801425与GitHub一致；JVM main/be9e30cb干净。当前会话worktree独立，不用于Scheme交付；绝对路径由仓外覆盖显示。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

@@ -1,6 +1,7 @@
 use crate::{
     Error, ErrorKind, Result,
     heap::{Object, Value},
+    primitives::Action,
     vm::{Bundle, Vm, return_bundle},
 };
 use alloc::{string::ToString, vec::Vec};
@@ -299,29 +300,37 @@ pub(crate) fn simple_conditions(vm: &mut Vm, args: &[Value]) -> Result<crate::pr
     SequenceList::start(vm, Source::Condition, args[0].clone())
 }
 
-pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
+pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Action> {
     if name == "condition" {
         let mut parts = Vec::new();
-        for value in args {
-            let next = components(vm, value)?;
-            if parts.len().saturating_add(next.len()) > 65536 {
+        let outcome = (|| {
+            for value in args {
+                let next = components(vm, value)?;
+                if parts.len().saturating_add(next.len()) > 65536 {
+                    return Err(Error::try_message(
+                        ErrorKind::Restriction,
+                        "Compound condition limit exceeded",
+                    ));
+                }
+                parts.try_reserve(next.len()).map_err(|_| {
+                    Error::allocation_failed("Condition components allocation failed")
+                })?;
+                parts.extend_from_slice(next);
+            }
+            if parts.len() > vm.limits.stack_values {
                 return Err(Error::try_message(
-                    ErrorKind::Restriction,
+                    ErrorKind::Resource,
                     "Compound condition limit exceeded",
                 ));
             }
-            parts
-                .try_reserve(next.len())
-                .map_err(|_| Error::allocation_failed("Condition components allocation failed"))?;
-            parts.extend_from_slice(next);
-        }
-        if parts.len() > vm.limits.stack_values {
-            return Err(Error::try_message(
-                ErrorKind::Resource,
-                "Compound condition limit exceeded",
-            ));
-        }
-        return vm.heap.alloc(Object::Condition(parts));
+            // Preserve validation order. Once validation succeeds, reserve the
+            // result before publishing so a failed return cannot orphan it.
+            let mut result = return_bundle([Value::Unspecified])?;
+            result[0] = vm.compound_condition(core::mem::take(&mut parts))?;
+            Ok(Action::Return(result))
+        })();
+        vm.retire_condition_values(parts);
+        return outcome;
     }
     for d in DEFINITIONS {
         if name == d.constructor {
@@ -331,16 +340,18 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
                 .try_reserve_exact(args.len())
                 .map_err(|_| Error::allocation_failed("Condition fields allocation failed"))?;
             fields.extend_from_slice(args);
-            return vm.condition(d.name, fields);
+            let mut result = return_bundle([Value::Unspecified])?;
+            result[0] = vm.condition(d.name, fields)?;
+            return Ok(Action::Return(result));
         }
         if name == d.predicate {
             check_count(args, 1)?;
             if d.name == "&condition" {
-                return Ok(Value::Boolean(components(vm, &args[0]).is_ok()));
+                return Action::return_values([Value::Boolean(components(vm, &args[0]).is_ok())]);
             }
             let rtd = &vm.control.condition_types[d.name];
             let yes = components(vm, &args[0]).unwrap_or_default().iter().any(|p| matches!(vm.heap.get(p), Ok(Object::Record(actual, _)) if crate::records::accepts(vm, rtd, actual)));
-            return Ok(Value::Boolean(yes));
+            return Action::return_values([Value::Boolean(yes)]);
         }
         if let Some(index) = d.accessors.iter().position(|a| *a == name) {
             check_count(args, 1)?;
@@ -352,7 +363,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
                 &vm.control.condition_types[d.name],
                 field_count(d.name) - d.accessors.len() + index,
             ) {
-                return Ok(value.clone());
+                return Action::return_values([value.clone()]);
             }
             return Err(Error::try_message(
                 ErrorKind::Assertion,
@@ -376,14 +387,31 @@ fn check_count(args: &[Value], count: usize) -> Result<()> {
     }
 }
 impl Vm {
-    pub(crate) fn condition(&mut self, kind: &str, fields: Vec<Value>) -> Result<Value> {
-        let rtd = self
-            .control
-            .condition_types
-            .get(kind)
-            .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))?
-            .clone();
-        self.heap.alloc(Object::Record(rtd, fields))
+    pub(crate) fn compound_condition(&mut self, parts: Bundle) -> Result<Value> {
+        let mut object = Object::Condition(parts);
+        let outcome = self.heap.alloc_retained(&mut object);
+        if let Object::Condition(parts) = object {
+            self.retire_condition_values(parts);
+        }
+        outcome
+    }
+    pub(crate) fn condition(&mut self, kind: &str, mut fields: Vec<Value>) -> Result<Value> {
+        let outcome = (|| {
+            let rtd = self
+                .control
+                .condition_types
+                .get(kind)
+                .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))?
+                .clone();
+            let mut object = Object::Record(rtd, core::mem::take(&mut fields));
+            let outcome = self.heap.alloc_retained(&mut object);
+            if let Object::Record(_, retained) = object {
+                fields = retained;
+            }
+            outcome
+        })();
+        self.retire_condition_values(fields);
+        outcome
     }
     pub(crate) fn failure_condition(
         &mut self,
@@ -435,6 +463,6 @@ impl Vm {
         } else {
             return_bundle([category, text, irritants])?
         };
-        self.heap.alloc(Object::Condition(parts))
+        self.compound_condition(parts)
     }
 }
