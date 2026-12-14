@@ -11347,21 +11347,32 @@ fn collection_snapshots_every_allocation_failure_can_recover_or_drop() {
         FAILED_BYTES.store(0, Ordering::Relaxed);
         LATER_DENIALS.store(0, Ordering::Relaxed);
     }
-    for kind in [0, 1, 2, 3, 5, 6, 7] {
+    for (kind, scheduled) in [0, 1, 2, 3, 5, 6, 7]
+        .into_iter()
+        .map(|kind| (kind, false))
+        .chain([1, 2, 3].into_iter().map(|kind| (kind, true)))
+    {
+        let exercise = |probe: &mut CollectionSnapshotProbe| {
+            if scheduled {
+                probe.perform_scheduled()
+            } else {
+                probe.perform()
+            }
+        };
         let mut probe = CollectionSnapshotProbe::new(kind, 65).unwrap();
         reset(0);
         ACTIVE.store(true, Ordering::Relaxed);
-        let outcome = probe.perform();
+        let outcome = exercise(&mut probe);
         ACTIVE.store(false, Ordering::Relaxed);
         outcome.unwrap();
         let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
         assert!((1..64).contains(&count));
         for ordinal in 1..=count {
-            eprintln!("kind {kind}, request {ordinal}/{count}");
+            eprintln!("kind {kind}, scheduled {scheduled}, request {ordinal}/{count}");
             let mut probe = CollectionSnapshotProbe::new(kind, 65).unwrap();
             reset(ordinal);
             ACTIVE.store(true, Ordering::Relaxed);
-            let outcome = probe.perform();
+            let outcome = exercise(&mut probe);
             ACTIVE.store(false, Ordering::Relaxed);
             assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
             assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
@@ -11382,7 +11393,7 @@ fn collection_snapshots_every_allocation_failure_can_recover_or_drop() {
                 ACTIVE.store(false, Ordering::Relaxed);
                 assert!(done);
                 assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
-                probe.perform().unwrap();
+                exercise(&mut probe).unwrap();
                 probe.recover().unwrap();
                 continue;
             }

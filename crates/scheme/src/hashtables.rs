@@ -9,6 +9,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 use num_traits::ToPrimitive;
 
+mod snapshot;
+#[cfg(test)]
+mod snapshot_tests;
+pub(crate) use snapshot::Snapshot;
 mod text;
 #[cfg(test)]
 mod text_hash_tests;
@@ -142,40 +146,6 @@ fn table(vm: &mut Vm, value: &Value) -> Result<Table> {
         mutable: source.mutable,
         version: source.version,
     })
-}
-
-fn enumerate(vm: &mut Vm, value: &Value, include_values: bool) -> Result<Value> {
-    let mut keys = Vec::new();
-    let mut values = Vec::new();
-    let result = (|| {
-        let table = table_ref(vm, value)?;
-        table.charge_snapshot(vm)?;
-        let reserve = |column: &mut Vec<Value>| {
-            column.try_reserve_exact(table.entries.len()).map_err(|_| {
-                Error::allocation_failed("Hashtable enumeration buffer allocation failed")
-            })
-        };
-        reserve(&mut keys)?;
-        if include_values {
-            reserve(&mut values)?;
-        }
-        for (_, key, value) in &table.entries {
-            vm.charge_work(0)?;
-            keys.push(key.clone());
-            if include_values {
-                values.push(value.clone());
-            }
-        }
-        let keys = vm.heap.alloc_vector(&mut keys, true)?;
-        if !include_values {
-            return Ok(keys);
-        }
-        let values = vm.heap.alloc_vector(&mut values, true)?;
-        let pair = crate::vm::return_bundle([keys, values])?;
-        vm.heap.alloc(Object::Vector(pair, true))
-    })();
-    vm.retire_construction(ConstructionStorage::Columns(keys, values));
-    result
 }
 
 /// A rejected operation owns the candidate. A successful replacement owns the old table.
@@ -352,6 +322,13 @@ pub(crate) fn dispatch_retained(
     args: &mut Vec<Value>,
 ) -> Result<crate::primitives::Action> {
     match name {
+        "hashtable-copy" | "hashtable-keys" | "%table-entries" => {
+            let snapshot = Snapshot::new(vm, name, args)?;
+            vm.start_native_work(
+                crate::native_work::PendingWork::TableSnapshot(snapshot),
+                true,
+            )
+        }
         "string-hash" => TextHash::start(vm, "string-hash", args),
         "string-ci-hash" => TextHash::start(vm, "string-ci-hash", args),
         "symbol-hash" => TextHash::start(vm, "symbol-hash", args),
@@ -490,15 +467,10 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
         write(&mut empty)?;
         return publish_table(vm, empty, Some(&args[0]));
     }
-    if matches!(name, "hashtable-keys" | "%table-entries") {
-        return enumerate(vm, &args[0], name == "%table-entries");
+    if matches!(name, "hashtable-keys" | "%table-entries" | "hashtable-copy") {
+        return Snapshot::new(vm, name, args)?.finish(vm);
     }
     let mut t = table(vm, &args[0])?;
-    if name == "hashtable-copy" {
-        t.mutable = args.get(1).is_some_and(Value::truth);
-        t.version = 0;
-        return publish_table(vm, t, None);
-    }
     match edit_entries(vm, &mut t, name, args) {
         Ok(true) => publish_table(vm, t, Some(&args[0])),
         result => {

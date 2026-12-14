@@ -87,6 +87,24 @@ impl CollectionSnapshotProbe {
         }
         Ok(())
     }
+    /// Drive the same native work and result allocation as a sliced dispatch.
+    #[cfg(feature = "test-support")]
+    pub fn perform_scheduled(&mut self) -> Result<()> {
+        let action =
+            crate::hashtables::dispatch_retained(&mut self.vm, self.primitive, &mut self.args)?;
+        let crate::primitives::Action::Work(mut work) = action else {
+            panic!("expected a wide snapshot");
+        };
+        loop {
+            let result = work.advance(&mut self.vm, &mut None);
+            if matches!(result, Ok(None)) {
+                continue;
+            }
+            self.vm.retire_completed_native(work);
+            result?.unwrap().into_action()?;
+            return Ok(());
+        }
+    }
     pub fn references(&self) -> usize {
         Arc::strong_count(&self.marker)
     }
