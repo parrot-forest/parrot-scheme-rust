@@ -111,6 +111,77 @@ impl Fixture {
     }
 }
 #[test]
+fn exhausted_poll_serial_does_not_publish_a_binding() {
+    let mut f = Fixture::new(false);
+    let id = HostIdentity::new(&f.engine, "task".into(), "attempt".into(), 1).unwrap();
+    let authority = HostAuthority::new(
+        id,
+        "trace".into(),
+        BTreeSet::new(),
+        1,
+        LIFE,
+        f.clock.clone(),
+    )
+    .unwrap();
+    let fiber = f.engine.start("42").unwrap();
+    locked(&f.registry.0.deadlines.timer.queue).last_serial = u64::MAX;
+    assert_eq!(
+        f.registry
+            .bind(&fiber, authority.clone())
+            .err()
+            .unwrap()
+            .kind,
+        ErrorKind::Resource
+    );
+    assert_eq!(f.tickets(), 0);
+    assert!(locked(&f.registry.0.state).bindings.is_empty());
+    assert!(!authority.is_revoked());
+}
+
+#[test]
+fn clock_can_close_its_binding_while_the_poll_advances() {
+    #[derive(Default)]
+    struct ClosingClock(Mutex<Option<Binding>>);
+    impl Clock for ClosingClock {
+        fn now(&self) -> u64 {
+            if let Some(binding) = locked(&self.0).take() {
+                binding.close();
+            }
+            0
+        }
+    }
+    let mut f = Fixture::new(false);
+    let clock = Arc::new(ClosingClock::default());
+    let id = HostIdentity::new(&f.engine, "task".into(), "attempt".into(), 1).unwrap();
+    let authority =
+        HostAuthority::new(id, "trace".into(), BTreeSet::new(), 1, LIFE, clock.clone()).unwrap();
+    let fiber = f.engine.start("42").unwrap();
+    *locked(&clock.0) = Some(f.registry.bind(&fiber, authority.clone()).unwrap());
+    let mut other = Fixture::new(false);
+    let other_fiber = other.engine.start("42").unwrap();
+    let other_id = HostIdentity::new(&other.engine, "other".into(), "attempt".into(), 1).unwrap();
+    let other_authority = HostAuthority::new(
+        other_id,
+        "trace".into(),
+        BTreeSet::new(),
+        1,
+        LIFE,
+        other.clock.clone(),
+    )
+    .unwrap();
+    let _second = f
+        .registry
+        .bind(&other_fiber, other_authority.clone())
+        .unwrap();
+    other.advance();
+    assert_eq!(f.registry.poll_deadlines(), None);
+    assert!(locked(&clock.0).is_none());
+    assert!(!authority.is_revoked());
+    assert!(other_authority.is_revoked());
+    assert_eq!(f.tickets(), 0);
+}
+
+#[test]
 fn first_termination_owns_the_pending_error() {
     for expire_first in [false, true] {
         let mut f = Fixture::new(false);

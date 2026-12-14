@@ -83,6 +83,71 @@ unsafe impl GlobalAlloc for Allocator {
 
 const SOURCE: &str = "(set! retained #t)";
 
+#[cfg(feature = "std")]
+#[test]
+fn deadline_poll_without_snapshot_storage_rechecks_every_live_binding() {
+    use parrot_scheme_rust::{
+        Clock, Engine,
+        host_registry::{HostAuthority, HostIdentity, HostRegistry},
+    };
+    use std::{
+        collections::BTreeSet,
+        sync::{
+            Arc,
+            atomic::{AtomicU64, Ordering},
+        },
+        time::Duration,
+    };
+    struct Time(AtomicU64);
+    impl Clock for Time {
+        fn now(&self) -> u64 {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+    let registry = HostRegistry::try_with_manual_deadlines(|| false).unwrap();
+    let clock = Arc::new(Time(AtomicU64::new(0)));
+    let mut entries = Vec::new();
+    for i in 0..5 {
+        let mut engine = Engine::default();
+        let fiber = engine.start("42").unwrap();
+        let id = HostIdentity::for_execution(
+            &fiber.execution_identity().unwrap(),
+            "task".into(),
+            "retry".into(),
+            1,
+        )
+        .unwrap();
+        let authority = HostAuthority::new(
+            id,
+            "trace".into(),
+            BTreeSet::new(),
+            1,
+            Duration::from_secs(1 + i % 2),
+            clock.clone(),
+        )
+        .unwrap();
+        let binding = registry.bind(&fiber, authority.clone()).unwrap();
+        entries.push((engine, fiber, authority, binding));
+    }
+    entries[1].3.close();
+    for seconds in 0..=2 {
+        clock.0.store(seconds * 1_000_000_000, Ordering::SeqCst);
+        ACTIVE.set(Some(Injection {
+            at: 1,
+            persistent: true,
+            ..Injection::default()
+        }));
+        let delay = registry.poll_deadlines();
+        let trace = ACTIVE.replace(None).unwrap();
+        assert_eq!(trace.requests, 0);
+        assert_eq!(delay.is_none(), seconds == 2);
+        for (i, (_, _, auth, _)) in entries.iter().enumerate() {
+            assert_eq!(auth.is_revoked(), i != 1 && seconds > (i % 2) as u64);
+        }
+    }
+    registry.close();
+}
+
 #[cfg(feature = "test-support")]
 #[test]
 fn selected_bootstrap_allocation_denial_is_recoverable() {

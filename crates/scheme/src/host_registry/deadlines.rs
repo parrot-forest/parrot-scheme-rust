@@ -9,11 +9,13 @@ mod tests;
 const MIN_DELAY: Duration = Duration::from_millis(1);
 
 struct Ticket {
+    serial: u64,
     grant: Grant,
     due: Instant,
 }
 #[derive(Default)]
 struct Queue {
+    last_serial: u64,
     tickets: Vec<Ticket>,
     stopped: bool,
     worker: Option<JoinHandle<()>>,
@@ -44,6 +46,9 @@ impl Deadlines {
         if q.stopped {
             return Err(Error::try_message(ErrorKind::State, "Registry is closed"));
         }
+        let serial = q.last_serial.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Deadline ticket serial exhausted")
+        })?;
         q.tickets
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Cannot reserve deadline ticket"))?;
@@ -58,7 +63,9 @@ impl Deadlines {
                     })?,
             );
         }
+        q.last_serial = serial;
         q.tickets.push(Ticket {
+            serial,
             grant: grant.clone(),
             due: Instant::now() + remaining.max(MIN_DELAY),
         });
@@ -72,12 +79,20 @@ impl Deadlines {
         self.timer.changed.notify_all();
     }
     pub(super) fn poll(&self) -> Option<Duration> {
-        let grants: Vec<_> = locked(&self.timer.queue)
-            .tickets
-            .iter()
-            .map(|t| t.grant.clone())
-            .collect();
-        for grant in grants {
+        // Keep a fixed upper bound while allowing the host clock to cancel
+        // tickets or add new ones outside the queue lock.
+        let through = locked(&self.timer.queue).last_serial;
+        let mut cursor = 0;
+        loop {
+            let grant = {
+                let queue = locked(&self.timer.queue);
+                let next = queue.tickets.partition_point(|t| t.serial <= cursor);
+                let Some(ticket) = queue.tickets.get(next).filter(|t| t.serial <= through) else {
+                    break;
+                };
+                cursor = ticket.serial;
+                ticket.grant.clone()
+            };
             self.timer.check(&grant);
         }
         locked(&self.timer.queue)
@@ -137,7 +152,8 @@ impl Timer {
             .position(|t| triomphe::Arc::ptr_eq(&grant.closed, &t.grant.closed))
         {
             if remaining.is_zero() {
-                q.tickets.swap_remove(index);
+                // The polling cursor relies on increasing serial order.
+                q.tickets.remove(index);
             } else {
                 q.tickets[index].due = Instant::now() + remaining.max(MIN_DELAY);
             }
