@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T12:10:23.031380+00:00",
-  "scope_change": "T06-04.1593 已验证，新增 .1597 至 .1600。保留差分错误登记原件，专用入口已重新核对 1380 项。移除 0 项。",
-  "headline": "旧 SDK 两小时长稳通过，当前 Linux 双构建一致",
+  "updated": "2026-12-14T12:55:35.820252+00:00",
+  "scope_change": "更新 .1600、.1603、.1605、.1609 至 .1611。删除 0 项。",
+  "headline": "e3959363 四包复验通过，编译期拒绝分配另批修复",
   "current_task_id": "T06-04",
-  "current_detail": "旧归档完成 56084 轮、1022552 次求值，716 次采样和最终汇总已复核。当前 e3959363 的 Linux 两次独立构建逐字节一致，语言与 MCU 许可材料分别 56 和 23 份。",
+  "current_detail": "ARM64 仿真 7915 项、RK3576 解包 1380 项通过，三种 Cortex-M7 固件重放一致。四包摘要与保存点 20261214T125456Z-943bb4f2 相符。长稳仍在运行，四包不包含后续启动修复。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-e3959363-20261214-r01-verified",
+      "title": "e3959363 四包复验通过，编译期拒绝分配另批修复",
+      "detail": "ARM64 仿真 7915 项、RK3576 解包 1380 项通过，三种 Cortex-M7 固件重放一致。四包摘要与保存点 20261214T125456Z-943bb4f2 相符。长稳仍在运行，四包不包含后续启动修复。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-e3959363-20261214-r01-verified/report.json",
+      "sha256": "8e545d0441dad69b7138a1101fa522a8c31d8d5b0f84d4ca7b194e4636d24eb7"
+    },
+    {
+      "id": "release-e3959363-20261214-r01-software",
+      "title": "离线 SDK 7473 项和解包 CLI 1400 项通过，启动新版长稳",
+      "detail": "SDK 归档 a209157d 空缓存重建通过。Linux 升级回滚 32 项、发行输入 12 项、Cortex-M7 完整 1407 项、基础 14 项及 OOM 终止 1 项通过。ARM64 和固件解包重放分别验收。新版长稳目标 7200 秒且至少 36000 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-e3959363-20261214-r01-software/report.json",
+      "sha256": "26138ae24e50094f5aa37641d736e27a6571e7632239b127c1dfd7aa2352f563"
+    },
+    {
+      "id": "release-e3959363-20261214-r01-mapping",
+      "title": "当前 JVM 4638 条断言完成逐项迁移复验",
+      "detail": "当前 JVM 的 1450 个方法，自动映射 1576 条、人工映射 3062 条，共 4638 条断言全部核对。离线 SDK 和目标仿真复验进行中。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-e3959363-20261214-r01-mapping/report.json",
+      "sha256": "4be6b07e3e2fe6dce462ee21bbd465cc850e2e60b5dbd237f61445074ce719ca"
+    },
     {
       "id": "release-e3959363-20261214-r01-reproducible",
       "title": "旧 SDK 两小时长稳通过，当前 Linux 双构建一致",
@@ -148156,7 +148195,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T12:10:23.031380+00:00",
+    "verified_at": "2026-12-14T12:55:35.820252+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
