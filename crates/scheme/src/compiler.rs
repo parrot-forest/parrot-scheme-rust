@@ -2789,9 +2789,6 @@ impl Compiler<'_> {
         }
         Ok(())
     }
-    fn owned_keyword(&self, d: &Datum) -> Result<Option<String>> {
-        self.keyword_ref(d).map(Self::copy_mark_text).transpose()
-    }
     fn keyword_ref<'a>(&'a self, d: &'a Datum) -> Option<&'a str> {
         if let Datum::Core(core) = d {
             return Some(core);
@@ -4025,13 +4022,13 @@ impl Compiler<'_> {
         args: &[Datum],
         tail: bool,
         depth: usize,
-        keyword: Option<String>,
+        sequential: bool,
     ) -> Result<()> {
         if args.len() < 2 {
             return Err(error("Values binding requires bindings and body"));
         }
         let bindings = args[0].proper()?;
-        if keyword.as_deref() == Some("let*-values") {
+        if sequential {
             self.compile_sequential_values(f, bindings, &args[1..], tail, depth)?;
         } else {
             let nesting = self.nesting;
@@ -4159,14 +4156,7 @@ impl Compiler<'_> {
         }
         Ok(())
     }
-    fn compile_case(
-        &mut self,
-        f: usize,
-        args: &[Datum],
-        tail: bool,
-        depth: usize,
-        _keyword: Option<String>,
-    ) -> Result<()> {
+    fn compile_case(&mut self, f: usize, args: &[Datum], tail: bool, depth: usize) -> Result<()> {
         let [key, _, ..] = args else {
             return Err(error("case requires a key and at least one clause"));
         };
@@ -4254,9 +4244,9 @@ impl Compiler<'_> {
         args: &[Datum],
         tail: bool,
         depth: usize,
-        keyword: Option<String>,
+        sequential: bool,
+        sequential_recursive: bool,
     ) -> Result<()> {
-        let kind = keyword.unwrap();
         if args.len() < 2 {
             return Err(error("Binding form requires bindings and body"));
         }
@@ -4267,7 +4257,6 @@ impl Compiler<'_> {
                 "Binding count limit exceeded",
             ));
         }
-        let sequential = kind == "let*";
         let mut initializers = Vec::new();
         initializers
             .try_reserve_exact(bindings.len())
@@ -4305,19 +4294,12 @@ impl Compiler<'_> {
                 &args[1..],
                 tail,
                 depth,
-                kind == "letrec*",
+                sequential_recursive,
             )?;
         }
         Ok(())
     }
-    fn compile_guard(
-        &mut self,
-        f: usize,
-        args: &[Datum],
-        tail: bool,
-        depth: usize,
-        _keyword: Option<String>,
-    ) -> Result<()> {
+    fn compile_guard(&mut self, f: usize, args: &[Datum], tail: bool, depth: usize) -> Result<()> {
         let expanded = self.lower_guard(args)?;
         self.expr(f, &expanded, tail, depth + 1)
     }
@@ -4440,9 +4422,9 @@ impl Compiler<'_> {
                 if let [Datum::Core("guard-dispatch"), fallback, clauses @ ..] = xs.as_slice() {
                     return self.compile_cond(f, clauses, tail, depth, Some(fallback));
                 }
-                let keyword = self.owned_keyword(&xs[0])?;
+                let keyword = self.keyword_ref(&xs[0]);
                 let args = &xs[1..];
-                match keyword.as_deref() {
+                match keyword {
                     None => self.compile_application(f, xs, tail, depth),
                     Some("if") => self.compile_if(f, args, tail, depth),
                     Some("begin") => self.compile_begin(f, args, tail, depth),
@@ -4454,18 +4436,23 @@ impl Compiler<'_> {
                         }
                         self.compile_cond(f, args, tail, depth, None)
                     }
-                    Some("case") => self.compile_case(f, args, tail, depth, keyword),
-                    Some("guard") => self.compile_guard(f, args, tail, depth, keyword),
+                    Some("case") => self.compile_case(f, args, tail, depth),
+                    Some("guard") => self.compile_guard(f, args, tail, depth),
                     Some("when" | "unless") => {
-                        self.compile_conditional_body(f, args, tail, depth, keyword)
+                        self.compile_conditional_body(f, args, tail, depth, keyword == Some("when"))
                     }
                     Some("let") if args.first().is_some_and(|arg| arg.as_symbol().is_some()) => {
                         self.compile_named_bindings(f, args, tail, depth)
                     }
                     Some("let") => self.compile_parallel_bindings(f, args, tail, depth),
-                    Some("let*" | "letrec" | "letrec*") => {
-                        self.compile_bindings(f, args, tail, depth, keyword)
-                    }
+                    Some("let*" | "letrec" | "letrec*") => self.compile_bindings(
+                        f,
+                        args,
+                        tail,
+                        depth,
+                        keyword == Some("let*"),
+                        keyword == Some("letrec*"),
+                    ),
                     Some("let*-values") => {
                         if args.len() < 2 {
                             return Err(error("Values binding requires bindings and body"));
@@ -4478,15 +4465,11 @@ impl Compiler<'_> {
                             depth,
                         )
                     }
-                    Some("let-values") => self.compile_values(f, args, tail, depth, keyword),
-                    Some("let-syntax" | "letrec-syntax") => self.local_syntax(
-                        f,
-                        args,
-                        keyword.as_deref() == Some("letrec-syntax"),
-                        tail,
-                        depth,
-                    ),
-                    _ => self.compile_other(f, xs, tail, depth, definition, keyword),
+                    Some("let-values") => self.compile_values(f, args, tail, depth, false),
+                    Some("let-syntax" | "letrec-syntax") => {
+                        self.local_syntax(f, args, keyword == Some("letrec-syntax"), tail, depth)
+                    }
+                    _ => self.compile_other(f, xs, tail, depth, definition),
                 }
             }
             _ => self.compile_atom(f, d),
@@ -4621,10 +4604,10 @@ impl Compiler<'_> {
         tail: bool,
         depth: usize,
         definition: bool,
-        keyword: Option<String>,
     ) -> Result<()> {
         let args = &xs[1..];
-        match keyword.as_deref() {
+        let keyword = self.keyword_ref(&xs[0]);
+        match keyword {
             Some("delay") => {
                 if args.len() != 1 {
                     return Err(error("delay requires one expression"));
@@ -4638,7 +4621,7 @@ impl Compiler<'_> {
                 self.expr(f, &expanded, tail, depth + 1)?;
             }
             Some("buffer-mode" | "eol-style" | "error-handling-mode") => {
-                let valid: &[&str] = match keyword.as_deref().unwrap() {
+                let valid: &[&str] = match keyword.unwrap() {
                     "buffer-mode" => &["none", "line", "block"],
                     "eol-style" => &["none", "lf", "cr", "crlf", "nel", "crnel", "ls"],
                     _ => &["ignore", "raise", "replace"],
@@ -4682,7 +4665,7 @@ impl Compiler<'_> {
                     return Err(error("Expected syntactic record name"));
                 }
                 let (rtd, rcd) = self.record_reference(&args[0]).cloned().map_err(error)?;
-                if keyword.as_deref() == Some("record-type-descriptor") {
+                if keyword == Some("record-type-descriptor") {
                     self.emit(
                         f,
                         if rtd.starts_with('&') {
@@ -4845,7 +4828,7 @@ impl Compiler<'_> {
                 self.emit(f, Op::CaseLambda(args.len()))?;
             }
             Some("and" | "or") => {
-                let and = keyword.as_deref() == Some("and");
+                let and = keyword == Some("and");
                 if args.is_empty() {
                     self.emit(f, Op::Constant(RuntimeDatum::Boolean(and)))?;
                 } else {
@@ -4919,7 +4902,7 @@ impl Compiler<'_> {
         args: &[Datum],
         tail: bool,
         depth: usize,
-        keyword: Option<String>,
+        when: bool,
     ) -> Result<()> {
         if args.len() < 2 {
             return Err(error("Conditional body missing"));
@@ -4927,7 +4910,7 @@ impl Compiler<'_> {
         let mut body = vec![core_form("begin")];
         Datum::extend_copies(&mut body, &args[1..], &self.expansion.cancellation)?;
         let body = list(body);
-        let expanded = if keyword.as_deref() == Some("when") {
+        let expanded = if when {
             list(vec![
                 core_form("if"),
                 args[0].try_copy(&self.expansion.cancellation)?,

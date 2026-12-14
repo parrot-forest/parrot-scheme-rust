@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T11:30:23.585823+00:00",
-  "scope_change": "新增 T04-04.1259 至 .1261 已验证，.1258 和 .1255 保持进行中，整体验收继续。旧版失败保留，移除 0 项。",
-  "headline": "启动编译的关键字及变量引用内存拒绝恢复",
-  "current_task_id": "T04-04",
-  "current_detail": "修复全库启动中两处 6 字节拒绝导致的 SIGABRT。标准配置全库启动申请由 82889 次降至 80842 次。双配置定向 1714 项、格式与 Clippy 通过，启动抽查共 256 次拒绝，正式目录复验 4 项。",
+  "updated": "2026-12-14T12:01:51.602084+00:00",
+  "scope_change": "T06-04.1595 已验证，更新 .1562、.1542。完整回归纳入本次来源，移除 0 项。",
+  "headline": "双配置完整工作区 7473 项与 JVM 差分 1380 项全部通过",
+  "current_task_id": "T06-04",
+  "current_detail": "标准配置 4076 项、无默认特性配置 3397 项，新增 25 项，旧版 7448 项逐名保留。453 份输入一致，原嵌套语法栈溢出已复验。当前归档及目标平台需按新来源复验。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,59 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-keyword-20261214-r01",
+      "title": "双配置完整工作区 7473 项与 JVM 差分 1380 项全部通过",
+      "detail": "标准配置 4076 项、无默认特性配置 3397 项，新增 25 项，旧版 7448 项逐名保留。453 份输入一致，原嵌套语法栈溢出已复验。当前归档及目标平台需按新来源复验。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-keyword-20261214-r01/report.json",
+      "sha256": "323266bece276f55d1b635acc9588f35261e14de583a584f1d79b8f33852b1f9"
+    },
+    {
+      "id": "workspace-keyword-20261214-r01-interim",
+      "title": "标准工作区 4076 项和共享程序 1380 项通过",
+      "detail": "原有 4061 项逐名保留，新增 15 项。修复后的 JVM 差分 1380 项一致，无默认特性配置仍在执行。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-keyword-20261214-r01-interim/report.json",
+      "sha256": "5cebe45399c1d71881c6224ebd2da56366e6b55126cb1a24166735280723bab0"
+    },
+    {
+      "id": "keyword-stack-f21566eb-20261214-r01",
+      "title": "修复编译器递归分派的栈溢出，复验完整工作区",
+      "detail": "f21566eb 在 let* 第 84 层栈溢出。分派直接借用关键字，去除递归帧内多余的错误和字符串临时值。默认线程栈下 15 种包装、435 个深度检查和恢复均通过，启动双配置 256 次拒绝通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/keyword-stack-f21566eb-20261214-r01/report.json",
+      "sha256": "27741e5286068d6239380a33e2a57ed3d124272caa664c881a3c012a53adc492"
+    },
+    {
+      "id": "keyword-stack-f21566eb-20261214-r01-before",
+      "title": "关键字分派在深层 let* 栈溢出",
+      "detail": "标准配置完整回归在 let* 第 84 层溢出，默认线程栈定向复现。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/keyword-stack-f21566eb-20261214-r01-before/report.json",
+      "sha256": "596f5c71a3867815856364d6bd62a3088742e9f2c728f731e0d1d3811a004908"
+    },
     {
       "id": "vm-bootstrap-9019fc11-20261214-r01",
       "title": "启动编译的关键字及变量引用内存拒绝恢复",
@@ -148090,7 +148143,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T11:30:23.585823+00:00",
+    "verified_at": "2026-12-14T12:01:51.602084+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -148117,7 +148170,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "453 份输入核对通过，编译器及启动回归变更 4 份文件。",
+        "git": "453 份输入核对通过，递归分派修复变更 1 份文件。",
         "relation": "旧 SDK 长稳使用独立归档。新源码须重新生成并验证四包。"
       },
       {

@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "checks": 1,
+  "verified_task_ids": [],
+  "stack_overflow": {
+    "sha256": "8d7d1cb3276e22492462b000c9fbde9f12ef5112dd4986c2c5d913956fc60ae3",
+    "signal": "SIGABRT",
+    "case": "let*:84",
+    "workspace": "fb91d2cf8ff97909a604c79bb2927463946dd23e7214c43a58a06f06e6a19e07"
+  }
+}
