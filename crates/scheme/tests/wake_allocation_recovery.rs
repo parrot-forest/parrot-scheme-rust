@@ -322,6 +322,90 @@ fn pending_subscription(persistent: bool, entry: &str) {
     assert!(!token.succeed(vec![Datum::Boolean(true)]).unwrap());
 }
 
+// Arm on close so the next allocation belongs to the VM importing results,
+// not the host publishing the completion or the scheduler waking the VM.
+fn pending_result_bundle(persistent: bool, rooted: bool) {
+    let hooks = Arc::new(Hooks::default());
+    let publish = hooks.clone();
+    let function = NativeFunction::asynchronous(0, 0, move |context, _| {
+        let cancel = publish.clone();
+        let close = publish.clone();
+        let token = context.pending(
+            Duration::from_secs(5),
+            move || {
+                cancel.cancels.fetch_add(1, Ordering::Relaxed);
+                Ok(())
+            },
+            move || {
+                if close.closes.fetch_add(1, Ordering::Relaxed) == 0 {
+                    arm(1, 0, persistent);
+                }
+                Ok(())
+            },
+        )?;
+        let results = [true, false, true, false, true].map(Datum::Boolean);
+        if rooted {
+            let mut roots = Vec::new();
+            for value in &results {
+                roots.push(context.import(value)?);
+            }
+            assert!(token.succeed_values(roots)?);
+        } else {
+            assert!(token.succeed(results.into())?);
+        }
+        *publish.token.lock().unwrap() = Some(token.clone());
+        Ok(HostOutcome::Pending(token))
+    })
+    .unwrap();
+    let mut vm = Vm::new(Limits::default()).unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "probe results",
+            vec![1],
+            [("receive".into(), function)].into(),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define kept (vector 42))").unwrap();
+    let source = "(import (rnrs) (probe results)) (receive)";
+    let message = if rooted {
+        "Host value list allocation failed"
+    } else {
+        "Pending result allocation failed"
+    };
+    finish(vm.eval(source), message, persistent);
+    assert_eq!(hooks.closes.load(Ordering::Relaxed), 1);
+    assert!(!vm.is_running());
+    assert!(vm.pending_operation().is_none());
+    let old = hooks.token.lock().unwrap().take().unwrap();
+    assert!(old.is_retired());
+    assert!(!old.succeed(Vec::new()).unwrap());
+    vm.collect_garbage();
+    assert_eq!(vm.eval("(vector-ref kept 0)").unwrap().values, ["42"]);
+    assert_eq!(
+        vm.eval(source).unwrap().values,
+        ["#t", "#f", "#t", "#f", "#t"]
+    );
+    assert_eq!(hooks.closes.load(Ordering::Relaxed), 2);
+    assert_eq!(hooks.cancels.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn pending_result_bundle_data_recovers() {
+    run("pending_result_bundle_data_recovers", |persistent| {
+        pending_result_bundle(persistent, false)
+    });
+}
+
+#[test]
+fn pending_result_bundle_roots_recovers() {
+    run("pending_result_bundle_roots_recovers", |persistent| {
+        pending_result_bundle(persistent, true)
+    });
+}
+
 fn run(name: &str, scenario: impl Fn(bool)) {
     const CHILD: &str = "SCHEME_WAKE_ALLOCATION_CHILD";
     if let Ok(mode) = std::env::var(CHILD) {

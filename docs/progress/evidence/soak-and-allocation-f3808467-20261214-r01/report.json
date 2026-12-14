@@ -1,0 +1,185 @@
+{
+  "passed": true,
+  "checks": 12,
+  "verified_task_ids": [],
+  "measured_at": "2026-12-14T10:11:26.592466+00:00",
+  "sdk_sha256": "174b342387f37fb810845fe312462591fb84faa29b58ee73cb49c858ee7cf370",
+  "source_count": 453,
+  "source_manifest": "8cabb6be311ce8e09bef3b5267bb98b7c958cc286c4e24237d80e0973d93b977",
+  "inventory": {
+    "profiles": {
+      "std": {
+        "calls": 42162,
+        "files": 152,
+        "categories": {
+          "复制或格式化候选": 1133,
+          "其他调用": 39683,
+          "可失败预留或构造": 510,
+          "容器增长候选": 724,
+          "装箱或共享对象": 7,
+          "容量申请或改变表示": 77,
+          "迭代器收集": 28
+        },
+        "mir_sha256": "d62383cd57aec562e3f4a562ac273704d126213ebfd36ae5cb9f7ff7b41ace45",
+        "command": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "-p",
+          "parrot-scheme-rust",
+          "--lib",
+          "--",
+          "-Zunpretty=mir",
+          "-Zmir-include-spans=yes"
+        ]
+      },
+      "nostd": {
+        "calls": 38616,
+        "files": 138,
+        "categories": {
+          "复制或格式化候选": 992,
+          "其他调用": 36378,
+          "容器增长候选": 704,
+          "可失败预留或构造": 434,
+          "装箱或共享对象": 6,
+          "容量申请或改变表示": 77,
+          "迭代器收集": 25
+        },
+        "mir_sha256": "42df6b13e0418bff34bce8433e57ccf82d211161c02c01004288cbb194f34e2b",
+        "command": [
+          "cargo",
+          "rustc",
+          "--offline",
+          "--locked",
+          "-p",
+          "parrot-scheme-rust",
+          "--lib",
+          "--no-default-features",
+          "--",
+          "-Zunpretty=mir",
+          "-Zmir-include-spans=yes"
+        ]
+      }
+    },
+    "anchors": {
+      "std-rectangular": true,
+      "std-operands": true,
+      "std-pending-number": true,
+      "std-free-slots": true,
+      "std-engine-mark": true,
+      "std-fiber-mark": true,
+      "nostd-rectangular": true,
+      "nostd-operands": true,
+      "nostd-pending-number": true,
+      "nostd-free-slots": true,
+      "nostd-engine-mark": true,
+      "nostd-fiber-mark": true
+    },
+    "probe_spec": [
+      [
+        "rectangular",
+        "number.rs",
+        ">>::try_new((re, im))",
+        "可失败预留或构造",
+        [
+          "std",
+          "nostd"
+        ]
+      ],
+      [
+        "operands",
+        "numeric.rs",
+        "operands.try_reserve(1)",
+        "可失败预留或构造",
+        [
+          "std",
+          "nostd"
+        ]
+      ],
+      [
+        "pending-number",
+        "numeric.rs",
+        ">>::try_new(empty)",
+        "可失败预留或构造",
+        [
+          "std",
+          "nostd"
+        ]
+      ],
+      [
+        "free-slots",
+        "heap.rs",
+        "self.free.try_reserve(self.slots.len() + 1)",
+        "可失败预留或构造",
+        [
+          "std",
+          "nostd"
+        ]
+      ],
+      [
+        "engine-mark",
+        "pending.rs",
+        "engine: triomphe::Arc::try_new(())",
+        "可失败预留或构造",
+        [
+          "std"
+        ]
+      ],
+      [
+        "fiber-mark",
+        "pending.rs",
+        "fiber: triomphe::Arc::try_new(())",
+        "可失败预留或构造",
+        [
+          "std"
+        ]
+      ]
+    ],
+    "sha256": "75f5585564d59e30368a0558b203a2fde3b2c004fdf4af8229af2091248912f8",
+    "index_sha256": "3db6ae8afdde326a6495e8ce4ad0456b07955a32a2d35ddffdf89f2269602854",
+    "distinct_file_lines": {
+      "复制或格式化候选": 1102,
+      "其他调用": 18685,
+      "可失败预留或构造": 510,
+      "容器增长候选": 724,
+      "装箱或共享对象": 7,
+      "容量申请或改变表示": 77,
+      "迭代器收集": 28
+    }
+  },
+  "soak": {
+    "start_receipt": "e057aafb48ca57a127636b61e749c752f2d58c7411832b2267bb5bf1dbf4f25a",
+    "id": "sdk-soak-f3808467-20261214-r01",
+    "prefix_sha256": "59439dc497ce4a7457157d601c8b3b1a94ffa8c827cbf721b5f4c1ae83f295c1",
+    "events": 17,
+    "latest": {
+      "async_retired": 1446,
+      "cancellations": 1446,
+      "cycles": 1346,
+      "elapsed_ns": 161408696764,
+      "evaluations": 26318,
+      "event": "sample",
+      "executor_jobs": 290,
+      "file_descriptors": 4,
+      "live_heap_bytes": 1700,
+      "resource_failures": 1446,
+      "threads": 1
+    },
+    "first": {
+      "async_retired": 101,
+      "cancellations": 101,
+      "cycles": 1,
+      "elapsed_ns": 205021324,
+      "evaluations": 1843,
+      "event": "sample",
+      "executor_jobs": 25,
+      "file_descriptors": 4,
+      "live_heap_bytes": 676,
+      "resource_failures": 101,
+      "threads": 1
+    },
+    "status": "running",
+    "final_verdict": null
+  }
+}

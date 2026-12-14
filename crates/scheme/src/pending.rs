@@ -554,23 +554,26 @@ impl crate::Vm {
         {
             Completion::Data(values) => {
                 crate::native::reserve_results(self, values.len())?;
-                values
-                    .iter()
-                    .map(|value| self.import(value, true, 0))
-                    .collect::<Result<Vec<_>>>()
+                let mut imported = Vec::new();
+                imported
+                    .try_reserve_exact(values.len())
+                    .map_err(|_| Error::allocation_failed("Pending result allocation failed"))?;
+                for value in &values {
+                    imported.push(self.import(value, true, 0)?);
+                }
+                imported
             }
             Completion::Values(values) => {
                 crate::native::reserve_results(self, values.len())?;
-                values
-                    .iter()
-                    .map(|value| {
-                        self.roots.get(value).map_err(|_| {
-                            Error::try_message(ErrorKind::Host, "Foreign pending result")
-                        })
-                    })
-                    .collect::<Result<Vec<_>>>()
+                self.roots.get_many(&values).map_err(|error| {
+                    if error.kind == ErrorKind::State {
+                        Error::try_message(ErrorKind::Host, "Foreign pending result")
+                    } else {
+                        error
+                    }
+                })?
             }
-        }?;
+        };
         if let Some(spec) = &token.0.declaration {
             for (schema, value) in spec.declaration().results.iter().zip(&values) {
                 if !schema.accepts_value(self, value)? {

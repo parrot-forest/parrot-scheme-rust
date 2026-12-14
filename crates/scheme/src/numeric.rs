@@ -257,28 +257,20 @@ pub(crate) fn atan2(y: &Number, x: &Number) -> f64 {
         return libm::atan2(finite(y), finite(x));
     }
     let ns = [y, x];
-    let n = ns
-        .iter()
-        .map(|n| exact(n).expect("finite real operands"))
-        .collect::<Vec<_>>();
+    let n = ns.map(|value| exact(value).expect("finite real operands"));
     let shift = n
         .iter()
         .filter(|n| !n.is_zero())
         .map(|n| n.numer().bits() as i64 - n.denom().bits() as i64)
         .max()
         .unwrap_or(0);
-    let scaled = n
-        .iter()
-        .zip(ns)
-        .map(|(n, original)| {
-            if n.is_zero() {
-                original.as_f64()
-            } else {
-                Number::Exact(scale(n, -shift)).as_f64()
-            }
-        })
-        .collect::<Vec<_>>();
-    let (y, x) = (scaled[0], scaled[1]);
+    let [y, x] = [0, 1].map(|index| {
+        if n[index].is_zero() {
+            ns[index].as_f64()
+        } else {
+            Number::Exact(scale(&n[index], -shift)).as_f64()
+        }
+    });
     // StrictMath reconstructs the left quadrant from a split pi. When the
     // ordinate dominates, this rounds one ULP above pi/2 in magnitude.
     let high_word = |v: f64| (v.abs().to_bits() >> 32) as i32;
@@ -554,6 +546,34 @@ fn call_operands(vm: &mut Vm, name: &str, ns: &mut Vec<Number>) -> Result<Action
 mod tests {
     use super::*;
     use crate::{ResourceLimits, resources::ResourceBudget};
+
+    #[test]
+    fn atan2_scaling_preserves_signed_axes_and_oversized_ratios() {
+        use core::f64::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+        let huge = Number::Exact(BigRational::new(
+            num_bigint::BigInt::from(1) << 4096usize,
+            3.into(),
+        ));
+        for sign in [1.0, -1.0] {
+            let zero = Number::Inexact(sign * 0.0);
+            for (x, expected) in [
+                (Number::integer(1), sign * 0.0),
+                (Number::integer(-1), sign * PI),
+                (Number::integer(0), sign * FRAC_PI_2),
+            ] {
+                assert_eq!(atan2(&zero, &x).to_bits(), expected.to_bits());
+            }
+            assert_eq!(
+                atan2(&Number::Inexact(sign * f64::INFINITY), &huge).to_bits(),
+                (sign * FRAC_PI_2).to_bits()
+            );
+        }
+        assert_eq!(atan2(&huge, &huge).to_bits(), FRAC_PI_4.to_bits());
+        assert_eq!(
+            atan2(&Number::integer(1), &Number::Inexact(-1e-30)).to_bits(),
+            FRAC_PI_2.to_bits() + 1
+        );
+    }
 
     fn power_machine(base: Number, power: i64, allocation: u64, work: u64) -> (Vm, Vec<Value>) {
         budgeted_machine(base, Number::integer(power), allocation, work)
