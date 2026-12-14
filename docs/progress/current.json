@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T22:39:35.884103+00:00",
-  "scope_change": "刷新 6 个主任务的版本说明与 .1645、.1653、.1666。新增 0 项，删除 0 项。",
-  "headline": "按版本校正六项验收状态，457 项来源的 M7 固件重放通过",
-  "current_task_id": "T06-04",
-  "current_detail": "基础 14 项、内存拒绝 1 项、完整 1407 项。完整配置覆盖全部 1380 个共享程序。当前版本的 SDK、固件归档重放、ARM64 与 RK3576 单列在 .1665 至 .1669。",
+  "updated": "2026-12-14T22:59:28.654468+00:00",
+  "scope_change": "关闭 .1667、.1668，更新 .1653、.1669，新增 T04-03.759 至 .761，删除 0。",
+  "headline": "457 项来源的四个交付包校验通过，收据齐全 19/19",
+  "current_task_id": "T04-03",
+  "current_detail": "Linux 安装与回滚 32 项，SDK 双配置 7515 项，M7 三份 ELF 重放 14、1、1407 项。ARM64 仿真 7957 项，RK3576 解包重放 1380 项通过。SDK 096ff068 样本 4665 秒、35530 轮。SDK ecc52c14 样本 715 秒、5762 轮。两个长稳独立验收。另开哈希表写入、删除分片验证。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,51 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-table-snapshot-20261215-r01-delivery",
+      "title": "457 项来源的四个交付包校验通过，收据齐全 19/19",
+      "detail": "Linux 安装与回滚 32 项，SDK 双配置 7515 项，M7 三份 ELF 重放 14、1、1407 项。ARM64 仿真 7957 项，RK3576 解包重放 1380 项通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-table-snapshot-20261215-r01-delivery/report.json",
+      "sha256": "7c6600828f6ef566400d34bb5653cc7a74df9b28149cb7cdd8b4e9227327729f"
+    },
+    {
+      "id": "sdk-soak-probe-contracts-20261215-r01",
+      "title": "SDK 6076d833 两小时长稳通过，53329 轮",
+      "detail": "455 项来源归档完成 972412 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 53429 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-probe-contracts-20261215-r01/report.json",
+      "sha256": "7c80f91a0de38a92f56cb4a102f970894906cd0592f1762d6a25aa6dfee69a04"
+    },
+    {
+      "id": "release-table-snapshot-20261215-r01-mid",
+      "title": "哈希表版 SDK、CLI 和 M7 原包通过，发行收据 17/19",
+      "detail": "SDK 解包重建逐名通过 7515 项，20 种共享示例场景、2 个手册程序、35 个链接和 M7 包外消费者已核对。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-02",
+        "T05-04",
+        "T05-06",
+        "T06-01",
+        "T06-02",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-table-snapshot-20261215-r01-mid/report.json",
+      "sha256": "d5deb63f6eec00d36e23582b92b10316980df8051b9e4a7bfe12ebc43fe63627"
+    },
     {
       "id": "release-table-snapshot-20261215-r01-scope",
       "title": "按版本校正六项验收状态，457 项来源的 M7 固件重放通过",
@@ -148579,7 +148624,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T22:39:35.884103+00:00",
+    "verified_at": "2026-12-14T22:59:28.654468+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
