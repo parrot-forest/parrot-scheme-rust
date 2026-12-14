@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T08:05:43.696609+00:00",
-  "scope_change": "新增 T04-04.1245 已验证、T04-04.1246 待执行，移除 0 项。T04-04.1241 继续审查。",
-  "headline": "自定义端口定位、读写与刷新时的内存拒绝恢复",
+  "updated": "2026-12-14T08:26:21.439743+00:00",
+  "scope_change": "T04-04.1246 从待执行更新为已验证。新增 0 项，移除 0 项。T04-04.1241 继续审查。",
+  "headline": "编码异常和无效端口位置的内存拒绝恢复",
   "current_task_id": "T04-04",
-  "current_detail": "旧版 10 个入口在两种配置中均终止。修复后 std 96 项、no_std 87 项通过，另通过 3 项工程检查。正式目录重跑的 20 项已包含在回归计数内，453 个构建输入与主仓一致。",
+  "current_detail": "三条异常路径双配置共 40 个分配点，80 次拒绝后均能回收并在同一 VM 重试。std 406 项、no_std 397 项和 3 项工程检查通过。正式目录 453 个输入同摘要，10 项复验已在上述回归中计数。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "io-fields-20261214-formal-r01",
+      "title": "编码异常和无效端口位置的内存拒绝恢复",
+      "detail": "三条异常路径双配置共 40 个分配点，80 次拒绝后均能回收并在同一 VM 重试。std 406 项、no_std 397 项和 3 项工程检查通过。正式目录 453 个输入同摘要，10 项复验已在上述回归中计数。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/io-fields-20261214-formal-r01/report.json",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ff1e3271593d6c6bcb0f9a7a6289b6d6f11a2813c1f9a9f6bf0634ac5a22e05d"
+    },
+    {
+      "id": "io-fields-20261214-r02",
+      "title": "校准双参数调用的存储次数",
+      "detail": "原假设忽略 VM 准备双参数区的一次申请。改为拒绝首个申请后验证位置不动，允许第一个申请后验证返回无额外申请。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/io-fields-20261214-r02/report.json",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e5a01f2926b9d3c2d8a36e3875adb06b16ce516101d5831ef2f3eeed7892319"
+    },
+    {
+      "id": "io-fields-20261214-before",
+      "title": "第一轮异常字段验证",
+      "detail": "直接编码夹具使用未绑定的 define-values，改为 call-with-values。旧定位实现额外分配并丢弃越界诊断，拒绝后仍继续执行。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/io-fields-20261214-before/report.json",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3759fae51eca110f8e882fe844684cc3cd84b34b7d57b0dc8a192f9775ea505"
+    },
     {
       "id": "port-dispatch-20261214-formal-r01",
       "title": "自定义端口定位、读写与刷新时的内存拒绝恢复",
@@ -147821,7 +147860,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T08:05:43.696609+00:00",
+    "verified_at": "2026-12-14T08:26:21.439743+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -147848,7 +147887,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "端口定位、读写及刷新修订已在正式构建目录复验，453 份构建输入与主仓同摘要。",
+        "git": "正式目录 453 份构建输入与最新端口异常修订一致，双配置复验 10 项。",
         "relation": "所有编译和测试在独立远端环境运行。发行与长稳仍待合批验收。"
       },
       {

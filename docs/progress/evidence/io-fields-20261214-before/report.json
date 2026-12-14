@@ -1,0 +1,150 @@
+{
+  "passed": false,
+  "checks": 6,
+  "verified_task_ids": [],
+  "raw_sha256": {
+    "before": "a35d75697dce9319f4a0b691b2adeb6679ddab7cd6335cf4e7915ae817466850"
+  },
+  "source_count": 453,
+  "before": [
+    {
+      "name": "std-port_condition_direct_encoding",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "parrot-scheme-rust",
+        "--test",
+        "operand_stack_allocation",
+        "port_condition_direct_encoding",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "passed": false,
+      "exit_code": 101,
+      "log_sha256": "aa0214705548317cd168555a2c16ea518de5c5aef1ddcea26cd0fe0f26dc3373",
+      "tests": []
+    },
+    {
+      "name": "std-port_condition_transcoded_encoding",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "parrot-scheme-rust",
+        "--test",
+        "operand_stack_allocation",
+        "port_condition_transcoded_encoding",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "passed": true,
+      "exit_code": 0,
+      "log_sha256": "5dd63b8cf8bade43dc51917da69262ff187c846fb84154499dac706910f168d7",
+      "tests": [
+        "port_condition_transcoded_encoding"
+      ]
+    },
+    {
+      "name": "std-port_condition_invalid_position",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "parrot-scheme-rust",
+        "--test",
+        "operand_stack_allocation",
+        "port_condition_invalid_position",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "passed": false,
+      "exit_code": 101,
+      "log_sha256": "5391d5be1f5b9496a01e4358bccdbfa869667d65bab86fda89d9651f13634ccd",
+      "tests": []
+    },
+    {
+      "name": "no_std-port_condition_direct_encoding",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "parrot-scheme-rust",
+        "--no-default-features",
+        "--test",
+        "operand_stack_allocation",
+        "port_condition_direct_encoding",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "passed": false,
+      "exit_code": 101,
+      "log_sha256": "8e3f1e375e45d598967d2392645cc3e86c404d94230664e116832b47ec1d6b9e",
+      "tests": []
+    },
+    {
+      "name": "no_std-port_condition_transcoded_encoding",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "parrot-scheme-rust",
+        "--no-default-features",
+        "--test",
+        "operand_stack_allocation",
+        "port_condition_transcoded_encoding",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "passed": true,
+      "exit_code": 0,
+      "log_sha256": "8159e8510f872c7eab50726d4bd87523a42ed2ffcdcdd7433d45e0be8c611d25",
+      "tests": [
+        "port_condition_transcoded_encoding"
+      ]
+    },
+    {
+      "name": "no_std-port_condition_invalid_position",
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "-p",
+        "parrot-scheme-rust",
+        "--no-default-features",
+        "--test",
+        "operand_stack_allocation",
+        "port_condition_invalid_position",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--show-output"
+      ],
+      "passed": false,
+      "exit_code": 101,
+      "log_sha256": "ae6dcf1715bdbfb898faea354bb283ff6ab98eaaa81503051be3dcc6bcd6481d",
+      "tests": []
+    }
+  ]
+}

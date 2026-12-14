@@ -1643,6 +1643,125 @@ fn reader_peek_continuation_arguments_failure_retains_buffer_and_retries() {
     reject_reader_peek_storage(true);
 }
 
+fn check_port_condition(setup: &str, program: &str, operation: &str, verify: &str) {
+    let prepare = || {
+        let mut vm = Vm::default();
+        vm.eval(setup).unwrap();
+        vm.start(program).unwrap();
+        let expected = format!("CALL {operation}");
+        for _ in 0..2048 {
+            if vm.debug_event().operation == expected {
+                return vm;
+            }
+            let state = vm.run_slice(1).unwrap();
+            assert!(
+                matches!(state, RunState::Yielded),
+                "{expected} was not reached: {state:?}"
+            );
+        }
+        panic!("{expected} was not reached");
+    };
+    let mut probe = prepare();
+    let (result, trace) = dispatch(&mut probe, 0, false);
+    assert!(matches!(result.unwrap(), RunState::Yielded));
+    assert!(trace.requests > 0);
+    eprintln!("condition {operation} requests={}", trace.requests);
+    for at in 1..=trace.requests {
+        for persistent in [false, true] {
+            let mut vm = prepare();
+            eprintln!("condition {operation} at={at} persistent={persistent}");
+            let (result, state) = dispatch(&mut vm, at, persistent);
+            assert!(state.denied > 0);
+            assert_eq!(
+                result.unwrap_err().kind,
+                ErrorKind::Resource,
+                "{operation} at {at}"
+            );
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval(program).unwrap().values, ["#t"]);
+            assert_eq!(vm.eval(verify).unwrap().values, ["#t"]);
+        }
+    }
+}
+
+const ENCODING_CONDITION: &str = r#"
+    (guard (e ((i/o-encoding-error? e)
+                (and (eq? (i/o-error-port e) p)
+                     (char=? (i/o-encoding-error-char e) #\x20ac))))
+      (put-char p #\x20ac) #f)"#;
+
+#[test]
+fn port_condition_direct_encoding() {
+    check_port_condition(
+        r#"(define tx (make-transcoder (latin-1-codec) (eol-style none) (error-handling-mode raise)))
+           (define outputs (call-with-values (lambda () (open-bytevector-output-port tx)) list))
+           (define p (car outputs))
+           (define extract (cadr outputs))"#,
+        ENCODING_CONDITION,
+        "put-char",
+        r#"(begin (put-char p #\A) (equal? (extract) #vu8(65)))"#,
+    );
+}
+
+#[test]
+fn port_condition_transcoded_encoding() {
+    check_port_condition(
+        r#"(define tx (make-transcoder (latin-1-codec) (eol-style none) (error-handling-mode raise)))
+           (define bytes '())
+           (define raw (make-custom-binary-output-port "sink"
+             (lambda (b start n) (set! bytes (cons (bytevector-u8-ref b start) bytes)) n)
+             #f #f #f))
+           (define p (transcoded-port raw tx))"#,
+        ENCODING_CONDITION,
+        "%transcoded-encode",
+        r#"(begin (put-char p #\A) (equal? bytes '(65)))"#,
+    );
+}
+
+#[test]
+fn port_condition_seek_reuses_argument_storage() {
+    for at in [1, 2] {
+        let mut vm = Vm::default();
+        vm.eval(r#"(define p (open-string-input-port "AB"))"#)
+            .unwrap();
+        vm.start("(set-port-position! p 1)").unwrap();
+        for _ in 0..64 {
+            if vm.debug_event().operation == "CALL set-port-position!" {
+                break;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        assert_eq!(vm.debug_event().operation, "CALL set-port-position!");
+        let (result, state) = dispatch(&mut vm, at, true);
+        if at == 1 {
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(state.denied > 0);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("(port-position p)").unwrap().values, ["0"]);
+            vm.eval("(set-port-position! p 1)").unwrap();
+        } else {
+            assert!(matches!(result.unwrap(), RunState::Yielded));
+            assert_eq!(state.requests, 1);
+            assert_eq!(state.denied, 0);
+            while matches!(vm.run_slice(16).unwrap(), RunState::Yielded) {}
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("(port-position p)").unwrap().values, ["1"]);
+    }
+}
+
+#[test]
+fn port_condition_invalid_position() {
+    check_port_condition(
+        r#"(define p (open-string-input-port "AB")) (set-port-position! p 1)"#,
+        r#"(guard (e ((i/o-invalid-position-error? e)
+                     (and (eq? (i/o-error-port e) p) (= (i/o-error-position e) 42))))
+             (set-port-position! p 42) #f)"#,
+        "set-port-position!",
+        r#"(and (= (port-position p) 1) (char=? (get-char p) #\B))"#,
+    );
+}
+
 fn before_port_dispatch(program: &str) -> Vm {
     let mut vm = Vm::default();
     vm.eval(

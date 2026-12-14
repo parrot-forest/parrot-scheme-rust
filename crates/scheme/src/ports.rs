@@ -1840,15 +1840,18 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
             if p.closed || p.standard || p.backing.is_some() {
                 return Err(fail("Port has no settable position"));
             }
-            if vm.number(&a[1])?.as_integer()? < 0.into() {
+            use num_traits::{Signed, ToPrimitive};
+            vm.charge_work(1)?;
+            let position = vm.number_ref(&a[1])?.integer_ref()?;
+            if position.is_negative() {
                 return Err(fail("Port position must be nonnegative"));
             }
-            match integer(vm, &a[1], p.data.len()) {
-                Ok(pos) => {
+            match position.to_usize().filter(|pos| *pos <= p.data.len()) {
+                Some(pos) => {
                     vm.heap.set_port_cursor(&value, pos, p.exhausted)?;
-                    return ret(Value::Unspecified);
+                    return Ok(return_port_result(a, Value::Unspecified));
                 }
-                Err(_) => {
+                None => {
                     return io_failure(
                         vm,
                         value,
@@ -2252,6 +2255,34 @@ mod output_slice_tests {
             })
             .unwrap(),
         ));
+    }
+
+    #[test]
+    fn position_exhaustion_and_cancellation_preserve_cursor() {
+        for pos in [2, 5] {
+            for cancel in [false, true] {
+                let mut vm = Vm::default();
+                let value = output(&mut vm, true);
+                let index = number(&mut vm, pos).unwrap();
+                let expected = if cancel {
+                    vm.cancellation.cancel();
+                    ErrorKind::Cancelled
+                } else {
+                    let ledger = ResourceBudget::new(ResourceLimits {
+                        work_units: 1,
+                        ..Default::default()
+                    })
+                    .unwrap();
+                    ledger.work(1).unwrap();
+                    vm.attach_budget(Some(ledger));
+                    ErrorKind::Resource
+                };
+                let outcome = call(&mut vm, "set-port-position!", vec![value.clone(), index]);
+                assert!(matches!(outcome,Err(e) if e.kind==expected));
+                let port = port_ref(&vm, &value).unwrap();
+                assert_eq!((port.position, port.revision), (0, 0));
+            }
+        }
     }
 
     #[test]
