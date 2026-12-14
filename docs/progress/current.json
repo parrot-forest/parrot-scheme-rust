@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T09:05:43.590546+00:00",
-  "scope_change": "新增并验证 T04-03.736 至 .739，.631 从待执行转为进行中，更新 .626 至 .630。移除 0 项。",
-  "headline": "GC 联合回归与异常恢复",
-  "current_task_id": "T04-03",
-  "current_detail": "工作区 4,061 项、无默认特性 3,381 项，零失败、零忽略、零过滤。逐名核对 38 项 GC 执行记录。JVM 1,450 个方法的 4,638 条断言全部通过。Cortex-M7 仿真基础 14 项、完整 27 项、耗尽终止 1 项。",
+  "updated": "2026-12-14T09:52:24.596241+00:00",
+  "scope_change": "T04-03.626 至 .629、.743、T06-04.1585 转为已验证。新增并验证 T06-04.1586 至 .1590。更新 .626 至 .631、.1541、.1542 与 .1562。移除 0 项。",
+  "headline": "四份候选包同源核验与安装回滚",
+  "current_task_id": "T04-04",
+  "current_detail": "7,448 项工作区回归与 SDK 离线重建逐名一致。ARM64 仿真 7,909 项、安装与回滚 32 项、解包 CLI 1,400 项、发行输入 12 项通过。四包摘要回读一致，仍需软件边界、长稳、硬件及签名验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,34 @@
     }
   ],
   "batches": [
+    {
+      "id": "gc-parity-b5c9e2d2-20261214-r01-artifacts",
+      "title": "四份候选包同源核验与安装回滚",
+      "detail": "7,448 项工作区回归与 SDK 离线重建逐名一致。ARM64 仿真 7,909 项、安装与回滚 32 项、解包 CLI 1,400 项、发行输入 12 项通过。四包摘要回读一致，仍需软件边界、长稳、硬件及签名验收。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/gc-parity-b5c9e2d2-20261214-r01-artifacts/report.json",
+      "sha256": "16d18307d68a22ee1a194f3cfffecad6f89bdb4597be87306badac733c05e66c"
+    },
+    {
+      "id": "gc-parity-b5c9e2d2-20261214-r01-verified",
+      "title": "同源语言回归、JVM 差分与 Cortex-M7 仿真",
+      "detail": "453 份核心输入固定。工作区 4,061 项和无默认特性 3,387 项全部通过，较上次发行基线增加 655 项，旧用例无缺失。JVM 原版和确定性修正版各 1,450 项，R6RS 追踪 493 项，共享程序 1,380 项，Cortex-M7 仿真 1,407 项均通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/gc-parity-b5c9e2d2-20261214-r01-verified/report.json",
+      "sha256": "b951c6be5d05516441a1190b586a65ddd349b45366bf6e71c5d2ee1d45bdeeb4"
+    },
     {
       "id": "gc-joint-284713ec-20261214-r01-joint",
       "title": "GC 联合回归与异常恢复",
@@ -147899,7 +147927,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T09:05:43.590546+00:00",
+    "verified_at": "2026-12-14T09:52:24.596241+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -147926,8 +147954,8 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "Rust 核心输入 453 份同摘要，GC 联合回归 7,442 项，JVM 断言 4,638 条。",
-        "relation": "本批重建了 Rust 1.93.0、JDK 与仿真工具。最终制品、长期运行和板测分别验收。"
+        "git": "453 份核心输入，工作区与离线 SDK 各 7,448 项。四份候选归档已核对。",
+        "relation": "仿真和实板独立验收，正式签名尚缺。"
       },
       {
         "name": "当前会话隔离worktree",
