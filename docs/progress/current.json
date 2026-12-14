@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T21:25:50.115699+00:00",
-  "scope_change": "更新 .1645 和 .1652。新增 8 步，4 项已验证，3 项进行中，1 项待执行。删除 0 项。",
-  "headline": "宿主 GC 修复版的四包重建已核对 12 份收据，共 19 份",
+  "updated": "2026-12-14T21:35:28.231113+00:00",
+  "scope_change": "新增 2 项已验证步骤，更新 .1660。删除 0 项。",
+  "headline": "当前 JVM 的 R6RS 索引复验通过，8426 条关联已核对",
   "current_task_id": "T06-04",
-  "current_detail": "Linux 两次构建字节一致，安装升级回滚 32 项、时延 112 项、许可 181 份原件和 JVM 4638 条断言已复核。正在独立重建 SDK、M7 与 ARM64。上一版 SDK 6076d833 样本 1974 秒、14488 轮。",
+  "current_detail": "当前 JVM be9e30cb。748 个声明、493 项义务，1220 个工作区测试和 4 个独立探针均可追溯。探针共 18 次进程执行。继续 .1652 四包重建，M7 完整固件已通过，重放包另验。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,20 @@
     }
   ],
   "batches": [
+    {
+      "id": "standard-index-be9e30cb-20261215-r01",
+      "title": "当前 JVM 的 R6RS 索引复验通过，8426 条关联已核对",
+      "detail": "当前 JVM be9e30cb。748 个声明、493 项义务，1220 个工作区测试和 4 个独立探针均可追溯。探针共 18 次进程执行。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/standard-index-be9e30cb-20261215-r01/report.json",
+      "sha256": "bf760fa784837a6659f69c6ebba83dbfd6ddbb36a868f0e9f24556c581a704ca"
+    },
     {
       "id": "release-host-account-20261215-r01-early",
       "title": "宿主 GC 修复版的四包重建已核对 12 份收据，共 19 份",
@@ -148477,7 +148491,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T21:25:50.115699+00:00",
+    "verified_at": "2026-12-14T21:35:28.231113+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

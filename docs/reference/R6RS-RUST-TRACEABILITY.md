@@ -2,7 +2,17 @@
 
 ## 当前 JVM
 
-当前 JVM 提交为 `e97107c`。索引覆盖 748 个声明、493 条规范义务和 1,224 个 Rust 反向测试入口。原版与确定性 JVM 各通过 1,450 个方法。Rust 通过 4,637 项迁移断言，1,380 个共享程序在当前 Rust 上重放，结果与同一 JVM 的已验记录一致。[规范义务](../progress/evidence/power-strict-e97107c-r01-memory-line-standard/report.json) · [共享程序](../progress/evidence/power-strict-e97107c-r01-memory-line-replay/report.json)
+当前 JVM 快照为 `be9e30cb`。本轮非业务测试有 1,450 个 JVM 方法、4,638 条迁移断言。Rust 双配置 7,503 项通过，1,380 个共享程序的结果与独立修正后的 JVM 一致。见[本轮语言回归](../progress/evidence/workspace-host-account-20261215-r01/report.json)和[索引复验](../progress/evidence/standard-index-be9e30cb-20261215-r01/report.json)。
+
+[当前双向索引](r6rs-current-index.json)覆盖 748 个声明和 493 条义务。义务中有 468 条要求、9 条建议、16 条实现政策。此索引证明测试映射及本轮执行结果，仍需另行裁定完整 R6RS 符合性。
+
+- 查过程或语法时，在 `declarations` 中搜索签名，沿 `evidence` 查找正反例方法。
+- 查条款时，在 `obligations` 中搜索编号。例如 `CORE-ASSERT-TRUE-VALUE` 给出断言成功时的返回值规则。沿 `methods` 和 `method_assertions` 可找到对应的 Rust 测试。
+- 反查测试时，在 `rust_test_entries` 搜索测试名。本轮共核对 8,426 条关联，涵盖 1,220 个标准工作区测试和 4 个独立探针。探针合计运行 18 个进程。
+
+## 历史快照 e97107c
+
+当时的 JVM 提交为 `e97107c`。索引覆盖 748 个声明、493 条规范义务和 1,224 个 Rust 反向测试入口。原版与确定性 JVM 各通过 1,450 个方法。Rust 通过 4,637 项迁移断言，1,380 个共享程序在当时的 Rust 上重放，结果与同一 JVM 的已验记录一致。[规范义务](../progress/evidence/power-strict-e97107c-r01-memory-line-standard/report.json) · [共享程序](../progress/evidence/power-strict-e97107c-r01-memory-line-replay/report.json)
 
 针对 R6RS §4.1 和 §4.2.1，JVM 和 Rust 均以 Unicode 15.1 官方数据核对每个标量的空白、分隔符、字符串续行空白和行尾规则，并实际读取标识符及相邻整数。逐标量分类 4,448,256 项，源码边界 19,098 项。[Rust 探针](../../tools/official_unicode_reader_probe.rs) · [验收记录](../progress/evidence/jvm-reader-lexical-8968ea3-r01-rust-ucd/report.json)
 
