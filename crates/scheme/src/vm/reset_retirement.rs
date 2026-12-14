@@ -24,7 +24,7 @@ pub(super) struct RetiredReset {
     invocation_args: Option<Bundle>,
     numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
     record_fields: Option<Vec<(triomphe::Arc<str>, bool)>>,
-    record_values: Option<Bundle>,
+
     construction: Option<super::construction::ConstructionStorage>,
     condition_values: Option<Bundle>,
     export_workspace: Option<super::export_datum::ExportWorkspace>,
@@ -128,17 +128,7 @@ impl RetiredReset {
             }
             return Ok(false);
         }
-        if let Some(values) = &mut self.record_values {
-            for _ in 0..64 {
-                if values.pop().is_none() {
-                    break;
-                }
-            }
-            if values.is_empty() {
-                self.record_values = None;
-            }
-            return Ok(false);
-        }
+
         if let Some(values) = &mut self.condition_values {
             for _ in 0..64 {
                 if values.pop().is_none() {
@@ -349,18 +339,6 @@ impl Vm {
             "one condition value owner per dispatch"
         );
         slot.condition_values = Some(values);
-    }
-    pub(crate) fn retire_record_values(&mut self, values: Bundle) {
-        // A well-formed field specification owns exactly two fixed values.
-        if !self.is_running() || values.len() <= 2 {
-            return;
-        }
-        let slot = self.reset_slot();
-        assert!(
-            slot.record_values.is_none(),
-            "one record value owner per dispatch"
-        );
-        slot.record_values = Some(values);
     }
 
     pub(crate) fn retire_numeric_operands(

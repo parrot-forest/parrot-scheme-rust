@@ -92,7 +92,7 @@ impl ListSpine {
         self.visit_limited(vm, &mut remaining, visit)
     }
 
-    fn visit_limited(
+    pub(crate) fn visit_limited(
         &mut self,
         vm: &Vm,
         remaining: &mut usize,

@@ -126,7 +126,11 @@ impl RecordTemporaryProbe {
     }
     pub fn perform(&mut self) -> Result<()> {
         self.vm
-            .invoke(Value::Primitive(self.name), self.arguments.take().unwrap())
+            .invoke(Value::Primitive(self.name), self.arguments.take().unwrap())?;
+        while self.vm.native_work.is_some() {
+            self.vm.step(&mut None)?;
+        }
+        Ok(())
     }
     pub fn references(&self) -> usize {
         Arc::strong_count(&self.marker)
@@ -162,6 +166,137 @@ impl RecordTemporaryProbe {
 mod tests {
     use super::*;
     use alloc::vec::Vec;
+    #[test]
+    fn record_slices_bounded_progress_gc_and_cancel_at_multiple_offsets() {
+        use crate::{native_work::PendingWork, records::RecordWork};
+        for kind in [9, 10, 11] {
+            for offset in [1, 3, 7] {
+                let mut p = RecordTemporaryProbe::new(kind, 513).unwrap();
+                let before = p.heap_usage();
+                p.vm.invoke(Value::Primitive(p.name), p.arguments.take().unwrap())
+                    .unwrap();
+                for step in 1..=offset {
+                    let Some(PendingWork::Record(work)) = &p.vm.native_work else {
+                        panic!("premature completion")
+                    };
+                    let (count, width) = match work {
+                        RecordWork::Type { descriptor, .. } => (descriptor.fields.len(), 32),
+                        RecordWork::Instance { fields, .. } | RecordWork::Names { fields, .. } => {
+                            (fields.len(), 64)
+                        }
+                    };
+                    assert_eq!(count, step * width);
+                    if step == 1 {
+                        p.assert_unpublished(before);
+                    }
+                    if step < offset {
+                        p.vm.step(&mut None).unwrap();
+                    }
+                }
+                p.vm.try_collect_garbage().unwrap();
+                p.recover().unwrap();
+                assert!(
+                    !p.vm
+                        .control
+                        .record_uids
+                        .iter()
+                        .any(|(key, _)| key.as_ref() == "record-probe")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn record_slices_host_writes_restart_before_publication() {
+        use crate::{native_work::PendingWork, records::RecordWork};
+        for kind in [9, 10] {
+            let mut p = RecordTemporaryProbe::new(kind, 257).unwrap();
+            let args = p.arguments.take().unwrap();
+            let input =
+                p.vm.roots
+                    .keep(args[if kind == 9 { 5 } else { 1 }].clone())
+                    .unwrap();
+            p.vm.invoke(Value::Primitive(p.name), args).unwrap();
+            for _ in 0..2 {
+                p.vm.step(&mut None).unwrap();
+            }
+            let changed = Value::symbol("changed").unwrap();
+            let new_value = if kind == 9 {
+                p.vm.list(
+                    &[Value::symbol("mutable").unwrap(), changed.clone()],
+                    Value::Nil,
+                    true,
+                )
+                .unwrap()
+            } else {
+                changed.clone()
+            };
+            let new_root = p.vm.roots.keep(new_value).unwrap();
+            let before = p.references();
+            for _ in 0..2 {
+                if kind == 9 {
+                    p.vm.set_vector_ref(&input, 0, &new_root).unwrap();
+                } else {
+                    p.vm.set_pair_car(&input, &new_root).unwrap();
+                }
+            }
+            assert_eq!(p.references(), before - usize::from(kind == 10));
+            p.vm.try_collect_garbage().unwrap();
+            let Some(PendingWork::Record(mut work)) = p.vm.native_work.take() else {
+                panic!("missing work")
+            };
+            let mut rounds = 0;
+            let value = loop {
+                let before = p.references();
+                let state = work.advance(&mut p.vm).unwrap();
+                assert!(before.saturating_sub(p.references()) <= 64);
+                if let Some(mut result) = state {
+                    break result.pop().unwrap();
+                }
+                rounds += 1;
+                assert!(rounds < 32);
+            };
+            match (&work, p.vm.heap.get(&value).unwrap()) {
+                (RecordWork::Type { .. }, Object::RecordType(t)) => {
+                    assert_eq!(t.fields.len(), 257);
+                    assert_eq!(t.fields[0].0.as_ref(), "changed");
+                    assert!(t.fields[0].1);
+                    assert_eq!(t.fields[256].0.as_ref(), "record-marker");
+                }
+                (RecordWork::Instance { .. }, Object::Record(_, fields)) => {
+                    assert_eq!(fields.len(), 257);
+                    assert_eq!(fields[0], changed);
+                    assert_eq!(fields[256], Value::Symbol(p.marker.clone()));
+                }
+                _ => panic!("wrong record result"),
+            }
+        }
+    }
+
+    #[test]
+    fn record_slices_long_invalid_specs_preserve_error_precedence() {
+        for (tail, kind) in [
+            (Value::Nil, ErrorKind::Assertion),
+            (Value::Boolean(false), ErrorKind::Type),
+        ] {
+            let mut p = RecordTemporaryProbe::new(1, 257).unwrap();
+            let args = p.arguments.as_mut().unwrap();
+            let invalid =
+                p.vm.list(&vec![Value::Boolean(true); 257], tail, true)
+                    .unwrap();
+            p.vm.heap.set_vector_element(&args[5], 0, invalid).unwrap();
+            p.vm.invoke(Value::Primitive(p.name), p.arguments.take().unwrap())
+                .unwrap();
+            for _ in 0..3 {
+                p.vm.try_collect_garbage().unwrap();
+                p.vm.step(&mut None).unwrap();
+                assert!(p.vm.native_work.is_some());
+            }
+            assert_eq!(p.vm.step(&mut None).unwrap_err().kind, kind);
+            p.recover().unwrap();
+        }
+    }
+
     #[test]
     fn record_temporaries_nested_errors_gc_and_uid_identity_keep_language_costs() {
         let mut expected_cost = None;
@@ -236,7 +371,10 @@ mod tests {
                     prelude + 1
                 );
             }
-            if retained < if kind == 0 { 4095 } else { 4096 } {
+            if kind == 1 {
+                // A malformed list is traversed in full but retains only two symbols.
+                assert_eq!(retained, 2);
+            } else if retained < if kind == 0 { 4095 } else { 4096 } {
                 failures.push((kind, retained));
             }
             let instructions = probe.vm.stats.instructions;

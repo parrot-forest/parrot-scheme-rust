@@ -4,6 +4,11 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm},
 };
+use crate::{
+    gc_work::{RootPage, TraceSink},
+    native_work::PendingWork,
+    vm::list_spine::{CHUNK, ListSpine},
+};
 use alloc::vec::Vec;
 use triomphe::Arc;
 
@@ -277,6 +282,239 @@ pub(crate) fn make_type(vm: &mut Vm, t: RecordType) -> Result<Value> {
     }
     outcome
 }
+pub(crate) enum RecordWork {
+    Type {
+        source: Value,
+        descriptor: RecordType,
+        cursor: Option<ListSpine>,
+        parts: [Option<Arc<str>>; 2],
+        restarting: bool,
+    },
+    Instance {
+        rtd: Value,
+        spine: ListSpine,
+        fields: Bundle,
+        restarting: bool,
+    },
+    Names {
+        rtd: Value,
+        fields: Bundle,
+    },
+}
+
+impl RecordWork {
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::Type { .. } => "make-record-type-descriptor",
+            Self::Instance { .. } => "%make-record",
+            Self::Names { .. } => "record-type-field-names",
+        }
+    }
+
+    pub(crate) fn retire_step(&mut self) -> bool {
+        match self {
+            Self::Type { descriptor, .. } => {
+                crate::native_work::retire_vector(&mut descriptor.fields)
+            }
+            Self::Instance { fields, .. } | Self::Names { fields, .. } => {
+                crate::native_work::retire_vector(fields)
+            }
+        }
+    }
+
+    fn fixed_roots(&self, sink: &mut impl TraceSink<Value>) {
+        match self {
+            Self::Type {
+                source,
+                descriptor,
+                cursor,
+                ..
+            } => {
+                sink.push(source.clone());
+                if let Some(parent) = &descriptor.parent {
+                    sink.push(parent.clone());
+                }
+                if let Some(cursor) = cursor {
+                    cursor.roots(sink);
+                }
+            }
+            Self::Instance { rtd, spine, .. } => {
+                sink.push(rtd.clone());
+                spine.roots(sink);
+            }
+            Self::Names { rtd, .. } => sink.push(rtd.clone()),
+        }
+    }
+
+    pub(crate) fn root_page<T: TraceSink<Value>>(&self, page: &mut RootPage<'_, T>) {
+        self.fixed_roots(page);
+        // Descriptor and name buffers contain symbols only.
+        if let Self::Instance { fields, .. } = self {
+            page.slice(fields);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn roots(
+        &self,
+        roots: &mut impl TraceSink<Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        self.fixed_roots(roots);
+        if let Self::Instance { fields, .. } = self {
+            scan.copy(roots, fields)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn restart_vector(&mut self, target: &Value) {
+        if matches!(self, Self::Type { source, .. } if source == target) {
+            self.restart();
+        }
+    }
+
+    pub(crate) fn restart(&mut self) {
+        match self {
+            Self::Type {
+                cursor,
+                parts,
+                descriptor,
+                restarting,
+                ..
+            } => {
+                *cursor = None;
+                *parts = [None, None];
+                *restarting = !descriptor.fields.is_empty();
+            }
+            Self::Instance {
+                spine,
+                fields,
+                restarting,
+                ..
+            } => {
+                spine.restart_after_cdr_write();
+                *restarting = !fields.is_empty();
+            }
+            Self::Names { .. } => {}
+        }
+    }
+
+    pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<Bundle>> {
+        vm.charge_work(0)?;
+        match self {
+            Self::Type {
+                source,
+                descriptor: ty,
+                cursor,
+                parts,
+                restarting,
+            } => {
+                if *restarting {
+                    ty.fields.truncate(ty.fields.len().saturating_sub(CHUNK));
+                    *restarting = !ty.fields.is_empty();
+                    return Ok(None);
+                }
+                let Object::Vector(input, _) = vm.heap.get(source)? else {
+                    return Err(assertion("Expected record field vector"));
+                };
+                let mut remaining = CHUNK;
+                while let Some(spec) = input.get(ty.fields.len()) {
+                    if remaining == 0 {
+                        return Ok(None);
+                    }
+                    let walk = cursor.get_or_insert_with(|| ListSpine::new(spec.clone()));
+                    let mut index = walk.length();
+                    // Traverse even malformed tails for cycle, budget and error order.
+                    // Only the first two elements can contribute to a valid field.
+                    if !walk.visit_limited(vm, &mut remaining, |value| {
+                        if index < 2 {
+                            parts[index] = match value {
+                                Value::Symbol(s) => Some(s.clone()),
+                                _ => None,
+                            };
+                        }
+                        index += 1;
+                        Ok(())
+                    })? {
+                        return Ok(None);
+                    }
+                    if walk.length() != 2 {
+                        return Err(assertion("Invalid record field"));
+                    }
+                    let mutable = match parts[0]
+                        .as_deref()
+                        .ok_or_else(|| assertion("Expected symbol"))?
+                    {
+                        "mutable" => true,
+                        "immutable" => false,
+                        _ => return Err(assertion("Invalid field mutability")),
+                    };
+                    let name = parts[1]
+                        .take()
+                        .ok_or_else(|| assertion("Expected symbol"))?;
+                    ty.fields.push((name, mutable));
+                    *cursor = None;
+                    parts[0] = None;
+                }
+                // A fresh UID must never be visible if delivery storage is denied.
+                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
+                let fields = core::mem::take(&mut ty.fields);
+                result[0] = make_type(
+                    vm,
+                    RecordType {
+                        fields,
+                        ..ty.clone()
+                    },
+                )?;
+                Ok(Some(result))
+            }
+            Self::Instance {
+                rtd,
+                spine,
+                fields,
+                restarting,
+            } => {
+                if *restarting {
+                    fields.truncate(fields.len().saturating_sub(CHUNK));
+                    *restarting = !fields.is_empty();
+                    return Ok(None);
+                }
+                if !spine.append_chunk(vm, fields)? {
+                    return Ok(None);
+                }
+                if fields.len() != descriptor(vm, rtd)?.total() {
+                    return Err(assertion("Record constructor field count mismatch"));
+                }
+                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
+                let mut object = Object::Record(rtd.clone(), core::mem::take(fields));
+                let outcome = vm.heap.alloc_retained(&mut object);
+                if let Object::Record(_, retained) = object {
+                    *fields = retained;
+                }
+                result[0] = outcome?;
+                Ok(Some(result))
+            }
+            Self::Names { rtd, fields } => {
+                let names = &descriptor(vm, rtd)?.fields;
+                let start = fields.len();
+                Extend::extend(
+                    fields,
+                    names[start..]
+                        .iter()
+                        .take(CHUNK)
+                        .map(|(n, _)| Value::Symbol(n.clone())),
+                );
+                if fields.len() < names.len() {
+                    return Ok(None);
+                }
+                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
+                result[0] = vm.heap.alloc_vector(fields, true)?;
+                Ok(Some(result))
+            }
+        }
+    }
+}
+
 fn make_rcd(
     vm: &mut Vm,
     rtd: Value,
@@ -342,48 +580,31 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
                     return Err(assertion("Cannot extend sealed record type"));
                 }
             }
-            let mut own = Vec::new();
-            let mut parts = Vec::new();
-            let outcome = (|| {
-                let Ok(Object::Vector(fields, _)) = vm.heap.get(&args[5]) else {
-                    return Err(assertion("Expected record field vector"));
-                };
-                own.try_reserve_exact(fields.len())
-                    .map_err(|_| Error::allocation_failed("Record fields allocation failed"))?;
-                for field in fields {
-                    parts = Vec::new();
-                    vm.append_elements(field, &mut parts)?;
-                    if parts.len() != 2 {
-                        return Err(assertion("Invalid record field"));
-                    }
-                    let mutable = match symbol(&parts[0])?.as_ref() {
-                        "mutable" => true,
-                        "immutable" => false,
-                        _ => return Err(assertion("Invalid field mutability")),
-                    };
-                    own.push((symbol(&parts[1])?, mutable));
-                }
-                // Reserve delivery storage before a fresh nongenerative UID becomes visible.
-                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
-                result[0] = make_type(
-                    vm,
-                    RecordType {
-                        name,
-                        parent,
-                        uid,
-                        sealed,
-                        opaque,
-                        declared_opaque: opaque,
-                        depth: 1,
-                        fields: core::mem::take(&mut own),
-                        offset: 0,
-                    },
-                )?;
-                Ok(Action::Return(result))
-            })();
-            vm.retire_record_values(parts);
-            vm.retire_record_fields(own);
-            return outcome;
+            let Ok(Object::Vector(input, _)) = vm.heap.get(&args[5]) else {
+                return Err(assertion("Expected record field vector"));
+            };
+            let mut fields = Vec::new();
+            fields
+                .try_reserve_exact(input.len())
+                .map_err(|_| Error::allocation_failed("Record fields allocation failed"))?;
+            let work = RecordWork::Type {
+                source: args[5].clone(),
+                descriptor: RecordType {
+                    name,
+                    parent,
+                    uid,
+                    sealed,
+                    opaque,
+                    declared_opaque: opaque,
+                    depth: 1,
+                    fields,
+                    offset: 0,
+                },
+                cursor: None,
+                parts: [None, None],
+                restarting: false,
+            };
+            return vm.start_native_work(PendingWork::Record(work), true);
         }
         "make-record-constructor-descriptor" | "%make-syntactic-constructor-descriptor" => {
             count(args, 3)?;
@@ -511,23 +732,13 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
         }
         "%make-record" => {
             count(args, 2)?;
-            let mut fields = Vec::new();
-            let outcome = (|| {
-                vm.append_elements(&args[1], &mut fields)?;
-                if fields.len() != descriptor(vm, &args[0])?.total() {
-                    return Err(assertion("Record constructor field count mismatch"));
-                }
-                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
-                let mut object = Object::Record(args[0].clone(), core::mem::take(&mut fields));
-                let outcome = vm.heap.alloc_retained(&mut object);
-                if let Object::Record(_, retained) = object {
-                    fields = retained;
-                }
-                result[0] = outcome?;
-                Ok(Action::Return(result))
-            })();
-            vm.retire_record_values(fields);
-            return outcome;
+            let work = RecordWork::Instance {
+                rtd: args[0].clone(),
+                spine: ListSpine::new(args[1].clone()),
+                fields: Vec::new(),
+                restarting: false,
+            };
+            return vm.start_native_work(PendingWork::Record(work), true);
         }
         _ => {
             count(
@@ -564,14 +775,11 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
                     fields.try_reserve_exact(t.fields.len()).map_err(|_| {
                         Error::allocation_failed("Record field names allocation failed")
                     })?;
-                    fields.extend(t.fields.iter().map(|(name, _)| Value::Symbol(name.clone())));
-                    let outcome = (|| {
-                        let mut result = crate::vm::return_bundle([Value::Unspecified])?;
-                        result[0] = vm.heap.alloc_vector(&mut fields, true)?;
-                        Ok(Action::Return(result))
-                    })();
-                    vm.retire_record_values(fields);
-                    return outcome;
+                    let work = RecordWork::Names {
+                        rtd: args[0].clone(),
+                        fields,
+                    };
+                    return vm.start_native_work(PendingWork::Record(work), true);
                 }
                 "%rtd-total" => vm.num(crate::Number::integer(t.total() as i64))?,
                 "%rtd-own" => vm.num(crate::Number::integer(t.fields.len() as i64))?,

@@ -10595,8 +10595,8 @@ fn record_temporaries_real_allocator_rejections_preserve_recovery_and_drop() {
         FAILED_BYTES.store(0, Ordering::Relaxed);
         LATER_DENIALS.store(0, Ordering::Relaxed);
     }
-    for kind in 9..12 {
-        let mut probe = RecordTemporaryProbe::new(kind, 17).unwrap();
+    for (kind, width) in (9..12).flat_map(|kind| [(kind, 17), (kind, 257)]) {
+        let mut probe = RecordTemporaryProbe::new(kind, width).unwrap();
         reset(0);
         ACTIVE.store(true, Ordering::Relaxed);
         let outcome = probe.perform();
@@ -10606,8 +10606,10 @@ fn record_temporaries_real_allocator_rejections_preserve_recovery_and_drop() {
         assert!((1..256).contains(&requests));
         probe.recover().unwrap();
         for ordinal in 1..=requests {
-            eprintln!("record temporary rejection: kind {kind}, request {ordinal}/{requests}");
-            let mut probe = RecordTemporaryProbe::new(kind, 17).unwrap();
+            eprintln!(
+                "record temporary rejection: kind {kind}, width {width}, request {ordinal}/{requests}"
+            );
+            let mut probe = RecordTemporaryProbe::new(kind, width).unwrap();
             let usage = probe.heap_usage();
             reset(ordinal);
             ACTIVE.store(true, Ordering::Relaxed);

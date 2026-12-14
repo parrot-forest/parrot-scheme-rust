@@ -26,6 +26,7 @@ impl PendingWork {
             Self::ListCopy(work) => work.retire_step(),
             Self::ListAppend(work) => work.retire_step(),
             Self::ListApply(work) => work.retire_step(),
+            Self::Record(work) => work.retire_step(),
             Self::ListSearch(work) => work.retire_step(),
             Self::NumericComparison(work) => work.retire_step(),
             Self::Extrema(work) => vector(&mut work.args),

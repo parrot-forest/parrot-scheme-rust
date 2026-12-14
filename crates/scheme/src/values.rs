@@ -423,6 +423,7 @@ impl Vm {
             Some(PendingWork::ListCopy(work)) if car || changed_cdr => work.restart(),
             Some(PendingWork::ListAppend(work)) if car || changed_cdr => work.restart(),
             Some(PendingWork::ListApply(work)) if car || changed_cdr => work.restart(),
+            Some(PendingWork::Record(work)) if car || changed_cdr => work.restart(),
             Some(PendingWork::IntegerListBytes(work)) if car || changed_cdr => work.restart(),
             _ => {}
         }
@@ -431,7 +432,11 @@ impl Vm {
     pub fn set_vector_ref(&mut self, root: &Root, index: usize, value: &Root) -> Result<()> {
         let target = self.roots.get(root)?;
         let value = self.roots.get(value)?;
-        self.heap.set_vector_element(&target, index, value)
+        self.heap.set_vector_element(&target, index, value)?;
+        if let Some(crate::native_work::PendingWork::Record(work)) = &mut self.native_work {
+            work.restart_vector(&target);
+        }
+        Ok(())
     }
     /// 标准外部表示拒绝循环数据；调试预览不参与此接口。
     pub fn write_value(&self, root: &Root) -> Result<alloc::string::String> {
