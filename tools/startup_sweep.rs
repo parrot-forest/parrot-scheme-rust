@@ -2,6 +2,46 @@
 include!("operand_stack_allocation.rs");
 
 #[test]
+fn selection_catalog() {
+    use parrot_scheme_rust::LibrarySet;
+
+    let all = LibrarySet::default().names();
+    assert!(all.contains(&"base"));
+    let mut optional = Vec::new();
+    for &name in &all {
+        eprintln!("catalog={name}");
+        if name != "base" {
+            optional.push(name);
+        }
+    }
+    let mut pairs = 0;
+    for (idx, &left) in optional.iter().enumerate() {
+        for &right in &optional[..idx] {
+            let libraries = LibrarySet::only(&[left, right]).unwrap();
+            let mut expected = ["base", left, right];
+            expected.sort_unstable();
+            let mut actual = libraries.names();
+            actual.sort_unstable();
+            assert_eq!(actual, expected, "{left} + {right}");
+            let omitted = optional
+                .iter()
+                .find(|name| !libraries.contains(name))
+                .unwrap();
+            let mut vm = Vm::with_libraries(Default::default(), libraries).unwrap();
+            let program = format!(
+                "(import (rnrs base) (prefix (rnrs {left}) a:) (prefix (rnrs {right}) b:)) (+ 19 23)"
+            );
+            assert_eq!(vm.eval(&program).unwrap().values, ["42"], "{program}");
+            let rejected = format!("(import (rnrs {omitted})) 42");
+            assert_eq!(vm.eval(&rejected).unwrap_err().kind, ErrorKind::Library);
+            assert_eq!(vm.eval("(+ 41 1)").unwrap().values, ["42"]);
+            pairs += 1;
+        }
+    }
+    eprintln!("pairs={pairs}");
+}
+
+#[test]
 fn startup_sweep() {
     use parrot_scheme_rust::LibrarySet;
     let number = |name: &str| std::env::var(name).unwrap().parse::<usize>().unwrap();
