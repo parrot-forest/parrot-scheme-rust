@@ -2315,7 +2315,12 @@ impl Compiler<'_> {
         } else {
             for clause in &args[1..] {
                 let parts = clause.proper()?;
-                let Some(key) = parts.first().and_then(|d| self.keyword(d)) else {
+                let Some(key) = parts
+                    .first()
+                    .and_then(|d| self.keyword_ref(d))
+                    .map(Self::copy_mark_text)
+                    .transpose()?
+                else {
                     return Err(bad("Invalid record clause"));
                 };
                 self.remember_expansion_use(&parts[0])?;
@@ -2342,7 +2347,7 @@ impl Compiler<'_> {
                                 if spec.len() < 2 {
                                     return Err(bad("Invalid record field"));
                                 }
-                                let mutable = match self.keyword(&spec[0]).as_deref() {
+                                let mutable = match self.keyword_ref(&spec[0]) {
                                     Some("mutable") => true,
                                     Some("immutable") => false,
                                     _ => return Err(bad("Unknown record field mutability")),
@@ -2533,9 +2538,9 @@ impl Compiler<'_> {
         call.extend(args);
         list(call)
     }
-    fn marker(&self, datum: &Datum) -> Option<String> {
-        self.keyword(datum)
-            .filter(|name| matches!(name.as_str(), "quasiquote" | "unquote" | "unquote-splicing"))
+    fn marker<'a>(&'a self, datum: &'a Datum) -> Option<&'a str> {
+        self.keyword_ref(datum)
+            .filter(|name| matches!(*name, "quasiquote" | "unquote" | "unquote-splicing"))
     }
     fn qq_cons(&mut self, car: Datum, cdr: Datum) -> Result<Datum> {
         if let (Datum::Constant(a), Datum::Constant(b)) = (&car, &cdr) {
@@ -2656,7 +2661,7 @@ impl Compiler<'_> {
                 if let Some(marker) = parts
                     .first()
                     .and_then(|x| self.marker(x))
-                    .filter(|m| m != "quasiquote")
+                    .filter(|m| *m != "quasiquote")
                 {
                     if dotted.is_some() {
                         return Err(error("Malformed quasiquote marker"));
@@ -2784,8 +2789,8 @@ impl Compiler<'_> {
         }
         Ok(())
     }
-    fn keyword(&self, d: &Datum) -> Option<String> {
-        self.keyword_ref(d).map(String::from)
+    fn owned_keyword(&self, d: &Datum) -> Result<Option<String>> {
+        self.keyword_ref(d).map(Self::copy_mark_text).transpose()
     }
     fn keyword_ref<'a>(&'a self, d: &'a Datum) -> Option<&'a str> {
         if let Datum::Core(core) = d {
@@ -2941,7 +2946,7 @@ impl Compiler<'_> {
             let input = expanded.as_ref().unwrap_or(datum);
             let id = match input {
                 Datum::List(xs, _, _)
-                    if xs.first().and_then(|d| self.keyword(d)).as_deref() == Some("set!") =>
+                    if xs.first().and_then(|d| self.keyword_ref(d)) == Some("set!") =>
                 {
                     if xs.len() != 3 {
                         return Err(error("set! requires identifier and value"));
@@ -2956,7 +2961,7 @@ impl Compiler<'_> {
             };
             let used = match input {
                 Datum::List(xs, _, _)
-                    if xs.first().and_then(|d| self.keyword(d)).as_deref() == Some("set!") =>
+                    if xs.first().and_then(|d| self.keyword_ref(d)) == Some("set!") =>
                 {
                     &xs[1]
                 }
@@ -3083,18 +3088,18 @@ impl Compiler<'_> {
     }
     fn reference(&self, name: &str) -> Result<Op> {
         if let Some(slot) = self.scopes.iter().rev().find_map(|scope| scope.get(name)) {
-            return Ok(Op::Load(slot.clone()));
+            return Ok(Op::Load(Self::copy_mark_text(slot)?));
         }
         if self.globals.contains_key(name) {
-            return Ok(Op::Load(self.slot(name)));
+            return Ok(Op::Load(Self::copy_mark_text(self.slot_ref(name))?));
         }
         match &self.imports {
-            None => Ok(Op::Load(name.into())),
+            None => Ok(Op::Load(Self::copy_mark_text(name)?)),
             Some(imports) => {
                 let binding = imports.get(name).ok_or_else(|| {
-                    Error::from_message(
+                    Error::try_formatted_message(
                         ErrorKind::Compile,
-                        alloc::format!("Unbound identifier: {name}"),
+                        format_args!("Unbound identifier: {name}"),
                     )
                 })?;
                 if binding.syntax && !binding.canonical.starts_with('&') {
@@ -3108,9 +3113,9 @@ impl Compiler<'_> {
                     {
                         Op::NativeHost(index)
                     } else if binding.canonical.starts_with('\0') {
-                        Op::Load(binding.canonical.clone())
+                        Op::Load(Self::copy_mark_text(&binding.canonical)?)
                     } else {
-                        Op::Standard(binding.canonical.clone())
+                        Op::Standard(Self::copy_mark_text(&binding.canonical)?)
                     },
                 )
             }
@@ -3490,7 +3495,7 @@ impl Compiler<'_> {
                 let begin = match form {
                     Datum::List(items, None, _) => items
                         .first()
-                        .is_some_and(|head| self.keyword(head).as_deref() == Some("begin")),
+                        .is_some_and(|head| self.keyword_ref(head) == Some("begin")),
                     _ => false,
                 };
                 if begin {
@@ -3543,7 +3548,10 @@ impl Compiler<'_> {
                 continue;
             }
             let kind = if let Datum::List(xs, None, _) = form {
-                xs.first().and_then(|x| self.keyword(x))
+                xs.first()
+                    .and_then(|x| self.keyword_ref(x))
+                    .map(Self::copy_mark_text)
+                    .transpose()?
             } else {
                 None
             };
@@ -4103,8 +4111,8 @@ impl Compiler<'_> {
             if clause.is_empty() {
                 return Err(error("Empty cond clause"));
             }
-            let is_else = self.keyword(&clause[0]).as_deref() == Some("else");
-            if clause.get(1).and_then(|x| self.keyword(x)).as_deref() == Some("=>")
+            let is_else = self.keyword_ref(&clause[0]) == Some("else");
+            if clause.get(1).and_then(|x| self.keyword_ref(x)) == Some("=>")
                 && (is_else || clause.len() != 3)
             {
                 return Err(error("Invalid cond recipient clause"));
@@ -4123,7 +4131,7 @@ impl Compiler<'_> {
             } else {
                 Some(self.emit(f, Op::JumpFalse(0))?)
             };
-            if !is_else && clause.len() == 3 && self.keyword(&clause[1]).as_deref() == Some("=>") {
+            if !is_else && clause.len() == 3 && self.keyword_ref(&clause[1]) == Some("=>") {
                 self.expr(f, &clause[2], false, depth + 1)?;
                 self.emit(f, Op::Swap)?;
                 self.emit(f, Op::Call(1, tail))?;
@@ -4432,7 +4440,7 @@ impl Compiler<'_> {
                 if let [Datum::Core("guard-dispatch"), fallback, clauses @ ..] = xs.as_slice() {
                     return self.compile_cond(f, clauses, tail, depth, Some(fallback));
                 }
-                let keyword = self.keyword(&xs[0]);
+                let keyword = self.owned_keyword(&xs[0])?;
                 let args = &xs[1..];
                 match keyword.as_deref() {
                     None => self.compile_application(f, xs, tail, depth),

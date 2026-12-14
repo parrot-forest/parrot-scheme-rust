@@ -646,7 +646,7 @@ impl Transformer {
                 }
                 let assignment = set[0].proper()?;
                 if assignment.len() != 3
-                    || c.keyword(&assignment[0]).as_deref() != Some("set!")
+                    || c.keyword_ref(&assignment[0]) != Some("set!")
                     || assignment[1].as_symbol().is_none()
                 {
                     return Err(super::error("Invalid identifier-syntax assignment pattern"));
@@ -859,7 +859,7 @@ impl Transformer {
         }
         if let Some(getter) = &self.getter {
             if let Datum::List(xs, tail, _) = datum {
-                if xs.first().and_then(|d| c.keyword(d)).as_deref() == Some("set!") {
+                if xs.first().and_then(|d| c.keyword_ref(d)) == Some("set!") {
                     let setter = self.setter.as_ref().ok_or_else(|| {
                         super::error("Identifier macro does not support assignment")
                     })?;
@@ -891,7 +891,7 @@ impl Transformer {
             return Err(super::error("Pattern macro requires an application"));
         }
         if let Datum::List(xs, _, _) = datum {
-            if xs.first().and_then(|d| c.keyword(d)).as_deref() == Some("set!") {
+            if xs.first().and_then(|d| c.keyword_ref(d)) == Some("set!") {
                 return Err(super::error("Pattern macro does not support assignment"));
             }
         }

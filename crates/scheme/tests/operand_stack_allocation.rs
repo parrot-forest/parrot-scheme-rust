@@ -84,6 +84,55 @@ unsafe impl GlobalAlloc for Allocator {
 const SOURCE: &str = "(set! retained #t)";
 
 #[cfg(feature = "test-support")]
+fn check_startup_denials(full: bool) {
+    use parrot_scheme_rust::LibrarySet;
+    let libs = if full {
+        LibrarySet::default()
+    } else {
+        LibrarySet::only(&[]).unwrap()
+    };
+    let measure = |at, persistent| {
+        ACTIVE.set(Some(Injection {
+            at,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = Vm::with_libraries(Default::default(), libs.clone());
+        (result, ACTIVE.replace(None).unwrap())
+    };
+    let (initial, base) = measure(0, false);
+    drop(initial.unwrap());
+    assert!(base.requests >= 32);
+    eprintln!("startup full={full} requests={}", base.requests);
+    for i in 1..=32 {
+        let at = base.requests * i / 32;
+        for persistent in [false, true] {
+            let (outcome, trace) = measure(at, persistent);
+            assert!(trace.denied > 0);
+            let failure = outcome.err().expect("denied startup allocation");
+            assert_eq!(failure.kind, ErrorKind::Resource, "allocation {at}");
+        }
+    }
+    let mut recovered = Vm::with_libraries(Default::default(), libs).unwrap();
+    assert_eq!(
+        recovered.eval("(let ((n 21)) (+ n n))").unwrap().values,
+        ["42"]
+    );
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn sampled_startup_denials_full() {
+    check_startup_denials(true)
+}
+
+#[cfg(feature = "test-support")]
+#[test]
+fn sampled_startup_denials_selected() {
+    check_startup_denials(false)
+}
+
+#[cfg(feature = "test-support")]
 #[test]
 fn construction_prefix_recovers_from_each_allocation_denial() {
     use parrot_scheme_rust::test_support::observe_condition_initialization;

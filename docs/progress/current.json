@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T11:14:51.418492+00:00",
-  "scope_change": "T04-04.1255 拆分为 .1256 和 .1257 已验证、.1258 待执行。旧归档长稳继续单列。移除 0 项。",
-  "headline": "VM 初始环境和内置源码读取逐申请拒绝",
+  "updated": "2026-12-14T11:30:23.585823+00:00",
+  "scope_change": "新增 T04-04.1259 至 .1261 已验证，.1258 和 .1255 保持进行中，整体验收继续。旧版失败保留，移除 0 项。",
+  "headline": "启动编译的关键字及变量引用内存拒绝恢复",
   "current_task_id": "T04-04",
-  "current_detail": "双配置优化构建 4 项通过。初始环境 1290 和 1285 次申请、三份源码读取各 6358 次，逐序号单次与持续拒绝共 30582 次。均返回 Resource，恢复与重试通过，格式与双配置 Clippy 通过。",
+  "current_detail": "修复全库启动中两处 6 字节拒绝导致的 SIGABRT。标准配置全库启动申请由 82889 次降至 80842 次。双配置定向 1714 项、格式与 Clippy 通过，启动抽查共 256 次拒绝，正式目录复验 4 项。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,33 @@
     }
   ],
   "batches": [
+    {
+      "id": "vm-bootstrap-9019fc11-20261214-r01",
+      "title": "启动编译的关键字及变量引用内存拒绝恢复",
+      "detail": "修复全库启动中两处 6 字节拒绝导致的 SIGABRT。标准配置全库启动申请由 82889 次降至 80842 次。双配置定向 1714 项、格式与 Clippy 通过，启动抽查共 256 次拒绝，正式目录复验 4 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/vm-bootstrap-9019fc11-20261214-r01/report.json",
+      "sha256": "a8ebf9f8abdefe29d0231a1c108b41bfd115492388829685d8a7c0a661a77755"
+    },
+    {
+      "id": "vm-bootstrap-9019fc11-20261214-r01-before",
+      "title": "全库启动编译的两次实际内存拒绝",
+      "detail": "关键字复制及变量引用发射阶段 6 字节拒绝均会终止。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/vm-bootstrap-9019fc11-20261214-r01-before/report.json",
+      "sha256": "a079e396db93e575812cf7b483ec8ac7bced230fd9cef67fcc61090759ee23d1"
+    },
     {
       "id": "construction-ea17b8d7-20261214-r01",
       "title": "VM 初始环境和内置源码读取逐申请拒绝",
@@ -148063,7 +148090,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T11:14:51.418492+00:00",
+    "verified_at": "2026-12-14T11:30:23.585823+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
@@ -148090,7 +148117,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "453 份输入核对通过，本批仅更新 1 份测试文件。",
+        "git": "453 份输入核对通过，编译器及启动回归变更 4 份文件。",
         "relation": "旧 SDK 长稳使用独立归档。新源码须重新生成并验证四包。"
       },
       {

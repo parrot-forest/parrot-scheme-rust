@@ -712,7 +712,7 @@ impl Compiler<'_> {
     ) -> Result<Datum> {
         if !variable {
             if let Datum::List(items, _, _) = datum {
-                if items.first().and_then(|d| self.keyword(d)).as_deref() == Some("set!") {
+                if items.first().and_then(|d| self.keyword_ref(d)) == Some("set!") {
                     return Err(error("Cannot assign an ordinary transformer"));
                 }
             }
