@@ -358,5 +358,218 @@
     "expression": "(get-bytevector-all p)",
     "unchanged": "(= (port-position p) 0)",
     "expected": "(and (equal? published #vu8(3 5)) (= (port-position p) 2))"
+  },
+  "macro_splice": {
+    "phase": "submission",
+    "setup": "(define prior 7)",
+    "expression": "(let-syntax ((gather (lambda (s) (syntax-case s () ((_ a ...) #'(vector a ...)))))) (gather 1 prior 3))",
+    "unchanged": "(= prior 7)",
+    "expected": "(equal? published '#(1 7 3))"
+  },
+  "macro_datum": {
+    "phase": "submission",
+    "setup": "(define prior 7)",
+    "expression": "(let-syntax ((capture (lambda (s) (syntax-case s () ((id) (datum->syntax #'id '(+ prior 35))))))) (capture))",
+    "unchanged": "(= prior 7)",
+    "expected": "(= published 42)"
+  },
+  "literal_vector": {
+    "phase": "submission",
+    "setup": "(define prior 7)",
+    "expression": "'#(\"xyz\" #vu8(1 2 3) (1 . 9))",
+    "unchanged": "(= prior 7)",
+    "expected": "(equal? published '#(\"xyz\" #vu8(1 2 3) (1 . 9)))"
+  },
+  "normalized_decomposition": {
+    "setup": "(define s \"é\")",
+    "expression": "(string-normalize-nfd s)",
+    "unchanged": "(string=? s \"é\")",
+    "expected": "(string=? published \"é\")"
+  },
+  "enum_complement": {
+    "setup": "(define u (make-enumeration '(red blue))) (define red ((enum-set-constructor u) '(red)))",
+    "expression": "(enum-set-complement red)",
+    "unchanged": "(equal? (enum-set->list red) '(red))",
+    "expected": "(equal? (enum-set->list published) '(blue))"
+  },
+  "report_environment": {
+    "setup": "",
+    "expression": "(scheme-report-environment 5)",
+    "unchanged": "#t",
+    "expected": "(= (eval '(+ 40 2) published) 42)"
+  },
+  "process_arguments": {
+    "setup": "",
+    "expression": "(command-line)",
+    "unchanged": "#t",
+    "expected": "(equal? published '(\"embedded.ss\"))"
+  },
+  "vector_port_read": {
+    "setup": "(define text \"#(x 42)\")",
+    "expression": "(get-datum (open-string-input-port text))",
+    "unchanged": "(string=? text \"#(x 42)\")",
+    "expected": "(equal? published '#(x 42))"
+  },
+  "bytes_port_read": {
+    "setup": "(define text \"#vu8(1 2 255)\")",
+    "expression": "(get-datum (open-string-input-port text))",
+    "unchanged": "(string=? text \"#vu8(1 2 255)\")",
+    "expected": "(equal? published #vu8(1 2 255))"
+  },
+  "text_output_pair": {
+    "setup": "",
+    "expression": "(call-with-values open-string-output-port cons)",
+    "unchanged": "#t",
+    "expected": "(begin (put-string (car published) \"ok\") (string=? ((cdr published)) \"ok\"))"
+  },
+  "transcoded_input": {
+    "setup": "(define p (open-bytevector-input-port #vu8(65 66))) (define tx (native-transcoder))",
+    "expression": "(transcoded-port p tx)",
+    "unchanged": "(= (port-position p) 0)",
+    "expected": "(char=? (get-char published) #\\A)"
+  },
+  "transcoded_standard": {
+    "setup": "",
+    "expression": "(transcoded-port (standard-input-port) (native-transcoder))",
+    "unchanged": "#t",
+    "expected": "(and (textual-port? published) (input-port? published))"
+  },
+  "custom_port_create": {
+    "setup": "(define position 0) (define (get-pos) position)",
+    "expression": "(make-custom-textual-input-port \"position\" (lambda (buffer index count) 0) get-pos (lambda (next) (set! position next)) #f)",
+    "unchanged": "(= position 0)",
+    "expected": "(and (textual-port? published) (port-has-port-position? published))"
+  },
+  "custom_port_position": {
+    "setup": "(define position 0) (define p (make-custom-textual-input-port \"position\" (lambda (buffer index count) 0) (lambda () position) (lambda (next) (set! position next)) #f))",
+    "expression": "(port-position p)",
+    "unchanged": "(= position 0)",
+    "expected": "(begin (set-port-position! p published) (= position 0))"
+  },
+  "arithmetic_condition": {
+    "setup": "(define x 0)",
+    "expression": "(guard (ex ((assertion-violation? ex) (condition-message ex))) (car x))",
+    "unchanged": "(= x 0)",
+    "expected": "(and (string? published) (> (string-length published) 0))"
+  },
+  "read_lexical_condition": {
+    "setup": "(define s \"#vu8(999)\")",
+    "expression": "(guard (ex ((lexical-violation? ex) (condition-message ex))) (get-datum (open-string-input-port s)))",
+    "unchanged": "(string=? s \"#vu8(999)\")",
+    "expected": "(and (string? published) (> (string-length published) 0))"
+  },
+  "generated_identifiers": {
+    "phase": "run",
+    "setup": "(define ids '(a b c))",
+    "expression": "(generate-temporaries ids)",
+    "unchanged": "(equal? ids '(a b c))",
+    "expected": "(and (= (length published) 3) (for-all identifier? published) (not (bound-identifier=? (car published) (cadr published))))"
+  },
+  "variable_transformer": {
+    "phase": "run",
+    "setup": "(define (expand x) x)",
+    "expression": "(make-variable-transformer expand)",
+    "unchanged": "(eq? expand expand)",
+    "expected": "(not (eq? published 'untouched))"
+  },
+  "vector_strip": {
+    "phase": "run",
+    "setup": "(define v (vector #'alpha #'beta))",
+    "expression": "(syntax->datum v)",
+    "unchanged": "(identifier? (vector-ref v 0))",
+    "expected": "(equal? published '#(alpha beta))"
+  },
+  "wrapped_vector_strip": {
+    "phase": "run",
+    "setup": "",
+    "expression": "(syntax->datum #'#(alpha beta))",
+    "unchanged": "#t",
+    "expected": "(equal? published '#(alpha beta))"
+  },
+  "vector_pattern": {
+    "phase": "submission",
+    "setup": "",
+    "expression": "(let-syntax ((lit (lambda (s) (syntax-case s () ((_ #(a ...)) #'(quote #(a ...))))))) (lit #(x y z)))",
+    "unchanged": "#t",
+    "expected": "(equal? published '#(x y z))"
+  },
+  "bad_eval": {
+    "phase": "run",
+    "setup": "(define e (environment '(rnrs)))",
+    "expression": "(guard (ex ((syntax-violation? ex) (condition-message ex))) (eval '(if) e))",
+    "unchanged": "#t",
+    "expected": "(and (string? published) (> (string-length published) 0))"
+  },
+  "file_condition": {
+    "phase": "run",
+    "setup": "(define path \"missing/probe-input\")",
+    "expression": "(guard (ex ((i/o-file-does-not-exist-error? ex) (i/o-error-filename ex))) (open-file-input-port path))",
+    "unchanged": "(string=? path \"missing/probe-input\")",
+    "expected": "(string=? published path)"
+  },
+  "equivalence_table": {
+    "phase": "run",
+    "setup": "(define t (make-hashtable (lambda (k) 1) equal?)) (hashtable-set! t 'a 42)",
+    "expression": "(hashtable-ref t 'a #f)",
+    "unchanged": "(= (hashtable-size t) 1)",
+    "expected": "(= published 42)"
+  },
+  "custom_vector_reader": {
+    "phase": "run",
+    "setup": "(define (make-source str)\n (let ((pos 0)) (make-custom-textual-input-port \"memory\"\n  (lambda (buf start n)\n   (let ((end (min n (- (string-length str) pos))))\n    (do ((i 0 (+ i 1))) ((= i end)) (string-set! buf (+ start i) (string-ref str (+ pos i))))\n    (set! pos (+ pos end)) end))\n  #f #f #f))) (define text \"#(alpha 7)\")",
+    "expression": "(get-datum (make-source text))",
+    "unchanged": "(string=? text \"#(alpha 7)\")",
+    "expected": "(equal? published '#(alpha 7))"
+  },
+  "custom_octets_reader": {
+    "phase": "run",
+    "setup": "(define (make-source str)\n (let ((pos 0)) (make-custom-textual-input-port \"memory\"\n  (lambda (buf start n)\n   (let ((end (min n (- (string-length str) pos))))\n    (do ((i 0 (+ i 1))) ((= i end)) (string-set! buf (+ start i) (string-ref str (+ pos i))))\n    (set! pos (+ pos end)) end))\n  #f #f #f))) (define text \"#vu8(0 255)\")",
+    "expression": "(get-datum (make-source text))",
+    "unchanged": "(string=? text \"#vu8(0 255)\")",
+    "expected": "(equal? published #vu8(0 255))"
+  },
+  "custom_join_text": {
+    "phase": "run",
+    "setup": "(define (make-source str)\n (let ((pos 0)) (make-custom-textual-input-port \"memory\"\n  (lambda (buf start n)\n   (let ((end (min n (- (string-length str) pos))))\n    (do ((i 0 (+ i 1))) ((= i end)) (string-set! buf (+ start i) (string-ref str (+ pos i))))\n    (set! pos (+ pos end)) end))\n  #f #f #f))) (define text \"abcdefgh\")",
+    "expression": "(get-string-n (make-source text) 8)",
+    "unchanged": "(string=? text \"abcdefgh\")",
+    "expected": "(string=? published text)"
+  },
+  "transcoder_write": {
+    "phase": "run",
+    "setup": "(define (emit)\n (let-values (((p extract) (open-bytevector-output-port #f)))\n   (let ((out (transcoded-port p (make-transcoder (utf-8-codec)))))\n     (put-char out #\\λ) (flush-output-port out) (extract))))",
+    "expression": "(emit)",
+    "unchanged": "#t",
+    "expected": "(equal? published #vu8(206 187))"
+  },
+  "syntax_tail_empty": {
+    "setup": "(define anchor 42)",
+    "expression": "(syntax-case (datum->syntax #'ctx '(a)) () ((a . tail) (syntax->datum #'tail)))",
+    "unchanged": "(= anchor 42)",
+    "expected": "(equal? published '())"
+  },
+  "syntax_tail_nonempty": {
+    "setup": "(define anchor 42)",
+    "expression": "(syntax-case (datum->syntax #'ctx '(a b c)) () ((a . tail) (syntax->datum #'tail)))",
+    "unchanged": "(= anchor 42)",
+    "expected": "(equal? published '(b c))"
+  },
+  "duplex_cookie": {
+    "setup": "(define anchor 42) (define (open-duplex) (make-custom-textual-input/output-port \"marked\" (lambda (b i n) (string-set! b i #\\x) 1) (lambda (b i n) n) (lambda () 'original) (lambda (cookie) (assert (eq? cookie 'original))) #f))",
+    "expression": "(let ((p (open-duplex))) (lookahead-char p) (let ((mark (port-position p))) (set-port-position! p mark) (get-char p)))",
+    "unchanged": "(= anchor 42)",
+    "expected": "(char=? published #\\x)"
+  },
+  "custom_binary_write": {
+    "setup": "(define anchor 42) (define (emit) (let* ((result (make-bytevector 2)) (index 0) (out (make-custom-binary-output-port \"sink\" (lambda (b i n) (bytevector-copy! b i result index n) (set! index (+ index n)) n) #f #f #f)) (text (transcoded-port out (make-transcoder (utf-8-codec))))) (put-char text #\\λ) (flush-output-port text) result))",
+    "expression": "(emit)",
+    "unchanged": "(= anchor 42)",
+    "expected": "(equal? published #vu8(206 187))"
+  },
+  "custom_binary_join": {
+    "setup": "(define input #vu8(41 42 43)) (define (open-source) (let ((pos 0)) (make-custom-binary-input-port \"bytes\" (lambda (b i n) (let ((count (min (- 3 pos) n))) (bytevector-copy! input pos b i count) (set! pos (+ pos count)) count)) #f #f #f)))",
+    "expression": "(get-bytevector-n (open-source) 3)",
+    "unchanged": "(equal? input #vu8(41 42 43))",
+    "expected": "(equal? published input)"
   }
 }

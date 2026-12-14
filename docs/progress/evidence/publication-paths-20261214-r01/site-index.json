@@ -1,0 +1,5329 @@
+{
+  "counts": {
+    "直接定位": 198,
+    "内部委托": 2,
+    "经同一函数发布": 20,
+    "生成函数体": 21,
+    "独立专项待核对": 14
+  },
+  "trials": 524,
+  "cases": 98,
+  "sites": [
+    {
+      "site": 0,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/casing.rs",
+        178,
+        32,
+        180,
+        82,
+        "casing::<impl at crates/scheme/src/casing.rs:120:1: 120:12>::advance"
+      ],
+      "cases": [
+        "case_convert"
+      ],
+      "calls": []
+    },
+    {
+      "site": 1,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/codecs.rs",
+        107,
+        9,
+        107,
+        52,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 2,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/codecs.rs",
+        108,
+        9,
+        108,
+        50,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 3,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/codecs.rs",
+        109,
+        9,
+        109,
+        51,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 4,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/codecs.rs",
+        111,
+        18,
+        116,
+        8,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 5,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/codecs.rs",
+        470,
+        13,
+        475,
+        16,
+        "codecs::call_retained"
+      ],
+      "cases": [
+        "custom_binary_write",
+        "port_transcoder",
+        "transcoder_write"
+      ],
+      "calls": []
+    },
+    {
+      "site": 6,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/codecs.rs",
+        509,
+        13,
+        509,
+        53,
+        "codecs::call_retained"
+      ],
+      "cases": [
+        "decode_transcoder"
+      ],
+      "calls": []
+    },
+    {
+      "site": 7,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/codecs.rs",
+        551,
+        13,
+        551,
+        57,
+        "codecs::call_retained"
+      ],
+      "cases": [
+        "encode_transcoder"
+      ],
+      "calls": []
+    },
+    {
+      "site": 8,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/compiler/expansion.rs",
+        666,
+        27,
+        669,
+        15,
+        "expansion::<impl at crates/scheme/src/compiler/expansion.rs:562:1: 562:18>::procedural_transformer::{closure#0}"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 9,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/compiler/expansion.rs",
+        732,
+        28,
+        732,
+        71,
+        "expansion::<impl at crates/scheme/src/compiler/expansion.rs:562:1: 562:18>::apply_transformer::{closure#1}"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 10,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/conditions.rs",
+        457,
+        20,
+        457,
+        67,
+        "conditions::<impl at crates/scheme/src/conditions.rs:389:1: 389:8>::finish_failure_condition"
+      ],
+      "cases": [
+        "arithmetic_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 11,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/container_fill.rs",
+        103,
+        28,
+        103,
+        48,
+        "container_fill::<impl at crates/scheme/src/container_fill.rs:40:1: 40:19>::advance::{closure#2}"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "duplex_cookie",
+        "make_bytes",
+        "make_string"
+      ],
+      "calls": []
+    },
+    {
+      "site": 12,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/custom_join.rs",
+        145,
+        32,
+        145,
+        53,
+        "custom_join::<impl at crates/scheme/src/custom_join.rs:46:1: 46:15>::advance"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_join_text"
+      ],
+      "calls": []
+    },
+    {
+      "site": 13,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/custom_ports.rs",
+        97,
+        16,
+        97,
+        46,
+        "custom_ports::call_retained"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_vector_reader",
+        "duplex_cookie"
+      ],
+      "calls": []
+    },
+    {
+      "site": 14,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/custom_ports.rs",
+        222,
+        17,
+        227,
+        19,
+        "custom_ports::call_retained"
+      ],
+      "cases": [
+        "custom_port_position"
+      ],
+      "calls": []
+    },
+    {
+      "site": 15,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/enumerations.rs",
+        163,
+        13,
+        163,
+        69,
+        "enumerations::call_retained::{closure#0}"
+      ],
+      "cases": [
+        "build_full",
+        "enumeration",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 16,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/enumerations.rs",
+        189,
+        13,
+        192,
+        15,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_subset",
+        "file_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 17,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/enumerations.rs",
+        216,
+        30,
+        216,
+        79,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_list"
+      ],
+      "calls": []
+    },
+    {
+      "site": 18,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/enumerations.rs",
+        233,
+        13,
+        236,
+        15,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_complement"
+      ],
+      "calls": []
+    },
+    {
+      "site": 19,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/enumerations.rs",
+        258,
+        13,
+        261,
+        15,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_combine",
+        "enum_project"
+      ],
+      "calls": []
+    },
+    {
+      "site": 20,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/evaluation.rs",
+        237,
+        27,
+        237,
+        70,
+        "evaluation::call_retained"
+      ],
+      "cases": [
+        "bad_eval"
+      ],
+      "calls": []
+    },
+    {
+      "site": 21,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/evaluation.rs",
+        250,
+        15,
+        253,
+        7,
+        "evaluation::call_retained"
+      ],
+      "cases": [
+        "eval_expression"
+      ],
+      "calls": []
+    },
+    {
+      "site": 22,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/evaluation.rs",
+        254,
+        19,
+        254,
+        67,
+        "evaluation::call_retained"
+      ],
+      "cases": [
+        "eval_expression"
+      ],
+      "calls": []
+    },
+    {
+      "site": 23,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/evaluation.rs",
+        277,
+        19,
+        280,
+        11,
+        "compiled_environment_result::{closure#0}"
+      ],
+      "cases": [
+        "environment"
+      ],
+      "calls": []
+    },
+    {
+      "site": 24,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/evaluation.rs",
+        281,
+        23,
+        281,
+        71,
+        "compiled_environment_result::{closure#0}"
+      ],
+      "cases": [
+        "environment"
+      ],
+      "calls": []
+    },
+    {
+      "site": 25,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/files.rs",
+        486,
+        5,
+        486,
+        48,
+        "file_message"
+      ],
+      "cases": [
+        "file_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 26,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/hashtables.rs",
+        175,
+        9,
+        175,
+        50,
+        "hashtables::enumerate::{closure#0}"
+      ],
+      "cases": [
+        "table_entries"
+      ],
+      "calls": []
+    },
+    {
+      "site": 27,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/hashtables.rs",
+        407,
+        16,
+        413,
+        12,
+        "hashtables::call_retained"
+      ],
+      "cases": [
+        "hashtable"
+      ],
+      "calls": []
+    },
+    {
+      "site": 28,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/hashtables.rs",
+        450,
+        17,
+        450,
+        61,
+        "hashtables::call_retained"
+      ],
+      "cases": [
+        "equivalence_table"
+      ],
+      "calls": []
+    },
+    {
+      "site": 29,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/heap.rs",
+        674,
+        22,
+        674,
+        40,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::extract_port_output"
+      ],
+      "cases": [
+        "byte_output",
+        "text_output",
+        "transcoder_write"
+      ],
+      "calls": []
+    },
+    {
+      "site": 30,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/integer_list_bytes.rs",
+        113,
+        17,
+        113,
+        63,
+        "integer_list_bytes::<impl at crates/scheme/src/integer_list_bytes.rs:22:1: 22:22>::advance"
+      ],
+      "cases": [
+        "integer_octets"
+      ],
+      "calls": []
+    },
+    {
+      "site": 31,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/normalization.rs",
+        152,
+        32,
+        152,
+        75,
+        "normalization::<impl at crates/scheme/src/normalization.rs:38:1: 38:19>::advance"
+      ],
+      "cases": [
+        "long_normalize",
+        "normalize"
+      ],
+      "calls": []
+    },
+    {
+      "site": 32,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/normalization.rs",
+        177,
+        9,
+        178,
+        76,
+        "normalization::<impl at crates/scheme/src/normalization.rs:38:1: 38:19>::finish"
+      ],
+      "cases": [
+        "normalized_decomposition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 33,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/number_text.rs",
+        184,
+        9,
+        188,
+        15,
+        "number_text::<impl at crates/scheme/src/number_text.rs:121:1: 121:17>::advance"
+      ],
+      "cases": [
+        "large_decimal_text"
+      ],
+      "calls": []
+    },
+    {
+      "site": 34,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/number_text/radix.rs",
+        163,
+        9,
+        164,
+        76,
+        "radix::<impl at crates/scheme/src/number_text/radix.rs:79:1: 79:15>::advance"
+      ],
+      "cases": [
+        "large_radix_text"
+      ],
+      "calls": []
+    },
+    {
+      "site": 35,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/port_token.rs",
+        108,
+        39,
+        112,
+        12,
+        "port_token::call"
+      ],
+      "cases": [
+        "custom_octets_reader",
+        "custom_vector_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 36,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        61,
+        33,
+        61,
+        91,
+        "ports::<impl at crates/scheme/src/ports.rs:56:1: 56:14>::capture"
+      ],
+      "cases": [
+        "duplex_cookie"
+      ],
+      "calls": []
+    },
+    {
+      "site": 37,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        447,
+        9,
+        453,
+        11,
+        "result_data"
+      ],
+      "cases": [
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "text_port"
+      ],
+      "calls": []
+    },
+    {
+      "site": 38,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        455,
+        9,
+        458,
+        11,
+        "result_data"
+      ],
+      "cases": [
+        "byte_port",
+        "custom_binary_join",
+        "custom_binary_write",
+        "read_all_bytes"
+      ],
+      "calls": []
+    },
+    {
+      "site": 39,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        623,
+        5,
+        623,
+        35,
+        "standard"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "transcoded_standard",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 40,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        696,
+        16,
+        696,
+        59,
+        "lexical_failure"
+      ],
+      "cases": [
+        "read_lexical_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 41,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        808,
+        9,
+        808,
+        53,
+        "transcode"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "custom_binary_write",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "transcoded_standard",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 42,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        812,
+        18,
+        812,
+        48,
+        "transcode"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "custom_binary_write",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "transcoded_input",
+        "transcoded_standard",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 43,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1033,
+        21,
+        1035,
+        75,
+        "ports::<impl at crates/scheme/src/ports.rs:952:1: 952:16>::advance"
+      ],
+      "cases": [
+        "line_port"
+      ],
+      "calls": []
+    },
+    {
+      "site": 44,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1242,
+        26,
+        1242,
+        72,
+        "transcoded_call"
+      ],
+      "cases": [
+        "custom_binary_write"
+      ],
+      "calls": []
+    },
+    {
+      "site": 45,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1436,
+        22,
+        1439,
+        11,
+        "reader_call"
+      ],
+      "cases": [
+        "custom_octets_reader",
+        "custom_vector_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 46,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1518,
+        44,
+        1518,
+        86,
+        "reader_call"
+      ],
+      "cases": [
+        "custom_vector_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 47,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1538,
+        21,
+        1538,
+        66,
+        "reader_call"
+      ],
+      "cases": [
+        "custom_octets_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 48,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1721,
+        21,
+        1723,
+        76,
+        "ports::call_retained"
+      ],
+      "cases": [
+        "bytes_port_read",
+        "open_text_input",
+        "read_lexical_condition",
+        "vector_port_read"
+      ],
+      "calls": []
+    },
+    {
+      "site": 49,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1738,
+        21,
+        1743,
+        16,
+        "ports::call_retained"
+      ],
+      "cases": [
+        "text_output_pair",
+        "transcoder_write"
+      ],
+      "calls": []
+    },
+    {
+      "site": 50,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/ports.rs",
+        1913,
+        32,
+        1918,
+        23,
+        "ports::call_retained"
+      ],
+      "cases": [
+        "duplex_cookie"
+      ],
+      "calls": []
+    },
+    {
+      "site": 51,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives.rs",
+        637,
+        13,
+        637,
+        55,
+        "primitives::call_retained"
+      ],
+      "cases": [
+        "decimal_text",
+        "radix_text"
+      ],
+      "calls": []
+    },
+    {
+      "site": 52,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives.rs",
+        737,
+        13,
+        738,
+        71,
+        "primitives::call_retained"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "pair",
+        "table_entries",
+        "text_output_pair"
+      ],
+      "calls": []
+    },
+    {
+      "site": 53,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/bytevector_copy.rs",
+        45,
+        25,
+        47,
+        83,
+        "bytevector_copy::<impl at crates/scheme/src/primitives/bytevector_copy.rs:14:1: 14:20>::advance"
+      ],
+      "cases": [
+        "bytes_copy"
+      ],
+      "calls": []
+    },
+    {
+      "site": 54,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/list_append.rs",
+        109,
+        29,
+        111,
+        75,
+        "list_append::<impl at crates/scheme/src/primitives/list_append.rs:21:1: 21:16>::advance"
+      ],
+      "cases": [
+        "append_lists"
+      ],
+      "calls": []
+    },
+    {
+      "site": 55,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/list_conversion.rs",
+        141,
+        17,
+        141,
+        38,
+        "list_conversion::<impl at crates/scheme/src/primitives/list_conversion.rs:25:1: 25:20>::advance"
+      ],
+      "cases": [
+        "list_chars",
+        "list_octets"
+      ],
+      "calls": []
+    },
+    {
+      "site": 56,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/list_copy.rs",
+        141,
+        29,
+        143,
+        78,
+        "list_copy::<impl at crates/scheme/src/primitives/list_copy.rs:24:1: 24:14>::advance"
+      ],
+      "cases": [
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "reverse_list"
+      ],
+      "calls": []
+    },
+    {
+      "site": 57,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/sequence_list.rs",
+        124,
+        17,
+        125,
+        75,
+        "sequence_list::<impl at crates/scheme/src/primitives/sequence_list.rs:27:1: 27:18>::advance"
+      ],
+      "cases": [
+        "octets_list",
+        "vector_list"
+      ],
+      "calls": []
+    },
+    {
+      "site": 58,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/string_append.rs",
+        37,
+        28,
+        37,
+        71,
+        "string_append::<impl at crates/scheme/src/primitives/string_append.rs:18:1: 18:18>::advance"
+      ],
+      "cases": [
+        "string_append"
+      ],
+      "calls": []
+    },
+    {
+      "site": 59,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/string_constructor.rs",
+        42,
+        13,
+        42,
+        55,
+        "string_constructor::<impl at crates/scheme/src/primitives/string_constructor.rs:14:1: 14:23>::advance"
+      ],
+      "cases": [
+        "string_constructor"
+      ],
+      "calls": []
+    },
+    {
+      "site": 60,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/string_copy.rs",
+        55,
+        20,
+        55,
+        62,
+        "string_copy::<impl at crates/scheme/src/primitives/string_copy.rs:17:1: 17:16>::advance"
+      ],
+      "cases": [
+        "copy_string"
+      ],
+      "calls": []
+    },
+    {
+      "site": 61,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/primitives/symbol_text.rs",
+        49,
+        24,
+        51,
+        75,
+        "symbol_text::<impl at crates/scheme/src/primitives/symbol_text.rs:17:1: 17:16>::advance"
+      ],
+      "cases": [
+        "symbol_name"
+      ],
+      "calls": []
+    },
+    {
+      "site": 62,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/programs.rs",
+        116,
+        30,
+        116,
+        72,
+        "programs::<impl at crates/scheme/src/programs.rs:80:1: 80:17>::advance"
+      ],
+      "cases": [
+        "process_arguments"
+      ],
+      "calls": []
+    },
+    {
+      "site": 63,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/programs.rs",
+        117,
+        29,
+        119,
+        74,
+        "programs::<impl at crates/scheme/src/programs.rs:80:1: 80:17>::advance"
+      ],
+      "cases": [
+        "process_arguments"
+      ],
+      "calls": []
+    },
+    {
+      "site": 64,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/promises.rs",
+        32,
+        16,
+        35,
+        11,
+        "promises::call_retained"
+      ],
+      "cases": [
+        "promise"
+      ],
+      "calls": []
+    },
+    {
+      "site": 65,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/records.rs",
+        310,
+        5,
+        314,
+        7,
+        "make_rcd"
+      ],
+      "cases": [
+        "record_descriptor"
+      ],
+      "calls": []
+    },
+    {
+      "site": 66,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/records.rs",
+        462,
+        13,
+        462,
+        50,
+        "records::call_retained"
+      ],
+      "cases": [
+        "native_predicate"
+      ],
+      "calls": []
+    },
+    {
+      "site": 67,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/records.rs",
+        490,
+        13,
+        490,
+        50,
+        "records::call_retained"
+      ],
+      "cases": [
+        "condition_predicate"
+      ],
+      "calls": []
+    },
+    {
+      "site": 68,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/references.rs",
+        109,
+        21,
+        109,
+        70,
+        "references::<impl at crates/scheme/src/references.rs:105:1: 105:8>::import_reference"
+      ],
+      "cases": [
+        "host_reference"
+      ],
+      "calls": []
+    },
+    {
+      "site": 69,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax.rs",
+        995,
+        13,
+        995,
+        55,
+        "syntax::strip"
+      ],
+      "cases": [
+        "vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 70,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax.rs",
+        1019,
+        17,
+        1019,
+        59,
+        "strip_datum"
+      ],
+      "cases": [
+        "wrapped_vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 71,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax.rs",
+        1217,
+        5,
+        1220,
+        10,
+        "syntax::child"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 72,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax.rs",
+        1260,
+        5,
+        1263,
+        10,
+        "temporary_identifier"
+      ],
+      "cases": [
+        "generated_identifiers"
+      ],
+      "calls": []
+    },
+    {
+      "site": 73,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax.rs",
+        1426,
+        17,
+        1429,
+        22,
+        "syntax::call_retained"
+      ],
+      "cases": [
+        "macro_datum",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty"
+      ],
+      "calls": []
+    },
+    {
+      "site": 74,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax.rs",
+        1456,
+        13,
+        1456,
+        69,
+        "syntax::call_retained"
+      ],
+      "cases": [
+        "variable_transformer"
+      ],
+      "calls": []
+    },
+    {
+      "site": 75,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax/matching.rs",
+        759,
+        21,
+        766,
+        26,
+        "matching::<impl at crates/scheme/src/syntax/matching.rs:728:1: 728:16>::materialize"
+      ],
+      "cases": [
+        "syntax_tail_nonempty"
+      ],
+      "calls": []
+    },
+    {
+      "site": 76,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax/matching.rs",
+        770,
+        21,
+        773,
+        26,
+        "matching::<impl at crates/scheme/src/syntax/matching.rs:728:1: 728:16>::materialize"
+      ],
+      "cases": [
+        "syntax_tail_empty"
+      ],
+      "calls": []
+    },
+    {
+      "site": 77,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax/matching.rs",
+        1183,
+        34,
+        1183,
+        86,
+        "matching::render"
+      ],
+      "cases": [
+        "macro_splice",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern",
+        "wrapped_vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 78,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/syntax/matching.rs",
+        1203,
+        25,
+        1203,
+        65,
+        "matching::render"
+      ],
+      "cases": [
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 79,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/utf_conversion.rs",
+        149,
+        9,
+        149,
+        30,
+        "utf_conversion::<impl at crates/scheme/src/utf_conversion.rs:32:1: 32:19>::advance"
+      ],
+      "cases": [
+        "utf_decode",
+        "utf_encode"
+      ],
+      "calls": []
+    },
+    {
+      "site": 80,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        1048,
+        27,
+        1051,
+        15,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::stage_library_initializers::{closure#0}"
+      ],
+      "cases": [
+        "library_batch"
+      ],
+      "calls": []
+    },
+    {
+      "site": 81,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        1145,
+        35,
+        1148,
+        19,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::invoke_library"
+      ],
+      "cases": [
+        "library_fallback"
+      ],
+      "calls": []
+    },
+    {
+      "site": 82,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        1387,
+        22,
+        1390,
+        11,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::build"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 83,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        1443,
+        18,
+        1443,
+        41,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::build"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 84,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        1571,
+        21,
+        1574,
+        11,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::build"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 85,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3181,
+        29,
+        3181,
+        70,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::step"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern",
+        "wrapped_vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 86,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3330,
+        25,
+        3333,
+        19,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::step"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "build_base",
+        "build_full",
+        "callcc",
+        "case_lambda",
+        "closure",
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "equivalence_table",
+        "file_condition",
+        "macro_datum",
+        "macro_splice",
+        "promise",
+        "read_lexical_condition",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "table_entries",
+        "text_output_pair",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 87,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3425,
+        33,
+        3427,
+        84,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::invoke::{closure#0}"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "callcc",
+        "file_condition",
+        "read_lexical_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 88,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3675,
+        9,
+        3675,
+        43,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::num"
+      ],
+      "cases": [
+        "append_lists",
+        "byte_port",
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "equivalence_table",
+        "eval_expression",
+        "file_condition",
+        "integer_octets",
+        "large_radix_text",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "make_bytes",
+        "make_vector",
+        "octets_list",
+        "radix_text",
+        "record_instance",
+        "report_environment",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "table_entries",
+        "text_port",
+        "vector_pattern",
+        "vector_port_read",
+        "vector_values"
+      ],
+      "calls": []
+    },
+    {
+      "site": 89,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3685,
+        20,
+        3687,
+        67,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::list"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "generated_identifiers",
+        "macro_datum",
+        "macro_splice",
+        "record_instance",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 90,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3765,
+        17,
+        3765,
+        64,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::import_datum"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "literal_vector"
+      ],
+      "calls": []
+    },
+    {
+      "site": 91,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3774,
+        17,
+        3774,
+        68,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::import_datum"
+      ],
+      "cases": [
+        "bytes_port_read",
+        "literal_vector"
+      ],
+      "calls": []
+    },
+    {
+      "site": 92,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc",
+        "crates/scheme/src/vm.rs",
+        3795,
+        30,
+        3795,
+        83,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::import_datum"
+      ],
+      "cases": [
+        "append_lists",
+        "bad_eval",
+        "build_full",
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "enum_subset",
+        "environment",
+        "eval_expression",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "record_type",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 93,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/conditions.rs",
+        392,
+        23,
+        392,
+        60,
+        "conditions::<impl at crates/scheme/src/conditions.rs:389:1: 389:8>::compound_condition"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "compound_condition",
+        "file_condition",
+        "read_lexical_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 94,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/conditions.rs",
+        407,
+        27,
+        407,
+        64,
+        "conditions::<impl at crates/scheme/src/conditions.rs:389:1: 389:8>::condition::{closure#0}"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "condition",
+        "file_condition",
+        "read_lexical_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 95,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/evaluation.rs",
+        272,
+        25,
+        272,
+        60,
+        "compiled_environment_result::{closure#0}"
+      ],
+      "cases": [
+        "environment"
+      ],
+      "calls": []
+    },
+    {
+      "site": 96,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/evaluation.rs",
+        296,
+        21,
+        296,
+        56,
+        "environment_result::{closure#0}"
+      ],
+      "cases": [
+        "report_environment"
+      ],
+      "calls": []
+    },
+    {
+      "site": 97,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/hashtables.rs",
+        189,
+        17,
+        189,
+        52,
+        "publish_table"
+      ],
+      "cases": [
+        "table_copy"
+      ],
+      "calls": []
+    },
+    {
+      "site": 98,
+      "category": "内部委托",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/heap.rs",
+        320,
+        9,
+        320,
+        41,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::alloc"
+      ],
+      "cases": [
+        "append_lists",
+        "arithmetic_condition",
+        "bad_eval",
+        "build_base",
+        "build_full",
+        "byte_output",
+        "byte_port",
+        "bytes_copy",
+        "bytes_port_read",
+        "callcc",
+        "case_convert",
+        "case_lambda",
+        "closure",
+        "condition_predicate",
+        "copy_string",
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_port_position",
+        "custom_vector_reader",
+        "decimal_text",
+        "decode_transcoder",
+        "duplex_cookie",
+        "encode_transcoder",
+        "enum_combine",
+        "enum_complement",
+        "enum_list",
+        "enum_project",
+        "enum_subset",
+        "enumeration",
+        "environment",
+        "equivalence_table",
+        "eval_expression",
+        "file_condition",
+        "generated_identifiers",
+        "hashtable",
+        "host_reference",
+        "integer_octets",
+        "large_decimal_text",
+        "large_radix_text",
+        "library_batch",
+        "library_fallback",
+        "line_port",
+        "list_chars",
+        "list_octets",
+        "literal_vector",
+        "long_normalize",
+        "macro_datum",
+        "macro_splice",
+        "make_bytes",
+        "make_string",
+        "make_vector",
+        "native_predicate",
+        "normalize",
+        "normalized_decomposition",
+        "octets_list",
+        "open_text_input",
+        "pair",
+        "port_transcoder",
+        "process_arguments",
+        "promise",
+        "radix_text",
+        "read_all_bytes",
+        "read_lexical_condition",
+        "record_descriptor",
+        "record_instance",
+        "record_type",
+        "report_environment",
+        "reverse_list",
+        "string_append",
+        "string_constructor",
+        "symbol_name",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "table_entries",
+        "text_output",
+        "text_output_pair",
+        "text_port",
+        "transcoded_input",
+        "transcoded_standard",
+        "transcoder_write",
+        "utf_decode",
+        "utf_encode",
+        "variable_transformer",
+        "vector_list",
+        "vector_pattern",
+        "vector_port_read",
+        "vector_strip",
+        "vector_values",
+        "wrapped_vector_strip"
+      ],
+      "calls": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92
+      ]
+    },
+    {
+      "site": 99,
+      "category": "内部委托",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/heap.rs",
+        366,
+        22,
+        366,
+        54,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::alloc_vector"
+      ],
+      "cases": [
+        "build_full",
+        "enumeration",
+        "equal_keys",
+        "list_vector",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "make_vector",
+        "record_fields",
+        "record_type",
+        "table_entries",
+        "vector_pattern",
+        "vector_port_read",
+        "vector_values"
+      ],
+      "calls": [
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111
+      ]
+    },
+    {
+      "site": 100,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/records.rs",
+        269,
+        21,
+        269,
+        56,
+        "make_type::{closure#0}"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "record_type",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 101,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/records.rs",
+        522,
+        31,
+        522,
+        66,
+        "records::call_retained::{closure#1}"
+      ],
+      "cases": [
+        "record_instance"
+      ],
+      "calls": []
+    },
+    {
+      "site": 102,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/vm/construction.rs",
+        77,
+        25,
+        77,
+        62,
+        "construction::<impl at crates/scheme/src/vm/construction.rs:64:1: 64:8>::case_closure::{closure#0}"
+      ],
+      "cases": [
+        "build_full",
+        "case_lambda",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 103,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_retained",
+        "crates/scheme/src/vm/construction.rs",
+        92,
+        22,
+        92,
+        59,
+        "construction::<impl at crates/scheme/src/vm/construction.rs:64:1: 64:8>::publish_environment"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "build_full",
+        "byte_output",
+        "callcc",
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "enum_subset",
+        "environment",
+        "equivalence_table",
+        "eval_expression",
+        "file_condition",
+        "hashtable",
+        "macro_datum",
+        "macro_splice",
+        "read_lexical_condition",
+        "record_instance",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "table_entries",
+        "text_output",
+        "text_output_pair",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 104,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/container_fill.rs",
+        91,
+        21,
+        91,
+        65,
+        "container_fill::<impl at crates/scheme/src/container_fill.rs:40:1: 40:19>::advance"
+      ],
+      "cases": [
+        "make_vector"
+      ],
+      "calls": []
+    },
+    {
+      "site": 105,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/enumerations.rs",
+        162,
+        28,
+        162,
+        67,
+        "enumerations::call_retained::{closure#0}"
+      ],
+      "cases": [
+        "build_full",
+        "enumeration",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 106,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/hashtables.rs",
+        169,
+        20,
+        169,
+        57,
+        "hashtables::enumerate::{closure#0}"
+      ],
+      "cases": [
+        "equal_keys",
+        "table_entries"
+      ],
+      "calls": []
+    },
+    {
+      "site": 107,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/hashtables.rs",
+        173,
+        22,
+        173,
+        61,
+        "hashtables::enumerate::{closure#0}"
+      ],
+      "cases": [
+        "table_entries"
+      ],
+      "calls": []
+    },
+    {
+      "site": 108,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/primitives.rs",
+        795,
+        21,
+        795,
+        50,
+        "primitives::call_retained"
+      ],
+      "cases": [
+        "macro_splice",
+        "vector_values"
+      ],
+      "calls": []
+    },
+    {
+      "site": 109,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/primitives/list_copy.rs",
+        151,
+        41,
+        151,
+        77,
+        "list_copy::<impl at crates/scheme/src/primitives/list_copy.rs:24:1: 24:14>::advance"
+      ],
+      "cases": [
+        "list_vector"
+      ],
+      "calls": []
+    },
+    {
+      "site": 110,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/records.rs",
+        570,
+        37,
+        570,
+        76,
+        "records::call_retained::{closure#6}"
+      ],
+      "cases": [
+        "record_fields"
+      ],
+      "calls": []
+    },
+    {
+      "site": 111,
+      "category": "直接定位",
+      "location": [
+        "堆入口",
+        "alloc_vector",
+        "crates/scheme/src/vm.rs",
+        3779,
+        30,
+        3781,
+        79,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::import_datum"
+      ],
+      "cases": [
+        "literal_vector",
+        "record_type",
+        "vector_pattern",
+        "vector_port_read"
+      ],
+      "calls": []
+    },
+    {
+      "site": 112,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/codecs.rs",
+        551,
+        27,
+        551,
+        56,
+        "codecs::call_retained"
+      ],
+      "cases": [
+        "encode_transcoder"
+      ],
+      "calls": []
+    },
+    {
+      "site": 113,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/container_fill.rs",
+        101,
+        26,
+        101,
+        85,
+        "container_fill::<impl at crates/scheme/src/container_fill.rs:40:1: 40:19>::advance::{closure#1}"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "make_bytes"
+      ],
+      "calls": [
+        11
+      ]
+    },
+    {
+      "site": 114,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/custom_join.rs",
+        143,
+        39,
+        143,
+        83,
+        "custom_join::<impl at crates/scheme/src/custom_join.rs:46:1: 46:15>::advance"
+      ],
+      "cases": [
+        "custom_binary_join"
+      ],
+      "calls": [
+        12
+      ]
+    },
+    {
+      "site": 115,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/heap.rs",
+        49,
+        5,
+        49,
+        15,
+        "heap::Object::Bytevector"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 116,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/heap.rs",
+        645,
+        13,
+        645,
+        49,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::extract_port_output"
+      ],
+      "cases": [
+        "byte_output",
+        "transcoder_write"
+      ],
+      "calls": [
+        29
+      ]
+    },
+    {
+      "site": 117,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/integer_list_bytes.rs",
+        113,
+        31,
+        113,
+        62,
+        "integer_list_bytes::<impl at crates/scheme/src/integer_list_bytes.rs:22:1: 22:22>::advance"
+      ],
+      "cases": [
+        "integer_octets"
+      ],
+      "calls": []
+    },
+    {
+      "site": 118,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/ports.rs",
+        455,
+        23,
+        458,
+        10,
+        "result_data"
+      ],
+      "cases": [
+        "byte_port",
+        "custom_binary_join",
+        "custom_binary_write",
+        "read_all_bytes"
+      ],
+      "calls": []
+    },
+    {
+      "site": 119,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/ports.rs",
+        1242,
+        40,
+        1242,
+        71,
+        "transcoded_call"
+      ],
+      "cases": [
+        "custom_binary_write"
+      ],
+      "calls": []
+    },
+    {
+      "site": 120,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/ports.rs",
+        1538,
+        35,
+        1538,
+        65,
+        "reader_call"
+      ],
+      "cases": [
+        "custom_octets_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 121,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/primitives/bytevector_copy.rs",
+        47,
+        24,
+        47,
+        82,
+        "bytevector_copy::<impl at crates/scheme/src/primitives/bytevector_copy.rs:14:1: 14:20>::advance"
+      ],
+      "cases": [
+        "bytes_copy"
+      ],
+      "calls": []
+    },
+    {
+      "site": 122,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/primitives/list_conversion.rs",
+        139,
+        38,
+        139,
+        87,
+        "list_conversion::<impl at crates/scheme/src/primitives/list_conversion.rs:25:1: 25:20>::advance"
+      ],
+      "cases": [
+        "list_octets"
+      ],
+      "calls": [
+        55
+      ]
+    },
+    {
+      "site": 123,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/utf_conversion.rs",
+        138,
+        17,
+        138,
+        63,
+        "utf_conversion::<impl at crates/scheme/src/utf_conversion.rs:32:1: 32:19>::advance"
+      ],
+      "cases": [
+        "utf_encode"
+      ],
+      "calls": [
+        79
+      ]
+    },
+    {
+      "site": 124,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Bytevector",
+        "crates/scheme/src/vm.rs",
+        3774,
+        33,
+        3774,
+        67,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::import_datum"
+      ],
+      "cases": [
+        "bytes_port_read",
+        "literal_vector"
+      ],
+      "calls": []
+    },
+    {
+      "site": 125,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "CaseClosure",
+        "crates/scheme/src/heap.rs",
+        54,
+        5,
+        54,
+        16,
+        "heap::Object::CaseClosure"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 126,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "CaseClosure",
+        "crates/scheme/src/vm/construction.rs",
+        76,
+        30,
+        76,
+        80,
+        "construction::<impl at crates/scheme/src/vm/construction.rs:64:1: 64:8>::case_closure::{closure#0}"
+      ],
+      "cases": [
+        "build_full",
+        "case_lambda",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": [
+        102
+      ]
+    },
+    {
+      "site": 127,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Closure",
+        "crates/scheme/src/compiler/expansion.rs",
+        666,
+        41,
+        669,
+        14,
+        "expansion::<impl at crates/scheme/src/compiler/expansion.rs:562:1: 562:18>::procedural_transformer::{closure#0}"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 128,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Closure",
+        "crates/scheme/src/evaluation.rs",
+        254,
+        33,
+        254,
+        66,
+        "evaluation::call_retained"
+      ],
+      "cases": [
+        "eval_expression"
+      ],
+      "calls": []
+    },
+    {
+      "site": 129,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Closure",
+        "crates/scheme/src/evaluation.rs",
+        281,
+        37,
+        281,
+        70,
+        "compiled_environment_result::{closure#0}"
+      ],
+      "cases": [
+        "environment"
+      ],
+      "calls": []
+    },
+    {
+      "site": 130,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Closure",
+        "crates/scheme/src/vm.rs",
+        1048,
+        43,
+        1051,
+        14,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::stage_library_initializers::{closure#0}"
+      ],
+      "cases": [
+        "library_batch"
+      ],
+      "calls": []
+    },
+    {
+      "site": 131,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Closure",
+        "crates/scheme/src/vm.rs",
+        1145,
+        51,
+        1148,
+        18,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::invoke_library"
+      ],
+      "cases": [
+        "library_fallback"
+      ],
+      "calls": []
+    },
+    {
+      "site": 132,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Closure",
+        "crates/scheme/src/vm.rs",
+        3330,
+        41,
+        3333,
+        18,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::step"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "build_base",
+        "build_full",
+        "callcc",
+        "case_lambda",
+        "closure",
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "equivalence_table",
+        "file_condition",
+        "macro_datum",
+        "macro_splice",
+        "promise",
+        "read_lexical_condition",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "table_entries",
+        "text_output_pair",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 133,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Codec",
+        "crates/scheme/src/codecs.rs",
+        107,
+        23,
+        107,
+        51,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 134,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Codec",
+        "crates/scheme/src/codecs.rs",
+        108,
+        23,
+        108,
+        49,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 135,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Codec",
+        "crates/scheme/src/codecs.rs",
+        109,
+        23,
+        109,
+        50,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 136,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Codec",
+        "crates/scheme/src/heap.rs",
+        74,
+        5,
+        74,
+        10,
+        "heap::Object::Codec"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 137,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Condition",
+        "crates/scheme/src/conditions.rs",
+        391,
+        26,
+        391,
+        50,
+        "conditions::<impl at crates/scheme/src/conditions.rs:389:1: 389:8>::compound_condition"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "compound_condition",
+        "file_condition",
+        "read_lexical_condition"
+      ],
+      "calls": [
+        93
+      ]
+    },
+    {
+      "site": 138,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Condition",
+        "crates/scheme/src/heap.rs",
+        68,
+        5,
+        68,
+        14,
+        "heap::Object::Condition"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 139,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "ConstructorDescriptor",
+        "crates/scheme/src/records.rs",
+        310,
+        19,
+        314,
+        6,
+        "make_rcd"
+      ],
+      "cases": [
+        "record_descriptor"
+      ],
+      "calls": []
+    },
+    {
+      "site": 140,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Continuation",
+        "crates/scheme/src/heap.rs",
+        59,
+        5,
+        59,
+        17,
+        "heap::Object::Continuation"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 141,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Continuation",
+        "crates/scheme/src/vm.rs",
+        3427,
+        36,
+        3427,
+        83,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::invoke::{closure#0}"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "callcc",
+        "file_condition",
+        "read_lexical_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 142,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Enumeration",
+        "crates/scheme/src/enumerations.rs",
+        163,
+        27,
+        163,
+        68,
+        "enumerations::call_retained::{closure#0}"
+      ],
+      "cases": [
+        "build_full",
+        "enumeration",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 143,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Enumeration",
+        "crates/scheme/src/enumerations.rs",
+        189,
+        27,
+        192,
+        14,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_subset",
+        "file_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 144,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Enumeration",
+        "crates/scheme/src/enumerations.rs",
+        233,
+        27,
+        236,
+        14,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_complement"
+      ],
+      "calls": []
+    },
+    {
+      "site": 145,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Enumeration",
+        "crates/scheme/src/enumerations.rs",
+        258,
+        27,
+        261,
+        14,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_combine",
+        "enum_project"
+      ],
+      "calls": []
+    },
+    {
+      "site": 146,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Env",
+        "crates/scheme/src/evaluation.rs",
+        250,
+        29,
+        253,
+        6,
+        "evaluation::call_retained"
+      ],
+      "cases": [
+        "eval_expression"
+      ],
+      "calls": []
+    },
+    {
+      "site": 147,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Env",
+        "crates/scheme/src/evaluation.rs",
+        277,
+        33,
+        280,
+        10,
+        "compiled_environment_result::{closure#0}"
+      ],
+      "cases": [
+        "environment"
+      ],
+      "calls": []
+    },
+    {
+      "site": 148,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Env",
+        "crates/scheme/src/heap.rs",
+        297,
+        21,
+        300,
+        10,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::check_environment"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "环境大小预检"
+    },
+    {
+      "site": 149,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Env",
+        "crates/scheme/src/vm.rs",
+        1387,
+        33,
+        1390,
+        10,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::build"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 150,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Env",
+        "crates/scheme/src/vm.rs",
+        1520,
+        40,
+        1520,
+        72,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::build"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "精简库替换环境"
+    },
+    {
+      "site": 151,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Env",
+        "crates/scheme/src/vm.rs",
+        1571,
+        35,
+        1574,
+        10,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::build"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 152,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Env",
+        "crates/scheme/src/vm/construction.rs",
+        88,
+        26,
+        91,
+        10,
+        "construction::<impl at crates/scheme/src/vm/construction.rs:64:1: 64:8>::publish_environment"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "build_full",
+        "byte_output",
+        "callcc",
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "enum_subset",
+        "environment",
+        "equivalence_table",
+        "eval_expression",
+        "file_condition",
+        "hashtable",
+        "macro_datum",
+        "macro_splice",
+        "read_lexical_condition",
+        "record_instance",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "table_entries",
+        "text_output",
+        "text_output_pair",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": [
+        103
+      ]
+    },
+    {
+      "site": 153,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Eof",
+        "crates/scheme/src/heap.rs",
+        346,
+        53,
+        346,
+        64,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::alloc_retained"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "堆接纳后清空旧所有者"
+    },
+    {
+      "site": 154,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Eof",
+        "crates/scheme/src/heap/collection.rs",
+        61,
+        17,
+        61,
+        28,
+        "heap::collection::<impl at crates/scheme/src/heap/collection.rs:50:1: 50:13>::new"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "续延退休"
+    },
+    {
+      "site": 155,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Eof",
+        "crates/scheme/src/heap/collection.rs",
+        65,
+        17,
+        65,
+        28,
+        "heap::collection::<impl at crates/scheme/src/heap/collection.rs:50:1: 50:13>::new"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "求值环境退休"
+    },
+    {
+      "site": 156,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Eof",
+        "crates/scheme/src/heap/collection.rs",
+        69,
+        17,
+        69,
+        28,
+        "heap::collection::<impl at crates/scheme/src/heap/collection.rs:50:1: 50:13>::new"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "语法对象退休"
+    },
+    {
+      "site": 157,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Eof",
+        "crates/scheme/src/heap/collection.rs",
+        73,
+        17,
+        73,
+        28,
+        "heap::collection::<impl at crates/scheme/src/heap/collection.rs:50:1: 50:13>::new"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "语法计划退休"
+    },
+    {
+      "site": 158,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Eof",
+        "crates/scheme/src/vm.rs",
+        1443,
+        29,
+        1443,
+        40,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::build"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 159,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "EvaluationEnvironment",
+        "crates/scheme/src/evaluation.rs",
+        271,
+        26,
+        271,
+        88,
+        "compiled_environment_result::{closure#0}"
+      ],
+      "cases": [
+        "environment"
+      ],
+      "calls": [
+        95
+      ]
+    },
+    {
+      "site": 160,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "EvaluationEnvironment",
+        "crates/scheme/src/evaluation.rs",
+        293,
+        22,
+        293,
+        60,
+        "environment_result"
+      ],
+      "cases": [
+        "report_environment"
+      ],
+      "calls": [
+        96
+      ]
+    },
+    {
+      "site": 161,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "EvaluationEnvironment",
+        "crates/scheme/src/heap.rs",
+        70,
+        5,
+        70,
+        26,
+        "heap::Object::EvaluationEnvironment"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 162,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Hashtable",
+        "crates/scheme/src/hashtables.rs",
+        183,
+        22,
+        183,
+        46,
+        "publish_table"
+      ],
+      "cases": [
+        "table_copy"
+      ],
+      "calls": [
+        97
+      ]
+    },
+    {
+      "site": 163,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Hashtable",
+        "crates/scheme/src/hashtables.rs",
+        407,
+        30,
+        413,
+        11,
+        "hashtables::call_retained"
+      ],
+      "cases": [
+        "hashtable"
+      ],
+      "calls": []
+    },
+    {
+      "site": 164,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Hashtable",
+        "crates/scheme/src/heap.rs",
+        69,
+        5,
+        69,
+        14,
+        "heap::Object::Hashtable"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 165,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "HostReference",
+        "crates/scheme/src/heap.rs",
+        43,
+        5,
+        43,
+        18,
+        "heap::Object::HostReference"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 166,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "HostReference",
+        "crates/scheme/src/references.rs",
+        109,
+        37,
+        109,
+        69,
+        "references::<impl at crates/scheme/src/references.rs:105:1: 105:8>::import_reference"
+      ],
+      "cases": [
+        "host_reference"
+      ],
+      "calls": []
+    },
+    {
+      "site": 167,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Native",
+        "crates/scheme/src/heap.rs",
+        67,
+        5,
+        67,
+        11,
+        "heap::Object::Native"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 168,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Native",
+        "crates/scheme/src/records.rs",
+        462,
+        27,
+        462,
+        49,
+        "records::call_retained"
+      ],
+      "cases": [
+        "native_predicate"
+      ],
+      "calls": []
+    },
+    {
+      "site": 169,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Native",
+        "crates/scheme/src/records.rs",
+        490,
+        27,
+        490,
+        49,
+        "records::call_retained"
+      ],
+      "cases": [
+        "condition_predicate"
+      ],
+      "calls": []
+    },
+    {
+      "site": 170,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Number",
+        "crates/scheme/src/heap.rs",
+        44,
+        5,
+        44,
+        11,
+        "heap::Object::Number"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 171,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Number",
+        "crates/scheme/src/vm.rs",
+        3675,
+        25,
+        3675,
+        42,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::num"
+      ],
+      "cases": [
+        "append_lists",
+        "byte_port",
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "equivalence_table",
+        "eval_expression",
+        "file_condition",
+        "integer_octets",
+        "large_radix_text",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "make_bytes",
+        "make_vector",
+        "octets_list",
+        "radix_text",
+        "record_instance",
+        "report_environment",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "table_entries",
+        "text_port",
+        "vector_pattern",
+        "vector_port_read",
+        "vector_values"
+      ],
+      "calls": []
+    },
+    {
+      "site": 172,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "PagedPair",
+        "crates/scheme/src/heap.rs",
+        398,
+        58,
+        398,
+        75,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::get_optional"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "分页列表查询"
+    },
+    {
+      "site": 173,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/enumerations.rs",
+        216,
+        44,
+        216,
+        78,
+        "enumerations::call_retained"
+      ],
+      "cases": [
+        "enum_list"
+      ],
+      "calls": []
+    },
+    {
+      "site": 174,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/heap.rs",
+        46,
+        5,
+        46,
+        9,
+        "heap::Object::Pair"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 175,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/ports.rs",
+        61,
+        44,
+        61,
+        90,
+        "ports::<impl at crates/scheme/src/ports.rs:56:1: 56:14>::capture"
+      ],
+      "cases": [
+        "duplex_cookie"
+      ],
+      "calls": []
+    },
+    {
+      "site": 176,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/primitives.rs",
+        738,
+        24,
+        738,
+        70,
+        "primitives::call_retained"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "pair",
+        "table_entries",
+        "text_output_pair"
+      ],
+      "calls": []
+    },
+    {
+      "site": 177,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/primitives.rs",
+        769,
+        36,
+        769,
+        57,
+        "primitives::call_retained"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "原语替换 Pair"
+    },
+    {
+      "site": 178,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/primitives/list_append.rs",
+        111,
+        28,
+        111,
+        74,
+        "list_append::<impl at crates/scheme/src/primitives/list_append.rs:21:1: 21:16>::advance"
+      ],
+      "cases": [
+        "append_lists"
+      ],
+      "calls": []
+    },
+    {
+      "site": 179,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/primitives/list_copy.rs",
+        143,
+        32,
+        143,
+        77,
+        "list_copy::<impl at crates/scheme/src/primitives/list_copy.rs:24:1: 24:14>::advance"
+      ],
+      "cases": [
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "reverse_list"
+      ],
+      "calls": []
+    },
+    {
+      "site": 180,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/primitives/sequence_list.rs",
+        125,
+        28,
+        125,
+        74,
+        "sequence_list::<impl at crates/scheme/src/primitives/sequence_list.rs:27:1: 27:18>::advance"
+      ],
+      "cases": [
+        "octets_list",
+        "vector_list"
+      ],
+      "calls": []
+    },
+    {
+      "site": 181,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/programs.rs",
+        119,
+        28,
+        119,
+        73,
+        "programs::<impl at crates/scheme/src/programs.rs:80:1: 80:17>::advance"
+      ],
+      "cases": [
+        "process_arguments"
+      ],
+      "calls": []
+    },
+    {
+      "site": 182,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/values.rs",
+        412,
+        13,
+        412,
+        41,
+        "values::<impl at crates/scheme/src/values.rs:307:1: 307:8>::set_pair_field"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "替换 car"
+    },
+    {
+      "site": 183,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/values.rs",
+        414,
+        13,
+        414,
+        49,
+        "values::<impl at crates/scheme/src/values.rs:307:1: 307:8>::set_pair_field"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "替换 cdr"
+    },
+    {
+      "site": 184,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/vm.rs",
+        3687,
+        24,
+        3687,
+        66,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::list"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_position",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "generated_identifiers",
+        "macro_datum",
+        "macro_splice",
+        "record_instance",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 185,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Pair",
+        "crates/scheme/src/vm.rs",
+        3795,
+        46,
+        3795,
+        82,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::import_datum"
+      ],
+      "cases": [
+        "append_lists",
+        "bad_eval",
+        "build_full",
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "enum_subset",
+        "environment",
+        "eval_expression",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "record_type",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 186,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/custom_ports.rs",
+        97,
+        30,
+        97,
+        45,
+        "custom_ports::call_retained"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_vector_reader",
+        "duplex_cookie"
+      ],
+      "calls": []
+    },
+    {
+      "site": 187,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/heap.rs",
+        71,
+        5,
+        71,
+        9,
+        "heap::Object::Port"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 188,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/heap.rs",
+        1034,
+        32,
+        1034,
+        50,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::replace_input_ports"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "批量替换输入端口"
+    },
+    {
+      "site": 189,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/ports.rs",
+        623,
+        19,
+        623,
+        34,
+        "standard"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "transcoded_standard",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 190,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/ports.rs",
+        633,
+        28,
+        633,
+        43,
+        "store"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "端口状态提交"
+    },
+    {
+      "site": 191,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/ports.rs",
+        808,
+        23,
+        808,
+        52,
+        "transcode"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "custom_binary_write",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "transcoded_standard",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 192,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/ports.rs",
+        812,
+        32,
+        812,
+        47,
+        "transcode"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "custom_binary_write",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "transcoded_input",
+        "transcoded_standard",
+        "transcoder_write",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 193,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/ports.rs",
+        1723,
+        24,
+        1723,
+        75,
+        "ports::call_retained"
+      ],
+      "cases": [
+        "bytes_port_read",
+        "open_text_input",
+        "read_lexical_condition",
+        "vector_port_read"
+      ],
+      "calls": []
+    },
+    {
+      "site": 194,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Port",
+        "crates/scheme/src/ports.rs",
+        1738,
+        35,
+        1743,
+        15,
+        "ports::call_retained"
+      ],
+      "cases": [
+        "text_output_pair",
+        "transcoder_write"
+      ],
+      "calls": []
+    },
+    {
+      "site": 195,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "PortPosition",
+        "crates/scheme/src/custom_ports.rs",
+        222,
+        31,
+        227,
+        18,
+        "custom_ports::call_retained"
+      ],
+      "cases": [
+        "custom_port_position"
+      ],
+      "calls": []
+    },
+    {
+      "site": 196,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "PortPosition",
+        "crates/scheme/src/ports.rs",
+        1913,
+        46,
+        1918,
+        22,
+        "ports::call_retained"
+      ],
+      "cases": [
+        "duplex_cookie"
+      ],
+      "calls": []
+    },
+    {
+      "site": 197,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Promise",
+        "crates/scheme/src/promises.rs",
+        32,
+        30,
+        35,
+        10,
+        "promises::call_retained"
+      ],
+      "cases": [
+        "promise"
+      ],
+      "calls": []
+    },
+    {
+      "site": 198,
+      "category": "独立专项待核对",
+      "location": [
+        "构造",
+        "Promise",
+        "crates/scheme/src/promises.rs",
+        51,
+        17,
+        54,
+        18,
+        "promises::call_retained"
+      ],
+      "cases": [],
+      "calls": [],
+      "operation": "Promise 缓存提交"
+    },
+    {
+      "site": 199,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "ReaderToken",
+        "crates/scheme/src/heap.rs",
+        72,
+        5,
+        72,
+        16,
+        "heap::Object::ReaderToken"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 200,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "ReaderToken",
+        "crates/scheme/src/port_token.rs",
+        108,
+        53,
+        112,
+        11,
+        "port_token::call"
+      ],
+      "cases": [
+        "custom_octets_reader",
+        "custom_vector_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 201,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Record",
+        "crates/scheme/src/conditions.rs",
+        406,
+        30,
+        406,
+        79,
+        "conditions::<impl at crates/scheme/src/conditions.rs:389:1: 389:8>::condition::{closure#0}"
+      ],
+      "cases": [
+        "arithmetic_condition",
+        "bad_eval",
+        "condition",
+        "file_condition",
+        "read_lexical_condition"
+      ],
+      "calls": [
+        94
+      ]
+    },
+    {
+      "site": 202,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Record",
+        "crates/scheme/src/heap.rs",
+        61,
+        5,
+        61,
+        11,
+        "heap::Object::Record"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 203,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Record",
+        "crates/scheme/src/records.rs",
+        521,
+        34,
+        521,
+        95,
+        "records::call_retained::{closure#1}"
+      ],
+      "cases": [
+        "record_instance"
+      ],
+      "calls": [
+        101
+      ]
+    },
+    {
+      "site": 204,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "RecordType",
+        "crates/scheme/src/heap.rs",
+        60,
+        5,
+        60,
+        15,
+        "heap::Object::RecordType"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 205,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "RecordType",
+        "crates/scheme/src/records.rs",
+        200,
+        22,
+        200,
+        43,
+        "make_type"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "record_type",
+        "vector_pattern"
+      ],
+      "calls": [
+        100
+      ]
+    },
+    {
+      "site": 206,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/casing.rs",
+        180,
+        36,
+        180,
+        81,
+        "casing::<impl at crates/scheme/src/casing.rs:120:1: 120:12>::advance"
+      ],
+      "cases": [
+        "case_convert"
+      ],
+      "calls": []
+    },
+    {
+      "site": 207,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/codecs.rs",
+        509,
+        27,
+        509,
+        52,
+        "codecs::call_retained"
+      ],
+      "cases": [
+        "decode_transcoder"
+      ],
+      "calls": []
+    },
+    {
+      "site": 208,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/conditions.rs",
+        457,
+        36,
+        457,
+        66,
+        "conditions::<impl at crates/scheme/src/conditions.rs:389:1: 389:8>::finish_failure_condition"
+      ],
+      "cases": [
+        "arithmetic_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 209,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/container_fill.rs",
+        98,
+        26,
+        98,
+        81,
+        "container_fill::<impl at crates/scheme/src/container_fill.rs:40:1: 40:19>::advance::{closure#0}"
+      ],
+      "cases": [
+        "custom_join_text",
+        "duplex_cookie",
+        "make_string"
+      ],
+      "calls": [
+        11
+      ]
+    },
+    {
+      "site": 210,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/custom_join.rs",
+        142,
+        38,
+        142,
+        78,
+        "custom_join::<impl at crates/scheme/src/custom_join.rs:46:1: 46:15>::advance"
+      ],
+      "cases": [
+        "custom_join_text"
+      ],
+      "calls": [
+        12
+      ]
+    },
+    {
+      "site": 211,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/evaluation.rs",
+        237,
+        41,
+        237,
+        69,
+        "evaluation::call_retained"
+      ],
+      "cases": [
+        "bad_eval"
+      ],
+      "calls": []
+    },
+    {
+      "site": 212,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/files.rs",
+        486,
+        19,
+        486,
+        47,
+        "file_message"
+      ],
+      "cases": [
+        "file_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 213,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/heap.rs",
+        45,
+        5,
+        45,
+        11,
+        "heap::Object::String"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 214,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/heap.rs",
+        643,
+        13,
+        643,
+        45,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::extract_port_output"
+      ],
+      "cases": [
+        "text_output"
+      ],
+      "calls": [
+        29
+      ]
+    },
+    {
+      "site": 215,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/normalization.rs",
+        152,
+        46,
+        152,
+        74,
+        "normalization::<impl at crates/scheme/src/normalization.rs:38:1: 38:19>::advance"
+      ],
+      "cases": [
+        "long_normalize",
+        "normalize"
+      ],
+      "calls": []
+    },
+    {
+      "site": 216,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/normalization.rs",
+        178,
+        20,
+        178,
+        75,
+        "normalization::<impl at crates/scheme/src/normalization.rs:38:1: 38:19>::finish"
+      ],
+      "cases": [
+        "normalized_decomposition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 217,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/number_text.rs",
+        185,
+        20,
+        188,
+        14,
+        "number_text::<impl at crates/scheme/src/number_text.rs:121:1: 121:17>::advance"
+      ],
+      "cases": [
+        "large_decimal_text"
+      ],
+      "calls": []
+    },
+    {
+      "site": 218,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/number_text/radix.rs",
+        164,
+        20,
+        164,
+        75,
+        "radix::<impl at crates/scheme/src/number_text/radix.rs:79:1: 79:15>::advance"
+      ],
+      "cases": [
+        "large_radix_text"
+      ],
+      "calls": []
+    },
+    {
+      "site": 219,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/ports.rs",
+        447,
+        23,
+        453,
+        10,
+        "result_data"
+      ],
+      "cases": [
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "text_port"
+      ],
+      "calls": []
+    },
+    {
+      "site": 220,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/ports.rs",
+        696,
+        30,
+        696,
+        58,
+        "lexical_failure"
+      ],
+      "cases": [
+        "read_lexical_condition"
+      ],
+      "calls": []
+    },
+    {
+      "site": 221,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/ports.rs",
+        1035,
+        20,
+        1035,
+        74,
+        "ports::<impl at crates/scheme/src/ports.rs:952:1: 952:16>::advance"
+      ],
+      "cases": [
+        "line_port"
+      ],
+      "calls": []
+    },
+    {
+      "site": 222,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/ports.rs",
+        1436,
+        36,
+        1439,
+        10,
+        "reader_call"
+      ],
+      "cases": [
+        "custom_octets_reader",
+        "custom_vector_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 223,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/primitives.rs",
+        637,
+        27,
+        637,
+        54,
+        "primitives::call_retained"
+      ],
+      "cases": [
+        "decimal_text",
+        "radix_text"
+      ],
+      "calls": []
+    },
+    {
+      "site": 224,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/primitives/list_conversion.rs",
+        138,
+        39,
+        138,
+        84,
+        "list_conversion::<impl at crates/scheme/src/primitives/list_conversion.rs:25:1: 25:20>::advance"
+      ],
+      "cases": [
+        "list_chars"
+      ],
+      "calls": [
+        55
+      ]
+    },
+    {
+      "site": 225,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/primitives/string_append.rs",
+        37,
+        42,
+        37,
+        70,
+        "string_append::<impl at crates/scheme/src/primitives/string_append.rs:18:1: 18:18>::advance"
+      ],
+      "cases": [
+        "string_append"
+      ],
+      "calls": []
+    },
+    {
+      "site": 226,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/primitives/string_constructor.rs",
+        42,
+        27,
+        42,
+        54,
+        "string_constructor::<impl at crates/scheme/src/primitives/string_constructor.rs:14:1: 14:23>::advance"
+      ],
+      "cases": [
+        "string_constructor"
+      ],
+      "calls": []
+    },
+    {
+      "site": 227,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/primitives/string_copy.rs",
+        55,
+        34,
+        55,
+        61,
+        "string_copy::<impl at crates/scheme/src/primitives/string_copy.rs:17:1: 17:16>::advance"
+      ],
+      "cases": [
+        "copy_string"
+      ],
+      "calls": []
+    },
+    {
+      "site": 228,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/primitives/symbol_text.rs",
+        51,
+        28,
+        51,
+        74,
+        "symbol_text::<impl at crates/scheme/src/primitives/symbol_text.rs:17:1: 17:16>::advance"
+      ],
+      "cases": [
+        "symbol_name"
+      ],
+      "calls": []
+    },
+    {
+      "site": 229,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/programs.rs",
+        116,
+        44,
+        116,
+        71,
+        "programs::<impl at crates/scheme/src/programs.rs:80:1: 80:17>::advance"
+      ],
+      "cases": [
+        "process_arguments"
+      ],
+      "calls": []
+    },
+    {
+      "site": 230,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/utf_conversion.rs",
+        146,
+        17,
+        146,
+        59,
+        "utf_conversion::<impl at crates/scheme/src/utf_conversion.rs:32:1: 32:19>::advance"
+      ],
+      "cases": [
+        "utf_decode"
+      ],
+      "calls": [
+        79
+      ]
+    },
+    {
+      "site": 231,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "String",
+        "crates/scheme/src/vm.rs",
+        3765,
+        33,
+        3765,
+        63,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::import_datum"
+      ],
+      "cases": [
+        "custom_binary_join",
+        "custom_binary_write",
+        "custom_join_text",
+        "custom_octets_reader",
+        "custom_port_create",
+        "custom_vector_reader",
+        "duplex_cookie",
+        "literal_vector"
+      ],
+      "calls": []
+    },
+    {
+      "site": 232,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/compiler/expansion.rs",
+        732,
+        42,
+        732,
+        70,
+        "expansion::<impl at crates/scheme/src/compiler/expansion.rs:562:1: 562:18>::apply_transformer::{closure#1}"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 233,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/heap.rs",
+        76,
+        5,
+        76,
+        11,
+        "heap::Object::Syntax"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 234,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/syntax.rs",
+        1217,
+        19,
+        1220,
+        9,
+        "syntax::child"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 235,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/syntax.rs",
+        1260,
+        19,
+        1263,
+        9,
+        "temporary_identifier"
+      ],
+      "cases": [
+        "generated_identifiers"
+      ],
+      "calls": []
+    },
+    {
+      "site": 236,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/syntax.rs",
+        1426,
+        31,
+        1429,
+        21,
+        "syntax::call_retained"
+      ],
+      "cases": [
+        "macro_datum",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty"
+      ],
+      "calls": []
+    },
+    {
+      "site": 237,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/syntax/matching.rs",
+        759,
+        35,
+        766,
+        25,
+        "matching::<impl at crates/scheme/src/syntax/matching.rs:728:1: 728:16>::materialize"
+      ],
+      "cases": [
+        "syntax_tail_nonempty"
+      ],
+      "calls": []
+    },
+    {
+      "site": 238,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/syntax/matching.rs",
+        770,
+        35,
+        773,
+        25,
+        "matching::<impl at crates/scheme/src/syntax/matching.rs:728:1: 728:16>::materialize"
+      ],
+      "cases": [
+        "syntax_tail_empty"
+      ],
+      "calls": []
+    },
+    {
+      "site": 239,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Syntax",
+        "crates/scheme/src/syntax/matching.rs",
+        1183,
+        48,
+        1183,
+        85,
+        "matching::render"
+      ],
+      "cases": [
+        "macro_splice",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern",
+        "wrapped_vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 240,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "SyntaxPlan",
+        "crates/scheme/src/heap.rs",
+        77,
+        5,
+        77,
+        15,
+        "heap::Object::SyntaxPlan"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 241,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "SyntaxPlan",
+        "crates/scheme/src/vm.rs",
+        3181,
+        45,
+        3181,
+        69,
+        "vm::<impl at crates/scheme/src/vm.rs:710:1: 710:8>::step"
+      ],
+      "cases": [
+        "macro_datum",
+        "macro_splice",
+        "syntax_tail_empty",
+        "syntax_tail_nonempty",
+        "vector_pattern",
+        "wrapped_vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 242,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Transcoder",
+        "crates/scheme/src/codecs.rs",
+        111,
+        32,
+        116,
+        7,
+        "codecs::initialize"
+      ],
+      "cases": [
+        "build_base",
+        "build_full",
+        "macro_datum",
+        "macro_splice",
+        "vector_pattern"
+      ],
+      "calls": []
+    },
+    {
+      "site": 243,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Transcoder",
+        "crates/scheme/src/codecs.rs",
+        470,
+        27,
+        475,
+        15,
+        "codecs::call_retained"
+      ],
+      "cases": [
+        "custom_binary_write",
+        "port_transcoder",
+        "transcoder_write"
+      ],
+      "calls": []
+    },
+    {
+      "site": 244,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Transcoder",
+        "crates/scheme/src/heap.rs",
+        75,
+        5,
+        75,
+        15,
+        "heap::Object::Transcoder"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 245,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "VariableTransformer",
+        "crates/scheme/src/heap.rs",
+        78,
+        5,
+        78,
+        24,
+        "heap::Object::VariableTransformer"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 246,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "VariableTransformer",
+        "crates/scheme/src/syntax.rs",
+        1456,
+        27,
+        1456,
+        68,
+        "syntax::call_retained"
+      ],
+      "cases": [
+        "variable_transformer"
+      ],
+      "calls": []
+    },
+    {
+      "site": 247,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/hashtables.rs",
+        175,
+        23,
+        175,
+        49,
+        "hashtables::enumerate::{closure#0}"
+      ],
+      "cases": [
+        "table_entries"
+      ],
+      "calls": []
+    },
+    {
+      "site": 248,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/hashtables.rs",
+        450,
+        31,
+        450,
+        60,
+        "hashtables::call_retained"
+      ],
+      "cases": [
+        "equivalence_table"
+      ],
+      "calls": []
+    },
+    {
+      "site": 249,
+      "category": "生成函数体",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/heap.rs",
+        48,
+        5,
+        48,
+        11,
+        "heap::Object::Vector"
+      ],
+      "cases": [],
+      "calls": []
+    },
+    {
+      "site": 250,
+      "category": "经同一函数发布",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/heap.rs",
+        365,
+        26,
+        365,
+        74,
+        "heap::<impl at crates/scheme/src/heap.rs:255:1: 255:10>::alloc_vector"
+      ],
+      "cases": [
+        "build_full",
+        "enumeration",
+        "equal_keys",
+        "list_vector",
+        "literal_vector",
+        "macro_datum",
+        "macro_splice",
+        "make_vector",
+        "record_fields",
+        "record_type",
+        "table_entries",
+        "vector_pattern",
+        "vector_port_read",
+        "vector_values"
+      ],
+      "calls": [
+        99
+      ]
+    },
+    {
+      "site": 251,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/ports.rs",
+        1518,
+        58,
+        1518,
+        85,
+        "reader_call"
+      ],
+      "cases": [
+        "custom_vector_reader"
+      ],
+      "calls": []
+    },
+    {
+      "site": 252,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/syntax.rs",
+        995,
+        27,
+        995,
+        54,
+        "syntax::strip"
+      ],
+      "cases": [
+        "vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 253,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/syntax.rs",
+        1019,
+        31,
+        1019,
+        58,
+        "strip_datum"
+      ],
+      "cases": [
+        "wrapped_vector_strip"
+      ],
+      "calls": []
+    },
+    {
+      "site": 254,
+      "category": "直接定位",
+      "location": [
+        "构造",
+        "Vector",
+        "crates/scheme/src/syntax/matching.rs",
+        1203,
+        39,
+        1203,
+        64,
+        "matching::render"
+      ],
+      "cases": [
+        "vector_pattern"
+      ],
+      "calls": []
+    }
+  ]
+}

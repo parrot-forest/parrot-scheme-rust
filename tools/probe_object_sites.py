@@ -29,6 +29,9 @@ def rust_string(text):
     return 'r' + hashes + '"' + text + '"' + hashes
 
 
+NATIVE_CASES = {'build_full', 'build_base', 'host_reference', 'library_batch', 'library_fallback'}
+
+
 def prepare(root, work, inventory, cases):
     source = inventory['source_digests']
     if source != source_digests(root):
@@ -53,7 +56,7 @@ def prepare(root, work, inventory, cases):
             'if let Some(previous) = restore { self.max_objects = previous; } checked?;')
     text = once(text, marker, code + '\n        // Reserve before charging')
     heap.write_text(text)
-    module = work / 'crates/scheme/src/object_publication_probe.rs'
+    module = work / 'crates/scheme/src/vm/object_publication_probe.rs'
     harness = root / 'tools/probes/object_publication.rs'
     spec = text.split('pub(crate) enum Object {', 1)[1].split('\n}', 1)[0]
     variants = re.findall(r'^    (\w+)([({,]| \{)', spec, re.M)
@@ -66,11 +69,16 @@ def prepare(root, work, inventory, cases):
         if not re.fullmatch(r'[a-z][a-z0-9_]*', name):
             raise ValueError('用例方法名错误')
         args = [name, row['setup'], row['expression'], row['unchanged'], row['expected']]
-        tests.append(f'#[test]\nfn case_{name}() {{ check_case(' + ', '.join(map(rust_string, args)) + '); }')
+        if row.get('phase', 'run') not in ('run', 'submission') or name in NATIVE_CASES:
+            raise ValueError(f'用例阶段或名称错误 {name}')
+        arguments = [*map(rust_string, args), 'true' if row.get('phase') == 'submission' else 'false']
+        tests.append(f'#[test]\nfn case_{name}() {{ check_case(' + ', '.join(arguments) + '); }')
     module.write_text(harness.read_text() + '\nfn variant(object: &Object) -> &\'static str { match object {\n'
                       + '\n'.join(arms) + '\n} }\n' + '\n'.join(tests) + '\n')
+    vm = work / 'crates/scheme/src/vm.rs'
+    vm.write_text(vm.read_text() + '\npub(crate) mod object_publication_probe;\n')
     lib = work / 'crates/scheme/src/lib.rs'
-    lib.write_text(lib.read_text() + '\nmod object_publication_probe;\n')
+    lib.write_text(lib.read_text() + '\nuse vm::object_publication_probe;\n')
     return source_digests(work)
 
 
@@ -147,11 +155,13 @@ def main():
             log.write_bytes(proc.stdout)
             output = proc.stdout.decode()
             # libtest 可将当次用例第一行 stdout 接在方法名之后。
-            output = re.sub(r'^test object_publication_probe::case_\w+ \.\.\. (?=PROVEN\t)', '', output, flags=re.M)
+            output = re.sub(r'^test vm::object_publication_probe::case_\w+ \.\.\. (?=PROVEN\t)', '', output, flags=re.M)
             sites = inv['profiles'][mode]['sites']
             rows = mapped_evidence(output, sites, root)
             counts = Counter(row['case'] for row in rows)
-            ok = bool(cases) and proc.returncode == 0 and counts.keys() == cases.keys() and f'{len(cases)} passed; 0 failed; 0 ignored;' in output
+            expected = cases.keys() | NATIVE_CASES
+            ok = (proc.returncode == 0 and counts.keys() == expected
+                  and f'{len(expected)} passed; 0 failed; 0 ignored;' in output)
             report['profiles'][mode] = dict(passed=ok, command=command, log_sha256=sha(log), rows=rows,
                                             cases_with_witnesses=sorted(counts), exit_code=proc.returncode,
                                             site_coverage=coverage(sites, rows))

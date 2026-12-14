@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T06:13:52.808498+00:00",
-  "scope_change": "新增并验证 T04-03.721 和 .722，更新 .712 的逐位置覆盖。移除 0 项。",
-  "headline": "堆发布失败恢复与正式源码目录核对",
+  "updated": "2026-12-14T06:59:53.353772+00:00",
+  "scope_change": "新增并验证 .728 至 .730，验证 .711，新增 .731 至 .734 共 4 个待核对专项。移除 0 项。",
+  "headline": "堆入口、文本缓冲和库初始化",
   "current_task_id": "T04-03",
-  "current_detail": "远端 std、no_std 各通过 60 个 Scheme 场景、114 次对象数上限拒绝后的 GC 与同 VM 重试。每种配置覆盖 61 个堆入口及 41 个直接构造，共 102/255 处。剩余 51 个堆入口、102 个构造待逐项关联证据。",
+  "current_detail": "每种配置通过 98 个场景、524 次拒绝恢复。112 个堆入口中 110 个直接命中，2 个由委托路径核对。255 处生产位置共核实 241 处，含 198 处直接命中、22 处关联和 21 处生成函数。余 14 处独立专项。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "publication-paths-20261214-r01",
+      "title": "构造与堆内委托逐项核验",
+      "detail": "每种配置通过 98 个场景、524 次拒绝恢复。112 个堆入口中 110 个直接命中，2 个由委托路径核对。255 处生产位置共核实 241 处，含 198 处直接命中、22 处关联和 21 处生成函数。余 14 处独立专项。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-paths-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d0070f91b146e55a802e8cd29d256c047826ecd4793a66d69b9a598bdd8ecf87"
+    },
+    {
+      "id": "publication-sites-20261214-r10",
+      "title": "批量暂存和按需创建库初始化闭包",
+      "detail": "双配置各 98 项、524 次拒绝恢复。先后拒绝两个闭包，再检验回收、重试和重复安装。按需创建失败后验证调用帧、初始化状态和待执行过程。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-sites-20261214-r10/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db7b044cf5872591bae411d25c1a255e688d7d966c1399c0585e093f34cbe8d6"
+    },
+    {
+      "id": "publication-sites-20261214-r09",
+      "title": "双向端口书签、位置及转码写出",
+      "detail": "双配置各 96 项、521 次拒绝恢复。书签、转码编码字节及保存的文本位置新增 6 个位置。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-sites-20261214-r09/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea92a9cf8b9db52c003c652fc5e5bb1956ef10f25b123bbdbdaa67e2259eed9d"
+    },
+    {
+      "id": "publication-tuple-bodies-20261214-r01",
+      "title": "逐条核对生成元组构造的 MIR",
+      "detail": "两种生产配置各核对 21 个构造位置。每个函数的普通及重复输出都仅移动字段并返回，未调用堆接纳。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-tuple-bodies-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "981e16490e6f2f722b28a72e53bc511d66489cf3307789c6a7351ae47a40bfc1"
+    },
+    {
+      "id": "publication-sites-20261214-r08",
+      "title": "统一宿主文件系统、语法尾部及自定义读入的故障恢复",
+      "detail": "两种配置各 93 个场景、473 次断言，105 个堆入口与 83 个直接构造共 188 处。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-sites-20261214-r08/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9285e52a075a31db4e13aae0ee6a82dc7563f8b38e147f0c6338bcedcabc8eb3"
+    },
+    {
+      "id": "publication-sites-20261214-r07",
+      "title": "无 OS 文件系统能力的基线失败",
+      "detail": "std 通过 91 项，no_std 通过 90 项。文件条件用例缺少显式宿主文件系统，实际收到能力不可用的条件。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-sites-20261214-r07/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e3e9d83b40d93b9c658d653a847ddc48baee4f87b79b77afa97d16fd0fb34e4"
+    },
+    {
+      "id": "publication-sites-20261214-r06",
+      "title": "读端口、错误条件与自定义文本端口",
+      "detail": "增加 13 个场景，两种配置各通过 79 个场景及 295 次拒绝重试。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-sites-20261214-r06/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "092b21eb15afd4bf3488ff9059147c0d9d098944ae032b3573131738fbf7ec10"
+    },
+    {
+      "id": "publication-sites-20261214-r05",
+      "title": "VM 创建、宿主引用、提交与宏展开",
+      "detail": "宏定义与表达式置于同一次 let-syntax 提交，两种配置各 66 个场景、240 次拒绝与恢复。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-sites-20261214-r05/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef81cfc4836fce3c499ad7b2e1d30846f95f2473d09c5a4956aa5038f04d30e0"
+    },
+    {
+      "id": "publication-sites-20261214-r04",
+      "title": "保留宏作用域用例基线失败",
+      "detail": "std 通过 64 项，两个宏被分开提交导致测试中的宏标识符未绑定。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/publication-sites-20261214-r04/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70ec8700aefd05024b48b49c61d17bbde48587724928e606e9c4f3ad3601b8b7"
+    },
     {
       "id": "code-directory-publication-20261214-r01",
       "title": "核对 Rust 主仓、JVM 参考仓与远端来源",
@@ -147626,14 +147743,14 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T06:13:52.808498+00:00",
+    "verified_at": "2026-12-14T06:29:23.134481+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "Rust 源码、Cargo 工作区、宿主 SDK 和进度文档的正式交付仓库。",
         "git": "main。已对照 GitHub main，精确的当前提交和工作树状态见本机在线清单。",
-        "relation": "语言源码、测试、宿主 SDK 和进度文档均在此主仓。453 个核心构建输入与远端验收来源逐一匹配。"
+        "relation": "正式仓库内 453 个核心输入与本次 MIR 清单逐一同摘要，验收工具和进度文档也在此仓。"
       },
       {
         "name": "JVM行为对标参考仓",

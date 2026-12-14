@@ -1,0 +1,276 @@
+{
+  "passed": true,
+  "checks": 42,
+  "raw_sha256": "ef15750c9dd4ff65cb6dce4b245936d89fd277da0d2c0689fc72f759e011514f",
+  "source_count": 453,
+  "inventory_sha256": "9e10a9f7ecc37f6ab25f813593ffa61391ce5a81a649ce2b3f56fde7d19d0faa",
+  "site_ids": [
+    115,
+    125,
+    136,
+    138,
+    140,
+    161,
+    164,
+    165,
+    167,
+    170,
+    174,
+    187,
+    199,
+    202,
+    204,
+    213,
+    233,
+    240,
+    244,
+    245,
+    249
+  ],
+  "profiles": {
+    "std": {
+      "mir_sha256": "3003efc44f2a40464fea4eaa259174bd2bf697d5202f64614d05d7f7d602de90",
+      "site_count": 255,
+      "bodies": 42
+    },
+    "no_std": {
+      "mir_sha256": "5823a9fdc879566632c26f3f770f276ce6c11b46a498aff390fddaed973dd561",
+      "site_count": 255,
+      "bodies": 42
+    }
+  },
+  "tuple_bodies": {
+    "HostReference": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::HostReference(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Number": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Number(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "String": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::String(move _1, move _2);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Pair": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Pair(move _1, move _2, move _3);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Vector": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Vector(move _1, move _2);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Bytevector": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Bytevector(move _1, move _2);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "CaseClosure": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::CaseClosure(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Continuation": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Continuation(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "RecordType": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::RecordType(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Record": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Record(move _1, move _2);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Native": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Native(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Condition": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Condition(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Hashtable": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Hashtable(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "EvaluationEnvironment": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::EvaluationEnvironment(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Port": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Port(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "ReaderToken": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::ReaderToken(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Codec": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Codec(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Transcoder": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Transcoder(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "Syntax": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::Syntax(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "SyntaxPlan": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::SyntaxPlan(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    },
+    "VariableTransformer": {
+      "code": [
+        "let mut _0: heap::Object;",
+        "bb0: {",
+        "_0 = heap::Object::VariableTransformer(move _1);",
+        "return;",
+        "}",
+        "}"
+      ],
+      "bodies": 2
+    }
+  },
+  "verified_task_ids": []
+}
