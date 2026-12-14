@@ -9,6 +9,8 @@ pub(crate) mod invoke_inputs;
 pub(crate) mod invoke_successors;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod numeric_operand_probe;
+#[cfg(any(test, feature = "test-support"))]
+pub(crate) mod record_temporary_probe;
 #[cfg(test)]
 mod dynamic_priority_baseline {
     use super::*;

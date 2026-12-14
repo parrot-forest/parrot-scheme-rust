@@ -196,76 +196,86 @@ fn symbol(value: &Value) -> Result<Arc<str>> {
         Err(assertion("Expected symbol"))
     }
 }
-pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
-    if let Some(parent) = &t.parent {
-        let parent = descriptor(vm, parent)?;
-        if parent.sealed {
-            return Err(assertion("Cannot extend sealed record type"));
-        }
-        t.offset = parent.total();
-        t.depth = parent.depth + 1;
-        t.opaque |= parent.opaque;
-    }
-    let mut vacant = None;
-    if let Some(uid) = &t.uid {
-        let existing = match vm
-            .control
-            .record_uids
-            .binary_search_by(|(key, _)| key.cmp(uid))
-        {
-            Ok(index) => Some(&vm.control.record_uids[index].1),
-            Err(index) => {
-                vacant = Some(index);
-                None
+pub(crate) fn make_type(vm: &mut Vm, t: RecordType) -> Result<Value> {
+    let mut object = Object::RecordType(t);
+    let outcome = (|| {
+        let Object::RecordType(t) = &mut object else {
+            unreachable!()
+        };
+        if let Some(parent) = &t.parent {
+            let parent = descriptor(vm, parent)?;
+            if parent.sealed {
+                return Err(assertion("Cannot extend sealed record type"));
             }
+            t.offset = parent.total();
+            t.depth = parent.depth + 1;
+            t.opaque |= parent.opaque;
         }
-        .or_else(|| {
-            uid.strip_prefix("parrot:r6rs:")
-                .and_then(|name| vm.control.condition_types.get(name))
-        });
-        if let Some(existing) = existing {
-            let old = descriptor(vm, existing)?;
-            if old.parent != t.parent
-                || old.sealed != t.sealed
-                || old.declared_opaque != t.declared_opaque
-                || old
-                    .fields
-                    .iter()
-                    .map(|field| field.1)
-                    .ne(t.fields.iter().map(|field| field.1))
+        let mut vacant = None;
+        if let Some(uid) = &t.uid {
+            let existing = match vm
+                .control
+                .record_uids
+                .binary_search_by(|(key, _)| key.cmp(uid))
             {
-                return Err(assertion("Incompatible nongenerative record declaration"));
+                Ok(index) => Some(&vm.control.record_uids[index].1),
+                Err(index) => {
+                    vacant = Some(index);
+                    None
+                }
             }
-            if old.fields != t.fields {
-                return Err(assertion("Incompatible nongenerative record fields"));
+            .or_else(|| {
+                uid.strip_prefix("parrot:r6rs:")
+                    .and_then(|name| vm.control.condition_types.get(name))
+            });
+            if let Some(existing) = existing {
+                let old = descriptor(vm, existing)?;
+                if old.parent != t.parent
+                    || old.sealed != t.sealed
+                    || old.declared_opaque != t.declared_opaque
+                    || old
+                        .fields
+                        .iter()
+                        .map(|field| field.1)
+                        .ne(t.fields.iter().map(|field| field.1))
+                {
+                    return Err(assertion("Incompatible nongenerative record declaration"));
+                }
+                if old.fields != t.fields {
+                    return Err(assertion("Incompatible nongenerative record fields"));
+                }
+                return Ok(existing.clone());
             }
-            return Ok(existing.clone());
         }
-    }
-    if t.depth > 128 || t.total() > 65536 {
-        return Err(Error::try_message(
-            ErrorKind::Restriction,
-            "Record descriptor limit exceeded",
-        ));
-    }
-    let insert = t.uid.clone().zip(vacant);
-    if insert.is_some() {
-        if vm.control.record_uids.len() >= 4096 {
+        if t.depth > 128 || t.total() > 65536 {
             return Err(Error::try_message(
                 ErrorKind::Restriction,
-                "Record UID registry limit exceeded",
+                "Record descriptor limit exceeded",
             ));
         }
-        vm.control
-            .record_uids
-            .try_reserve(1)
-            .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;
+        let insert = t.uid.clone().zip(vacant);
+        if insert.is_some() {
+            if vm.control.record_uids.len() >= 4096 {
+                return Err(Error::try_message(
+                    ErrorKind::Restriction,
+                    "Record UID registry limit exceeded",
+                ));
+            }
+            vm.control
+                .record_uids
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;
+        }
+        let value = vm.heap.alloc_retained(&mut object)?;
+        if let Some((uid, index)) = insert {
+            vm.control.record_uids.insert(index, (uid, value.clone()));
+        }
+        Ok(value)
+    })();
+    if let Object::RecordType(t) = object {
+        vm.retire_record_fields(t.fields);
     }
-    let value = vm.heap.alloc(Object::RecordType(t))?;
-    if let Some((uid, index)) = insert {
-        vm.control.record_uids.insert(index, (uid, value.clone()));
-    }
-    Ok(value)
+    outcome
 }
 fn make_rcd(
     vm: &mut Vm,
@@ -332,41 +342,48 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
                     return Err(assertion("Cannot extend sealed record type"));
                 }
             }
-            let Ok(Object::Vector(fields, _)) = vm.heap.get(&args[5]) else {
-                return Err(assertion("Expected record field vector"));
-            };
             let mut own = Vec::new();
-            own.try_reserve_exact(fields.len())
-                .map_err(|_| Error::allocation_failed("Record fields allocation failed"))?;
-            for field in fields {
-                let parts = vm.elements(field)?;
-                if parts.len() != 2 {
-                    return Err(assertion("Invalid record field"));
-                }
-                let mutable = match symbol(&parts[0])?.as_ref() {
-                    "mutable" => true,
-                    "immutable" => false,
-                    _ => return Err(assertion("Invalid field mutability")),
+            let mut parts = Vec::new();
+            let outcome = (|| {
+                let Ok(Object::Vector(fields, _)) = vm.heap.get(&args[5]) else {
+                    return Err(assertion("Expected record field vector"));
                 };
-                own.push((symbol(&parts[1])?, mutable));
-            }
-            // Reserve delivery storage before a fresh nongenerative UID becomes visible.
-            let mut result = crate::vm::return_bundle([Value::Unspecified])?;
-            result[0] = make_type(
-                vm,
-                RecordType {
-                    name,
-                    parent,
-                    uid,
-                    sealed,
-                    opaque,
-                    declared_opaque: opaque,
-                    depth: 1,
-                    fields: own,
-                    offset: 0,
-                },
-            )?;
-            return Ok(Action::Return(result));
+                own.try_reserve_exact(fields.len())
+                    .map_err(|_| Error::allocation_failed("Record fields allocation failed"))?;
+                for field in fields {
+                    parts = Vec::new();
+                    vm.append_elements(field, &mut parts)?;
+                    if parts.len() != 2 {
+                        return Err(assertion("Invalid record field"));
+                    }
+                    let mutable = match symbol(&parts[0])?.as_ref() {
+                        "mutable" => true,
+                        "immutable" => false,
+                        _ => return Err(assertion("Invalid field mutability")),
+                    };
+                    own.push((symbol(&parts[1])?, mutable));
+                }
+                // Reserve delivery storage before a fresh nongenerative UID becomes visible.
+                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
+                result[0] = make_type(
+                    vm,
+                    RecordType {
+                        name,
+                        parent,
+                        uid,
+                        sealed,
+                        opaque,
+                        declared_opaque: opaque,
+                        depth: 1,
+                        fields: core::mem::take(&mut own),
+                        offset: 0,
+                    },
+                )?;
+                Ok(Action::Return(result))
+            })();
+            vm.retire_record_values(parts);
+            vm.retire_record_fields(own);
+            return outcome;
         }
         "make-record-constructor-descriptor" | "%make-syntactic-constructor-descriptor" => {
             count(args, 3)?;
@@ -494,11 +511,23 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
         }
         "%make-record" => {
             count(args, 2)?;
-            let fields = vm.elements(&args[1])?;
-            if fields.len() != descriptor(vm, &args[0])?.total() {
-                return Err(assertion("Record constructor field count mismatch"));
-            }
-            vm.heap.alloc(Object::Record(args[0].clone(), fields))?
+            let mut fields = Vec::new();
+            let outcome = (|| {
+                vm.append_elements(&args[1], &mut fields)?;
+                if fields.len() != descriptor(vm, &args[0])?.total() {
+                    return Err(assertion("Record constructor field count mismatch"));
+                }
+                let mut result = crate::vm::return_bundle([Value::Unspecified])?;
+                let mut object = Object::Record(args[0].clone(), core::mem::take(&mut fields));
+                let outcome = vm.heap.alloc_retained(&mut object);
+                if let Object::Record(_, retained) = object {
+                    fields = retained;
+                }
+                result[0] = outcome?;
+                Ok(Action::Return(result))
+            })();
+            vm.retire_record_values(fields);
+            return outcome;
         }
         _ => {
             count(
@@ -536,7 +565,13 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
                         Error::allocation_failed("Record field names allocation failed")
                     })?;
                     fields.extend(t.fields.iter().map(|(name, _)| Value::Symbol(name.clone())));
-                    vm.heap.alloc(Object::Vector(fields, true))?
+                    let outcome = (|| {
+                        let mut result = crate::vm::return_bundle([Value::Unspecified])?;
+                        result[0] = vm.heap.alloc_vector(&mut fields, true)?;
+                        Ok(Action::Return(result))
+                    })();
+                    vm.retire_record_values(fields);
+                    return outcome;
                 }
                 "%rtd-total" => vm.num(crate::Number::integer(t.total() as i64))?,
                 "%rtd-own" => vm.num(crate::Number::integer(t.fields.len() as i64))?,

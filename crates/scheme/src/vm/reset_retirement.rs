@@ -23,6 +23,8 @@ pub(super) struct RetiredReset {
     diagnostic: Option<Frame>,
     invocation_args: Option<Bundle>,
     numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
+    record_fields: Option<Vec<(triomphe::Arc<str>, bool)>>,
+    record_values: Option<Bundle>,
     transfer_target: Option<Continuation>,
     transfer_values: Option<Bundle>,
     transfer_entering: Option<Dynamic>,
@@ -42,6 +44,28 @@ impl RetiredReset {
         if let Some(operands) = &mut self.numeric_operands {
             if operands.advance(64) {
                 self.numeric_operands = None;
+            }
+            return Ok(false);
+        }
+        if let Some(fields) = &mut self.record_fields {
+            for _ in 0..64 {
+                if fields.pop().is_none() {
+                    break;
+                }
+            }
+            if fields.is_empty() {
+                self.record_fields = None;
+            }
+            return Ok(false);
+        }
+        if let Some(values) = &mut self.record_values {
+            for _ in 0..64 {
+                if values.pop().is_none() {
+                    break;
+                }
+            }
+            if values.is_empty() {
+                self.record_values = None;
             }
             return Ok(false);
         }
@@ -132,6 +156,30 @@ impl Drop for RetiredReset {
     }
 }
 impl Vm {
+    pub(crate) fn retire_record_fields(&mut self, fields: Vec<(triomphe::Arc<str>, bool)>) {
+        if !self.is_running() || fields.len() <= 1 {
+            return;
+        }
+        let slot = self.reset_slot();
+        assert!(
+            slot.record_fields.is_none(),
+            "one record field owner per dispatch"
+        );
+        slot.record_fields = Some(fields);
+    }
+    pub(crate) fn retire_record_values(&mut self, values: Bundle) {
+        // A well-formed field specification owns exactly two fixed values.
+        if !self.is_running() || values.len() <= 2 {
+            return;
+        }
+        let slot = self.reset_slot();
+        assert!(
+            slot.record_values.is_none(),
+            "one record value owner per dispatch"
+        );
+        slot.record_values = Some(values);
+    }
+
     pub(crate) fn retire_numeric_operands(
         &mut self,
         values: crate::numeric::operands::RetiredOperands,

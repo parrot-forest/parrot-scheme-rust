@@ -104,6 +104,14 @@ impl Retired {
                 }
                 values.is_empty()
             }
+            Object::RecordType(record) => {
+                for _ in 0..64 {
+                    if record.fields.pop().is_none() {
+                        return Ok(true);
+                    }
+                }
+                record.fields.is_empty()
+            }
             Object::Env { bindings, .. } => {
                 for _ in 0..64 {
                     if bindings.pop_first().is_none() {

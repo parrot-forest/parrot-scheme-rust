@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13T23:54:43.197534+00:00",
-  "scope_change": "本轮完成.690；.691环境导入与record临时容器保留待执行，无需求移除，父任务54已验证/3进行中/4外部阻塞。",
-  "headline": "数字临时对象已验收，6704项合批通过",
+  "updated": "2026-12-14T00:29:40.911623+00:00",
+  "scope_change": "本轮新增.692/.693细分.691，并完成.692；未删除需求，父任务仍54已验证/3进行中/4外部阻塞。",
+  "headline": "record临时字段已验收，6712项合批通过",
   "current_task_id": "T04-03",
-  "current_detail": "13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。 .690已验证；.688/.691环境与record、.666其余发布路径仍开放。",
+  "current_detail": "7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。 .692已验证，.693环境导入仍待完成，.691/.688及.666其余发布路径继续开放。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,156 @@
     }
   ],
   "batches": [
+    {
+      "id": "record-temporaries-20261214-formal-r01",
+      "title": "record字段与发布所有权七文件验收接入",
+      "detail": "7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d942719921874b749082668d7d13c916fb4f26b9b2b3d441c48b47af2e6f22f0"
+    },
+    {
+      "id": "record-temporaries-20261214-r06",
+      "title": "record语言合批回归",
+      "detail": "双配置JVM语言迁移与语言套件；与相关回归同源，旧6704项逐名保留由最终接入记录核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a879dfdad70bd0a06e2f24c02b7419080863ce2f7a71ddfda1b2ff0d5804ac94"
+    },
+    {
+      "id": "record-temporaries-20261214-r05",
+      "title": "record相关合批与工程门禁",
+      "detail": "双配置核心、JVM运行时迁移、分配恢复、调用/向量/数字/record真实拒绝、计费套件及4工程门禁；新增GC中途取消重启保持负载和未完成槽位账本，最终裁定另行记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f20bcfe5cbd9f8ccf2d75524bf519b4ab2dd96feddc316c6158766b1aa1d6a0"
+    },
+    {
+      "id": "record-temporaries-20261214-r04",
+      "title": "record所有权与发布原子性定向复验",
+      "detail": "双配置核对八类4096字段路径、GC、嵌套异常/身份/指令计数以及三类逐申请拒绝；同时核验失败堆账本不变和UID未发布，完整相关/语言回归另验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef945d1b3171ab9249aec2436400eec5026a0fba0a5330158f7b5cfead8d5a17"
+    },
+    {
+      "id": "record-temporaries-20261214-r03",
+      "title": "真实拒绝发现发布后仍可能申请返回数组",
+      "detail": "std3个单元通过；实际拒绝在%make-record第7/7次申请使返回数组失败，此前堆已经发布1个对象并计费672字节。记录失败来源，调整为先预留返回存储再发布对象，字段名向量采用相同次序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59d117987ad1d6f92e090cb8d731ef386219b78b54bb875389328e57597b12fe"
+    },
+    {
+      "id": "record-temporaries-20261214-before-r03",
+      "title": "校准预算后重放原record实现",
+      "detail": "沿用原生产实现与修正后的预算夹具，检查八类临时字段和GC释放；独立来源保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-before-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c7f2ff82b9b32d6b6dbb5ead893b92c063f052c4265e3af79b0b494a2d536caf"
+    },
+    {
+      "id": "record-temporaries-20261214-r02",
+      "title": "GC修复通过，两个发布探针预算提前拒绝",
+      "detail": "2方法中GC通过，字段方法仍失败；六类路径修复有效，kind4/6探针未给链表遍历预留48字节/节点的既有累计预算，尚未到达发布。修正夹具并以原生产实现重新复现，未降低验收条件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f602ea194bcaea287018e25d66f13de0fda92c8aecfa39b4e667cc719d5232aa"
+    },
+    {
+      "id": "record-temporaries-20261214-r01",
+      "title": "所有权重构的借用范围编译失败",
+      "detail": "字段引用在闭包外持有，与闭包内可变VM借用冲突；0项执行。将只读查找移入同一闭包，保持原校验顺序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b85d5e2a41522fbfa77f38e64a6e92d98d9e58fb57e246996a04436222fca077"
+    },
+    {
+      "id": "record-temporaries-20261214-before-r02",
+      "title": "八类record临时负载及GC释放反例",
+      "detail": "2方法均失败：八类4096项路径返回前未保留输出；GC单步释放4096字段。445项失败来源已归档，原行为和报告保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a4e268635692236b8408ea3118c010994c9ccf39fc6dee8295e4db55af1f9941"
+    },
+    {
+      "id": "record-temporaries-20261214-before-r01",
+      "title": "GC反例夹具未使用Worklist构造入口",
+      "detail": "夹具误用不存在的Default，0项执行；改用Worklist::new，生产实现不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/record-temporaries-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3140009037c9473974ba999b0a424395e13a1eea58a29c45dd3c37a0e53b8e55"
+    },
     {
       "id": "numeric-operands-20261214-formal-r01",
       "title": "数字临时对象与工作接纳十三文件验收接入",
@@ -145120,6 +145270,7 @@
     }
   ],
   "limits": [
+    "当前445项来源：7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。 本批只裁定record字段、类型复用及发布/GC字段退休；环境导入、其它堆对象、同步内部调用、全域OOM/资源账本与最终发行仍需验收。",
     "当前444项来源：13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。 只裁定活跃VM数字临时操作数与工作接纳；MCU/Wasm/AArch64是编译检查，尚不代表模拟器执行或真实板测。环境/record、其余发布路径、完整账本与最终发行仍待完成。",
     "当前441项来源：6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。 只覆盖.689三条活跃VM向量发布路径；其它堆对象、同步内部调用、内部临时容器、完整账本和最终发行仍待完成。",
     "当前437项来源。12文件（含3个新模块）、437项最终来源；std3514/no_std3132共6646项相关与语言回归及4门禁通过。新增9方法，std9/no_std8。 原生后继、完整账本和最终发行保持开放。",
@@ -145221,13 +145372,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-13T23:54:43.197534+00:00",
+    "verified_at": "2026-12-14T00:29:40.911623+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；13文件通过限定验收接入；精确HEAD、推送和工作树状态由本机覆盖展示。",
+        "git": "main；7文件通过限定验收接入；精确HEAD、推送及工作树状态由本机覆盖展示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -145248,7 +145399,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。",
+        "git": "7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -145411,6 +145562,20 @@
         "role": "T04-03.690：Number/BigInt临时操作数、语义错误和Numeric工作装箱拒绝。",
         "git": "13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。",
         "relation": "13文件按白名单接入权威主仓；候选、失败与成功证据和源码归档保留。"
+      },
+      {
+        "name": "record原实现校准夹具参考",
+        "path": "${REMOTE_BUILD}/.env/record-temporaries-20261214-baseline",
+        "role": "原生产实现与校准后的发布预算夹具，复核八类临时字段同步释放及GC单步释放。",
+        "git": "445项来源；before-r03两方法均失败，独立参考保持只读。",
+        "relation": "仅用于反例重放，不替代主仓；不与候选共用源码，无活动构建时顺序复用target。"
+      },
+      {
+        "name": "record临时容器隔离候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/record-temporaries-candidate",
+        "role": "T04-03.692：record字段解析、类型复用、构造与字段名发布、GC字段退休。",
+        "git": "7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。",
+        "relation": "7文件按白名单接入权威主仓；候选、原实现参考、失败和成功证据以及源码归档保留。"
       }
     ],
     "note": "已实地核对主仓Git根、分支、HEAD、工作树与GitHub；9e6fa613为本次目录核对基线。JVM be9e30cb；实际路径由仓外覆盖层显示。独立候选的新修改不等同于正式交付来源。",

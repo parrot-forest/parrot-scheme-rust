@@ -10576,3 +10576,66 @@ fn dynamic_update_real_allocator_handoff_recovery_and_drop() {
         }
     }
 }
+#[cfg(feature = "test-support")]
+#[test]
+fn record_temporaries_real_allocator_rejections_preserve_recovery_and_drop() {
+    use parrot_scheme_rust::test_support::RecordTemporaryProbe;
+    const NAME: &str = "record_temporaries_real_allocator_rejections_preserve_recovery_and_drop";
+    const CHILD: &str = "PARROT_SCHEME_RECORD_TEMPORARY_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["recover", "drop"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(mode.ends_with(":persistent"), Ordering::Relaxed);
+    fn reset(ordinal: usize) {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+    }
+    for kind in 9..12 {
+        let mut probe = RecordTemporaryProbe::new(kind, 17).unwrap();
+        reset(0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = probe.perform();
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.unwrap();
+        let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!((1..256).contains(&requests));
+        probe.recover().unwrap();
+        for ordinal in 1..=requests {
+            eprintln!("record temporary rejection: kind {kind}, request {ordinal}/{requests}");
+            let mut probe = RecordTemporaryProbe::new(kind, 17).unwrap();
+            let usage = probe.heap_usage();
+            reset(ordinal);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = probe.perform();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            probe.assert_unpublished(usage);
+            reset(1);
+            if allocation_mode(&mode) == "drop" {
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(probe);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            } else {
+                ACTIVE.store(true, Ordering::Relaxed);
+                let mut done = false;
+                for _ in 0..1000 {
+                    done = probe.advance().unwrap();
+                    if done {
+                        break;
+                    }
+                }
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert!(done);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+                probe.recover().unwrap();
+            }
+        }
+    }
+}
