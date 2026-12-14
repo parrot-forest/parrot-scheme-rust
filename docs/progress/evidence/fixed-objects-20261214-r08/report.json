@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "scope": "编码器、两种 Pair、端口及固定字段相关回归。",
+  "source_sha256": "d88dca3dd95979cdda13df30ac62699cd966592e25e475d7454ae3efeb85dab2",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 8,
+  "tests_executed": 86,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-codecs::",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "2",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-pair_pages::",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "6",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-fixed_objects_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "4",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-ports::",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "31",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-codecs::",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "2",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-pair_pages::",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "6",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-fixed_objects_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "4",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-ports::",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "31",
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

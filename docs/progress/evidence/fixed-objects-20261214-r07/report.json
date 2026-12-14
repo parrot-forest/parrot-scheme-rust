@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "scope": "两种配置的核心单元、迁移语言、运行时和语言套件。",
+  "source_sha256": "cbde26ceb10b0602252529557a24a35a36839219183f38d9cb940365303dab67",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 8,
+  "tests_executed": 6465,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1176",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-runtime",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "594",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-migrated",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1577",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-language",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "72",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1078",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-runtime",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "319",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-migrated",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1577",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-language",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "72",
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

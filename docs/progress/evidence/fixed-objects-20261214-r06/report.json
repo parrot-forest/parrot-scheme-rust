@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "scope": "两种配置的严格 Clippy、格式与 no_std 检查。",
+  "source_sha256": "e969a4b164563cd15f7fd295e485e5da2e22a25a8beeb113e488483d0271da24",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 4,
+  "tests_executed": 0,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-clippy",
+      "passed": true,
+      "exit_code": 0,
+      "counts": []
+    },
+    {
+      "name": "no-std-clippy",
+      "passed": true,
+      "exit_code": 0,
+      "counts": []
+    },
+    {
+      "name": "fmt",
+      "passed": true,
+      "exit_code": 0,
+      "counts": []
+    },
+    {
+      "name": "no-std-check",
+      "passed": true,
+      "exit_code": 0,
+      "counts": []
+    }
+  ]
+}

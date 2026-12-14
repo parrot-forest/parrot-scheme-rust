@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "通过自定义文本端口，单次和持续拒绝均复现 8 字节申请导致的子进程终止。",
+  "source_sha256": "814e75297588fd024d6bea22a26c3458abe263bf25e8ecfbfa96f5adfd88d75a",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": false,
+  "checks": 1,
+  "tests_executed": 1,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "token-allocation",
+      "passed": false,
+      "exit_code": 101,
+      "counts": [
+        [
+          "FAILED",
+          "0",
+          "1",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

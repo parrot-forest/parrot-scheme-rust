@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "内存文本端口使用独立的读取实现，首版夹具没有到达目标流式读取入口。",
+  "source_sha256": "91de66de6a5d8b7bd4cfb81d16ad789ccf13ce3d17d3a2d3efcc92fcdecb6725",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": false,
+  "checks": 1,
+  "tests_executed": 1,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "token-allocation",
+      "passed": false,
+      "exit_code": 101,
+      "counts": [
+        [
+          "FAILED",
+          "0",
+          "1",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

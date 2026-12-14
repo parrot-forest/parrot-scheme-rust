@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "scope": "双配置流式读取、端口单元及既有逐申请拒绝回归。",
+  "source_sha256": "259adf9a1a6ddd63514fd25c5c275305c130ebaa2c9f7227d1eaef9712d1f202",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 14,
+  "tests_executed": 74,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-reader",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-valid_token_allocation",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-input_port_snapshot_failure",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-output_port_copy_failure",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-custom_duplex_constructor",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-failed_decoded_port_checkpoint",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "31",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-reader",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-valid_token_allocation",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-input_port_snapshot_failure",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-output_port_copy_failure",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-custom_duplex_constructor",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-failed_decoded_port_checkpoint",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "31",
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

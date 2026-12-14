@@ -129,3 +129,69 @@ impl SequenceList {
         Ok((self.remaining == 0).then(|| self.tail.clone()))
     }
 }
+
+#[cfg(test)]
+mod publication_tests {
+    use super::*;
+    use crate::ErrorKind;
+    use alloc::vec;
+
+    #[test]
+    fn fixed_objects_sequence_pair_refusal_keeps_tail_across_page_and_slot_boundaries() {
+        for (length, published) in [(65, 0), (255, 64), (256, 255), (513, 256), (513, 512)] {
+            let mut vm = Vm::default();
+            let input = vm
+                .heap
+                .alloc(Object::Vector(vec![Value::Character('x'); length], true))
+                .unwrap();
+            vm.start("42").unwrap();
+            let Action::Work(PendingWork::SequenceList(mut work)) =
+                SequenceList::start(&mut vm, Source::Vector, input.clone()).unwrap()
+            else {
+                panic!("long vector conversion must yield");
+            };
+            let limit = vm.heap.set_test_object_limit(vm.heap.live + published);
+            let before = vm.heap.live;
+            loop {
+                match work.advance(&mut vm) {
+                    Ok(None) => continue,
+                    Err(err) => {
+                        assert_eq!(err.kind, ErrorKind::Resource);
+                        break;
+                    }
+                    Ok(Some(_)) => panic!("conversion succeeded with too few slots"),
+                }
+            }
+            assert_eq!(vm.heap.live, before + published);
+            assert_eq!(work.remaining, length - published);
+            let mut roots = vec![];
+            work.roots(&mut roots);
+            assert_eq!(roots, [input.clone(), work.tail.clone()]);
+            // Trace the partial spine and the immutable input across the failed publication.
+            vm.native_work = Some(PendingWork::SequenceList(work));
+            vm.try_collect_garbage().unwrap();
+            let Some(PendingWork::SequenceList(retained)) = vm.native_work.take() else {
+                panic!("collection discarded the pending conversion");
+            };
+            work = retained;
+            vm.heap.set_test_object_limit(limit);
+            let result = loop {
+                if let Some(value) = work.advance(&mut vm).unwrap() {
+                    break value;
+                }
+            };
+            let mut cursor = result;
+            for _ in 0..length {
+                assert_eq!(
+                    matches!(vm.heap.get(&cursor).unwrap(), Object::PagedPair),
+                    length >= 256
+                );
+                let (car, cdr, mutable) = vm.heap.pair_fields(&cursor).unwrap();
+                assert!(mutable);
+                assert_eq!(*car, Value::Character('x'));
+                cursor = cdr;
+            }
+            assert_eq!(cursor, Value::Nil);
+        }
+    }
+}

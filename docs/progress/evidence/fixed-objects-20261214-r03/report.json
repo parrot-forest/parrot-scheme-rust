@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "scope": "改用 record-type-descriptor 和 delay 后，6 类 Scheme 入口的逐次真实分配拒绝及恢复通过。",
+  "source_sha256": "3a42f3871d64b2d7c93f35ee87e39b29b4e6d1d7614514887f3b50552ee25e19",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 4,
+  "tests_executed": 6,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "2",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-drop",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "2",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-drop",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

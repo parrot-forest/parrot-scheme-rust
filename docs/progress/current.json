@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T04:41:21.876296+00:00",
-  "scope_change": "T04-03.705 已验证，T04-03.706 进行中。按现有 .706 的验收范围新增 .708 至 .712 五个小步，移除 0 项。",
-  "headline": "共享所有者回收已验收，开始逐入口核对堆对象发布",
+  "updated": "2026-12-14T05:00:33.119764+00:00",
+  "scope_change": "已验证 .709、.710 和新增小步 .713。.711 进行中。移除 0 项。",
+  "headline": "端口、固定字段对象与分页列表恢复已验证",
   "current_task_id": "T04-03",
-  "current_detail": "共享续延、语法树、指令和绑定组的最后所有者交接已接入主仓。std 3421 项、no_std 3048 项去重相关回归及 4 项工程检查通过。std 和 no_std 各定位 29 种对象、170 个构造位置及 110 个直接堆调用位置。下一步逐入口核对分配失败、回收和重试。",
+  "current_detail": "端口重置在 9 个对象和编码器初始化在 4 个对象位置拒绝时保留旧根。原语、EOF、普通和分页 Pair、跨页 GC 及同 VM 重试通过，std 3421 项、no_std 3048 项相关回归及 4 项工程检查。 流式读取字节向量和自定义文本端口回调的分配拒绝已修复，两种配置各通过 37 项定向及相关回归，另有 4 项工程检查。 继续 T04-03.711/.712。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,276 @@
     }
   ],
   "batches": [
+    {
+      "id": "object-publication-20261214-r02",
+      "title": "修订后两种配置各定位 29 种对象、284 个构造与直接堆调用位置。",
+      "detail": "修订后两种配置各定位 29 种对象、284 个构造与直接堆调用位置。",
+      "report": "docs/progress/evidence/object-publication-20261214-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a560840680d5068e7a6f505ad9cf2c7b507569f64fde6f984ff72a80e3f9b554"
+    },
+    {
+      "id": "reader-buffer-20261214-formal-r01",
+      "title": "流式读取字节向量和自定义文本端口回调的分配拒绝已修复",
+      "detail": "流式读取字节向量和自定义文本端口回调的分配拒绝已修复，两种配置各通过 37 项定向及相关回归，另有 4 项工程检查。",
+      "report": "docs/progress/evidence/reader-buffer-20261214-formal-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d2f5a2fd92a7f723419700fff6c49cf4e2f55cde5be85a25fc4715219d87f29"
+    },
+    {
+      "id": "reader-buffer-20261214-r04",
+      "title": "严格 Clippy、格式与 no_std 检查。",
+      "detail": "严格 Clippy、格式与 no_std 检查。",
+      "report": "docs/progress/evidence/reader-buffer-20261214-r04/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7d03aadc7ad637bd2de6dbac3c97ddf3533edbc887ac80914445ec73d8a7553d"
+    },
+    {
+      "id": "reader-buffer-20261214-r03",
+      "title": "双配置流式读取、端口单元及既有逐申请拒绝回归。",
+      "detail": "双配置流式读取、端口单元及既有逐申请拒绝回归。",
+      "report": "docs/progress/evidence/reader-buffer-20261214-r03/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02648f728e35d6b9354d1e2caad57b895453fe57cda6b01c1f9555c629e280ec"
+    },
+    {
+      "id": "reader-buffer-20261214-r02",
+      "title": "字节向量构造和自定义文本前瞻回调的参数准备逐申请拒绝。",
+      "detail": "字节向量构造和自定义文本前瞻回调的参数准备逐申请拒绝。",
+      "report": "docs/progress/evidence/reader-buffer-20261214-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "738d466dccc2eb2a6db10f763a15598bd84b6fab573cd2dd31a242612fc24217"
+    },
+    {
+      "id": "reader-buffer-20261214-r01",
+      "title": "流式字节向量读取逐申请拒绝后同 VM 恢复。",
+      "detail": "流式字节向量读取逐申请拒绝后同 VM 恢复。",
+      "report": "docs/progress/evidence/reader-buffer-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bfa0ca6f7a574f3ca617d3867b73ff6646808276f800f3f153c127cb3dc558c4"
+    },
+    {
+      "id": "reader-buffer-20261214-before-r02",
+      "title": "通过自定义文本端口",
+      "detail": "通过自定义文本端口，单次和持续拒绝均复现 8 字节申请导致的子进程终止。",
+      "report": "docs/progress/evidence/reader-buffer-20261214-before-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0472872e664eee005e6d9cc058a75ff5843ff5955a6770f7c24e45067ef1bae0"
+    },
+    {
+      "id": "reader-buffer-20261214-before-r01",
+      "title": "内存文本端口使用独立的读取实现",
+      "detail": "内存文本端口使用独立的读取实现，首版夹具没有到达目标流式读取入口。",
+      "report": "docs/progress/evidence/reader-buffer-20261214-before-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef8b8f9b3861be9ea1c2e3451ee17832bd1c167d7b29910f22a5ff9d27ad7b30"
+    },
+    {
+      "id": "fixed-objects-20261214-formal-r01",
+      "title": "端口重置在 9 个对象和编码器初始化在 4 个对象位置拒绝时保留旧根。原语、",
+      "detail": "端口重置在 9 个对象和编码器初始化在 4 个对象位置拒绝时保留旧根。原语、EOF、普通和分页 Pair、跨页 GC 及同 VM 重试通过，std 3421 项、no_std 3048 项相关回归及 4 项工程检查。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-formal-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ca964a2bb37613fa54424a9ff97b973dcece129cc74ad28f91e8c9980f18448"
+    },
+    {
+      "id": "fixed-objects-20261214-r08",
+      "title": "编码器、两种 Pair、端口及固定字段相关回归。",
+      "detail": "编码器、两种 Pair、端口及固定字段相关回归。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r08/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "96a9a79ddd8d1921ac804846c7e23e9bfea525c70d8ba8ec1c2db2e6950de388"
+    },
+    {
+      "id": "fixed-objects-20261214-r07",
+      "title": "两种配置的核心单元、迁移语言、运行时和语言套件。",
+      "detail": "两种配置的核心单元、迁移语言、运行时和语言套件。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r07/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77d68f221423714274c561ca84dd7767916b3783bfb62b14aec7ad781e73e8b1"
+    },
+    {
+      "id": "fixed-objects-20261214-r06",
+      "title": "两种配置的严格 Clippy、格式与 no_std 检查。",
+      "detail": "两种配置的严格 Clippy、格式与 no_std 检查。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r06/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "91c07ec3d77ea6dfed224e61bf3450013a6c11c58ea643a896050f2b3edec7d5"
+    },
+    {
+      "id": "fixed-objects-20261214-r05",
+      "title": "最终两种配置逐项验证 VM 启动的 EOF、编码器根、端口表、GC 中的分页",
+      "detail": "最终两种配置逐项验证 VM 启动的 EOF、编码器根、端口表、GC 中的分页尾部及 10 种 Scheme 调用场景。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r05/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2cc096517b56223b490e99247e60ec039de0c4e383d1bf28db9e90d1a6003a96"
+    },
+    {
+      "id": "fixed-objects-20261214-r04",
+      "title": "固定字段和普通、分页 Pair 拒绝边界。",
+      "detail": "固定字段和普通、分页 Pair 拒绝边界。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r04/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "697dbcff683bcc2ee734e1069e6ecc8fbe70188bc8208a0f6ef6647f1bcfce00"
+    },
+    {
+      "id": "fixed-objects-20261214-r03",
+      "title": "改用 record-type-descriptor 和 delay 后",
+      "detail": "改用 record-type-descriptor 和 delay 后，6 类 Scheme 入口的逐次真实分配拒绝及恢复通过。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r03/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "78820ee9a378e3636b938f90200efaf936a41fe986109739e450ce291d5a81de"
+    },
+    {
+      "id": "fixed-objects-20261214-r02",
+      "title": "固定字段对象 r02",
+      "detail": "固定字段对象 Scheme 调用的第一批真实逐申请拒绝和同 VM 恢复测试。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r02/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70f55fca6cefac676d212394a174a6afc9168085be9684a2733734e89271d2db"
+    },
+    {
+      "id": "fixed-objects-20261214-r01",
+      "title": "固定字段对象 r01",
+      "detail": "修订后两种配置各通过两个逐发布位置拒绝、GC 及重试用例。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "958d5b580da4ca5a5f607b5feb05fae2e5e4f0872014d85e59ae068a784e87ab"
+    },
+    {
+      "id": "fixed-objects-20261214-before-r01",
+      "title": "固定字段对象 before-r01",
+      "detail": "原实现的编码器根表和未完成交互输入两个失败反例。",
+      "report": "docs/progress/evidence/fixed-objects-20261214-before-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bcf8c0a12aa19b742305439eb7b5a29754d7df88adbca51fefc56c2efaa649c3"
+    },
     {
       "id": "object-publication-20261214-r01",
       "title": "堆对象构造与发布位置清单",
@@ -146979,14 +147249,14 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T04:41:21.876296+00:00",
+    "verified_at": "2026-12-14T05:00:33.119764+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "Rust 源码、Cargo 工作区、宿主 SDK 和进度文档的正式交付仓库。",
-        "git": "main 已接入共享所有者修订，精确提交和工作树状态见在线目录。",
-        "relation": "当前 .705 修订已接入，.706 的生产入口清单与本批源码逐文件一致。"
+        "git": "main 已接入本批修订，精确 HEAD 见本机在线目录。",
+        "relation": "正式源码已经接入固定字段对象、分页列表及流式读取修订。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -146999,7 +147269,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式构建根 453 项来源与共享所有者最终归档逐项一致。",
+        "git": "正式构建根 453 项来源与流式读取最终归档逐项一致。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -147008,6 +147278,20 @@
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
         "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；205项独立改动；不是Scheme交付主仓。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
+      },
+      {
+        "name": "流式读取候选（已接入正式）",
+        "path": "独立候选/reader-buffer-20261214",
+        "role": "流式字节向量和自定义端口前瞻的验收源码。",
+        "git": "流式读取字节向量和自定义文本端口回调的分配拒绝已修复，两种配置各通过 37 项定向及相关回归，另有 4 项工程检查。",
+        "relation": "两文件按最终归档接入正式主仓。"
+      },
+      {
+        "name": "固定字段对象候选（已接入正式）",
+        "path": "独立候选/fixed-objects-20261214",
+        "role": "固定字段、标准端口表及两种 Pair 的验收代码。",
+        "git": "端口重置在 9 个对象和编码器初始化在 4 个对象位置拒绝时保留旧根。原语、EOF、普通和分页 Pair、跨页 GC 及同 VM 重试通过，std 3421 项、no_std 3048 项相关回归及 4 项工程检查。",
+        "relation": "远端在 .env/fixed-objects-20261214 验证。"
       },
       {
         "name": "共享所有者候选（已接入正式）",

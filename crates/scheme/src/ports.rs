@@ -454,22 +454,28 @@ pub(crate) fn result_data(vm: &mut Vm, data: &[u32], textual: bool) -> Result<Va
 }
 pub(crate) fn reset(vm: &mut Vm) -> Result<()> {
     vm.invalidate_vm_collection();
-    vm.interaction_input = None;
     #[cfg(feature = "std")]
     vm.acquire_owned_channels()?;
     let mut ports = Vec::new();
+    let mut binary = Vec::new();
+    ports
+        .try_reserve_exact(3)
+        .map_err(|_| Error::allocation_failed("Current ports allocation failed"))?;
+    binary
+        .try_reserve_exact(3)
+        .map_err(|_| Error::allocation_failed("Standard ports allocation failed"))?;
     for i in 0..3 {
         let raw = standard(vm, i)?;
         let tx = vm.native_transcoder.clone();
         let textual = transcode(vm, &raw, &tx)?;
         ports.push(textual);
     }
-    vm.current_ports = ports;
-    let mut binary = Vec::new();
     for i in 0..3 {
         binary.push(standard(vm, i)?);
     }
+    vm.current_ports = ports;
     vm.standard_ports = binary;
+    vm.interaction_input = None;
     Ok(())
 }
 /// An already delivered command prefix survives fallible buffer/port work.
@@ -589,21 +595,24 @@ fn standard(vm: &mut Vm, index: usize) -> Result<Value> {
     p.host = Some(index);
     #[cfg(feature = "std")]
     if vm.owned_channels.is_some() {
-        p.custom = Some(vec![
-            if index == 0 {
-                Value::Primitive("%owned-read")
-            } else {
-                Value::Boolean(false)
-            },
-            if index == 0 {
-                Value::Boolean(false)
-            } else {
-                Value::Primitive("%owned-write")
-            },
-            Value::Boolean(false),
-            Value::Boolean(false),
-            Value::Boolean(false),
-        ]);
+        p.custom = Some(collect_port_buffer(
+            [
+                if index == 0 {
+                    Value::Primitive("%owned-read")
+                } else {
+                    Value::Boolean(false)
+                },
+                if index == 0 {
+                    Value::Boolean(false)
+                } else {
+                    Value::Primitive("%owned-write")
+                },
+                Value::Boolean(false),
+                Value::Boolean(false),
+                Value::Boolean(false),
+            ]
+            .into_iter(),
+        )?);
     }
     vm.heap.alloc(Object::Port(p))
 }
@@ -1414,16 +1423,20 @@ fn reader_call(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
         let token = vm.num(Number::Exact(num_rational::BigRational::from_integer(
             p.revision.into(),
         )))?;
-        let buffer = vm.heap.alloc(Object::String(vec!['\0'], true))?;
+        let buffer = vm.heap.alloc(Object::String(
+            collect_port_buffer(['\0'].into_iter())?,
+            true,
+        ))?;
         let zero = number(vm, 0)?;
         let one = number(vm, 1)?;
+        let args = crate::vm::return_bundle([buffer.clone(), zero, one])?;
         vm.push_frame(crate::vm::Frame::ReaderPeek {
             owner: a[0].clone(),
             offset,
             token,
-            buffer: buffer.clone(),
+            buffer,
         })?;
-        return Ok(Action::Apply(callback, vec![buffer, zero, one]));
+        return Ok(Action::Apply(callback, args));
     }
     let value = match name {
         "%port-depth" => {
@@ -1494,21 +1507,25 @@ fn reader_call(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
                 0 => vm.list(&items, a[3].clone(), true)?,
                 1 if a[3] == Value::Nil => vm.heap.alloc(Object::Vector(items, true))?,
                 2 if a[3] == Value::Nil => {
-                    let data = items
-                        .iter()
-                        .map(|v| integer(vm, v, 255).map(|n| n as u8))
-                        .collect::<Result<Vec<_>>>();
-                    match data {
-                        Ok(data) => vm.heap.alloc(Object::Bytevector(data, true))?,
-                        Err(e) if matches!(e.kind, ErrorKind::Assertion | ErrorKind::Type) => {
-                            return lexical_failure(
-                                vm,
-                                a[0].clone(),
-                                "Bytevector literal requires exact octets",
-                            );
-                        }
-                        Err(e) => return Err(e),
+                    let mut data = Vec::new();
+                    for item in &items {
+                        let byte = match integer(vm, item, 255) {
+                            Ok(n) => n as u8,
+                            Err(e) if matches!(e.kind, ErrorKind::Assertion | ErrorKind::Type) => {
+                                return lexical_failure(
+                                    vm,
+                                    a[0].clone(),
+                                    "Bytevector literal requires exact octets",
+                                );
+                            }
+                            Err(e) => return Err(e),
+                        };
+                        data.try_reserve(1).map_err(|_| {
+                            Error::allocation_failed("Bytevector literal storage unavailable")
+                        })?;
+                        data.push(byte);
                     }
+                    vm.heap.alloc(Object::Bytevector(data, true))?
                 }
                 _ => return io_failure(vm, a[0].clone(), "&i/o-read", vec![], true),
             }
@@ -2915,5 +2932,44 @@ mod bookmark_tests {
         drop(root);
         vm.try_collect_garbage().unwrap();
         assert_eq!(triomphe::Arc::strong_count(&marker), 1);
+    }
+}
+
+#[cfg(test)]
+mod fixed_port_publication {
+    use super::*;
+
+    #[test]
+    fn fixed_objects_port_reset_commits_both_port_tables_and_input_together() {
+        let mut vm = Vm::default();
+        reset(&mut vm).unwrap();
+        for allowed in 0..9 {
+            let textual = vm.current_ports.clone();
+            let binary = vm.standard_ports.clone();
+            vm.interaction_input = Some(InteractionInput {
+                port: textual[0].clone(),
+                prefix: "(+ 40".into(),
+                revision: 7,
+            });
+            let old_limit = vm.heap.set_test_object_limit(vm.heap.live + allowed);
+            assert_eq!(reset(&mut vm).unwrap_err().kind, ErrorKind::Resource);
+            assert_eq!(
+                vm.current_ports, textual,
+                "textual ports, allowed {allowed}"
+            );
+            assert_eq!(vm.standard_ports, binary, "binary ports, allowed {allowed}");
+            let saved = vm.interaction_input.as_ref().expect("input prefix");
+            assert_eq!(
+                (saved.port.clone(), saved.prefix.as_str(), saved.revision),
+                (textual[0].clone(), "(+ 40", 7)
+            );
+            vm.heap.set_test_object_limit(old_limit);
+            vm.try_collect_garbage().unwrap();
+            reset(&mut vm).unwrap();
+            assert!(vm.interaction_input.is_none());
+            assert_ne!(vm.current_ports, textual);
+            assert_ne!(vm.standard_ports, binary);
+        }
+        assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
     }
 }

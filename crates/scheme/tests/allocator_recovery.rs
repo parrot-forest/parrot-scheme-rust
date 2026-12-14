@@ -11662,3 +11662,170 @@ fn shared_owners_nested_syntax_disposal_is_stack_safe_and_allocation_free() {
         assert_eq!(revision.strong_count(), 1);
     }
 }
+
+#[test]
+fn fixed_objects_scheme_call_retries_after_each_allocation_refusal() {
+    const TEST: &str = "fixed_objects_scheme_call_retries_after_each_allocation_refusal";
+    const CHILD: &str = "PARROT_SCHEME_FIXED_OBJECT_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            TEST,
+            CHILD,
+            &[
+                "make-transcoder",
+                "record-predicate",
+                "condition-predicate",
+                "make-record-constructor-descriptor",
+                "make-variable-transformer",
+                "%make-promise",
+            ],
+        );
+        return;
+    };
+    let op = allocation_mode(&mode);
+    let (setup, operands, check) = match op {
+        "make-transcoder" => (
+            "(define c (utf-8-codec))",
+            "c",
+            "(eq? c (transcoder-codec saved))",
+        ),
+        "record-predicate" => (
+            "(define-record-type item (fields x)) (define t (record-type-descriptor item))",
+            "t",
+            "(saved (make-item 42))",
+        ),
+        "condition-predicate" => (
+            "(define t (record-type-descriptor &message))",
+            "t",
+            "(saved (make-message-condition \"ok\"))",
+        ),
+        "make-record-constructor-descriptor" => (
+            "(define-record-type item (fields x)) (define t (record-type-descriptor item))",
+            "t #f #f",
+            "(= (item-x ((record-constructor saved) 42)) 42)",
+        ),
+        "make-variable-transformer" => (
+            "(define (expand form) form)",
+            "expand",
+            "(not (eq? saved 'old))",
+        ),
+        "%make-promise" => ("(define (thunk) 42)", "thunk", "(= (force saved) 42)"),
+        _ => unreachable!(),
+    };
+    let call = if op == "%make-promise" {
+        "(delay (thunk))".into()
+    } else {
+        format!("({op} {operands})")
+    };
+    check_call_recovery(
+        op,
+        &format!("(define saved 'old) {setup}"),
+        &format!("(set! saved {call})"),
+        "(eq? saved 'old)",
+        check,
+    );
+}
+
+#[test]
+fn fixed_objects_slot_and_paged_lists_retry_after_each_call_refusal() {
+    const TEST: &str = "fixed_objects_slot_and_paged_lists_retry_after_each_call_refusal";
+    const CHILD: &str = "PARROT_SCHEME_SLOT_PAGE_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["cons", "255", "257", "1025"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    if kind == "cons" {
+        check_call_recovery(
+            "cons",
+            "(define saved #f) (define tail (list 2))",
+            "(set! saved (cons 1 tail))",
+            "(and (not saved) (= (car tail) 2))",
+            "(and (= (car saved) 1) (eq? (cdr saved) tail))",
+        );
+        return;
+    }
+    let length: usize = kind.parse().unwrap();
+    let setup = format!(
+        "(define saved #f) (define src (make-vector {length} 'head)) (vector-set! src 0 'first)"
+    );
+    let check = format!(
+        "(and (eq? (car saved) 'first) (eq? (car (cdr saved)) 'head) (= (length saved) {length}))"
+    );
+    check_call_recovery(
+        "vector->list",
+        &setup,
+        "(set! saved (vector->list src))",
+        "(and (not saved) (eq? (vector-ref src 0) 'first))",
+        &check,
+    );
+}
+
+#[test]
+fn reader_buffer_bytevector_literal_statement_recovers_after_each_denial() {
+    const TEST: &str = "reader_buffer_bytevector_literal_statement_recovers_after_each_denial";
+    const CHILD: &str = "PARROT_SCHEME_PORT_LITERAL_FAULT";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["bytevector", "callback"]);
+        return;
+    };
+    let target = match allocation_mode(&mode) {
+        "bytevector" => "CALL %port-sequence",
+        "callback" => "CALL %port-custom-peek",
+        _ => unreachable!(),
+    };
+    let program = "(set! saved (get-datum (fresh)))";
+    let setup = r##"(define saved 'old)
+      (define (fresh)
+        (let ((text "#vu8(0 255 42)") (position 0))
+          (make-custom-textual-input-port "test"
+            (lambda (out start count)
+              (if (or (= count 0) (= position (string-length text))) 0
+                (begin (string-set! out start (string-ref text position))
+                       (set! position (+ position 1)) 1))) #f #f #f)))"##;
+    let mut total = 0;
+    for ordinal in 0.. {
+        let mut vm = Vm::default();
+        vm.eval(setup).unwrap();
+        vm.start(program).unwrap();
+        for _ in 0..30000 {
+            if vm.debug_event().operation == target {
+                break;
+            }
+            assert!(matches!(
+                vm.run_slice(1).unwrap(),
+                parrot_scheme_rust::RunState::Yielded
+            ));
+        }
+        assert_eq!(vm.debug_event().operation, target);
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.run_slice(1);
+        ACTIVE.store(false, Ordering::Relaxed);
+        if ordinal == 0 {
+            total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+            assert!(total > 0);
+            result.unwrap();
+            while matches!(
+                vm.run_slice(64).unwrap(),
+                parrot_scheme_rust::RunState::Yielded
+            ) {}
+        } else {
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert_eq!(vm.eval("(eq? saved 'old)").unwrap().values, ["#t"]);
+            vm.try_collect_garbage().unwrap();
+            vm.eval(program).unwrap();
+        }
+        assert_eq!(
+            vm.eval("(equal? saved #vu8(0 255 42))").unwrap().values,
+            ["#t"]
+        );
+        if ordinal == total {
+            break;
+        }
+    }
+}

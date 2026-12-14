@@ -103,15 +103,19 @@ fn fail(s: &str) -> Error {
 }
 pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
     vm.invalidate_vm_collection();
-    for c in [Codec::Latin1, Codec::Utf8, Codec::Utf16] {
-        vm.codecs.push(vm.heap.alloc(Object::Codec(c))?);
-    }
-    vm.native_transcoder = vm.heap.alloc(Object::Transcoder(Transcoder {
-        codec: vm.codecs[1].clone(),
+    let codecs = [
+        vm.heap.alloc(Object::Codec(Codec::Latin1))?,
+        vm.heap.alloc(Object::Codec(Codec::Utf8))?,
+        vm.heap.alloc(Object::Codec(Codec::Utf16))?,
+    ];
+    let native = vm.heap.alloc(Object::Transcoder(Transcoder {
+        codec: codecs[1].clone(),
         kind: Codec::Utf8,
         eol: vm.expansion.native_eol,
         mode: Mode::Replace,
     }))?;
+    vm.codecs = codecs;
+    vm.native_transcoder = native;
     Ok(())
 }
 pub(crate) fn transcoder(vm: &Vm, v: &Value) -> Result<Transcoder> {
@@ -554,4 +558,61 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
         }
     };
     Action::return_values([value])
+}
+
+#[cfg(test)]
+mod fixed_codec_publication {
+    use super::*;
+
+    #[test]
+    fn fixed_objects_codec_initialization_publishes_complete_roots() {
+        let mut vm = Vm::default();
+        for allowed in 0..4 {
+            let previous = vm.codecs.clone();
+            let native = vm.native_transcoder.clone();
+            let old_limit = vm.heap.set_test_object_limit(vm.heap.live + allowed);
+            let error = initialize(&mut vm).expect_err("object limit");
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(vm.codecs, previous, "allowed {allowed}");
+            assert_eq!(vm.native_transcoder, native);
+            vm.heap.set_test_object_limit(old_limit);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(transcoder(&vm, &native).unwrap().codec, vm.codecs[1]);
+        }
+        initialize(&mut vm).unwrap();
+        assert_eq!(vm.codecs.len(), 3);
+        assert_eq!(
+            transcoder(&vm, &vm.native_transcoder).unwrap().codec,
+            vm.codecs[1]
+        );
+        assert_eq!(
+            vm.eval("(eq? (utf-8-codec) (transcoder-codec (native-transcoder)))")
+                .unwrap()
+                .values,
+            ["#t"]
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fixed_objects_eof_is_a_vm_root_after_bootstrap_and_failed_startup() {
+    let blocked = Vm::new(crate::Limits {
+        heap_objects: 1,
+        ..Default::default()
+    });
+    assert_eq!(
+        blocked.err().expect("EOF needs the second slot").kind,
+        ErrorKind::Resource
+    );
+    let mut vm = Vm::default();
+    let original = vm.eof.clone();
+    vm.try_collect_garbage().unwrap();
+    assert!(matches!(vm.heap.get(&original), Ok(Object::Eof)));
+    assert_eq!(
+        vm.eval("(eq? (eof-object) (get-datum (open-string-input-port \"\")))")
+            .unwrap()
+            .values,
+        ["#t"]
+    );
 }
