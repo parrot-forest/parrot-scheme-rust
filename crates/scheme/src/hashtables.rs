@@ -9,6 +9,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 use num_traits::ToPrimitive;
 
+mod edit;
+pub(crate) use edit::Edit;
+#[cfg(test)]
+mod edit_tests;
 mod snapshot;
 #[cfg(test)]
 mod snapshot_tests;
@@ -125,29 +129,6 @@ fn table_ref<'a>(vm: &'a Vm, value: &Value) -> Result<&'a Table> {
         _ => Err(assertion("Expected hashtable")),
     }
 }
-fn table(vm: &mut Vm, value: &Value) -> Result<Table> {
-    let source = table_ref(vm, value)?;
-    source.charge_snapshot(vm)?;
-    let mut entries = Vec::new();
-    entries
-        .try_reserve_exact(source.entries.len())
-        .map_err(|_| Error::allocation_failed("Hashtable copy workspace allocation failed"))?;
-    for entry in &source.entries {
-        if let Err(error) = vm.charge_work(0) {
-            vm.retire_construction(ConstructionStorage::Entries(entries));
-            return Err(error);
-        }
-        entries.push(entry.clone());
-    }
-    Ok(Table {
-        entries,
-        hash: source.hash.clone(),
-        equivalence: source.equivalence.clone(),
-        mutable: source.mutable,
-        version: source.version,
-    })
-}
-
 /// A rejected operation owns the candidate. A successful replacement owns the old table.
 fn publish_table(vm: &mut Vm, table: Table, target: Option<&Value>) -> Result<Value> {
     let mut object = Object::Hashtable(table);
@@ -322,6 +303,10 @@ pub(crate) fn dispatch_retained(
     args: &mut Vec<Value>,
 ) -> Result<crate::primitives::Action> {
     match name {
+        "%table-set" | "%table-delete" => {
+            let edit = Edit::new(vm, name, args)?;
+            vm.start_native_work(crate::native_work::PendingWork::TableEdit(edit), true)
+        }
         "hashtable-copy" | "hashtable-keys" | "%table-entries" => {
             let snapshot = Snapshot::new(vm, name, args)?;
             vm.start_native_work(
@@ -470,69 +455,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
     if matches!(name, "hashtable-keys" | "%table-entries" | "hashtable-copy") {
         return Snapshot::new(vm, name, args)?.finish(vm);
     }
-    let mut t = table(vm, &args[0])?;
-    match edit_entries(vm, &mut t, name, args) {
-        Ok(true) => publish_table(vm, t, Some(&args[0])),
-        result => {
-            vm.retire_construction(ConstructionStorage::Entries(t.entries));
-            result.map(|_| Value::Unspecified)
-        }
-    }
-}
-
-fn edit_entries(vm: &Vm, t: &mut Table, name: &str, args: &[Value]) -> Result<bool> {
-    if !matches!(name, "%table-set" | "%table-delete") {
-        return Err(Error::try_message(
-            ErrorKind::State,
-            "Unknown table operation",
-        ));
-    }
-    check(t, natural(vm, &args[1])?)?;
-    if !t.mutable {
-        return Err(assertion("Cannot modify immutable hashtable"));
-    }
-    let index = vm
-        .number_ref(&args[2])?
-        .integer_ref()?
-        .to_i64()
-        .ok_or_else(|| assertion("Invalid table entry index"))?;
-    if index < -1 || index >= t.entries.len() as i64 {
-        return Err(assertion("Stale table entry index"));
-    }
-    if name == "%table-delete" && index == -1 {
-        return Ok(false);
-    }
-    write(t)?;
-    if name == "%table-set" {
-        let entry = (args[3].clone(), args[4].clone(), args[5].clone());
-        if index < 0 {
-            if t.entries.len() >= MAX_ENTRIES {
-                return Err(Error::try_message(
-                    ErrorKind::Restriction,
-                    "Hashtable entry limit exceeded",
-                ));
-            }
-            // 保持冻结实现按hash桶首次出现、桶内按插入次序枚举的行为。
-            let hash = vm.number_ref(&entry.0)?;
-            let mut insertion = t.entries.len();
-            for (i, (stored, _, _)) in t.entries.iter().enumerate() {
-                vm.charge_work(1)?;
-                if crate::runtime_costs::equivalent(vm, vm.number_ref(stored)?, hash)? {
-                    insertion = i + 1;
-                }
-            }
-            crate::runtime_costs::reserve(vm, 0, 24)?;
-            t.entries.try_reserve(1).map_err(|_| {
-                Error::allocation_failed("Hashtable insertion workspace allocation failed")
-            })?;
-            t.entries.insert(insertion, entry);
-        } else {
-            t.entries[index as usize].2 = args[5].clone();
-        }
-    } else if index >= 0 {
-        t.entries.remove(index as usize);
-    }
-    Ok(true)
+    Edit::new(vm, name, args)?.finish(vm)
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -580,7 +503,7 @@ mod tests {
         let hash = vm.num(Number::integer(1)).unwrap();
         let value = ownership_table(&mut vm, 256, hash);
         ownership_budget(&mut vm, 1024, 1_000_000);
-        let error = table(&mut vm, &value).unwrap_err();
+        let error = call(&mut vm, "hashtable-copy", vec![value.clone()]).unwrap_err();
         assert_eq!(error.kind, ErrorKind::Resource);
         assert!(error.message.contains("Allocation"));
         assert_eq!(table_ref(&vm, &value).unwrap().entries.len(), 256);

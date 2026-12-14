@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T22:59:28.654468+00:00",
-  "scope_change": "关闭 .1667、.1668，更新 .1653、.1669，新增 T04-03.759 至 .761，删除 0。",
-  "headline": "457 项来源的四个交付包校验通过，收据齐全 19/19",
-  "current_task_id": "T04-03",
-  "current_detail": "Linux 安装与回滚 32 项，SDK 双配置 7515 项，M7 三份 ELF 重放 14、1、1407 项。ARM64 仿真 7957 项，RK3576 解包重放 1380 项通过。SDK 096ff068 样本 4665 秒、35530 轮。SDK ecc52c14 样本 715 秒、5762 轮。两个长稳独立验收。另开哈希表写入、删除分片验证。",
+  "updated": "2026-12-14T23:29:13.744727+00:00",
+  "scope_change": "关闭 T04-03.761，新增 T06-04.1671 至 .1676，更新 .1653、.1669，删除 0。",
+  "headline": "哈希表写入分片，7529 项逐名通过，1380 个 JVM 共享程序一致",
+  "current_task_id": "T06-04",
+  "current_detail": "459 项来源。标准配置 4104 项、无默认特性 3425 项，保留原 7515 项。插入、更新、删除分片双配置各增 7 项。旧版四包收据仅适用 457 项来源。新版标准索引、四包重建、回滚与两小时长稳独立核验。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,34 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-table-edit-20261215-r01",
+      "title": "哈希表写入分片，7529 项逐名通过，1380 个 JVM 共享程序一致",
+      "detail": "459 项来源。标准配置 4104 项、无默认特性 3425 项，保留原 7515 项。插入、更新、删除分片双配置各增 7 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-table-edit-20261215-r01/report.json",
+      "sha256": "1e6acfe87c79b834a986db1a28ad575d0b0c473c0b9ce8e0f818f1158fabf5f5"
+    },
+    {
+      "id": "table-edit-20261215-r01",
+      "title": "哈希表写入分片候选，双配置各 7 项、480 次内存拒绝通过",
+      "detail": "97 项表旧版 4 项失败。候选每片最多复制、比较或移动 32 项。10 个规模、取消与重试、源表版本变化、暂停间 GC 及提交预算差 1 字节均通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/table-edit-20261215-r01/report.json",
+      "sha256": "789ff0cbb9edc751be5037f2c4ff07ce7022e2a2d588e85fd9c366756e4eb962"
+    },
     {
       "id": "release-table-snapshot-20261215-r01-delivery",
       "title": "457 项来源的四个交付包校验通过，收据齐全 19/19",
@@ -148624,7 +148652,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T22:59:28.654468+00:00",
+    "verified_at": "2026-12-14T23:29:13.744727+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

@@ -11350,7 +11350,7 @@ fn collection_snapshots_every_allocation_failure_can_recover_or_drop() {
     for (kind, scheduled) in [0, 1, 2, 3, 5, 6, 7]
         .into_iter()
         .map(|kind| (kind, false))
-        .chain([1, 2, 3].into_iter().map(|kind| (kind, true)))
+        .chain([1, 2, 3, 5, 6].into_iter().map(|kind| (kind, true)))
     {
         let exercise = |probe: &mut CollectionSnapshotProbe| {
             if scheduled {
