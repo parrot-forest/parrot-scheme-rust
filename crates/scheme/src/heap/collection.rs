@@ -345,13 +345,14 @@ impl Heap {
         }
         if let Some(retired) = self.retiring.take() {
             let slot = &mut self.slots[retired.slot];
-            drop(retired.object);
             slot.source = None;
             self.bytes -= slot.bytes;
             slot.bytes = 0;
             slot.logical_bytes = 0;
             self.live -= 1;
             self.free.push(retired.slot);
+            // A host destructor may unwind. Commit the slot and charge first.
+            drop(retired.object);
         }
         Ok(true)
     }
@@ -461,7 +462,9 @@ impl Collection {
                             return Ok(());
                         };
                         if slot.object.is_some() && slot.mark_epoch != self.epoch {
-                            heap.retiring = Some(Retired::new(index, slot.object.take().unwrap()));
+                            let object = slot.object.take().unwrap();
+                            let host = matches!(object, Object::HostReference(_));
+                            heap.retiring = Some(Retired::new(index, object));
                             index += 1;
                             self.phase = Phase::SweepSlots(index);
                             // Continuations always start on their own unit: at most
@@ -471,8 +474,10 @@ impl Collection {
                             {
                                 return Ok(());
                             }
-                            // Wide payloads consume their own next scheduling unit.
-                            if !heap.retire_slot_step()? {
+                            // Finish this slot before yielding. A last host reference
+                            // may run arbitrary Drop code, so return to the scheduler
+                            // before releasing another one or polling cancellation.
+                            if !heap.retire_slot_step()? || host {
                                 return Ok(());
                             }
                         } else {

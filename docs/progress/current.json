@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T21:08:25.362517+00:00",
-  "scope_change": "新增 5 个已验证步骤。更新 .1632，.1644 已验证，.1645 进行中。删除 0 项。",
-  "headline": "455 项输入的四包同源验证通过，SDK 长稳进行中",
+  "updated": "2026-12-14T21:17:03.649766+00:00",
+  "scope_change": "更新 .1291 为已验证，刷新 .1645、.625 和 .1241。新增 4 步，2 项已验证、2 项待执行。删除 0 项。",
+  "headline": "宿主 GC 分片与异常计费修复合入，7503 项及 1380 个共享程序通过",
   "current_task_id": "T06-04",
-  "current_detail": "SDK 7499 项，CLI 原包 1400 项，安装回滚 32 项，ARM64 仿真 7941 项，RK3576 解包 1380 项，M7 三份固件重放通过。SDK 6076d833 已跑 968 秒、6469 轮，独立核验终态。",
+  "current_detail": "455 项输入中修改两个文件。标准 4091 项、无默认特性 3412 项，逐名保留 7499 项。每个清扫单位最多释放一个宿主引用槽，先扣减和归还再调用析构。上一版 SDK 6076d833 样本为 1481 秒、10599 轮。合并版独立重建。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,34 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-host-account-20261215-r01",
+      "title": "宿主 GC 分片与异常计费修复合入，7503 项及 1380 个共享程序通过",
+      "detail": "455 项输入中修改两个文件。标准 4091 项、无默认特性 3412 项，逐名保留 7499 项。每个清扫单位最多释放一个宿主引用槽，先扣减和归还再调用析构。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-host-account-20261215-r01/report.json",
+      "sha256": "5aa465a5713d644145298cf02272f87a68dec22687fbd5c09abcda6e634f49e6"
+    },
+    {
+      "id": "sdk-soak-record-uid-20261215-r01",
+      "title": "SDK 86b6e0e3 两小时长稳通过，53505 轮",
+      "detail": "454 项来源归档完成 975615 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 53605 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-record-uid-20261215-r01/report.json",
+      "sha256": "94bbd68034798b40f998f4cfc26cd0b689c8b3b7ffe10467f2971d480a64dce6"
+    },
     {
       "id": "release-probe-contracts-20261215-r01-delivery",
       "title": "455 项输入的四包同源验证通过，SDK 长稳进行中",
@@ -148436,7 +148464,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T21:08:25.362517+00:00",
+    "verified_at": "2026-12-14T21:17:03.649766+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
