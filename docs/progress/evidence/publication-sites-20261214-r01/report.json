@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "source_unchanged": true,
+  "inventory_sha256": "9e10a9f7ecc37f6ab25f813593ffa61391ce5a81a649ce2b3f56fde7d19d0faa",
+  "harness_sha256": "606e1b7cb37f7ee5c59baa906bed443180116733ecda03effba10b2759471a2f",
+  "driver_sha256": "daad415fe05e0bf8b4503a4954c2aa5100c7436939f824c683fd97e69347987f",
+  "cases_sha256": "481467dab2445cfba3b925ed51dbae52e681efc4cbc34ecc79c704b624f63079",
+  "raw_sha256": "66d308789337d6dcb3fba2533ec482dc918761f05ed34a8a53bf9ad6913c6560",
+  "source_count": 453,
+  "profiles": {
+    "std": {
+      "exit_code": 0,
+      "log_sha256": "1465e460cbe123e563988ec962355826c4c68b36e014888caa079776a43096cd",
+      "cases_with_witnesses": 36,
+      "trials": 59,
+      "heap_calls": 36,
+      "direct_constructors": 25,
+      "inventory_size": 255,
+      "variants": 14
+    },
+    "no_std": {
+      "exit_code": 0,
+      "log_sha256": "0b273cd4d1f926ad2a61b50b6f74c33cac6af23c341dada8164073b9e6c5609d",
+      "cases_with_witnesses": 36,
+      "trials": 59,
+      "heap_calls": 36,
+      "direct_constructors": 25,
+      "inventory_size": 255,
+      "variants": 14
+    }
+  },
+  "verified_task_ids": [],
+  "checks": 118
+}

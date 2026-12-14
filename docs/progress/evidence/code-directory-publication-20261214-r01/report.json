@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "checks": 5,
+  "rust_head": "2088ae3b5deed8304cfa13b3d39dbdda69f2a00b",
+  "jvm_head": "be9e30cb6215fd127c0574f809f44c35e2348ec9",
+  "parrot_context_head": "cd964df86707ce10d36d68bcbe21fa21da1a96e9",
+  "remote_source_files": 453,
+  "checked_at": "2026-12-14T06:13:52.808498+00:00",
+  "verified_task_ids": []
+}

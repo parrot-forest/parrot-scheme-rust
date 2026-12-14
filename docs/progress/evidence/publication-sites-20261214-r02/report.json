@@ -1,0 +1,24 @@
+{
+  "passed": false,
+  "source_unchanged": true,
+  "inventory_sha256": "9e10a9f7ecc37f6ab25f813593ffa61391ce5a81a649ce2b3f56fde7d19d0faa",
+  "harness_sha256": "606e1b7cb37f7ee5c59baa906bed443180116733ecda03effba10b2759471a2f",
+  "driver_sha256": "daad415fe05e0bf8b4503a4954c2aa5100c7436939f824c683fd97e69347987f",
+  "cases_sha256": "30e2424ee594fc862adbc427100a676bcc7cec4ebad4294b180d14eb42797900",
+  "raw_sha256": "13ee3903e396daa2f80e1ce7f6a5d4a0debd920ee0384b72753d4f90ac655eae",
+  "source_count": 453,
+  "profiles": {
+    "std": {
+      "exit_code": 101,
+      "log_sha256": "989735346f4ee0bbf77b1cfccd605bc8460e706357722c201cadd7729e4ba2d2",
+      "cases_with_witnesses": 59,
+      "trials": 113,
+      "heap_calls": 60,
+      "direct_constructors": 40,
+      "inventory_size": 255,
+      "variants": 20
+    }
+  },
+  "verified_task_ids": [],
+  "checks": 113
+}

@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "source_unchanged": true,
+  "inventory_sha256": "9e10a9f7ecc37f6ab25f813593ffa61391ce5a81a649ce2b3f56fde7d19d0faa",
+  "harness_sha256": "606e1b7cb37f7ee5c59baa906bed443180116733ecda03effba10b2759471a2f",
+  "driver_sha256": "464a604060dfc9e2eae7ee557ae89b5747673fbdddfca4ea7871c25e4a223ede",
+  "cases_sha256": "a9250d017140aa902f71c6fe6fc7826e3905f43546dfffc64c3f50a9e10b09a6",
+  "raw_sha256": "088953dcc298fa62306e0dd2c6c800ad9112a36f8dd218c9d894ff947f383b57",
+  "source_count": 453,
+  "profiles": {
+    "std": {
+      "exit_code": 0,
+      "log_sha256": "0d252596c8dc2dc5a23960c2587beb9dce0410647152e929760f60c9d4a2de9a",
+      "cases_with_witnesses": 60,
+      "trials": 114,
+      "heap_calls": 61,
+      "direct_constructors": 41,
+      "inventory_size": 255,
+      "variants": 20
+    },
+    "no_std": {
+      "exit_code": 0,
+      "log_sha256": "9b6b4ba401fc4d0d0402b7daac76695bafc6d7f12d17a35de9a65a9735b81be0",
+      "cases_with_witnesses": 60,
+      "trials": 114,
+      "heap_calls": 61,
+      "direct_constructors": 41,
+      "inventory_size": 255,
+      "variants": 20
+    }
+  },
+  "verified_task_ids": [],
+  "checks": 228,
+  "site_index": "docs/progress/evidence/publication-sites-20261214-r03/site-index.json",
+  "site_index_sha256": "e58b7197083d20ad0915cb7719edcfc964565a931daae91685e0522ceefed501"
+}

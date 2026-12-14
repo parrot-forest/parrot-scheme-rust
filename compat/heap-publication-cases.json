@@ -1,0 +1,362 @@
+{
+  "make_string": {
+    "setup": "(define n 513)",
+    "expression": "(make-string n #\\λ)",
+    "unchanged": "#t",
+    "expected": "(and (= (string-length published) n) (char=? (string-ref published 512) #\\λ))"
+  },
+  "make_bytes": {
+    "setup": "(define n 513)",
+    "expression": "(make-bytevector n 255)",
+    "unchanged": "#t",
+    "expected": "(and (= (bytevector-length published) n) (= (bytevector-u8-ref published 512) 255))"
+  },
+  "make_vector": {
+    "setup": "(define obj (cons 2 3))",
+    "expression": "(make-vector 513 obj)",
+    "unchanged": "(equal? obj (cons 2 3))",
+    "expected": "(and (= (vector-length published) 513) (eq? (vector-ref published 512) obj))"
+  },
+  "string_constructor": {
+    "setup": "(define a #\\λ) (define b #\\z)",
+    "expression": "(string a b)",
+    "unchanged": "#t",
+    "expected": "(string=? published \"λz\")"
+  },
+  "string_append": {
+    "setup": "(define left \"ab\") (define right \"λ\")",
+    "expression": "(string-append left right)",
+    "unchanged": "(and (string=? left \"ab\") (string=? right \"λ\"))",
+    "expected": "(string=? published \"abλ\")"
+  },
+  "copy_string": {
+    "setup": "(define s \"λZ\")",
+    "expression": "(string-copy s)",
+    "unchanged": "(string=? s \"λZ\")",
+    "expected": "(string=? published s)"
+  },
+  "symbol_name": {
+    "setup": "(define sym 'ßλ)",
+    "expression": "(symbol->string sym)",
+    "unchanged": "(eq? sym 'ßλ)",
+    "expected": "(string=? published \"ßλ\")"
+  },
+  "case_convert": {
+    "setup": "(define s \"Straße\")",
+    "expression": "(string-upcase s)",
+    "unchanged": "(string=? s \"Straße\")",
+    "expected": "(string=? published \"STRASSE\")"
+  },
+  "normalize": {
+    "setup": "(define s \"é\")",
+    "expression": "(string-normalize-nfc s)",
+    "unchanged": "(= 2 (string-length s))",
+    "expected": "(string=? published \"é\")"
+  },
+  "bytes_copy": {
+    "setup": "(define b #vu8(0 127 255))",
+    "expression": "(bytevector-copy b)",
+    "unchanged": "(= (bytevector-u8-ref b 2) 255)",
+    "expected": "(equal? published b)"
+  },
+  "list_chars": {
+    "setup": "(define chars '(#\\a #\\λ))",
+    "expression": "(list->string chars)",
+    "unchanged": "(equal? chars '(#\\a #\\λ))",
+    "expected": "(string=? published \"aλ\")"
+  },
+  "list_octets": {
+    "setup": "(define bytes '(0 42 255))",
+    "expression": "(u8-list->bytevector bytes)",
+    "unchanged": "(equal? bytes '(0 42 255))",
+    "expected": "(equal? published #vu8(0 42 255))"
+  },
+  "octets_list": {
+    "setup": "(define bytes #vu8(0 42 255))",
+    "expression": "(bytevector->u8-list bytes)",
+    "unchanged": "(equal? bytes #vu8(0 42 255))",
+    "expected": "(equal? published '(0 42 255))"
+  },
+  "integer_octets": {
+    "setup": "(define xs '(258 65535))",
+    "expression": "(uint-list->bytevector xs 'big 2)",
+    "unchanged": "(equal? xs '(258 65535))",
+    "expected": "(equal? published #vu8(1 2 255 255))"
+  },
+  "utf_encode": {
+    "setup": "(define s \"aλ\")",
+    "expression": "(string->utf8 s)",
+    "unchanged": "#t",
+    "expected": "(equal? published #vu8(97 206 187))"
+  },
+  "utf_decode": {
+    "setup": "(define b #vu8(97 206 187))",
+    "expression": "(utf8->string b)",
+    "unchanged": "(equal? b #vu8(97 206 187))",
+    "expected": "(string=? published \"aλ\")"
+  },
+  "text_port": {
+    "setup": "(define p (open-string-input-port \"abc\"))",
+    "expression": "(get-string-n p 2)",
+    "unchanged": "(= (port-position p) 0)",
+    "expected": "(and (string=? published \"ab\") (= (port-position p) 2))"
+  },
+  "byte_port": {
+    "setup": "(define p (open-bytevector-input-port #vu8(7 8 9)))",
+    "expression": "(get-bytevector-n p 2)",
+    "unchanged": "(= (port-position p) 0)",
+    "expected": "(and (equal? published #vu8(7 8)) (= (port-position p) 2))"
+  },
+  "line_port": {
+    "setup": "(define p (open-string-input-port \"abc\\nrest\"))",
+    "expression": "(get-line p)",
+    "unchanged": "(= (port-position p) 0)",
+    "expected": "(and (string=? published \"abc\") (= (port-position p) 4))"
+  },
+  "text_output": {
+    "setup": "(define p #f) (define get #f) (let-values (((q g) (open-string-output-port))) (set! p q) (set! get g)) (put-string p \"aλ\")",
+    "expression": "(get)",
+    "unchanged": "(= (port-position p) 2)",
+    "expected": "(and (string=? published \"aλ\") (= (port-position p) 0))"
+  },
+  "byte_output": {
+    "setup": "(define p #f) (define get #f) (let-values (((q g) (open-bytevector-output-port #f))) (set! p q) (set! get g)) (put-bytevector p #vu8(0 255))",
+    "expression": "(get)",
+    "unchanged": "(= (port-position p) 2)",
+    "expected": "(and (equal? published #vu8(0 255)) (= (port-position p) 0))"
+  },
+  "decode_transcoder": {
+    "setup": "(define b #vu8(97 206 187)) (define tx (make-transcoder (utf-8-codec)))",
+    "expression": "(bytevector->string b tx)",
+    "unchanged": "(equal? b #vu8(97 206 187))",
+    "expected": "(string=? published \"aλ\")"
+  },
+  "encode_transcoder": {
+    "setup": "(define text \"aλ\") (define tx (make-transcoder (utf-8-codec)))",
+    "expression": "(string->bytevector text tx)",
+    "unchanged": "(string=? text \"aλ\")",
+    "expected": "(equal? published #vu8(97 206 187))"
+  },
+  "radix_text": {
+    "setup": "(define n (expt 2 1024))",
+    "expression": "(number->string n 16)",
+    "unchanged": "#t",
+    "expected": "(and (= (string-length published) 257) (= (string->number published 16) n))"
+  },
+  "decimal_text": {
+    "setup": "(define n (expt 2 257))",
+    "expression": "(number->string n)",
+    "unchanged": "#t",
+    "expected": "(= (string->number published) n)"
+  },
+  "pair": {
+    "setup": "(define x 42)",
+    "expression": "(cons x x)",
+    "unchanged": "#t",
+    "expected": "(and (= (car published) 42) (= (cdr published) 42))"
+  },
+  "closure": {
+    "setup": "(define x 42)",
+    "expression": "(lambda () x)",
+    "unchanged": "#t",
+    "expected": "(= (published) 42)"
+  },
+  "case_lambda": {
+    "setup": "(define x 42)",
+    "expression": "(case-lambda (() x) ((i) (+ x i)))",
+    "unchanged": "#t",
+    "expected": "(and (= (published) 42) (= (published 7) 49))"
+  },
+  "promise": {
+    "setup": "(define x 42)",
+    "expression": "(delay x)",
+    "unchanged": "#t",
+    "expected": "(and (= (force published) 42) (= (force published) 42))"
+  },
+  "hashtable": {
+    "setup": "",
+    "expression": "(make-eq-hashtable)",
+    "unchanged": "#t",
+    "expected": "(and (hashtable? published) (= (hashtable-size published) 0))"
+  },
+  "vector_list": {
+    "setup": "(define v '#(1 2 3))",
+    "expression": "(vector->list v)",
+    "unchanged": "#t",
+    "expected": "(equal? published '(1 2 3))"
+  },
+  "enumeration": {
+    "setup": "(define xs '(red blue))",
+    "expression": "(make-enumeration xs)",
+    "unchanged": "(equal? xs '(red blue))",
+    "expected": "(equal? (enum-set->list published) '(red blue))"
+  },
+  "condition": {
+    "setup": "(define s \"message\")",
+    "expression": "(make-message-condition s)",
+    "unchanged": "#t",
+    "expected": "(and (message-condition? published) (string=? (condition-message published) s))"
+  },
+  "callcc": {
+    "setup": "(define x 42)",
+    "expression": "(call/cc (lambda (k) x))",
+    "unchanged": "#t",
+    "expected": "(= published 42)"
+  },
+  "environment": {
+    "setup": "",
+    "expression": "(environment '(rnrs))",
+    "unchanged": "#t",
+    "expected": "(= (eval '(+ 40 2) published) 42)"
+  },
+  "equal_keys": {
+    "setup": "(define t (make-eq-hashtable)) (hashtable-set! t 'x 42)",
+    "expression": "(hashtable-keys t)",
+    "unchanged": "(= (hashtable-ref t 'x 0) 42)",
+    "expected": "(equal? published '#(x))"
+  },
+  "large_radix_text": {
+    "setup": "(define n (expt 2 5000))",
+    "expression": "(number->string n 16)",
+    "unchanged": "#t",
+    "expected": "(and (= (string-length published) 1251) (= (string->number published 16) n))"
+  },
+  "large_decimal_text": {
+    "setup": "(define n (expt 2 5000))",
+    "expression": "(number->string n)",
+    "unchanged": "#t",
+    "expected": "(= (string->number published) n)"
+  },
+  "long_normalize": {
+    "setup": "(define s (make-string 4097 #\\x))",
+    "expression": "(string-normalize-nfc s)",
+    "unchanged": "(= (string-length s) 4097)",
+    "expected": "(string=? s published)"
+  },
+  "append_lists": {
+    "setup": "(define xs '(1 2 3))",
+    "expression": "(append xs '(4))",
+    "unchanged": "(equal? xs '(1 2 3))",
+    "expected": "(equal? published '(1 2 3 4))"
+  },
+  "reverse_list": {
+    "setup": "(define xs '(1 2 3))",
+    "expression": "(reverse xs)",
+    "unchanged": "(equal? xs '(1 2 3))",
+    "expected": "(equal? published '(3 2 1))"
+  },
+  "list_vector": {
+    "setup": "(define xs '(1 2 3))",
+    "expression": "(list->vector xs)",
+    "unchanged": "(equal? xs '(1 2 3))",
+    "expected": "(equal? published '#(1 2 3))"
+  },
+  "vector_values": {
+    "setup": "(define xs '(1 2 3))",
+    "expression": "(vector 1 xs 3)",
+    "unchanged": "(equal? xs '(1 2 3))",
+    "expected": "(equal? published '#(1 (1 2 3) 3))"
+  },
+  "enum_subset": {
+    "setup": "(define u (make-enumeration '(red blue))) (define mk (enum-set-constructor u)) (define sub (mk '(red)))",
+    "expression": "(mk '(blue))",
+    "unchanged": "(equal? (enum-set->list u) '(red blue))",
+    "expected": "(equal? (enum-set->list published) '(blue))"
+  },
+  "enum_list": {
+    "setup": "(define u (make-enumeration '(red blue))) (define mk (enum-set-constructor u)) (define sub (mk '(red)))",
+    "expression": "(enum-set->list u)",
+    "unchanged": "(equal? (enum-set->list u) '(red blue))",
+    "expected": "(equal? published '(red blue))"
+  },
+  "enum_combine": {
+    "setup": "(define u (make-enumeration '(red blue))) (define mk (enum-set-constructor u)) (define sub (mk '(red)))",
+    "expression": "(enum-set-union sub u)",
+    "unchanged": "(equal? (enum-set->list u) '(red blue))",
+    "expected": "(enum-set=? published u)"
+  },
+  "enum_project": {
+    "setup": "(define u (make-enumeration '(red blue))) (define mk (enum-set-constructor u)) (define sub (mk '(red)))",
+    "expression": "(enum-set-projection sub u)",
+    "unchanged": "(equal? (enum-set->list u) '(red blue))",
+    "expected": "(enum-set=? published sub)"
+  },
+  "record_type": {
+    "setup": "",
+    "expression": "(make-record-type-descriptor 'pt #f #f #f #f '#((mutable x)))",
+    "unchanged": "#t",
+    "expected": "(eq? (record-type-name published) 'pt)"
+  },
+  "record_descriptor": {
+    "setup": "(define rt (make-record-type-descriptor 'pt #f #f #f #f '#((mutable x))))",
+    "expression": "(make-record-constructor-descriptor rt #f #f)",
+    "unchanged": "(eq? (record-type-name rt) 'pt)",
+    "expected": "(record? ((record-constructor published) 9))"
+  },
+  "record_instance": {
+    "setup": "(define rt (make-record-type-descriptor 'pt #f #f #f #f '#((mutable x)))) (define make-pt (record-constructor (make-record-constructor-descriptor rt #f #f)))",
+    "expression": "(make-pt 42)",
+    "unchanged": "(eq? (record-type-name rt) 'pt)",
+    "expected": "(= ((record-accessor rt 0) published) 42)"
+  },
+  "native_predicate": {
+    "setup": "(define rt (make-record-type-descriptor 'pt #f #f #f #f '#((mutable x))))",
+    "expression": "(record-predicate rt)",
+    "unchanged": "(eq? (record-type-name rt) 'pt)",
+    "expected": "(not (published 42))"
+  },
+  "record_fields": {
+    "setup": "(define rt (make-record-type-descriptor 'pt #f #f #f #f '#((mutable x))))",
+    "expression": "(record-type-field-names rt)",
+    "unchanged": "(eq? (record-type-name rt) 'pt)",
+    "expected": "(equal? published '#(x))"
+  },
+  "condition_predicate": {
+    "setup": "",
+    "expression": "(condition-predicate (record-type-descriptor &message))",
+    "unchanged": "#t",
+    "expected": "(published (make-message-condition \"x\"))"
+  },
+  "compound_condition": {
+    "setup": "(define a (make-message-condition \"first\")) (define b (make-warning))",
+    "expression": "(condition a b)",
+    "unchanged": "(string=? (condition-message a) \"first\")",
+    "expected": "(and (message-condition? published) (warning? published))"
+  },
+  "table_copy": {
+    "setup": "(define ht (make-eq-hashtable)) (hashtable-set! ht 'x 42)",
+    "expression": "(hashtable-copy ht)",
+    "unchanged": "(= (hashtable-ref ht 'x 0) 42)",
+    "expected": "(and (not (hashtable-mutable? published)) (= (hashtable-ref published 'x 0) 42))"
+  },
+  "table_entries": {
+    "setup": "(define ht (make-eq-hashtable)) (hashtable-set! ht 'x 42)",
+    "expression": "(let-values (((k v) (hashtable-entries ht))) (cons k v))",
+    "unchanged": "(= (hashtable-ref ht 'x 0) 42)",
+    "expected": "(equal? published '(#(x) . #(42)))"
+  },
+  "eval_expression": {
+    "setup": "(define e (environment '(rnrs)))",
+    "expression": "(eval '(+ 40 2) e)",
+    "unchanged": "#t",
+    "expected": "(= published 42)"
+  },
+  "port_transcoder": {
+    "setup": "",
+    "expression": "(make-transcoder (utf-8-codec))",
+    "unchanged": "#t",
+    "expected": "(eq? (transcoder-codec published) (utf-8-codec))"
+  },
+  "open_text_input": {
+    "setup": "(define s \"abc\")",
+    "expression": "(open-string-input-port s)",
+    "unchanged": "(string=? s \"abc\")",
+    "expected": "(and (= (port-position published) 0) (char=? (get-char published) #\\a))"
+  },
+  "read_all_bytes": {
+    "setup": "(define p (open-bytevector-input-port #vu8(3 5)))",
+    "expression": "(get-bytevector-all p)",
+    "unchanged": "(= (port-position p) 0)",
+    "expected": "(and (equal? published #vu8(3 5)) (= (port-position p) 2))"
+  }
+}
