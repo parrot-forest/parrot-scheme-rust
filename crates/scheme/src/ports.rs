@@ -1948,19 +1948,24 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
             if let Some(backing) = &p.backing {
                 let backing = backing.clone();
                 if port_ref(vm, &backing)?.custom.is_some() {
+                    let args = crate::vm::return_bundle([backing])?;
                     store(vm, &value, p)?;
-                    return Ok(Action::Apply(Value::Primitive("close-port"), vec![backing]));
+                    return Ok(Action::Apply(Value::Primitive("close-port"), args));
                 }
             }
             if let Some(handlers) = &p.custom {
                 let callback = handlers[4].clone();
+                // Prepare the entire action before committing the closed flag.
+                let action = if callback == Value::Boolean(false) {
+                    ret(Value::Unspecified)?
+                } else {
+                    let args = crate::vm::return_bundle([value.clone(), callback])?;
+                    crate::custom_ports::scheme(vm, "%custom-close", args)?
+                };
                 p.data.clear();
                 p.position = 0;
                 store(vm, &value, p)?;
-                if callback == Value::Boolean(false) {
-                    return ret(Value::Unspecified);
-                }
-                return crate::custom_ports::scheme(vm, "%custom-close", vec![value, callback]);
+                return Ok(action);
             }
             if p.output {
                 let host_index = p.host.or_else(|| {

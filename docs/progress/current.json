@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T07:27:50.067703+00:00",
-  "scope_change": "新增并验证 .735，核实 .698 子项全部通过。更新 .625、.666、.688。移除 0 项。",
-  "headline": "当前源码的主机时间片、取消和回收测量",
-  "current_task_id": "T04-03",
-  "current_detail": "远端 Linux 发布配置完成 16 轮共 112 项，453 个源码输入同摘要。51,184 个 64 指令时间片中位数 10.561 微秒，P95 为 27.892 微秒，最大值 65.083 微秒。万对存活对象 GC 最大值 294.312 微秒。",
+  "updated": "2026-12-14T07:53:55.609612+00:00",
+  "scope_change": "新增并验证 T04-04.1244，补充 VM 源码目录。移除 0 项。T04-04.1241 继续审查。",
+  "headline": "自定义端口关闭时的内存拒绝与重试",
+  "current_task_id": "T04-04",
+  "current_detail": "关闭端口前先准备回调参数或返回值。远端 std 通过 86 项，no_std 通过 77 项，另通过格式检查和两项 Clippy。正式工作区双配置各复验 3 项，已包含在上述计数内。453 份构建输入与主仓一致。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "close-retry-20261214-formal-r01",
+      "title": "自定义端口关闭时的内存拒绝与重试",
+      "detail": "关闭端口前先准备回调参数或返回值。远端 std 通过 86 项，no_std 通过 77 项，另通过格式检查和两项 Clippy。正式工作区双配置各复验 3 项，已包含在上述计数内。453 份构建输入与主仓一致。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/close-retry-20261214-formal-r01/report.json",
+      "sha256": "cf921b497a6bd9b197ed8ded715e1f6f515859cd405546e6db7d68385bcdb35b"
+    },
+    {
+      "id": "close-retry-20261214-before",
+      "title": "修复前的直接及转码端口关闭失败",
+      "detail": "双配置分别在直接端口拒绝 48 字节、转码端口拒绝 24 字节时终止，保留四个失败结果。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/close-retry-20261214-before/report.json",
+      "sha256": "d16cfe31ab086db07788e4c81c358f2e71f8c0c3ca62df9e563f3b3361effe37"
+    },
     {
       "id": "latency-current-453-20261214-r01",
       "title": "当前源码的主机时间片、取消和回收测量",
@@ -147769,14 +147795,21 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T06:29:23.134481+00:00",
+    "verified_at": "2026-12-14T07:53:55.609612+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
-        "role": "Rust 源码、Cargo 工作区、宿主 SDK 和进度文档的正式交付仓库。",
+        "role": "Rust 语言、CLI、宿主 SDK、Cargo 工作区与项目进度的唯一交付仓。",
         "git": "main。已对照 GitHub main，精确的当前提交和工作树状态见本机在线清单。",
-        "relation": "正式仓库内 453 个核心输入与本次 MIR 清单逐一同摘要，验收工具和进度文档也在此仓。"
+        "relation": "GitHub 仓库为 zshuo336/parrot-scheme-rust。任务与计划位于 docs，页面来源位于 docs/progress。"
+      },
+      {
+        "name": "Scheme VM 与运行时源码",
+        "path": "crates/scheme/src",
+        "role": "VM 主入口为 vm.rs，子模块位于 vm/。engine.rs 管理执行环境，heap.rs 管理堆与 GC。",
+        "git": "与 Rust 主仓共用 main。",
+        "relation": "对应用例位于 crates/scheme/tests，命令行位于 crates/cli。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -147789,8 +147822,8 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "使用独立构建目录对最终 453 份源码进行限定及合批验证。",
-        "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
+        "git": "本批 453 份构建输入与正式源码一致，双配置端口专项已通过。",
+        "relation": "所有编译和测试在独立远端环境运行。发行与长稳仍待合批验收。"
       },
       {
         "name": "当前会话隔离worktree",
@@ -148059,7 +148092,7 @@
         "relation": "基于 .703 正式归档，远端副本位于构建根的 .env/port-objects-20261214。"
       }
     ],
-    "note": "主仓和JVM参考仓经实地核对；正式来源以最新验收归档为准，精确HEAD及实际路径由仓外覆盖显示。",
+    "note": "正式交付仓与进度管理同仓，JVM 仅供只读对标。在线目录清单显示本机路径和实际提交，离线版本使用逻辑路径。",
     "relation": "独立 GitHub 项目来源；语言代码、提交、推送和交付均以权威 Rust 主仓为准。"
   }
 }

@@ -1643,6 +1643,94 @@ fn reader_peek_continuation_arguments_failure_retains_buffer_and_retries() {
     reject_reader_peek_storage(true);
 }
 
+fn before_custom_close(transcoded: bool, with_callback: bool) -> Vm {
+    let mut vm = Vm::default();
+    vm.eval(
+        r#"
+        (define calls 0)
+        (define raw (make-custom-binary-output-port "close"
+          (lambda (buf start count) count) #f #f
+          (lambda () (set! calls (+ calls 1)))))
+    "#,
+    )
+    .unwrap();
+    if !with_callback {
+        vm.eval(
+            r#"(define p (make-custom-binary-output-port "no-close"
+          (lambda (buf start count) (set! calls (+ calls 1)) count) #f #f #f))"#,
+        )
+        .unwrap();
+    } else if transcoded {
+        vm.eval("(define p (transcoded-port raw (native-transcoder)))")
+            .unwrap();
+    } else {
+        vm.eval("(define p raw)").unwrap();
+    }
+    vm.start("(close-port p)").unwrap();
+    for _ in 0..64 {
+        if vm.debug_event().operation == "CALL close-port" {
+            return vm;
+        }
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    panic!("close-port dispatch was not reached");
+}
+
+fn reject_custom_close(transcoded: bool) {
+    let (result, trace) = dispatch(&mut before_custom_close(transcoded, true), 0, false);
+    assert!(matches!(result.unwrap(), RunState::Yielded));
+    assert!(trace.requests > 0);
+    for at in 1..=trace.requests {
+        for persistent in [false, true] {
+            let mut vm = before_custom_close(transcoded, true);
+            eprintln!(
+                "close transcoded={transcoded} at={at}/{} persistent={persistent}",
+                trace.requests
+            );
+            let (result, denied) = dispatch(&mut vm, at, persistent);
+            assert!(denied.denied > 0);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("calls").unwrap().values, ["0"]);
+            vm.eval("(close-port p)").unwrap();
+            assert_eq!(vm.eval("calls").unwrap().values, ["1"]);
+            vm.eval("(close-port p)").unwrap();
+            assert_eq!(vm.eval("calls").unwrap().values, ["1"]);
+        }
+    }
+}
+
+#[test]
+fn custom_close_direct_retries_callback_admission() {
+    reject_custom_close(false);
+}
+
+#[test]
+fn custom_close_transcoded_retries_callback_admission() {
+    reject_custom_close(true);
+}
+
+#[test]
+fn custom_close_without_handler_stays_open_on_return_refusal() {
+    let (result, trace) = dispatch(&mut before_custom_close(false, false), 0, false);
+    result.unwrap();
+    assert!(trace.requests > 0);
+    for at in 1..=trace.requests {
+        for persistent in [false, true] {
+            let mut vm = before_custom_close(false, false);
+            let (result, denied) = dispatch(&mut vm, at, persistent);
+            assert!(denied.denied > 0);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            vm.try_collect_garbage().unwrap();
+            vm.eval("(put-u8 p 42)").unwrap();
+            assert_eq!(vm.eval("calls").unwrap().values, ["1"]);
+            vm.eval("(close-port p)").unwrap();
+            assert!(vm.eval("(put-u8 p 42)").is_err());
+            assert_eq!(vm.eval("calls").unwrap().values, ["1"]);
+        }
+    }
+}
+
 #[test]
 fn pending_numeric_state_recovers_when_its_box_cannot_be_allocated() {
     const PROGRAM: &str = "(set! retained (gcd 121393 196418))";

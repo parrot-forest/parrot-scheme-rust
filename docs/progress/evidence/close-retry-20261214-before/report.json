@@ -1,0 +1,43 @@
+{
+  "passed": false,
+  "checks": 4,
+  "verified_task_ids": [],
+  "raw_sha256": {
+    "before": "824fc6c5234f514bd9bfad46e49c83e981a3b5bef9351a9adef9201d2a9c21b0"
+  },
+  "source_count": 453,
+  "failures": [
+    {
+      "mode": "std",
+      "method": "custom_close_direct",
+      "exit_code": 101,
+      "signal": "SIGABRT",
+      "bytes": 48,
+      "log_sha256": "a2bc1412222a1ccd8fad78607013b62b82e81bb34f87cb192994a8f074abe152"
+    },
+    {
+      "mode": "std",
+      "method": "custom_close_transcoded",
+      "exit_code": 101,
+      "signal": "SIGABRT",
+      "bytes": 24,
+      "log_sha256": "380cac6f5b150c758c7e61ca5508935ae419d18a89be562d280c31baae0fe11d"
+    },
+    {
+      "mode": "no_std",
+      "method": "custom_close_direct",
+      "exit_code": 101,
+      "signal": "SIGABRT",
+      "bytes": 48,
+      "log_sha256": "7391f69c3112895e96f521125e45e8a40a99def14947f0251f6ed0d173281ba8"
+    },
+    {
+      "mode": "no_std",
+      "method": "custom_close_transcoded",
+      "exit_code": 101,
+      "signal": "SIGABRT",
+      "bytes": 24,
+      "log_sha256": "65c96402507a660c05cd7935f288c121f8e0347625e39fd3b1eeffa92d78c36a"
+    }
+  ]
+}
