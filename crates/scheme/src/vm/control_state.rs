@@ -1,7 +1,8 @@
 //! Own execution roots once, freezing only while an incremental trace exists.
 use super::{Activation, Bundle, Continuation, Dynamic, Frame, root_trace::OwnedRoots};
+use crate::name_table::NameTable;
 use crate::{Cancellation, Error, ErrorKind, Result, gc_work::TraceSink, heap::Value};
-use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use alloc::vec::Vec;
 use core::ops::{Deref, DerefMut};
 use triomphe::Arc;
 
@@ -18,7 +19,7 @@ pub(crate) struct State {
         super::execution_retirement::MAX_EXPANSION_DEPTH + 1],
     pub(super) library_initializers: Initializers,
     pub(crate) record_uids: Vec<(Arc<str>, Value)>,
-    pub(crate) condition_types: BTreeMap<String, Value>,
+    pub(crate) condition_types: NameTable<Value>,
     pub(super) frames: Vec<Frame>,
     pub(super) dynamic: Vec<Dynamic>,
     pub(super) dynamic_update: Option<super::dynamic_update::DynamicUpdate>,
@@ -197,7 +198,7 @@ impl DerefMut for Storage {
 mod tests {
     use super::super::Vm;
     use super::*;
-    use alloc::{format, vec};
+    use alloc::{format, string::String, vec};
 
     #[test]
     fn library_record_and_condition_tables_share_bounded_pages() {
@@ -209,7 +210,12 @@ mod tests {
                 .push((Arc::from(format!("r{i:04}")), Value::Object(i + 4096)));
             state
                 .condition_types
-                .insert(format!("c{i:04}"), Value::Object(i + 8192));
+                .try_set(
+                    format!("c{i:04}"),
+                    Value::Object(i + 8192),
+                    "test condition",
+                )
+                .unwrap();
         }
         state.begin().unwrap();
         let mut values = Vec::new();
@@ -241,7 +247,12 @@ mod tests {
                 _ => {
                     state
                         .condition_types
-                        .insert(String::from("c0000"), Value::Object(20002));
+                        .try_set(
+                            String::from("c0000"),
+                            Value::Object(20002),
+                            "test condition",
+                        )
+                        .unwrap();
                 }
             }
             assert_eq!(
@@ -272,14 +283,17 @@ mod tests {
             .push((Arc::from("table-root-tail"), b.clone()));
         vm.control
             .condition_types
-            .insert(String::from("table-root-tail"), c.clone());
+            .try_set(String::from("table-root-tail"), c.clone(), "test condition")
+            .unwrap();
         vm.try_collect_garbage().unwrap();
         for value in [&a, &b, &c] {
             assert!(vm.heap.get(value).is_ok());
         }
         vm.control.library_initializers.remove(&usize::MAX);
         vm.control.record_uids.pop();
-        vm.control.condition_types.remove("table-root-tail");
+        vm.control
+            .condition_types
+            .retain(|name, _| name != "table-root-tail");
         vm.try_collect_garbage().unwrap();
         for value in [&a, &b, &c] {
             assert!(vm.heap.get(value).is_err());

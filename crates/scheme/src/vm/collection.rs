@@ -363,7 +363,12 @@ mod tests {
                     2 => {
                         vm.control
                             .condition_types
-                            .insert(String::from("root-probe"), vm.global.clone());
+                            .try_set(
+                                String::from("root-probe"),
+                                vm.global.clone(),
+                                "test condition",
+                            )
+                            .unwrap();
                     }
                     3 => vm.close_files().unwrap(),
                     4 => vm

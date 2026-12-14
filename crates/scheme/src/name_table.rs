@@ -5,6 +5,7 @@ use alloc::{
     vec::{IntoIter, Vec},
 };
 type Entry<V> = (String, V);
+pub(crate) type Entries<'a, V> = core::iter::Flatten<core::slice::Iter<'a, Vec<Entry<V>>>>;
 // Bound how many bindings one insertion can move. Each page stays sorted,
 // and the last key in one page is less than the first key in the next.
 const PAGE_SIZE: usize = 32;
@@ -155,8 +156,11 @@ impl<V> NameTable<V> {
             len: self.len,
         })
     }
+    pub(crate) fn entries(&self) -> Entries<'_, V> {
+        self.pages.iter().flatten()
+    }
     pub fn iter(&self) -> impl Iterator<Item = (&String, &V)> {
-        self.pages.iter().flatten().map(|(k, v)| (k, v))
+        self.entries().map(|(k, v)| (k, v))
     }
     pub fn keys(&self) -> impl Iterator<Item = &String> {
         self.iter().map(|(k, _)| k)

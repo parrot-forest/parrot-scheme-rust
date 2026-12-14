@@ -4,7 +4,8 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm, return_bundle},
 };
-use alloc::{string::ToString, vec::Vec};
+use alloc::{string::String, vec::Vec};
+use triomphe::Arc;
 
 pub(crate) struct Definition {
     pub name: &'static str,
@@ -259,24 +260,53 @@ pub(crate) fn message_string<'a>(vm: &'a Vm, condition: &Value) -> Option<(&'a V
         _ => None,
     }
 }
+fn condition_type<'a>(vm: &'a Vm, name: &str) -> Result<&'a Value> {
+    vm.control
+        .condition_types
+        .get(name)
+        .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))
+}
+
+fn shared_name(text: &str) -> Result<Arc<str>> {
+    Arc::try_from_header_and_str((), text)
+        .map(Into::into)
+        .map_err(|_| Error::allocation_failed("Condition type name allocation failed"))
+}
+
 pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
+    const PREFIX: &str = "parrot:r6rs:";
+    // Reuse the UID scratch space across all built-in types.
+    let mut uid = String::new();
+    uid.try_reserve_exact(
+        PREFIX.len() + DEFINITIONS.iter().map(|d| d.name.len()).max().unwrap_or(0),
+    )
+    .map_err(|_| Error::allocation_failed("Condition UID allocation failed"))?;
+    uid.push_str(PREFIX);
     for d in DEFINITIONS {
         let parent = if d.parent.is_empty() {
             None
         } else {
-            Some(vm.control.condition_types[d.parent].clone())
+            Some(condition_type(vm, d.parent)?.clone())
         };
-        let fields = d
-            .accessors
-            .iter()
-            .map(|name| (name.rsplit('-').next().unwrap().into(), false))
-            .collect();
+        let mut fields = Vec::new();
+        fields
+            .try_reserve_exact(d.accessors.len())
+            .map_err(|_| Error::allocation_failed("Condition fields allocation failed"))?;
+        for name in d.accessors {
+            fields.push((shared_name(name.rsplit('-').next().unwrap())?, false));
+        }
+        uid.truncate(PREFIX.len());
+        uid.push_str(d.name);
+        let mut key = String::new();
+        key.try_reserve_exact(d.name.len())
+            .map_err(|_| Error::allocation_failed("Condition type key allocation failed"))?;
+        key.push_str(d.name);
         let rtd = crate::records::make_type(
             vm,
             crate::records::RecordType {
-                name: d.name.into(),
+                name: shared_name(d.name)?,
                 parent,
-                uid: Some(alloc::format!("parrot:r6rs:{}", d.name).into()),
+                uid: Some(shared_name(&uid)?),
                 sealed: false,
                 opaque: false,
                 declared_opaque: false,
@@ -285,9 +315,12 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
                 offset: 0,
             },
         )?;
-        vm.control
-            .condition_types
-            .insert(d.name.to_string(), rtd.clone());
+        vm.control.condition_types.try_set_with_hint(
+            key,
+            rtd.clone(),
+            DEFINITIONS.len(),
+            "Condition type table allocation failed",
+        )?;
         vm.heap.set_binding(&vm.global, d.name, Some(rtd))?;
     }
     // Standard condition descriptors do not occupy the user nongenerative registry.
@@ -349,7 +382,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Action> {
             if d.name == "&condition" {
                 return Action::return_values([Value::Boolean(components(vm, &args[0]).is_ok())]);
             }
-            let rtd = &vm.control.condition_types[d.name];
+            let rtd = condition_type(vm, d.name)?;
             let yes = components(vm, &args[0]).unwrap_or_default().iter().any(|p| matches!(vm.heap.get(p), Ok(Object::Record(actual, _)) if crate::records::accepts(vm, rtd, actual)));
             return Action::return_values([Value::Boolean(yes)]);
         }
@@ -360,7 +393,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Action> {
             if let Some(value) = field(
                 vm,
                 parts,
-                &vm.control.condition_types[d.name],
+                condition_type(vm, d.name)?,
                 field_count(d.name) - d.accessors.len() + index,
             ) {
                 return Action::return_values([value.clone()]);
@@ -397,12 +430,7 @@ impl Vm {
     }
     pub(crate) fn condition(&mut self, kind: &str, mut fields: Vec<Value>) -> Result<Value> {
         let outcome = (|| {
-            let rtd = self
-                .control
-                .condition_types
-                .get(kind)
-                .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))?
-                .clone();
+            let rtd = condition_type(self, kind)?.clone();
             let mut object = Object::Record(rtd, core::mem::take(&mut fields));
             let outcome = self.heap.alloc_retained(&mut object);
             if let Object::Record(_, retained) = object {

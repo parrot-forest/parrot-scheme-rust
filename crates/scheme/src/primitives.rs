@@ -1109,10 +1109,16 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
         }
         "%standard-failure" => {
             arity(a, 2, 2)?;
-            return Err(err(
-                ErrorKind::Assertion,
-                &string(vm, &a[1])?.iter().collect::<alloc::string::String>(),
-            ));
+            let chars = string(vm, &a[1])?;
+            let mut text = alloc::string::String::new();
+            let bytes = chars.iter().map(|ch| ch.len_utf8()).sum();
+            if text.try_reserve_exact(bytes).is_err() {
+                let mut error = Error::from_message(ErrorKind::Assertion, text);
+                error.diagnostic_allocation_failed = true;
+                return Err(error);
+            }
+            text.extend(chars.iter().copied());
+            return Err(Error::from_message(ErrorKind::Assertion, text));
         }
         "assertion-violation" | "error" => {
             arity(a, 2, usize::MAX)?;

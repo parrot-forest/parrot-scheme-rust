@@ -1335,6 +1335,22 @@ impl Vm {
         native_domain: Option<crate::NativeExecutionDomain>,
         native_eol: crate::codecs::Eol,
     ) -> Result<Self> {
+        Self::build_with_conditions(
+            limits,
+            libraries,
+            native_domain,
+            native_eol,
+            crate::conditions::initialize,
+        )
+    }
+
+    pub(crate) fn build_with_conditions(
+        limits: Limits,
+        libraries: crate::LibrarySet,
+        native_domain: Option<crate::NativeExecutionDomain>,
+        native_eol: crate::codecs::Eol,
+        initialize: impl FnOnce(&mut Self) -> Result<()>,
+    ) -> Result<Self> {
         crate::native::check_entry()?;
         if let Some(domain) = &native_domain {
             domain.check_entry()?;
@@ -1482,7 +1498,7 @@ impl Vm {
             activation: 0,
             activation_serial: 0,
         };
-        crate::conditions::initialize(&mut vm)?;
+        initialize(&mut vm)?;
         crate::codecs::initialize(&mut vm)?;
         let old_source = vm.limits.source_bytes;
         let old_instructions = vm.limits.instructions;
@@ -1552,7 +1568,7 @@ impl Vm {
         {
             bindings.insert(name, Some(Value::Primitive(name)))?;
         }
-        for (name, value) in &vm.control.condition_types {
+        for (name, value) in vm.control.condition_types.iter() {
             if exported(name) {
                 bindings.insert(name, Some(value.clone()))?;
             }

@@ -16,7 +16,7 @@ use triomphe::Arc;
 enum Node<'a> {
     Initializers(super::control_state::InitializerValues<'a>),
     Records(core::slice::Iter<'a, (Arc<str>, Value)>),
-    Conditions(alloc::collections::btree_map::Values<'a, alloc::string::String, Value>),
+    Conditions(crate::name_table::Entries<'a, Value>),
     Control(&'a State, u8),
     Activations(core::slice::Iter<'a, Activation>),
     Activation(&'a Activation),
@@ -94,7 +94,7 @@ impl<'a> Walk<'a> {
                 }
             }
             Node::Conditions(mut items) => {
-                if let Some(value) = items.next() {
+                if let Some((_, value)) = items.next() {
                     self.add(Node::Conditions(items))?;
                     self.add(Node::Value(value))?;
                 }
@@ -137,7 +137,7 @@ impl<'a> Walk<'a> {
                     }
                     9 => self.add(Node::Initializers(vm.library_initializers.values()))?,
                     10 => self.add(Node::Records(vm.record_uids.iter()))?,
-                    11 => self.add(Node::Conditions(vm.condition_types.values()))?,
+                    11 => self.add(Node::Conditions(vm.condition_types.entries()))?,
                     12 => {
                         if let Some(update) = &vm.dynamic_update {
                             self.add(Node::Dynamics(update.handlers().iter()))?;
@@ -636,7 +636,7 @@ mod tests {
         let mut vm = Vm::new(Default::default()).unwrap();
         vm.control.library_initializers.clear();
         vm.control.record_uids.clear();
-        vm.control.condition_types.clear();
+        vm.control.condition_types.retain(|_, _| false);
         vm.control.frames = vec![code(100, 0, vec![vec![value(1)]])];
         vm.control.dynamic = vec![handler(2)];
         vm.control.activations = vec![Activation {

@@ -136,6 +136,25 @@ pub mod test_support {
     pub use crate::vm::reset_retirement::{DeliveryRetirementProbe, ResetRetirementProbe};
     pub use crate::vm::return_locals_probe::ReturnLocalsProbe;
 
+    /// 在真实 VM 构造中，仅对标准条件类型初始化启用调用方的分配器探针。
+    pub fn observe_condition_initialization(
+        begin: impl FnOnce(),
+        end: impl FnOnce(),
+    ) -> crate::Result<crate::Vm> {
+        crate::Vm::build_with_conditions(
+            Default::default(),
+            Default::default(),
+            None,
+            Default::default(),
+            |vm| {
+                begin();
+                let result = crate::conditions::initialize(vm);
+                end();
+                result
+            },
+        )
+    }
+
     /// 直接调用生产导入入口；测试分配器控制真实内存拒绝。
     pub fn resolve_builtin_import(
         form: &crate::Datum,

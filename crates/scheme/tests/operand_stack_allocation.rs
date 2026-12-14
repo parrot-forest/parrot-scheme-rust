@@ -85,6 +85,48 @@ const SOURCE: &str = "(set! retained #t)";
 
 #[cfg(feature = "test-support")]
 #[test]
+fn condition_initialization_recovers_from_each_allocation_denial() {
+    use parrot_scheme_rust::test_support::observe_condition_initialization;
+
+    let construct = |at, persistent| {
+        let mut trace = None;
+        let result = observe_condition_initialization(
+            || {
+                ACTIVE.set(Some(Injection {
+                    at,
+                    persistent,
+                    ..Injection::default()
+                }))
+            },
+            || trace = ACTIVE.replace(None),
+        );
+        (result, trace.unwrap())
+    };
+    let (initial, baseline) = construct(0, false);
+    drop(initial.unwrap());
+    assert!(baseline.requests > 0);
+    eprintln!("condition initialization requests = {}", baseline.requests);
+    for persistent in [false, true] {
+        for at in 1..=baseline.requests {
+            let (result, trace) = construct(at, persistent);
+            assert!(trace.denied > 0, "missed allocation {at}");
+            let err = result.err().expect("incomplete VM must not escape");
+            assert_eq!(err.kind, ErrorKind::Resource, "allocation {at}");
+            assert_eq!(trace.denied > 1, persistent, "allocation {at}");
+            assert_eq!(err.message.is_empty(), persistent, "allocation {at}");
+        }
+        let mut vm = Vm::new(Default::default()).unwrap();
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(
+            vm.eval("(let ((c (make-i/o-file-is-read-only-error \"a\"))) (list (i/o-error? c) (i/o-error-filename c) (record-type-uid (record-rtd c))))")
+                .unwrap().values,
+            ["(#t \"a\" parrot:r6rs:&i/o-file-is-read-only)"]
+        );
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[test]
 fn import_resolution_reuses_cancellation_during_persistent_denial() {
     use parrot_scheme_rust::{Cancellation, LibrarySet, Limits, read, test_support};
     use std::sync::{Arc, atomic::AtomicBool, atomic::Ordering};
@@ -147,6 +189,62 @@ fn dynamic_compilation_handoff_preserves_cancellation_without_allocating() {
         replacement.cancel();
         assert!(taken.is_cancelled());
         assert!(token.is_cancelled());
+    }
+}
+
+#[test]
+fn standard_failure_diagnostic_allocation_keeps_error_and_vm() {
+    const SOURCE: &str = "(open-bytevector-output-port #f #f)";
+    const MESSAGE: &str = "Expected at most one transcoder";
+    let prepare = || {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define retained (vector 42))").unwrap();
+        vm.start(SOURCE).unwrap();
+        vm
+    };
+    let mut vm = prepare();
+    let step = (0..512)
+        .find(|_| {
+            ACTIVE.set(Some(Injection {
+                watch_size: MESSAGE.len(),
+                ..Injection::default()
+            }));
+            let result = vm.run_slice(1);
+            let trace = ACTIVE.replace(None).unwrap();
+            if let Err(error) = result {
+                assert_eq!(error.kind, ErrorKind::Assertion);
+                assert_eq!(error.message, MESSAGE);
+                assert!(trace.matches > 0);
+                true
+            } else {
+                false
+            }
+        })
+        .expect("standard failure was not raised");
+    for persistent in [false, true] {
+        let mut vm = prepare();
+        for _ in 0..step {
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        ACTIVE.set(Some(Injection {
+            watch_size: MESSAGE.len(),
+            reject_watched_size: true,
+            persistent,
+            ..Injection::default()
+        }));
+        let outcome = vm.run_slice(1);
+        let trace = ACTIVE.replace(None).unwrap();
+        let error = outcome.unwrap_err();
+        assert_eq!(trace.first_denied_size, MESSAGE.len());
+        assert_eq!(error.kind, ErrorKind::Assertion);
+        assert!(error.message.is_empty());
+        assert!(!vm.is_running());
+        vm.collect_garbage();
+        assert_eq!(vm.eval("(vector-ref retained 0)").unwrap().values, ["42"]);
+        let retry = vm.eval(SOURCE).unwrap_err();
+        assert_eq!(retry.kind, ErrorKind::Assertion);
+        assert_eq!(retry.message, MESSAGE);
     }
 }
 
