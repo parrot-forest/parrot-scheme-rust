@@ -3120,6 +3120,7 @@ impl Vm {
                 use crate::native_work::WorkResult;
                 match result {
                     WorkResult::Value(value) => self.deliver(return_bundle([value])?)?,
+                    WorkResult::Values(values) => self.deliver(values)?,
                     WorkResult::Invoke(proc, args) => self.defer_invocation(proc, args)?,
                     WorkResult::Raise(condition) => self.raise(condition, false)?,
                     WorkResult::RaiseCoded(condition, kind) => self.raise_coded(condition, kind)?,

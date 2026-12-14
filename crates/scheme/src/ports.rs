@@ -1024,9 +1024,10 @@ impl MemoryLine {
         let value = vm
             .heap
             .alloc(Object::String(core::mem::take(&mut self.chars), true))?;
+        let result = crate::vm::return_bundle([value])?;
         vm.heap
             .set_port_cursor(&self.port, self.next_position.expect("line end"), false)?;
-        Ok(Some(WorkResult::Value(value)))
+        Ok(Some(WorkResult::Values(result)))
     }
 }
 
@@ -1795,7 +1796,8 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
         if !p.output || p.standard {
             return Err(fail("Not an extractable output port"));
         }
-        return ret(vm.heap.extract_port_output(&value)?);
+        a[0] = vm.heap.extract_port_output(&value)?;
+        return Ok(Action::Return(core::mem::take(a)));
     }
     let p = port_ref(vm, &value)?;
     match name {

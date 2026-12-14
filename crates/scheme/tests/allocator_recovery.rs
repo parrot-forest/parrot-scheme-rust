@@ -11829,3 +11829,51 @@ fn reader_buffer_bytevector_literal_statement_recovers_after_each_denial() {
         }
     }
 }
+
+#[test]
+fn port_return_storage_preserves_cursor_and_extractor_contents_on_refusal() {
+    const TEST: &str = "port_return_storage_preserves_cursor_and_extractor_contents_on_refusal";
+    const CHILD: &str = "PARROT_SCHEME_PORT_RETURN_STORAGE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["text", "bytes", "line", "long-line"]);
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    if mode == "line" || mode == "long-line" {
+        let width = if mode == "line" { 12 } else { 513 };
+        let init = format!(
+            "(define saved #f) (define text (make-string {width} #\\x)) (define p (open-string-input-port (string-append text \"\\nlast\")))"
+        );
+        check_call_recovery(
+            "get-line",
+            &init,
+            "(set! saved (get-line p))",
+            "(and (not saved) (= (port-position p) 0))",
+            "(and (string=? text saved) (string=? (get-line p) \"last\"))",
+        );
+        return;
+    }
+    let (open, put, wanted) = if mode == "text" {
+        (
+            "(open-string-output-port)",
+            "(put-string p \"ab\")",
+            "\"ab\"",
+        )
+    } else {
+        (
+            "(open-bytevector-output-port #f)",
+            "(put-bytevector p #vu8(97 98))",
+            "#vu8(97 98)",
+        )
+    };
+    let init = format!(
+        "(define saved #f) (define p #f) (define fetch #f) (let-values (((port get) {open})) (set! p port) (set! fetch get)) {put}"
+    );
+    check_call_recovery(
+        "%extract-output-port",
+        &init,
+        "(set! saved (fetch))",
+        "(and (not saved) (= (port-position p) 2))",
+        &format!("(and (equal? saved {wanted}) (= (port-position p) 0))"),
+    );
+}

@@ -10,6 +10,7 @@ use num_traits::{One, Signed, Zero};
 
 pub(crate) enum WorkResult {
     Value(crate::heap::Value),
+    Values(crate::vm::Bundle),
     Raise(crate::heap::Value),
     RaiseCoded(crate::heap::Value, ErrorKind),
     Invoke(crate::heap::Value, crate::vm::Bundle),
@@ -20,6 +21,7 @@ impl WorkResult {
         use crate::primitives::Action;
         Ok(match self {
             Self::Value(v) => return Action::return_values([v]),
+            Self::Values(values) => Action::Return(values),
             Self::Raise(condition) => Action::Raise(condition, false),
             Self::RaiseCoded(condition, kind) => Action::RaiseCoded(condition, kind),
             Self::Invoke(proc, args) => Action::Apply(proc, args),

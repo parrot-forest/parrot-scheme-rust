@@ -2092,7 +2092,8 @@ fn a_second_single_operand_can_reuse_storage_during_allocator_failure() {
     let (result, trace) = dispatch(&mut vm, 1, true);
     assert!(matches!(result, Ok(RunState::Yielded)));
     assert_eq!(trace.requests, 0);
-    match vm.run_slice(32).unwrap() {
+    // Completion also advances the incremental GC after the operand dispatch.
+    match vm.run_slice(100_000).unwrap() {
         RunState::Complete(result) => assert_eq!(result.values, ["#t"]),
         other => panic!("unexpected result: {other:?}"),
     }
@@ -2324,6 +2325,8 @@ fn collection_allocation_failures_preserve_roots_code_and_unreleased_payloads() 
     assert!(baseline.requests > 2);
     let mut saw_trace = false;
     let mut saw_code_marks = false;
+    let mut saw_root_page = false;
+    let mut saw_root_cursor = false;
     for at in 1..=baseline.requests {
         for persistent in [false, true] {
             let (mut vm, closure, rooted, live, dead) = prepare();
@@ -2340,6 +2343,8 @@ fn collection_allocation_failures_preserve_roots_code_and_unreleased_payloads() 
                     assert_eq!(observed.requests, at + 1);
                     saw_trace = true;
                 }
+                saw_root_cursor |= error.message == "Continuation root cursor allocation failed";
+                saw_root_page |= error.message == "Continuation root page allocation failed";
                 saw_code_marks |= error.message == "GC code marks allocation failed";
                 assert!(
                     matches!(
@@ -2347,6 +2352,9 @@ fn collection_allocation_failures_preserve_roots_code_and_unreleased_payloads() 
                         "GC trace workspace allocation failed"
                             | "GC code marks allocation failed"
                             | "GC code free slots allocation failed"
+                            | "Continuation root page allocation failed"
+                            | "Continuation root cursor allocation failed"
+                            | "Continuation root stack allocation failed"
                     ),
                     "request {at}: {error:?}"
                 );
@@ -2379,7 +2387,7 @@ fn collection_allocation_failures_preserve_roots_code_and_unreleased_payloads() 
             assert_eq!(dead.load(Ordering::SeqCst), 1);
         }
     }
-    assert!(saw_trace && saw_code_marks);
+    assert!(saw_trace && saw_code_marks && saw_root_page && saw_root_cursor);
 }
 
 fn comparison_vm() -> Vm {
@@ -2423,44 +2431,35 @@ fn sliced_native_result_allocation_leaves_vm_reusable() {
 #[test]
 fn two_value_result_allocation_preserves_order_on_retry() {
     const SOURCE: &str = "(div-and-mod x y)";
-    let start = || {
+    let at_call = || {
         let mut vm = Vm::default();
         vm.eval("(define x 17) (define y 5)").unwrap();
         vm.start(SOURCE).unwrap();
-        vm
-    };
-    let mut vm = start();
-    let (_, operand) = dispatch(&mut fixture(), 0, false);
-    let mut target = None;
-    // The last pair-sized allocation in the tail call packages the results.
-    // run_slice may also export those results during the same dispatch.
-    for step in 0..128 {
-        ACTIVE.set(Some(Injection {
-            watch_size: 2 * operand.first_size,
-            ..Injection::default()
-        }));
-        let state = vm.run_slice(1);
-        let profile = ACTIVE.replace(None).unwrap();
-        match state.unwrap() {
-            RunState::Complete(result) => {
-                assert_eq!(result.values, ["3", "2"]);
-                assert!(profile.last_match > 0);
-                target = Some((step, profile.last_match));
-                break;
+        for _ in 0..64 {
+            if vm.debug_event().operation == "CALL div-and-mod" {
+                return vm;
             }
-            RunState::Yielded => {}
-            #[cfg(feature = "std")]
-            RunState::Waiting { .. } => panic!("unexpected wait for integer division"),
-        }
-    }
-    assert!(!vm.is_running());
-    let (step, request) = target.unwrap();
-    for persistent in [false, true] {
-        let mut vm = start();
-        for _ in 0..step {
             assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
         }
-        let (result, profile) = dispatch(&mut vm, request, persistent);
+        panic!("div-and-mod dispatch was not reached");
+    };
+    let mut control = at_call();
+    let (_, operand) = dispatch(&mut fixture(), 0, false);
+    ACTIVE.set(Some(Injection {
+        watch_size: 2 * operand.first_size,
+        ..Injection::default()
+    }));
+    let result = control.run_slice(1);
+    let profile = ACTIVE.replace(None).unwrap();
+    assert!(matches!(result.unwrap(), RunState::Yielded));
+    assert!(profile.last_match > 0);
+    match control.run_slice(100_000).unwrap() {
+        RunState::Complete(result) => assert_eq!(result.values, ["3", "2"]),
+        other => panic!("unexpected result: {other:?}"),
+    }
+    for persistent in [false, true] {
+        let mut vm = at_call();
+        let (result, profile) = dispatch(&mut vm, profile.last_match, persistent);
         let error = result.unwrap_err();
         assert_eq!(error.kind, ErrorKind::Resource);
         if persistent {

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T05:00:33.119764+00:00",
-  "scope_change": "已验证 .709、.710 和新增小步 .713。.711 进行中。移除 0 项。",
-  "headline": "端口、固定字段对象与分页列表恢复已验证",
+  "updated": "2026-12-14T05:28:25.721131+00:00",
+  "scope_change": "本批新增 .714 至 .718 五个小步，移除 0 项。正式接入及候选验收分别记录。",
+  "headline": "Rust 主仓、端口返回与工作区回归",
   "current_task_id": "T04-03",
-  "current_detail": "端口重置在 9 个对象和编码器初始化在 4 个对象位置拒绝时保留旧根。原语、EOF、普通和分页 Pair、跨页 GC 及同 VM 重试通过，std 3421 项、no_std 3048 项相关回归及 4 项工程检查。 流式读取字节向量和自定义文本端口回调的分配拒绝已修复，两种配置各通过 37 项定向及相关回归，另有 4 项工程检查。 继续 T04-03.711/.712。",
+  "current_detail": "操作数及 GC 分配拒绝套件通过 std 52 项、no_std 43 项，另通过格式与两种配置的 Clippy。 完整工作区 3965/3965 通过，JVM 1450 个方法的 4638/4638 个断言通过。嵌入探针用 opt-level=1，保留 20 秒门限。 cf309f1e 的 std 和 no_std 各测量 284 处。217 处有执行计数，3 处为零，64 处起点没有 LLVM 映射。源码区域执行次数与失败恢复的断言分别记录。 未优化深控制栈探针耗时仍待处理。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "code-directory-port-20261214-r01",
+      "title": "正式 Rust 主仓与进度页目录核对",
+      "detail": "Rust、JVM 的本地 main 与各自 GitHub 一致。在线目录显示本机绝对路径和当前工作树状态。",
+      "report": "docs/progress/evidence/code-directory-port-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cde6685fc2f988291317f3637cb2442c9cc9789feae7ad6181b67d79e9c20e99"
+    },
+    {
+      "id": "java-current-port-operands-20261214-r03",
+      "title": "正式工作区和 JVM 断言完整复验",
+      "detail": "完整工作区 3965/3965 通过，JVM 1450 个方法的 4638/4638 个断言通过。嵌入探针用 opt-level=1，保留 20 秒门限。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/java-current-port-operands-20261214-r03/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5657cbc3ea32b61b1d99cd060f2288fc0fb115bd1a3ebeb574459ffea6363ff9"
+    },
+    {
+      "id": "port-contract-extraction-20261214-r01",
+      "title": "旧合同提取程序中断",
+      "detail": "旧工具依赖紧跟声明的测试配置文本。在当前编译器源码中不能定位声明终点。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-contract-extraction-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9e98b92c1c9420420c01486767097f808c2376f297683bac0d11261f10483834"
+    },
+    {
+      "id": "port-control-debug-20261214-r01",
+      "title": "未优化探针的原始超时",
+      "detail": "深控制栈的语义断言单独执行通过，未优化耗时 23.22 秒。原进程门限为 20 秒。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-control-debug-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b1236d62fcde4d21f7908b6c350d6dbe3f6a2e36ae8ec8e3ee15ce827eb74c1"
+    },
+    {
+      "id": "object-site-cases-20261214-r01",
+      "title": "两个候选用例补测三个零计数位置",
+      "detail": "独立候选增加 2 个测试。空语法尾部和库初始化闭包在堆拒绝后恢复，双配置复测原先 3 个零计数位置，每处各命中 2 次。候选待下批接入。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/object-site-cases-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d74f3b8d05296fc759bdaddc4d80be630442474e0554b2436f825d76922ff552"
+    },
+    {
+      "id": "object-trace-20261214-r01",
+      "title": "冻结源码的 LLVM 位置测量",
+      "detail": "cf309f1e 的 std 和 no_std 各测量 284 处。217 处有执行计数，3 处为零，64 处起点没有 LLVM 映射。源码区域执行次数与失败恢复的断言分别记录。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/object-trace-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cca2dcdf572f98444c2964738e0f6b6c599066b0a10d1072bc0fe93a961bcdf6"
+    },
+    {
+      "id": "port-operands-20261214-r01",
+      "title": "合批操作数与 GC 套件",
+      "detail": "操作数及 GC 分配拒绝套件通过 std 52 项、no_std 43 项，另通过格式与两种配置的 Clippy。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-operands-20261214-r01/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6d22c72286311d319a545fe3b12e988d9c203e8e81b4a24214db8694c44814be"
+    },
+    {
+      "id": "port-return-20261214-r03",
+      "title": "端口返回存储工程检查",
+      "detail": "两种配置的 Clippy、格式和 no_std 编译检查通过。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-return-20261214-r03/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "683cbcd4b83fc448a363c305aef06425be0ecd2c0e3ad9d3a88836cb218e2b91"
+    },
+    {
+      "id": "port-return-20261214-r02",
+      "title": "端口返回存储双配置回归",
+      "detail": "每种配置通过 8 项分配恢复和 31 项端口单元测试。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/port-return-20261214-r02/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9143380116c573800c65c07b70ff30212ee791ccefb7b2bf9b743bf29420d394"
+    },
+    {
+      "id": "java-current-cf309f1e-r01-workspace",
+      "title": "合批前工作区的三项故障",
+      "detail": "固定步数和旧 GC 诊断断言失败，原始日志和失败测试名已保留。",
+      "repository": "main",
+      "document": "tasks",
+      "report": "docs/progress/evidence/java-current-cf309f1e-r01-workspace/report.json",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5bfb572243e17a771afaac4cec3c8585209f934906efd6db55a9c3548a30ab17"
+    },
+    {
+      "id": "port-return-20261214-r01",
+      "title": "内存端口返回存储定向回归",
+      "detail": "端口候选在 std 下通过 4 种场景的逐申请拒绝，覆盖长短行、文本和二进制提取；复验使用同一 VM。正式源码 cf309f1e 同时进行 JVM 全量迁移核对及双配置 LLVM 位置采集。",
+      "report": "docs/progress/evidence/port-return-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "de4384925f57d63c545c4befc50f6cfc9d7ae70df099fae890e0146ae00f6254"
+    },
     {
       "id": "object-publication-20261214-r02",
       "title": "修订后两种配置各定位 29 种对象、284 个构造与直接堆调用位置。",
@@ -147249,14 +147392,14 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T05:00:33.119764+00:00",
+    "verified_at": "2026-12-14T05:28:25.721131+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "Rust 源码、Cargo 工作区、宿主 SDK 和进度文档的正式交付仓库。",
         "git": "main 已接入本批修订，精确 HEAD 见本机在线目录。",
-        "relation": "正式源码已经接入固定字段对象、分页列表及流式读取修订。"
+        "relation": "远端已接入四个端口实现与测试文件，以及一个操作数测试文件。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -147278,6 +147421,20 @@
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
         "git": "detached；HEAD cd964df86707ce10d36d68bcbe21fa21da1a96e9；205项独立改动；不是Scheme交付主仓。",
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
+      },
+      {
+        "name": "空语法尾部与库初始化闭包候选",
+        "path": "独立候选/object-site-cases-20261214",
+        "role": "两个待接入的堆对象分配失败与恢复测试。",
+        "git": "双配置均确认了 3 个位置实际执行以及恢复断言。",
+        "relation": "本机保存两个测试文件，远端保存完整候选、MIR 清单与覆盖率报告。"
+      },
+      {
+        "name": "端口返回存储候选（已接入正式）",
+        "path": "独立候选/port-return-20261214",
+        "role": "文本、字节提取及 get-line 返回值发布。",
+        "git": "四个端口文件及一份操作数测试已接入，两种配置均完成定向回归。",
+        "relation": "远端对应 .env/port-return-20261214。"
       },
       {
         "name": "流式读取候选（已接入正式）",

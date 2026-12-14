@@ -16,7 +16,12 @@ def internal_declarations(compiler, include_function):
         first = compiler.index(start)
         return compiler[first:compiler.index(end, first)]
 
-    declarations = [between('type ValueBindingGroup = ', '\n#[cfg(test)]\nimpl From<Vec<Op>>'),
+    # The contract exercises slice indexing through Deref. Capture that item's
+    # top-level closing brace independently of any following test-only impl.
+    first = compiler.index('type ValueBindingGroup = ')
+    deref = compiler.index('impl core::ops::Deref for Instructions {', first)
+    end = compiler.index('\n}', deref) + len('\n}')
+    declarations = [compiler[first:end],
                     between('#[derive(Debug)]\n#[cfg_attr(test, derive(Clone))]\npub(crate) enum Op',
                             '\nimpl Op {')]
     if include_function:
