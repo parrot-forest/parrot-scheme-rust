@@ -15,7 +15,7 @@ pub(crate) const NAMES: &[&str] = &[
 ];
 const REPORT_SYNTAX: &str = "quote lambda if set! begin cond and or case let let* letrec do delay quasiquote else => unquote unquote-splicing define define-syntax let-syntax letrec-syntax syntax-rules ... _";
 const REPORT_PROCEDURES: &str = "eqv? eq? equal? number? complex? real? rational? integer? exact? inexact? = < > <= >= zero? positive? negative? odd? even? max min + - * / abs quotient remainder modulo gcd lcm numerator denominator floor ceiling truncate round rationalize exp log sin cos tan asin acos atan sqrt expt make-rectangular make-polar real-part imag-part magnitude angle exact->inexact inexact->exact number->string string->number not boolean? pair? cons car cdr set-car! set-cdr! null? list? list length append reverse list-tail list-ref memq memv member assq assv assoc symbol? symbol->string string->symbol char? char=? char<? char>? char<=? char>=? char-ci=? char-ci<? char-ci>? char-ci<=? char-ci>=? char-alphabetic? char-numeric? char-whitespace? char-upper-case? char-lower-case? char->integer integer->char char-upcase char-downcase string? make-string string string-length string-ref string-set! string=? string-ci=? string<? string>? string<=? string>=? string-ci<? string-ci>? string-ci<=? string-ci>=? substring string-append string->list list->string string-copy string-fill! vector? make-vector vector vector-length vector-ref vector-set! vector->list list->vector vector-fill! procedure? apply map for-each force call-with-current-continuation values call-with-values dynamic-wind eval scheme-report-environment null-environment call-with-input-file call-with-output-file input-port? output-port? current-input-port current-output-port with-input-from-file with-output-to-file open-input-file open-output-file close-input-port close-output-port read read-char peek-char eof-object? write display newline write-char";
-fn datum(vm: &Vm, v: &Value) -> Result<Datum> {
+fn datum(vm: &mut Vm, v: &Value) -> Result<Datum> {
     vm.cancellation
         .check()
         .map_err(|error| error.with_span(vm.debug_event().source))?;
@@ -118,7 +118,7 @@ mod tests {
         vm.start_named("eval.ss", "1").unwrap();
         let span = vm.debug_event().source;
         vm.cancellation.cancel();
-        let failure = datum(&vm, &Value::Nil).unwrap_err();
+        let failure = datum(&mut vm, &Value::Nil).unwrap_err();
         assert_eq!(failure.kind, ErrorKind::Cancelled);
         assert_eq!(*failure.span.unwrap(), span);
     }
@@ -131,55 +131,70 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
 
 pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Action> {
     if name == "environment" {
-        let specs = args
-            .iter()
-            .map(|arg| datum(vm, arg))
-            .collect::<Result<Vec<_>>>()?;
-        if let Some(imports) = vm.realm.initialized_environment(&specs, vm)? {
-            return Action::return_values([vm
-                .heap
-                .alloc(Object::EvaluationEnvironment(imports))?]);
-        }
-        let mut expansion = vm.expansion.take_for_compilation();
-        let limits = vm.limits.clone();
-        let realm = vm.realm.clone();
-        let program =
-            compiler::compile_environment(specs, &limits, realm, &mut expansion, Some(vm));
-        vm.expansion = expansion;
-        let mut program = program.map_err(|mut e| {
-            if e.kind == ErrorKind::Library {
-                // Runtime import specifications originate at the call to environment.
-                e.span = None;
-                e.offset = None;
-                return e;
+        let mut specs = Vec::new();
+        let mut pending = Datum::Unspecified;
+        let outcome = (|| {
+            for arg in args {
+                pending = datum(vm, arg)?;
+                specs.try_reserve(1).map_err(|_| {
+                    Error::allocation_failed("Cannot retain environment import specifications")
+                })?;
+                specs.push(core::mem::replace(&mut pending, Datum::Unspecified));
             }
-            if matches!(
-                e.kind,
-                ErrorKind::Resource
-                    | ErrorKind::Restriction
-                    | ErrorKind::Cancelled
-                    | ErrorKind::Fatal
-                    | ErrorKind::Verify
-            ) {
-                e
-            } else {
-                let mut failure = Error::from_message(ErrorKind::Assertion, e.message);
-                failure.diagnostic_allocation_failed = e.diagnostic_allocation_failed;
-                failure
+            if let Some(imports) = vm.realm.initialized_environment(&specs, vm)? {
+                return Action::return_values([vm
+                    .heap
+                    .alloc(Object::EvaluationEnvironment(imports))?]);
             }
-        })?;
-        let imports = match program.imports.take() {
-            Some(imports) => imports,
-            None => libraries::share_imports(Imports::new())?,
-        };
-        let function = vm.retain_program(program, false)?;
-        let environment = vm.heap.alloc(Object::EvaluationEnvironment(imports))?;
-        let env = vm.heap.alloc(Object::Env {
-            parent: None,
-            bindings: Default::default(),
-        })?;
-        let closure = vm.heap.alloc(Object::Closure { function, env })?;
-        return Ok(Action::Initialize(closure, environment));
+            let mut expansion = vm.expansion.take_for_compilation();
+            let limits = vm.limits.clone();
+            let realm = vm.realm.clone();
+            let program = compiler::compile_environment(
+                core::mem::take(&mut specs),
+                &limits,
+                realm,
+                &mut expansion,
+                Some(vm),
+            );
+            vm.expansion = expansion;
+            let mut program = program.map_err(|mut e| {
+                if e.kind == ErrorKind::Library {
+                    // Runtime import specifications originate at the call to environment.
+                    e.span = None;
+                    e.offset = None;
+                    return e;
+                }
+                if matches!(
+                    e.kind,
+                    ErrorKind::Resource
+                        | ErrorKind::Restriction
+                        | ErrorKind::Cancelled
+                        | ErrorKind::Fatal
+                        | ErrorKind::Verify
+                ) {
+                    e
+                } else {
+                    let mut failure = Error::from_message(ErrorKind::Assertion, e.message);
+                    failure.diagnostic_allocation_failed = e.diagnostic_allocation_failed;
+                    failure
+                }
+            })?;
+            let imports = match program.imports.take() {
+                Some(imports) => imports,
+                None => libraries::share_imports(Imports::new())?,
+            };
+            let function = vm.retain_program(program, false)?;
+            let environment = vm.heap.alloc(Object::EvaluationEnvironment(imports))?;
+            let env = vm.heap.alloc(Object::Env {
+                parent: None,
+                bindings: Default::default(),
+            })?;
+            let closure = vm.heap.alloc(Object::Closure { function, env })?;
+            Ok(Action::Initialize(closure, environment))
+        })();
+        vm.retire_evaluation_input(Datum::Vector(specs));
+        vm.retire_evaluation_input(pending);
+        return outcome;
     }
     let count = if name == "eval" { 2 } else { 1 };
     if args.len() != count {
@@ -236,7 +251,9 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             ));
         }
     };
-    let program = datum(vm, &args[0]).and_then(|expression| {
+    let mut expression = Datum::Unspecified;
+    let program = datum(vm, &args[0]).and_then(|input| {
+        expression = input;
         let mut expansion = vm.expansion.take_for_compilation();
         let limits = vm.limits.clone();
         let realm = vm.realm.clone();
@@ -251,6 +268,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         vm.expansion = expansion;
         compiled
     });
+    vm.retire_evaluation_input(expression);
     let program = match program {
         Ok(program) => program,
         Err(e)

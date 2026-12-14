@@ -1396,18 +1396,36 @@ pub(crate) fn compile_environment(
     expansion: &mut Expansion,
     executor: Option<&mut crate::vm::Vm>,
 ) -> Result<Program> {
-    let mut import = vec![RuntimeDatum::symbol("import")];
-    import.extend(specs);
-    compile_with_imports(
-        &[RuntimeDatum::list(import)],
-        limits,
-        None,
-        CompileMode::Environment,
-        realm,
-        expansion,
-        executor,
-    )
+    let mut form = RuntimeDatum::Vector(specs);
+    let mut executor = executor;
+    let result = (|| {
+        let RuntimeDatum::Vector(items) = &mut form else {
+            unreachable!()
+        };
+        let import = RuntimeDatum::Symbol(Compiler::copy_mark_text("import")?);
+        items
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot retain environment import form"))?;
+        items.insert(0, import);
+        form = RuntimeDatum::list(core::mem::take(items));
+        compile_with_imports(
+            core::slice::from_ref(&form),
+            limits,
+            None,
+            CompileMode::Environment,
+            realm,
+            expansion,
+            executor.as_deref_mut(),
+        )
+    })();
+    if let Some(vm) = executor {
+        vm.retire_evaluation_input(form);
+    } else {
+        drop(syntax_rules::retirement::RetiredSyntax::runtime(form));
+    }
+    result
 }
+
 enum CompileMode {
     Environment,
     Program,

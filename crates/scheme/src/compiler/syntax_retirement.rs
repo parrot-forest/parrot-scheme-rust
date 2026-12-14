@@ -686,6 +686,9 @@ impl RetiredSyntax {
             bytes: 0,
         }
     }
+    pub(crate) fn runtime(value: RuntimeDatum) -> Self {
+        Self::new(Task::Runtime(value))
+    }
     pub(crate) fn datum(value: Arc<Datum>) -> Self {
         Self::new(Task::SharedDatum(value))
     }

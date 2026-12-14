@@ -4,6 +4,8 @@ pub(crate) mod dynamic_successor;
 pub(crate) mod dynamic_successor_probe;
 pub(crate) mod dynamic_update;
 #[cfg(any(test, feature = "test-support"))]
+pub(crate) mod environment_temporary_probe;
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) mod invoke_inputs;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod invoke_successors;
@@ -3808,8 +3810,8 @@ impl Vm {
     pub(crate) fn export(&self, value: &Value) -> Result<Datum> {
         export_datum::export(self, value, false)
     }
-    pub(crate) fn export_eval(&self, value: &Value) -> Result<Datum> {
-        export_datum::export(self, value, true)
+    pub(crate) fn export_eval(&mut self, value: &Value) -> Result<Datum> {
+        export_datum::export_eval(self, value)
     }
     fn export_workspace(&self, work: usize, bytes: usize) -> Result<()> {
         if self.running {

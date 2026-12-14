@@ -81,3 +81,35 @@ GC清扫RecordType时按片释放字段，沿用原槽的计费及占用，直�
 本批只裁定T04-03.692。环境导入的spec数组、export_eval部分树、compiler::compile_environment输入缓冲由.693继续；condition与evaluation environment等其余堆对象和同步内部入口由.666继续。完整低内存、累计/物理资源账本、目标时延与最终发行不由本批代替。
 
 7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。
+
+## 环境输入之后的发布所有权审查（未验收）
+
+本轮只读审查基于正式record源码和环境输入候选。以下是后续工作入口，不能作为通过证据。继续使用.666和.688，不将其它对象排除范围。
+
+1. 复合condition。conditions::call在parts构造中遇到后续非法组件、65536限制、stack_values限制或try_reserve失败时仍拥有宽数组；最后heap.alloc失败也直接消费数组。Vm::condition的fields与Record发布需要联动。primitives::call_retained在conditions::call成功后才预留返回数组，可能留下“对象已发布、返回申请失败”的中间状态。实现时保留原参数校验顺序和主错误优先级；不能简单把返回存储申请挪到全部语义校验之前。条件构造器、谓词、访问器、failure_condition与端口内部条件应分清固定大小和宽输出。
+
+2. EvaluationEnvironment。evaluation的快捷环境、编译环境和R5RS报告环境均需核对SharedImports最后所有者的失败交接，以及发布前返回存储。compiled environment还包含retain_program、Env与Closure的多步接纳，应明确现有原子边界，不能仅修改第一个heap.alloc就认定整个调用完成。GC的Retired::new/release当前没有EvaluationEnvironment专门分片，唯一SharedImports可能直接析构宽绑定表；可在RetiredSyntax公开SharedImports专用入口，联合复核GC取消/重启及物理计费。
+
+3. 其余对象与同步入口。以Object完整变体和heap.alloc/alloc_retained调用清单建立映射。hashtables的entries_snapshot同步路径有两向量和外层pair数组，table_copy有完整Table；ports的Port快照、PortPosition及解码中间数据，编译器/VM的Env、CaseClosure等仍须核对。String/Bytevector/char数组无逐元素析构并不等于其分配、计费、发布或底层分配器时间已被全面验收。RecordConstructor/Native等仅固定Value字段的对象可说明为何无宽负载，不必添加镜像测试。
+
+下一批优先收敛condition，再处理环境对象/GC，最后按变体完整核对其余入口。原有.625长操作/宿主Drop和.1241物理/累计账本继续，不能把所有权保留等同于整体分片或硬实时保证。
+
+对应小步：T04-03.696、T04-03.697、T04-03.698。
+
+## 动态datum与environment/eval输入（2026-12-14）
+
+export_eval的工作区持有全部遍历帧、当前帧和已完成结果。对子树接纳、循环检查、链表扩展、结构限制或真实分配拒绝失败时，不把含有完整子树的帧从所有者手中丢失。点对尾部先申请空Box，再移动已完成尾树，避免FallibleBox失败时消费并释放尾树。成功转换仍按原从左到右顺序和既有计费规则产生Datum；失败状态整体转交当前activation的独立退休槽。
+
+environment用显式可失败预留收集spec，已完成数组与待加入datum始终由外层持有；快捷环境成功、超限及后续参数失败均经过统一退出交接。compile_environment复用spec存储构造import输入，符号和缓冲预留均可失败，编译完成或失败后把输入树交给执行器退休；无执行器时使用无分配的迭代销毁。eval也在编译成功或失败后交接完整expression，并保持原错误映射、语法条件和源位置合同。
+
+每个activation有部分export工作区和两个完整输入根槽，分别容纳已完成spec与一个待加入spec；编译后的form或expression只占一个根。编译器嵌套展开回调有独立activation，不覆写外层所有权。清理复用RetiredSyntax的显式runtime入口，每维护片最多推进64单位，所有清理链接计入既有堆工作区账本。工作区额度或分配失败时保留状态，可重试；VM销毁使用已有无分配迭代退化路径。退休对象不再解引用输入堆值，不为无用输入保留GC根。
+
+验证包含四类部分树、七类完整输入出口、逐申请单次/持续拒绝、诊断失败保留原错误、物理清理工作区耗尽后的取消和恢复，以及嵌套eval/宏展开/guard/GC与slice=1/64指令一致。原实现反例和夹具错误均保留。本批没有把输入转换、名字比较或编译整体变成分片任务，不覆盖其它堆对象发布及同步内部入口，也不据此宣称全域OOM或完整资源账本验收完成。
+
+9文件（含1个新探针模块）已接入，446项来源同摘要；std3553/no_std3171共6724项相关与语言回归、4工程门禁通过。旧6712项逐名保留，本轮新增双配置各6方法。
+
+## 环境输入最终来源命名清理（2026-12-14）
+
+446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。
+
+formal-r02仅接受一个测试辅助方法参数及其字段访问中的同名绑定同时改名，其他445项来源逐摘要一致。保留完整回归来源和原报告，清理后定向及工程门禁通过；不借此扩大既有验收范围。

@@ -25,6 +25,8 @@ pub(super) struct RetiredReset {
     numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
     record_fields: Option<Vec<(triomphe::Arc<str>, bool)>>,
     record_values: Option<Bundle>,
+    export_workspace: Option<super::export_datum::ExportWorkspace>,
+    evaluation_inputs: [Option<crate::compiler::syntax_rules::retirement::RetiredSyntax>; 2],
     transfer_target: Option<Continuation>,
     transfer_values: Option<Bundle>,
     transfer_entering: Option<Dynamic>,
@@ -39,8 +41,45 @@ impl RetiredReset {
                 .update
                 .as_ref()
                 .map_or(0, super::dynamic_successor::RetiredUpdate::workspace_bytes)
+            + self
+                .export_workspace
+                .as_ref()
+                .map_or(0, super::export_datum::ExportWorkspace::workspace_bytes)
+            + self
+                .evaluation_inputs
+                .iter()
+                .flatten()
+                .map(crate::compiler::syntax_rules::retirement::RetiredSyntax::workspace_bytes)
+                .sum::<usize>()
     }
     fn advance(&mut self, limit: usize) -> Result<bool> {
+        let other = self.workspace_bytes().saturating_sub(
+            self.export_workspace
+                .as_ref()
+                .map_or(0, super::export_datum::ExportWorkspace::workspace_bytes),
+        );
+        if let Some(workspace) = &mut self.export_workspace {
+            if workspace.advance(limit.saturating_sub(other))? {
+                self.export_workspace = None;
+            }
+            return Ok(false);
+        }
+        if let Some(index) = self.evaluation_inputs.iter().position(Option::is_some) {
+            let other = self.workspace_bytes().saturating_sub(
+                self.evaluation_inputs[index]
+                    .as_ref()
+                    .unwrap()
+                    .workspace_bytes(),
+            );
+            if self.evaluation_inputs[index]
+                .as_mut()
+                .unwrap()
+                .advance(64, limit.saturating_sub(other))?
+            {
+                self.evaluation_inputs[index] = None;
+            }
+            return Ok(false);
+        }
         if let Some(operands) = &mut self.numeric_operands {
             if operands.advance(64) {
                 self.numeric_operands = None;
@@ -156,6 +195,45 @@ impl Drop for RetiredReset {
     }
 }
 impl Vm {
+    pub(crate) fn retire_evaluation_input(&mut self, input: crate::Datum) {
+        use crate::compiler::syntax_rules::retirement::RetiredSyntax;
+        if matches!(&input, crate::Datum::Unspecified)
+            || matches!(&input, crate::Datum::Vector(items) if items.is_empty())
+        {
+            return;
+        }
+        let input = RetiredSyntax::runtime(input);
+        if !self.is_running() {
+            return;
+        }
+        // Either one compiled form/expression, or completed specs and the one
+        // pending spec whose collection reservation failed. Failed export has
+        // a distinct slot; expansion callbacks have distinct activations.
+        let slot = self
+            .reset_slot()
+            .evaluation_inputs
+            .iter_mut()
+            .find(|item| item.is_none())
+            .expect("at most two evaluation input roots per dispatch");
+        *slot = Some(input);
+    }
+    pub(crate) fn retire_export_workspace(
+        &mut self,
+        workspace: super::export_datum::ExportWorkspace,
+    ) {
+        if !self.is_running() || workspace.is_empty() {
+            return;
+        }
+        // Only a failed conversion leaves a partial tree, and its caller exits
+        // before converting another argument. Expansion callbacks use a distinct
+        // activation, so they cannot overwrite this owner.
+        let slot = self.reset_slot();
+        assert!(
+            slot.export_workspace.is_none(),
+            "one failed export per dispatch"
+        );
+        slot.export_workspace = Some(workspace);
+    }
     pub(crate) fn retire_record_fields(&mut self, fields: Vec<(triomphe::Arc<str>, bool)>) {
         if !self.is_running() || fields.len() <= 1 {
             return;

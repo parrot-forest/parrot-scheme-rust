@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T00:29:40.911623+00:00",
-  "scope_change": "本轮新增.692/.693细分.691，并完成.692；未删除需求，父任务仍54已验证/3进行中/4外部阻塞。",
-  "headline": "record临时字段已验收，6712项合批通过",
+  "updated": "2026-12-14T01:10:53.826568+00:00",
+  "scope_change": "本轮细分并完成.694/.695及其聚合项.693/.691；新增.696 condition、.697环境对象/GC、.698变体/同步入口，细分已有.666。没有删除需求，父任务54/3/4不变。",
+  "headline": "环境输入验收及提交前命名清理通过",
   "current_task_id": "T04-03",
-  "current_detail": "7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。 .692已验证，.693环境导入仍待完成，.691/.688及.666其余发布路径继续开放。",
+  "current_detail": "446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。 .694/.695/.693/.691已验证；.696/.697/.698及全域账本/最终发行继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,276 @@
     }
   ],
   "batches": [
+    {
+      "id": "environment-temporaries-20261214-formal-r02",
+      "title": "命名清理后的最终来源与证据接续",
+      "detail": "446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-formal-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a01a0a1ce13acd8809efde05bc01733a97b314659d24431b6cee8d5aac6139fd"
+    },
+    {
+      "id": "environment-temporaries-20261214-r14",
+      "title": "测试探针命名清理后的工程门禁",
+      "detail": "双Clippy、格式和no_std检查共4门禁；生产实现和其它测试来源未改变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r14/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f78485a3768c23464d84c456259bbdbb8addf4a9737f32b63fd404ebc1637af1"
+    },
+    {
+      "id": "environment-temporaries-20261214-r13",
+      "title": "测试探针局部参数改名后的12项定向复验",
+      "detail": "仅改一个test-support辅助方法的局部参数拼写；双配置12项原有方法复验，不增加去重总数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r13/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "842597279d62d276998548ecfa3d088ff52dfb734b303dd70ba7f18bd21991f7"
+    },
+    {
+      "id": "environment-temporaries-20261214-formal-r01",
+      "title": "环境动态语法树及完整输入九文件验收接入",
+      "detail": "9文件（含1个新探针模块）已接入，446项来源同摘要；std3553/no_std3171共6724项相关与语言回归、4工程门禁通过。旧6712项逐名保留，本轮新增双配置各6方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-formal-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1094bebbad386d6ba493bce29d6defd5a08ee3406ed75e9a76db57f775278bf6"
+    },
+    {
+      "id": "environment-temporaries-20261214-r12",
+      "title": "环境输入语言合批回归",
+      "detail": "双配置JVM语言迁移与语言套件；与相关回归同源，最终接入逐名核对旧6712项保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be65170d17e885eea34201462a18a51493f58c22d9c0cb55b8cb464563202130"
+    },
+    {
+      "id": "environment-temporaries-20261214-r11",
+      "title": "环境输入相关合批与工程门禁复验",
+      "detail": "双配置核心、运行时迁移、分配恢复、原调用/向量/数字/record及环境真实拒绝和计费套件；4工程门禁。最终验收另核同源及旧用例保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "07633fafb4aeabcf6842fe9c98e7d91a3d96d35f8ad29fe55c74fc31e32be564"
+    },
+    {
+      "id": "environment-temporaries-20261214-r10",
+      "title": "合批工程检查发现探针克隆写法不符合Clippy",
+      "detail": "0测试执行；两处单元素临时切片克隆触发cloned_ref_to_slice_refs，改用core::slice::from_ref并把必要克隆移至尾参数，不降低门禁。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0a335a447251c64b6ab678ac33b8e55a1d64b1e5b68800c746dd3d86f4695152"
+    },
+    {
+      "id": "environment-temporaries-20261214-r09",
+      "title": "动态datum与完整输入故障生命周期复验通过",
+      "detail": "双配置共12方法通过：4单元加2逐申请拒绝集成，涵盖部分树、七类完整输入出口、嵌套eval宏展开/guard/GC、物理工作区拒绝、取消恢复和无分配销毁。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r09/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "09279744605946415411cfc36209b584fe824455fe85037fcef80e7b857161bb"
+    },
+    {
+      "id": "environment-temporaries-20261214-r08",
+      "title": "四个单元通过，故障夹具误读私有诊断字段",
+      "detail": "std4单元通过；集成夹具误读Error的私有字段而未编译，通过test-support探针只读方法观测该字段，生产错误接口不变。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r08/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ffdbd4e21e98f4d7c84fc89df6723159fb86d8f3b7eb967219fad77792e8e51"
+    },
+    {
+      "id": "environment-temporaries-20261214-r07",
+      "title": "夹具修改未应用，原失败再次保留",
+      "detail": "本机编辑脚本因输入编码失败未应用修改，复验仍使用r06相同来源并再次触发累计预算；改用独立补丁明确隔离物理上限，不删除失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r07/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a0ad977f041815978a7cc8a931871f17bce9830888f7890268aa32920803b239"
+    },
+    {
+      "id": "environment-temporaries-20261214-r06",
+      "title": "工作区拒绝夹具提前触发累计分配预算",
+      "detail": "4方法中3个通过，包括嵌套eval/宏展开/guard/GC与指令计数；填充堆的夹具先触发累计分配预算，尚未到物理清理工作区拒绝。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r06/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e39425efcb7ac359dcf1e223b0a6f448b1046246ca34b8a4ea3d2f766d73e69f"
+    },
+    {
+      "id": "environment-temporaries-20261214-r05",
+      "title": "完整输入五类退出的双配置定向验证",
+      "detail": "双配置4方法通过，覆盖部分转换与完整spec错误、编译失败、快捷环境成功、eval编译成功和语法错误；真实拒绝及合批另验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c0860b6255b98dc84f0b2a78dab5d1e7602b417269f7c2c53b5af7c14ac4e62"
+    },
+    {
+      "id": "environment-temporaries-20261214-r04",
+      "title": "完整输入修复通过部分路径，快捷缓存夹具未持久化",
+      "detail": "2方法中部分datum方法通过；完整输入方法在快捷环境场景未使用交互会话，实际走重新初始化。保留失败并改用enable_interaction入口，不修改生产语义。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r04/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ca5840b2ee346060609b33e5ac4eb560438ae35d95ed0709abf58765576f9aa"
+    },
+    {
+      "id": "environment-temporaries-20261214-before-r02",
+      "title": "完整输入退出反例",
+      "detail": "后续参数转换失败后，先前已完成的4096项spec直接释放；1方法失败，部分树修复不能覆盖完整输入，失败来源独立归档。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-before-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "24dc784b6cb8e96abe2da94635a5015bb0f3635a056a48bbee3eef1f2c15d048"
+    },
+    {
+      "id": "environment-temporaries-20261214-r03",
+      "title": "动态datum所有权及逐申请拒绝复验",
+      "detail": "覆盖四类宽部分树、循环和点对、逐申请单次/持续拒绝、清理工作区失败重试与无分配销毁；仅定向验证，不关闭完整环境任务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8ec643c8afb2b048f677afad3ac1d8f37b945b379630ef410e822f17365c0dc"
+    },
+    {
+      "id": "environment-temporaries-20261214-r02",
+      "title": "部分树保留通过，恢复夹具尚未结束运行",
+      "detail": "kind0已保留宽部分树并逐片清理，但夹具直接再次eval时VM仍处于running；保留失败，补充取消当前执行后再验证同VM恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "85b78300debbde9f551aba3b9bf8f4b1f78fe2ddcae68fb711dabf89b01be4af"
+    },
+    {
+      "id": "environment-temporaries-20261214-r01",
+      "title": "部分datum所有权模块路径编译失败",
+      "detail": "export_datum属于vm子模块，最初路径引用错误；0测试执行，保留失败并修正模块路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9e9a7e2f3b3879c7df47e8edaf03d8326b7412caeab62f332433ec774e068bc5"
+    },
+    {
+      "id": "environment-temporaries-20261214-before-r01",
+      "title": "原实现动态datum失败清理反例",
+      "detail": "4096项向量已转换子树在后续非法值处同步释放；1方法失败。原实现及夹具源码归档保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/environment-temporaries-20261214-before-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "199f5bb05b55b01136f82d4dcc2f335e4969293ddc92f819937c45a60eefee13"
+    },
     {
       "id": "record-temporaries-20261214-formal-r01",
       "title": "record字段与发布所有权七文件验收接入",
@@ -145270,6 +145540,8 @@
     }
   ],
   "limits": [
+    "最新来源仅有一个test-support方法的局部参数改名。原6,724项全量组件/语言回归对应r11/r12；最终来源对应r13/r14的12项定向及4门禁，formal-r02逐文件核对生产源码完全不变并保存两份来源，不重复执行或计数全量回归。",
+    "当前446项来源：9文件（含1个新探针模块）已接入，446项来源同摘要；std3553/no_std3171共6724项相关与语言回归、4工程门禁通过。旧6712项逐名保留，本轮新增双配置各6方法。 本批只覆盖动态datum及environment/eval输入生命周期；输入遍历/编译本身的分片、其它堆对象发布及同步调用、全域OOM/物理和累计账本、最终发行仍待验收。",
     "当前445项来源：7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。 本批只裁定record字段、类型复用及发布/GC字段退休；环境导入、其它堆对象、同步内部调用、全域OOM/资源账本与最终发行仍需验收。",
     "当前444项来源：13文件（含3个新模块）已接入，444项来源同摘要；std3543/no_std3161共6704项相关与语言回归、8工程/目标编译门禁通过。旧6694项逐名保留，本轮新增双配置各5方法。 只裁定活跃VM数字临时操作数与工作接纳；MCU/Wasm/AArch64是编译检查，尚不代表模拟器执行或真实板测。环境/record、其余发布路径、完整账本与最终发行仍待完成。",
     "当前441项来源：6文件已接入，441项来源同摘要；std3538/no_std3156共6694项相关与语言回归、4工程门禁通过。旧6678项逐名保留，本轮增加双配置各8项。 只覆盖.689三条活跃VM向量发布路径；其它堆对象、同步内部调用、内部临时容器、完整账本和最终发行仍待完成。",
@@ -145372,13 +145644,13 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T00:29:40.911623+00:00",
+    "verified_at": "2026-12-14T01:10:53.826568+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
         "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main；7文件通过限定验收接入；精确HEAD、推送及工作树状态由本机覆盖展示。",
+        "git": "main；9文件限定验收接入；精确HEAD与推送状态由本机覆盖展示。",
         "relation": "独立 GitHub 项目来源；语言代码、提交、推送和进度页均以此目录为准。"
       },
       {
@@ -145399,7 +145671,7 @@
         "name": "远端构建与测试目录",
         "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
         "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。",
+        "git": "446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。",
         "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
       },
       {
@@ -145576,6 +145848,13 @@
         "role": "T04-03.692：record字段解析、类型复用、构造与字段名发布、GC字段退休。",
         "git": "7文件（含1个新探针模块）已接入，445项来源同摘要；std3547/no_std3165共6712项相关与语言回归、4工程门禁通过。旧6704项逐名保留，本轮新增双配置各4方法。",
         "relation": "7文件按白名单接入权威主仓；候选、原实现参考、失败和成功证据以及源码归档保留。"
+      },
+      {
+        "name": "环境动态语法树隔离候选（已接入正式）",
+        "path": "${LOCAL_CANDIDATES}/environment-temporaries-candidate",
+        "role": "T04-03.693/.694/.695：部分datum、环境spec及编译输入退出所有权。",
+        "git": "446项最终来源已核对；6724项相关与语言回归保留，测试探针局部参数命名清理后12项原有方法及4工程门禁复验通过，生产实现未变。测试不重复计数。",
+        "relation": "9文件按白名单接入权威Rust主仓；候选、所有失败/成功证据及原实现与最终源码归档保留。"
       }
     ],
     "note": "已实地核对主仓Git根、分支、HEAD、工作树与GitHub；9e6fa613为本次目录核对基线。JVM be9e30cb；实际路径由仓外覆盖层显示。独立候选的新修改不等同于正式交付来源。",

@@ -171,248 +171,304 @@ fn push(vm: &Vm, frames: &mut Vec<Frame>, frame: Frame) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
-    let mut next = (value.clone(), 0);
-    let mut frames = Vec::new();
-    let mut path = super::printer::ActivePath::default();
-    let mut work = 0;
-    fn invalid_eval_datum() -> Error {
-        Error::try_message(
-            ErrorKind::Assertion,
-            "Value has no eval datum representation",
-        )
+/// Own every partially converted tree across a failed conversion. The pending
+/// frame remains here while fallible reservations and validation run.
+#[derive(Default)]
+pub(crate) struct ExportWorkspace {
+    frames: Vec<Frame>,
+    frame: Option<Frame>,
+    result: Option<Datum>,
+    active: Option<crate::compiler::syntax_rules::retirement::RetiredSyntax>,
+}
+type RetiredSyntax = crate::compiler::syntax_rules::retirement::RetiredSyntax;
+
+impl ExportWorkspace {
+    pub(crate) fn workspace_bytes(&self) -> usize {
+        self.active
+            .as_ref()
+            .map_or(0, RetiredSyntax::workspace_bytes)
     }
-    let enter = |path: &mut super::printer::ActivePath, id| {
-        if eval {
-            path.enter(id, None, "Cyclic eval datum")
-                .map_err(|mut error| {
-                    if error.kind == ErrorKind::Assertion {
-                        error.kind = ErrorKind::Syntax;
-                    }
-                    error
-                })
-        } else {
-            path.enter(id, None, "Cyclic value cannot cross datum boundary")
-        }
-    };
-    // Builders preserve left-to-right traversal and keep cdr chains at one depth.
-    'visit: loop {
-        let (value, depth) = next;
-        if vm.running {
-            vm.cancellation.check()?;
-        }
-        pair_work(vm, eval, &mut work)?;
-        if eval && depth > 128 {
-            return Err(restricted());
-        }
-        if depth > vm.limits.syntax_depth {
-            return Err(Error::try_message(
-                ErrorKind::Resource,
-                "Value traversal depth exceeded",
-            ));
-        }
-        let mut result = match &value {
-            Value::Unspecified if eval => return Err(invalid_eval_datum()),
-            Value::Unspecified => Datum::Unspecified,
-            Value::Nil => Datum::list(Vec::new()),
-            Value::Boolean(b) => Datum::Boolean(*b),
-            Value::Character(c) => Datum::Character(*c),
-            Value::Symbol(s) => {
-                vm.export_workspace(s.len(), 64usize.saturating_add(s.len()))?;
-                let mut symbol = String::new();
-                symbol
-                    .try_reserve_exact(s.len())
-                    .map_err(|_| allocation())?;
-                symbol.push_str(s);
-                Datum::Symbol(symbol)
+    pub(crate) fn is_empty(&self) -> bool {
+        self.frames.is_empty()
+            && self.frame.is_none()
+            && self.result.is_none()
+            && self.active.is_none()
+    }
+    pub(crate) fn advance(&mut self, limit: usize) -> Result<bool> {
+        if let Some(active) = &mut self.active {
+            if active.advance(64, limit)? {
+                self.active = None;
             }
-            Value::Object(id) => {
-                vm.export_workspace(0, 64)?;
-                enter(&mut path, *id)?;
-                let result = match vm.heap.get(&value)? {
-                    Object::Number(n) => Datum::Number(if vm.running {
-                        crate::runtime_costs::copy_number(vm, n)?
-                    } else {
-                        n.try_copy()?
-                    }),
-                    Object::String(s, _) => {
-                        vm.export_workspace(
-                            s.len(),
-                            64usize.saturating_add(s.len().saturating_mul(4)),
-                        )?;
-                        Datum::String(copy_chars(s)?)
-                    }
-                    Object::Bytevector(bytes, _) => {
-                        vm.export_workspace(bytes.len(), 64usize.saturating_add(bytes.len()))?;
-                        let mut result = Vec::new();
-                        result
-                            .try_reserve_exact(bytes.len())
-                            .map_err(|_| allocation())?;
-                        result.extend_from_slice(bytes);
-                        Datum::Bytevector(result)
-                    }
-                    Object::Vector(values, _) => {
-                        vm.export_workspace(
-                            values.len(),
-                            64usize.saturating_add(
-                                values.len().saturating_mul(core::mem::size_of::<Datum>()),
-                            ),
-                        )?;
-                        let mut result = Vec::new();
-                        result
-                            .try_reserve_exact(values.len())
-                            .map_err(|_| allocation())?;
-                        if let Some(first) = values.first() {
+            return Ok(false);
+        }
+        if let Some(result) = self.result.take() {
+            self.active = Some(RetiredSyntax::runtime(result));
+        } else if let Some(frame) = self.frame.take().or_else(|| self.frames.pop()) {
+            let values = match frame {
+                Frame::List { values, .. } | Frame::Vector { values, .. } => values,
+            };
+            self.active = Some(RetiredSyntax::runtime(Datum::Vector(values)));
+        }
+        Ok(self.is_empty())
+    }
+    fn run(&mut self, vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
+        let mut next = (value.clone(), 0);
+        let mut path = super::printer::ActivePath::default();
+        let mut work = 0;
+        fn invalid_eval_datum() -> Error {
+            Error::try_message(
+                ErrorKind::Assertion,
+                "Value has no eval datum representation",
+            )
+        }
+        let enter = |path: &mut super::printer::ActivePath, id| {
+            if eval {
+                path.enter(id, None, "Cyclic eval datum")
+                    .map_err(|mut error| {
+                        if error.kind == ErrorKind::Assertion {
+                            error.kind = ErrorKind::Syntax;
+                        }
+                        error
+                    })
+            } else {
+                path.enter(id, None, "Cyclic value cannot cross datum boundary")
+            }
+        };
+        'visit: loop {
+            let (value, depth) = next;
+            if vm.running {
+                vm.cancellation.check()?;
+            }
+            pair_work(vm, eval, &mut work)?;
+            if eval && depth > 128 {
+                return Err(restricted());
+            }
+            if depth > vm.limits.syntax_depth {
+                return Err(Error::try_message(
+                    ErrorKind::Resource,
+                    "Value traversal depth exceeded",
+                ));
+            }
+            self.result = Some(match &value {
+                Value::Unspecified if eval => return Err(invalid_eval_datum()),
+                Value::Unspecified => Datum::Unspecified,
+                Value::Nil => Datum::list(Vec::new()),
+                Value::Boolean(b) => Datum::Boolean(*b),
+                Value::Character(c) => Datum::Character(*c),
+                Value::Symbol(s) => {
+                    vm.export_workspace(s.len(), 64usize.saturating_add(s.len()))?;
+                    let mut symbol = String::new();
+                    symbol
+                        .try_reserve_exact(s.len())
+                        .map_err(|_| allocation())?;
+                    symbol.push_str(s);
+                    Datum::Symbol(symbol)
+                }
+                Value::Object(id) => {
+                    vm.export_workspace(0, 64)?;
+                    enter(&mut path, *id)?;
+                    let result = match vm.heap.get(&value)? {
+                        Object::Number(n) => Datum::Number(if vm.running {
+                            crate::runtime_costs::copy_number(vm, n)?
+                        } else {
+                            n.try_copy()?
+                        }),
+                        Object::String(s, _) => {
+                            vm.export_workspace(
+                                s.len(),
+                                64usize.saturating_add(s.len().saturating_mul(4)),
+                            )?;
+                            Datum::String(copy_chars(s)?)
+                        }
+                        Object::Bytevector(bytes, _) => {
+                            vm.export_workspace(bytes.len(), 64usize.saturating_add(bytes.len()))?;
+                            let mut result = Vec::new();
+                            result
+                                .try_reserve_exact(bytes.len())
+                                .map_err(|_| allocation())?;
+                            result.extend_from_slice(bytes);
+                            Datum::Bytevector(result)
+                        }
+                        Object::Vector(values, _) => {
+                            vm.export_workspace(
+                                values.len(),
+                                64usize.saturating_add(
+                                    values.len().saturating_mul(core::mem::size_of::<Datum>()),
+                                ),
+                            )?;
+                            let mut result = Vec::new();
+                            result
+                                .try_reserve_exact(values.len())
+                                .map_err(|_| allocation())?;
+                            if let Some(first) = values.first() {
+                                push(
+                                    vm,
+                                    &mut self.frames,
+                                    Frame::Vector {
+                                        id: *id,
+                                        at: 1,
+                                        values: result,
+                                        depth,
+                                    },
+                                )?;
+                                next = (first.clone(), depth + 1);
+                                continue 'visit;
+                            }
+                            Datum::Vector(result)
+                        }
+                        Object::Pair(..) | Object::PagedPair => {
+                            let (car, cdr, _) = vm.heap.pair_fields(&value).expect("pair fields");
+                            if eval {
+                                pair_work(vm, true, &mut work)?;
+                            }
+                            vm.export_workspace(
+                                0,
+                                core::mem::size_of::<Datum>()
+                                    .saturating_add(core::mem::size_of::<usize>()),
+                            )?;
+                            let mut values = Vec::new();
+                            values.try_reserve_exact(1).map_err(|_| allocation())?;
+                            let mut ids = Vec::new();
+                            ids.try_reserve_exact(1).map_err(|_| allocation())?;
+                            ids.push(*id);
+                            // Only empty output containers are passed to push;
+                            // its own reservation failure cannot discard a tree.
                             push(
                                 vm,
-                                &mut frames,
-                                Frame::Vector {
-                                    id: *id,
-                                    at: 1,
-                                    values: result,
+                                &mut self.frames,
+                                Frame::List {
+                                    ids,
+                                    values,
+                                    tail: cdr,
+                                    dotted: false,
                                     depth,
                                 },
                             )?;
-                            next = (first.clone(), depth + 1);
+                            next = (car.clone(), depth + 1);
                             continue 'visit;
                         }
-                        Datum::Vector(result)
-                    }
-                    Object::Pair(..) | Object::PagedPair => {
-                        let (car, cdr, _) = vm.heap.pair_fields(&value).expect("pair fields");
-                        if eval {
-                            pair_work(vm, true, &mut work)?;
+                        _ if eval => return Err(invalid_eval_datum()),
+                        _ => {
+                            return Err(Error::try_message(
+                                ErrorKind::Type,
+                                "Procedure/environment cannot cross datum boundary",
+                            ));
                         }
-                        vm.export_workspace(
-                            0,
-                            core::mem::size_of::<Datum>()
-                                .saturating_add(core::mem::size_of::<usize>()),
-                        )?;
-                        let mut values = Vec::new();
-                        values.try_reserve_exact(1).map_err(|_| allocation())?;
-                        let mut ids = Vec::new();
-                        ids.try_reserve_exact(1).map_err(|_| allocation())?;
-                        ids.push(*id);
-                        push(
-                            vm,
-                            &mut frames,
-                            Frame::List {
-                                ids,
-                                values,
-                                tail: cdr,
-                                dotted: false,
-                                depth,
-                            },
-                        )?;
-                        next = (car.clone(), depth + 1);
-                        continue 'visit;
-                    }
-                    _ if eval => return Err(invalid_eval_datum()),
-                    _ => {
-                        return Err(Error::try_message(
-                            ErrorKind::Type,
-                            "Procedure/environment cannot cross datum boundary",
-                        ));
-                    }
-                };
-                path.leave(*id);
-                result
-            }
-            _ if eval => return Err(invalid_eval_datum()),
-            _ => {
-                return Err(Error::try_message(
-                    ErrorKind::Type,
-                    "Procedure cannot cross datum boundary",
-                ));
-            }
-        };
-        loop {
-            match frames.pop() {
-                None => return Ok(result),
-                Some(Frame::Vector {
-                    id,
-                    at,
-                    mut values,
-                    depth,
-                }) => {
-                    values.push(result);
-                    let Object::Vector(source, _) = vm.heap.get(&Value::Object(id))? else {
-                        unreachable!()
                     };
-                    if let Some(value) = source.get(at) {
-                        frames.push(Frame::Vector {
-                            id,
-                            at: at + 1,
-                            values,
-                            depth,
-                        });
-                        next = (value.clone(), depth + 1);
-                        continue 'visit;
-                    }
-                    path.leave(id);
-                    result = Datum::Vector(values);
+                    path.leave(*id);
+                    result
                 }
-                Some(Frame::List {
-                    mut ids,
-                    mut values,
-                    tail,
-                    dotted,
-                    depth,
-                }) => {
-                    if dotted {
-                        for id in ids.into_iter().rev() {
-                            path.leave(id);
+                _ if eval => return Err(invalid_eval_datum()),
+                _ => {
+                    return Err(Error::try_message(
+                        ErrorKind::Type,
+                        "Procedure cannot cross datum boundary",
+                    ));
+                }
+            });
+            loop {
+                self.frame = self.frames.pop();
+                match self.frame.as_mut() {
+                    None => return Ok(self.result.take().expect("completed datum")),
+                    Some(Frame::Vector {
+                        id,
+                        at,
+                        values,
+                        depth,
+                    }) => {
+                        values.push(self.result.take().expect("completed vector child"));
+                        let Object::Vector(source, _) = vm.heap.get(&Value::Object(*id))? else {
+                            unreachable!()
+                        };
+                        if let Some(value) = source.get(*at) {
+                            next = (value.clone(), *depth + 1);
+                            *at += 1;
+                            self.frames.push(self.frame.take().unwrap());
+                            continue 'visit;
                         }
-                        let tail =
-                            <Box<_> as fallible_collections::FallibleBox<_>>::try_new(result)
+                        path.leave(*id);
+                        self.result = Some(Datum::Vector(core::mem::take(values)));
+                    }
+                    Some(Frame::List {
+                        ids,
+                        values,
+                        tail,
+                        dotted,
+                        depth,
+                    }) => {
+                        if *dotted {
+                            for id in core::mem::take(ids).into_iter().rev() {
+                                path.leave(id);
+                            }
+                            // Reserve the box before moving the completed tail.
+                            // FallibleBox::try_new consumes its argument on Err.
+                            let mut boxed =
+                                <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+                                    Datum::Unspecified,
+                                )
                                 .map_err(|_| allocation())?;
-                        result = Datum::List(values, Some(tail));
-                        continue;
+                            *boxed = self.result.take().expect("completed dotted tail");
+                            self.result = Some(Datum::List(core::mem::take(values), Some(boxed)));
+                        } else {
+                            values.push(self.result.take().expect("completed list child"));
+                            if let Some((car, cdr, _)) = vm.heap.pair_fields(tail) {
+                                let id = object_id(tail)?;
+                                vm.export_workspace(
+                                    0,
+                                    64usize
+                                        .saturating_add(core::mem::size_of::<usize>())
+                                        .saturating_add(core::mem::size_of::<Datum>()),
+                                )?;
+                                enter(&mut path, id)?;
+                                ids.try_reserve(1).map_err(|_| allocation())?;
+                                values.try_reserve(1).map_err(|_| allocation())?;
+                                ids.push(id);
+                                pair_work(vm, eval, &mut work)?;
+                                *tail = cdr;
+                                next = (car.clone(), *depth + 1);
+                                self.frames.push(self.frame.take().unwrap());
+                                continue 'visit;
+                            }
+                            if *tail != Value::Nil {
+                                vm.export_workspace(0, core::mem::size_of::<Datum>())?;
+                                next = (core::mem::replace(tail, Value::Nil), *depth + 1);
+                                *dotted = true;
+                                self.frames.push(self.frame.take().unwrap());
+                                continue 'visit;
+                            }
+                            for id in core::mem::take(ids).into_iter().rev() {
+                                path.leave(id);
+                            }
+                            self.result = Some(Datum::List(core::mem::take(values), None));
+                        }
                     }
-                    values.push(result);
-                    if let Some((car, cdr, _)) = vm.heap.pair_fields(&tail) {
-                        let id = object_id(&tail)?;
-                        vm.export_workspace(
-                            0,
-                            64usize
-                                .saturating_add(core::mem::size_of::<usize>())
-                                .saturating_add(core::mem::size_of::<Datum>()),
-                        )?;
-                        enter(&mut path, id)?;
-                        ids.try_reserve(1).map_err(|_| allocation())?;
-                        values.try_reserve(1).map_err(|_| allocation())?;
-                        ids.push(id);
-                        pair_work(vm, eval, &mut work)?;
-                        frames.push(Frame::List {
-                            ids,
-                            values,
-                            tail: cdr,
-                            dotted: false,
-                            depth,
-                        });
-                        next = (car.clone(), depth + 1);
-                        continue 'visit;
-                    }
-                    if tail != Value::Nil {
-                        vm.export_workspace(0, core::mem::size_of::<Datum>())?;
-                        frames.push(Frame::List {
-                            ids,
-                            values,
-                            tail: Value::Nil,
-                            dotted: true,
-                            depth,
-                        });
-                        next = (tail, depth + 1);
-                        continue 'visit;
-                    }
-                    for id in ids.into_iter().rev() {
-                        path.leave(id);
-                    }
-                    result = Datum::List(values, None);
                 }
+                self.frame = None;
             }
         }
     }
+}
+impl Drop for ExportWorkspace {
+    fn drop(&mut self) {
+        if let Some(result) = self.result.take() {
+            drop(RetiredSyntax::runtime(result));
+        }
+        while let Some(frame) = self.frame.take().or_else(|| self.frames.pop()) {
+            let values = match frame {
+                Frame::List { values, .. } | Frame::Vector { values, .. } => values,
+            };
+            drop(RetiredSyntax::runtime(Datum::Vector(values)));
+        }
+    }
+}
+pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
+    ExportWorkspace::default().run(vm, value, eval)
+}
+pub(crate) fn export_eval(vm: &mut Vm, value: &Value) -> Result<Datum> {
+    let mut workspace = ExportWorkspace::default();
+    let result = workspace.run(vm, value, true);
+    vm.retire_export_workspace(workspace);
+    result
 }
 
 #[cfg(test)]
