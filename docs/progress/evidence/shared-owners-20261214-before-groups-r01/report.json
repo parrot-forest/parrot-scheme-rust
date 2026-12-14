@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "source_sha256": "986168384e3155fbbb01fb945239ba8c95804019fa6899e79425a36beec7815c",
+  "scope": "共享绑定组选择回收路径后，另一引用退出。原实现提前观察引用数，复现跳过分片清理。",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": false,
+  "checks": 1,
+  "tests_executed": 4,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-case",
+      "passed": false,
+      "exit_code": 101,
+      "counts": [
+        [
+          "FAILED",
+          "3",
+          "1",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

@@ -11606,3 +11606,59 @@ fn port_objects_host_reference_last_owner_survives_all_publication_stages() {
         }
     }
 }
+
+#[cfg(feature = "test-support")]
+#[test]
+fn shared_owners_nested_syntax_disposal_is_stack_safe_and_allocation_free() {
+    use parrot_scheme_rust::test_support::SyntaxRetirementProbe;
+    use std::sync::{Arc, Barrier};
+    const NAME: &str = "shared_owners_nested_syntax_disposal_is_stack_safe_and_allocation_free";
+    const CHILD: &str = "PARROT_SCHEME_SHARED_SYNTAX_DROP";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_container_children(NAME, CHILD, &["pattern-last", "template-last", "race"]);
+        return;
+    };
+    for _ in 0..8 {
+        let (pattern, template) = SyntaxRetirementProbe::shared_pair();
+        let (marker, revision) = pattern.witnesses();
+        let gate = Arc::new(Barrier::new(2));
+        let (first, last) = if mode == "pattern-last" {
+            (template, pattern)
+        } else {
+            (pattern, template)
+        };
+        let other = gate.clone();
+        let racing = mode == "race";
+        let worker = std::thread::Builder::new()
+            .stack_size(96 * 1024)
+            .spawn(move || {
+                if racing {
+                    other.wait();
+                }
+                drop(first);
+                if !racing {
+                    other.wait();
+                }
+            })
+            .unwrap();
+        let last_worker = std::thread::Builder::new()
+            .stack_size(96 * 1024)
+            .spawn(move || {
+                limit_injection_to_current_thread();
+                PERSISTENT.store(true, Ordering::Relaxed);
+                COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+                PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+                DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+                gate.wait();
+                ACTIVE.store(true, Ordering::Relaxed);
+                drop(last);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), 0);
+            })
+            .unwrap();
+        worker.join().unwrap();
+        last_worker.join().unwrap();
+        assert_eq!(triomphe::Arc::strong_count(&marker), 1);
+        assert_eq!(revision.strong_count(), 1);
+    }
+}

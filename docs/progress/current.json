@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T04:25:08.816043+00:00",
-  "scope_change": ".704 已验证，.705 进入实施；新增共享所有者隔离目录。未移除任务。",
-  "headline": "端口、位置快照与宿主引用已验收",
+  "updated": "2026-12-14T04:41:21.876296+00:00",
+  "scope_change": "T04-03.705 已验证，T04-03.706 进行中。按现有 .706 的验收范围新增 .708 至 .712 五个小步，移除 0 项。",
+  "headline": "共享所有者回收已验收，开始逐入口核对堆对象发布",
   "current_task_id": "T04-03",
-  "current_detail": "7 个文件已接入正式源码。std 3424 项、no_std 3052 项去重相关回归和 4 项工程检查通过。端口快照取消重复持有符号，GC 每批遍历最多 32 个书签；宿主根预留、堆槽和回收表的三处真实分配拒绝均验证了最后所有者析构次数。 .705 已复现两个游标都错过最后所有权的续延反例。候选通过 5 项定向与 4 项工程检查，含 8 线程 32 轮指令缓冲交接。剩余语法树紧急析构、相关回归及正式接入。",
+  "current_detail": "共享续延、语法树、指令和绑定组的最后所有者交接已接入主仓。std 3421 项、no_std 3048 项去重相关回归及 4 项工程检查通过。std 和 no_std 各定位 29 种对象、170 个构造位置及 110 个直接堆调用位置。下一步逐入口核对分配失败、回收和重试。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,186 @@
     }
   ],
   "batches": [
+    {
+      "id": "object-publication-20261214-r01",
+      "title": "堆对象构造与发布位置清单",
+      "detail": "std 和 no_std 各定位 29 种对象、170 个构造位置及 110 个直接堆调用位置。下一步逐入口核对分配失败、回收和重试。",
+      "report": "docs/progress/evidence/object-publication-20261214-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c0a017bf0c36440b163113858be0c13c8213d5f8575273175ff730fcc64bfe0"
+    },
+    {
+      "id": "shared-owners-20261214-formal-r01",
+      "title": "共享所有者交接已验收",
+      "detail": "共享续延、语法树、指令和绑定组的最后所有者交接已接入主仓。std 3421 项、no_std 3048 项去重相关回归及 4 项工程检查通过。",
+      "report": "docs/progress/evidence/shared-owners-20261214-formal-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a111e2ded76e68fe181e151fe95916798a3284555c07c28bee5a602e643720f3"
+    },
+    {
+      "id": "shared-owners-20261214-r13",
+      "title": "共享所有者 r13",
+      "detail": "最终候选的双配置完整核心单元、JVM 迁移语言与运行时、语言集成。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r13/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1d23e4d10f18bb6a2b5ca15986891252de945b153f490591861c46cbccd2b25d"
+    },
+    {
+      "id": "shared-owners-20261214-r12",
+      "title": "共享所有者 r12",
+      "detail": "最终候选的两种 Clippy、格式及 no_std 编译。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r12/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "065d38d3ac436c70eb5a4dfaa98096baf9ff40959640ecce287d0c67e11b5e0c"
+    },
+    {
+      "id": "shared-owners-20261214-r11",
+      "title": "共享所有者 r11",
+      "detail": "修正后的语法、来源位置及续延回收探针。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r11/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6fe1f12be81a2e692a5e62aec29c76e433b129ffd632e35e71926835dd36f09c"
+    },
+    {
+      "id": "shared-owners-20261214-r10",
+      "title": "共享所有者 r10",
+      "detail": "修正非空绑定组选择回收路径，双配置定向回归与无分配小栈销毁通过。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r10/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d45ea5323b595e86d68237449e3d1b6fe2e8b9729eeca3a5bfdf6fd1f9eaea0"
+    },
+    {
+      "id": "shared-owners-20261214-before-groups-r01",
+      "title": "共享所有者 before-groups-r01",
+      "detail": "共享绑定组选择回收路径后，另一引用退出。原实现提前观察引用数，复现跳过分片清理。",
+      "report": "docs/progress/evidence/shared-owners-20261214-before-groups-r01/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac87cd86929f45fc8cc8fdc08a4c51481d1ae8b63bb93963d98c4ea67551b478"
+    },
+    {
+      "id": "shared-owners-20261214-r09",
+      "title": "共享所有者 r09",
+      "detail": "语法、来源位置与续延三组分片回收探针。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r09/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ce3ba9df397f384f6edea52e09c15eb8ae0b4e57fdaa1d98b24abf40416c4fc"
+    },
+    {
+      "id": "shared-owners-20261214-r08",
+      "title": "共享所有者 r08",
+      "detail": "修复绑定组前的双配置完整库、迁移语言、运行时和语言回归。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r08/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "656d92ff595634e06690c3f6ddcf5259187b6af14daa87cfc5584c987ccb2cb1"
+    },
+    {
+      "id": "shared-owners-20261214-r07",
+      "title": "共享所有者 r07",
+      "detail": "双配置 Clippy、格式和 no_std 编译。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r07/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7639cd35190a576c9dcb92281fe8f65af1ad9ca77981597de945331d1b307baf"
+    },
+    {
+      "id": "shared-owners-20261214-r06",
+      "title": "共享所有者 r06",
+      "detail": "双配置运行小栈共享语法树析构和定向测试。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r06/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5e095773c229c04389d0dd6aae0b77668dda71f3276cf49981927c78fef71f8a"
+    },
+    {
+      "id": "shared-owners-20261214-r05",
+      "title": "共享所有者 r05",
+      "detail": "共享所有者与语法树交接的双配置单元回归。",
+      "report": "docs/progress/evidence/shared-owners-20261214-r05/report.json",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "08e9d94039dc5129f61a69311ae4fe07792077fc4f72336c4f09578102540aa0"
+    },
     {
       "id": "shared-owners-20261214-r04",
       "title": "共享所有者 r04（通过）",
@@ -146799,14 +146979,14 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T04:25:08.816043+00:00",
+    "verified_at": "2026-12-14T04:41:21.876296+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
         "path": "${SCHEME_PROJECT}",
-        "role": "R6RS语言、编译器、VM、运行时、CLI、测试与文档；当前唯一Rust交付主仓。",
-        "git": "main 已包含端口快照、宿主引用与字节码修订。精确 HEAD 见在线目录。",
-        "relation": "Rust 正式交付与独立 GitHub 项目的权威目录。最新 .705 编辑见共享所有者候选。"
+        "role": "Rust 源码、Cargo 工作区、宿主 SDK 和进度文档的正式交付仓库。",
+        "git": "main 已接入共享所有者修订，精确提交和工作树状态见在线目录。",
+        "relation": "当前 .705 修订已接入，.706 的生产入口清单与本批源码逐文件一致。"
       },
       {
         "name": "JVM行为对标参考仓",
@@ -146816,6 +146996,13 @@
         "relation": "Rust只读对标此目录；两仓独立，不共享写入。"
       },
       {
+        "name": "远端构建与测试目录",
+        "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
+        "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
+        "git": "正式构建根 453 项来源与共享所有者最终归档逐项一致。",
+        "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
+      },
+      {
         "name": "当前会话隔离worktree",
         "path": "${SCHEME_SESSION_WORKTREE}",
         "role": "本次对话的Parrot隔离上下文；不是Scheme交付目录。",
@@ -146823,11 +147010,11 @@
         "relation": "仅供会话上下文使用；不在此编译、测试、提交或推送parrot-scheme-rust。"
       },
       {
-        "name": "远端构建与测试目录",
-        "path": "${SCHEME_REMOTE_HOST}:1922:${SCHEME_REMOTE_ROOT}",
-        "role": "指定远端机器上的独立构建、测试和证据采集工作区。",
-        "git": "正式源码清单与 ReaderToken 归档一致，.env/port-objects-20261214 保存当前验证副本。",
-        "relation": "所有Scheme编译、测试、格式化、差分、资源故障和发行门禁在此隔离环境执行；本机不编译、测试或格式化。"
+        "name": "共享所有者候选（已接入正式）",
+        "path": "独立候选/shared-owners-20261214",
+        "role": "共享续延、语法树、字节码和绑定组的可复验源码。",
+        "git": "共享续延、语法树、指令和绑定组的最后所有者交接已接入主仓。std 3421 项、no_std 3048 项去重相关回归及 4 项工程检查通过。",
+        "relation": "6 个文件经摘要核对接入正式主仓，远端保留最终源码归档和失败原件。"
       },
       {
         "name": "统一GC验收候选（已接入正式）",
@@ -147052,13 +147239,6 @@
         "role": "端口位置、ReaderToken 与宿主引用验收源码。",
         "git": "7 个文件已接入正式源码。std 3424 项、no_std 3052 项去重相关回归和 4 项工程检查通过。端口快照取消重复持有符号，GC 每批遍历最多 32 个书签；宿主根预留、堆槽和回收表的三处真实分配拒绝均验证了最后所有者析构次数。",
         "relation": "基于 .703 正式归档，远端副本位于构建根的 .env/port-objects-20261214。"
-      },
-      {
-        "name": "共享所有者并发释放候选（进行中）",
-        "path": "独立候选/shared-owners-20261214",
-        "role": "当前 .705 的最新源码、并发测试与分片回收验证。",
-        "git": "已复现两个游标都错过最后所有权的续延反例。候选通过 5 项定向与 4 项工程检查，含 8 线程 32 轮指令缓冲交接。剩余语法树紧急析构、相关回归及正式接入。",
-        "relation": "远端对应 .env/shared-owners-20261214，隔离验证后按摘要接入主仓。"
       }
     ],
     "note": "主仓和JVM参考仓经实地核对；正式来源以最新验收归档为准，精确HEAD及实际路径由仓外覆盖显示。",

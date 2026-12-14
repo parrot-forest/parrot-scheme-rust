@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "source_sha256": "2057a76a72545ee80c7f1a2ab8ebbec74ee4770970215fc5e6358490d1c897f5",
+  "scope": "共享所有者与语法树交接的双配置单元回归。",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 2,
+  "tests_executed": 5,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "3",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "2",
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

@@ -721,7 +721,8 @@ impl From<Vec<Op>> for Instructions {
 impl Instructions {
     pub(crate) fn into_unique_ops(self) -> Vec<Op> {
         self.0
-            .and_then(|shared| triomphe::Arc::try_unwrap(shared).ok())
+            .and_then(triomphe::Arc::into_unique)
+            .map(triomphe::UniqueArc::into_inner)
             .unwrap_or_default()
     }
 
@@ -5041,3 +5042,31 @@ mod input_budget_tests;
 #[cfg(test)]
 #[path = "transformer_sharing_tests.rs"]
 mod transformer_sharing_tests;
+
+#[cfg(all(test, feature = "std"))]
+#[test]
+fn shared_owners_concurrent_instruction_consumers_transfer_the_buffer_once() {
+    use std::sync::Barrier;
+    for _ in 0..32 {
+        let code: Instructions = alloc::vec![Op::Return; 4096].into();
+        let copies: Vec<_> = (0..7)
+            .map(|_| code.clone())
+            .chain(core::iter::once(code.clone()))
+            .collect();
+        drop(code);
+        let gate = Barrier::new(copies.len());
+        std::thread::scope(|scope| {
+            let mut threads = Vec::new();
+            for copy in copies {
+                let gate = &gate;
+                threads.push(scope.spawn(move || {
+                    gate.wait();
+                    copy.into_unique_ops().len()
+                }));
+            }
+            let mut results: Vec<_> = threads.into_iter().map(|t| t.join().unwrap()).collect();
+            results.sort_unstable();
+            assert_eq!(results, [0, 0, 0, 0, 0, 0, 0, 4096]);
+        });
+    }
+}

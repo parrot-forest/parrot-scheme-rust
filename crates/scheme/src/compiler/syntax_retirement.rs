@@ -572,7 +572,8 @@ impl Task {
         let Self::SharedDatum(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(last) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(last);
             *self = Self::Datum(value);
         }
         Step::PROGRESS
@@ -582,7 +583,8 @@ impl Task {
         let Self::SharedPlan(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(last) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(last);
             *self = Self::Plan(value);
         }
         Step::PROGRESS
@@ -592,7 +594,8 @@ impl Task {
         let Self::SharedWrapped(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(last) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(last);
             *self = Self::Wrapped(value);
         }
         Step::PROGRESS
@@ -602,7 +605,7 @@ impl Task {
         let Self::SharedTransformer(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unique(value) {
+        if let Some(value) = Arc::into_unique(value) {
             *self = Self::Transformer(value);
         }
         Step::PROGRESS
@@ -612,7 +615,8 @@ impl Task {
         let Self::SharedContext(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(last) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(last);
             *self = Self::Context(value);
         }
         Step::PROGRESS
@@ -622,7 +626,8 @@ impl Task {
         let Self::SharedBoundary(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(last) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(last);
             *self = Self::Boundary(value);
         }
         Step::PROGRESS
@@ -632,7 +637,7 @@ impl Task {
         let Self::SharedRecord(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unique(value) {
+        if let Some(value) = Arc::into_unique(value) {
             *self = Self::Record(value);
         }
         Step::PROGRESS
@@ -642,7 +647,8 @@ impl Task {
         let Self::SharedBody(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(last) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(last);
             *self = Self::Body(value);
         }
         Step::PROGRESS
@@ -663,7 +669,8 @@ impl Task {
         let Self::SharedGroups(value) = core::mem::replace(self, Self::Empty) else {
             unreachable!()
         };
-        if let Ok(value) = Arc::try_unwrap(value) {
+        if let Some(last) = Arc::into_unique(value) {
+            let value = UniqueArc::into_inner(last);
             *self = Self::Groups(value);
         }
         Step::PROGRESS
@@ -725,7 +732,7 @@ impl RetiredSyntax {
             Op::SyntaxPlan(_) => true,
             Op::Constant(RuntimeDatum::List(items, tail)) => !items.is_empty() || tail.is_some(),
             Op::Constant(RuntimeDatum::Vector(items)) | Op::CaseMatch(items) => !items.is_empty(),
-            Op::BindValues { groups, .. } => Arc::strong_count(groups) == 1 && !groups.is_empty(),
+            Op::BindValues { groups, .. } => !groups.is_empty(),
             _ => false,
         }
     }
@@ -818,7 +825,6 @@ enum Cursor<'a> {
     RulePattern(&'a mut RulePattern),
     Rule(&'a mut Rule),
     Transformer(&'a mut Transformer),
-    Wrapped(&'a mut Wrapped),
     Record(&'a mut RecordSetup),
     Body(&'a mut Body),
     Op(&'a mut Op),
@@ -835,7 +841,6 @@ impl Cursor<'_> {
             Self::RulePattern(v) => Cursor::RulePattern(v),
             Self::Rule(v) => Cursor::Rule(v),
             Self::Transformer(v) => Cursor::Transformer(v),
-            Self::Wrapped(v) => Cursor::Wrapped(v),
             Self::Record(v) => Cursor::Record(v),
             Self::Body(v) => Cursor::Body(v),
             Self::Op(v) => Cursor::Op(v),
@@ -856,7 +861,6 @@ impl Cursor<'_> {
             Self::Transformer(v) => {
                 v.source.is_none() && v.rules.is_empty() && v.getter.is_none() && v.setter.is_none()
             }
-            Self::Wrapped(v) => Arc::get_mut(&mut v.datum).is_none_or(|d| empty_datum(d)),
             Self::Record(v) => {
                 v.source.is_none()
                     && empty_datum(&v.type_expression)
@@ -873,6 +877,22 @@ fn clear_location(source: &mut Option<crate::SourceSpan>) {
         drop(RetiredSource::new(span));
     }
 }
+// Release this edge and acquire its payload in a single reference-count operation.
+// A surviving subtree goes back into its original allocation for iterative descent.
+fn unfinished_owner<T>(owner: Arc<T>, done: impl FnOnce(&mut T) -> bool) -> Option<Arc<T>> {
+    let mut last = Arc::into_unique(owner)?;
+    if done(&mut last) {
+        None
+    } else {
+        Some(last.shareable())
+    }
+}
+
+fn unfinished_wrapped(mut wrapped: Box<Wrapped>) -> Option<Box<Wrapped>> {
+    wrapped.datum = unfinished_owner(wrapped.datum, |datum| empty_datum(datum))?;
+    Some(wrapped)
+}
+
 impl<'a> Cursor<'a> {
     // Inspect/mutate a leaf before lending out any child reference. Keeping
     // these phases separate makes every descent safe without raw pointers.
@@ -931,28 +951,27 @@ impl<'a> Cursor<'a> {
                         false
                     }
                 }
-                Datum::RecordSetup(value) => {
-                    if Arc::get_mut(value).is_none_or(|v| Cursor::Record(v).done()) {
-                        **datum = Datum::Unspecified;
-                        true
-                    } else {
+                Datum::RecordSetup(_) | Datum::SyntaxPlan(_) | Datum::PatternBody(_) => {
+                    let next = match core::mem::replace(*datum, Datum::Unspecified) {
+                        Datum::RecordSetup(owner) => {
+                            unfinished_owner(owner, |value| Cursor::Record(value).done())
+                                .map(Datum::RecordSetup)
+                        }
+                        Datum::SyntaxPlan(owner) => {
+                            unfinished_owner(owner, |value| Cursor::Plan(value).done())
+                                .map(Datum::SyntaxPlan)
+                        }
+                        Datum::PatternBody(owner) => {
+                            unfinished_owner(owner, |value| Cursor::Body(value).done())
+                                .map(Datum::PatternBody)
+                        }
+                        _ => unreachable!(),
+                    };
+                    if let Some(next) = next {
+                        **datum = next;
                         false
-                    }
-                }
-                Datum::SyntaxPlan(value) => {
-                    if Arc::get_mut(value).is_none_or(|v| Cursor::Plan(v).done()) {
-                        **datum = Datum::Unspecified;
-                        true
                     } else {
-                        false
-                    }
-                }
-                Datum::PatternBody(value) => {
-                    if Arc::get_mut(value).is_none_or(|v| Cursor::Body(v).done()) {
-                        **datum = Datum::Unspecified;
                         true
-                    } else {
-                        false
                     }
                 }
                 _ => {
@@ -1008,8 +1027,17 @@ impl<'a> Cursor<'a> {
                 let done = match plan {
                     Plan::Pattern { pattern, .. } => matches!(pattern, Pattern::Any),
                     Plan::Template(value) => matches!(value, Template::Variable { .. }),
-                    Plan::Derived(value) => {
-                        Arc::get_mut(value).is_none_or(|v| Cursor::Transformer(v).done())
+                    Plan::Derived(_) => {
+                        let Plan::Derived(owner) = core::mem::replace(*plan, empty_plan()) else {
+                            unreachable!()
+                        };
+                        if let Some(last) =
+                            unfinished_owner(owner, |value| Cursor::Transformer(value).done())
+                        {
+                            **plan = Plan::Derived(last);
+                            return false;
+                        }
+                        return true;
                     }
                 };
                 if done {
@@ -1051,12 +1079,16 @@ impl<'a> Cursor<'a> {
                         true
                     }
                 }
-                Pattern::Literal(value) => {
-                    if Cursor::Wrapped(value).done() {
-                        **pattern = Pattern::Any;
-                        true
-                    } else {
+                Pattern::Literal(_) => {
+                    let Pattern::Literal(wrapped) = core::mem::replace(*pattern, Pattern::Any)
+                    else {
+                        unreachable!()
+                    };
+                    if let Some(wrapped) = unfinished_wrapped(wrapped) {
+                        **pattern = Pattern::Literal(wrapped);
                         false
+                    } else {
+                        true
                     }
                 }
                 Pattern::Constant(value) if !empty_runtime(value) => false,
@@ -1101,12 +1133,17 @@ impl<'a> Cursor<'a> {
                         true
                     }
                 }
-                Template::Constant(value) => {
-                    if Cursor::Wrapped(value).done() {
-                        **template = empty_template();
-                        true
-                    } else {
+                Template::Constant(_) => {
+                    let Template::Constant(wrapped) =
+                        core::mem::replace(*template, empty_template())
+                    else {
+                        unreachable!()
+                    };
+                    if let Some(wrapped) = unfinished_wrapped(wrapped) {
+                        **template = Template::Constant(wrapped);
                         false
+                    } else {
+                        true
                     }
                 }
                 Template::Variable { .. } => true,
@@ -1185,7 +1222,6 @@ impl<'a> Cursor<'a> {
                     true
                 }
             }
-            Self::Wrapped(value) => Arc::get_mut(&mut value.datum).is_none_or(|v| empty_datum(v)),
             Self::Record(value) => {
                 if value.source.is_some() {
                     clear_location(&mut value.source);
@@ -1272,7 +1308,9 @@ impl<'a> Cursor<'a> {
                     &mut items.last_mut().unwrap().0
                 }),
                 Pattern::Vector(items) => Self::Pattern(&mut items.last_mut().unwrap().0),
-                Pattern::Literal(value) => Self::Wrapped(value),
+                Pattern::Literal(value) => {
+                    Self::Datum(Arc::get_mut(&mut value.datum).expect("private syntax datum"))
+                }
                 Pattern::Constant(value) => Self::Runtime(value),
                 _ => unreachable!("only recursive pattern descends"),
             },
@@ -1283,7 +1321,9 @@ impl<'a> Cursor<'a> {
                     &mut items.last_mut().unwrap().0
                 }),
                 Template::Vector(items, _) => Self::Template(&mut items.last_mut().unwrap().0),
-                Template::Constant(value) => Self::Wrapped(value),
+                Template::Constant(value) => {
+                    Self::Datum(Arc::get_mut(&mut value.datum).expect("private syntax datum"))
+                }
                 _ => unreachable!("only recursive template descends"),
             },
             Self::RulePattern(pattern) => match pattern {
@@ -1314,7 +1354,6 @@ impl<'a> Cursor<'a> {
                 };
                 Self::Rule(rule)
             }
-            Self::Wrapped(value) => Self::Datum(Arc::get_mut(&mut value.datum).unwrap()),
             Self::Record(value) => {
                 if !empty_datum(&value.type_expression) {
                     Self::Datum(&mut value.type_expression)
@@ -1349,8 +1388,8 @@ fn clear(mut root: Cursor<'_>) {
 }
 fn drop_task(mut task: Task) {
     macro_rules! clear_shared {
-        ($value:ident, $cursor:ident) => {
-            if let Ok(mut value) = Arc::try_unwrap($value) {
+        ($value:expr, $cursor:ident) => {
+            if let Some(mut value) = Arc::into_unique($value) {
                 clear(Cursor::$cursor(&mut value));
             }
         };
@@ -1364,7 +1403,6 @@ fn drop_task(mut task: Task) {
         Task::RulePattern(v) => clear(Cursor::RulePattern(v)),
         Task::Rule(v) => clear(Cursor::Rule(v)),
         Task::Transformer(v) => clear(Cursor::Transformer(v)),
-        Task::Wrapped(v) => clear(Cursor::Wrapped(v)),
         Task::Record(v) => clear(Cursor::Record(v)),
         Task::Body(v) => clear(Cursor::Body(v)),
         Task::Ops(v) => clear(Cursor::Ops(v)),
@@ -1374,7 +1412,12 @@ fn drop_task(mut task: Task) {
     match task {
         Task::SharedDatum(v) => clear_shared!(v, Datum),
         Task::SharedPlan(v) => clear_shared!(v, Plan),
-        Task::SharedWrapped(v) => clear_shared!(v, Wrapped),
+        Task::Wrapped(v) => clear_shared!(v.datum, Datum),
+        Task::SharedWrapped(v) => {
+            if let Some(last) = Arc::into_unique(v) {
+                clear_shared!(UniqueArc::into_inner(last).datum, Datum);
+            }
+        }
         Task::SharedTransformer(v) => clear_shared!(v, Transformer),
         Task::SharedRecord(v) => clear_shared!(v, Record),
         Task::SharedBody(v) => clear_shared!(v, Body),
@@ -1597,6 +1640,35 @@ impl SyntaxRetirementProbe {
             revision,
         }
     }
+    /// Two independent pending disposals meet at the nested wrapped datum.
+    pub fn shared_pair() -> (Self, Self) {
+        let marker = Arc::<str>::from("shared-syntax-retirement");
+        let revision =
+            crate::SourceRevision::try_new(crate::SourceIdentity::text("shared", "")).unwrap();
+        let datum = Arc::new(fixture(192, 257, &marker, &revision));
+        let probe = |template| {
+            let wrapped = Box::new(Wrapped {
+                datum: datum.clone(),
+                context: Arc::new(Context::default()),
+            });
+            let plan = if template {
+                Plan::Template(Template::Constant(wrapped))
+            } else {
+                Plan::Pattern {
+                    pattern: Pattern::Literal(wrapped),
+                    variables: Vec::new(),
+                }
+            };
+            Self {
+                retired: Some(RetiredSyntax::new(Task::Plan(plan))),
+                source: None,
+                marker: marker.clone(),
+                revision: revision.clone(),
+            }
+        };
+        (probe(false), probe(true))
+    }
+
     pub fn start(&mut self) {
         if let Some(source) = self.source.take() {
             self.retired = Some(RetiredSyntax::datum(source));
@@ -1710,6 +1782,22 @@ mod syntax_retirement_tests {
             assert_eq!(revision.strong_count(), 1, "step {steps}");
         }
     }
+    #[test]
+    fn shared_owners_binding_groups_stay_paged_after_another_owner_releases() {
+        let groups = Arc::new(vec![(vec!["binding".into(); 256], None)]);
+        let op = Op::BindValues {
+            function: 0,
+            groups: groups.clone(),
+            tail: false,
+        };
+        // Code GC selects a retirement path before the other owner releases its edge.
+        let paged = RetiredSyntax::needs_op(&op);
+        drop(groups);
+        assert!(paged);
+        let mut retired = RetiredSyntax::op(op);
+        assert!(drain(&mut retired) > 256);
+    }
+
     #[test]
     fn syntax_retirement_wide_metadata_and_unique_binding_groups_are_paged() {
         let imports = (0..512)

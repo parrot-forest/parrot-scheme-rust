@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "source_sha256": "ecfb17b69a48ca7dc209f236a3c97ed0ad5eb89abe76d4a82731c0099ea1a832",
+  "scope": "修正后的语法、来源位置及续延回收探针。",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 6,
+  "tests_executed": 10,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-syntax_retirement_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "3",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-source_retirement_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-continuation_retirement_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-syntax_retirement_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "3",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-source_retirement_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-continuation_retirement_",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1",
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

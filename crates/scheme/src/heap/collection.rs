@@ -52,13 +52,14 @@ impl Retired {
         let mut continuation = None;
         let mut syntax = None;
         let object = match object {
-            Object::Continuation(value) => match triomphe::Arc::try_unwrap(value) {
-                Ok(value) => {
-                    continuation = Some(crate::vm::retirement::RetiredContinuation::new(value));
-                    Object::Eof
+            Object::Continuation(value) => {
+                if let Some(last) = triomphe::Arc::into_unique(value) {
+                    continuation = Some(crate::vm::retirement::RetiredContinuation::new(
+                        triomphe::UniqueArc::into_inner(last),
+                    ));
                 }
-                Err(value) => Object::Continuation(value),
-            },
+                Object::Eof
+            }
             Object::EvaluationEnvironment(imports) => {
                 syntax = Some(RetiredSyntax::shared_imports(imports));
                 Object::Eof
@@ -919,6 +920,29 @@ mod continuation_retirement_tests {
     use super::*;
     use alloc::vec;
     use triomphe::Arc;
+
+    #[test]
+    fn shared_owners_two_retirements_transfer_exactly_one_continuation() {
+        let marker = Arc::<str>::from("shared-retirement");
+        let value = Arc::new(crate::vm::retirement::fixture(0, 4096, &marker));
+        let mut first = Retired::new(0, Object::Continuation(value.clone()));
+        let mut last = Retired::new(1, Object::Continuation(value));
+        assert!(first.release(usize::MAX).unwrap());
+        assert!(
+            last.continuation.is_some(),
+            "last reference must transfer to the slice cursor"
+        );
+        drop(first);
+        loop {
+            let before = Arc::strong_count(&marker);
+            let done = last.release(usize::MAX).unwrap();
+            assert!(before - Arc::strong_count(&marker) <= 64);
+            if done {
+                break;
+            }
+        }
+        assert_eq!(Arc::strong_count(&marker), 1);
+    }
 
     #[test]
     fn continuation_retirement_keeps_slot_and_workspace_charged_through_refusal() {

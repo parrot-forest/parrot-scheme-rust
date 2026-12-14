@@ -3,7 +3,7 @@
 use crate::{Error, ErrorKind, Result, SourceExpansion, SourceSpan};
 use alloc::boxed::Box;
 use fallible_collections::FallibleBox;
-use triomphe::Arc;
+use triomphe::{Arc, UniqueArc};
 
 enum Task {
     Span(SourceSpan),
@@ -107,8 +107,12 @@ impl RetiredSource {
                         (origin, expansion) => origin.or(expansion),
                     }
                 }
-                Task::SharedSpan(span) => Arc::try_unwrap(span).ok().map(Task::Span),
-                Task::SharedExpansion(event) => Arc::try_unwrap(event).ok().map(Task::Expansion),
+                Task::SharedSpan(span) => Arc::into_unique(span)
+                    .map(UniqueArc::into_inner)
+                    .map(Task::Span),
+                Task::SharedExpansion(event) => Arc::into_unique(event)
+                    .map(UniqueArc::into_inner)
+                    .map(Task::Expansion),
                 Task::Expansion(event) => {
                     self.push(Task::Span(event.definition));
                     Some(Task::Span(event.invocation))
@@ -122,11 +126,23 @@ impl RetiredSource {
 fn has_children(span: &SourceSpan) -> bool {
     span.origin.is_some() || span.expansion.is_some()
 }
+// Relinquish a shared edge atomically. If the other owners have just gone,
+// reinstall the same allocation so the iterative walker handles its children.
+fn relinquish_shared<T>(edge: &mut Option<Arc<T>>) -> bool {
+    if edge.as_ref().is_some_and(|owner| !owner.is_unique()) {
+        *edge = Arc::into_unique(edge.take().unwrap()).map(UniqueArc::shareable);
+        return edge.is_none();
+    }
+    false
+}
 // Emergency Drop may revisit ancestors, but allocates no stack or heap storage.
 // It is a synchronous stack-safety fallback, not a bounded scheduling operation.
 fn prune(mut span: &mut SourceSpan) {
     loop {
         if span.origin.is_some() {
+            if relinquish_shared(&mut span.origin) {
+                return;
+            }
             let descend = Arc::get_mut(span.origin.as_mut().unwrap())
                 .is_some_and(|child| has_children(child));
             if !descend {
@@ -135,6 +151,9 @@ fn prune(mut span: &mut SourceSpan) {
             }
             span = Arc::get_mut(span.origin.as_mut().unwrap()).unwrap();
         } else if span.expansion.is_some() {
+            if relinquish_shared(&mut span.expansion) {
+                return;
+            }
             let branch = Arc::get_mut(span.expansion.as_mut().unwrap()).map_or(0, |event| {
                 if has_children(&event.invocation) {
                     1
@@ -168,7 +187,7 @@ fn drop_task(task: Task) {
     match task {
         Task::Span(mut span) => clear(&mut span),
         Task::SharedSpan(span) => {
-            if let Ok(mut span) = Arc::try_unwrap(span) {
+            if let Some(mut span) = Arc::into_unique(span) {
                 clear(&mut span);
             }
         }
@@ -177,7 +196,7 @@ fn drop_task(task: Task) {
             clear(&mut event.definition);
         }
         Task::SharedExpansion(event) => {
-            if let Ok(mut event) = Arc::try_unwrap(event) {
+            if let Some(mut event) = Arc::into_unique(event) {
                 clear(&mut event.invocation);
                 clear(&mut event.definition);
             }

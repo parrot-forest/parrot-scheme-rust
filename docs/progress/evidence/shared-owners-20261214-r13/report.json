@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "source_sha256": "1e50d6049b6f574a53a17b46d0e08d580ca2bbc406ad5de688551d4bbd8c06e7",
+  "scope": "最终候选的双配置完整核心单元、JVM 迁移语言与运行时、语言集成。",
+  "verified_task_ids": [],
+  "complete_delivery": false,
+  "passed": true,
+  "checks": 8,
+  "tests_executed": 6457,
+  "source_unchanged": true,
+  "stages": [
+    {
+      "name": "std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1172",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-runtime",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "594",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-migrated",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1577",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "std-language",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "72",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-unit",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1074",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-runtime",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "319",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-migrated",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "1577",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    {
+      "name": "no-std-language",
+      "passed": true,
+      "exit_code": 0,
+      "counts": [
+        [
+          "ok",
+          "72",
+          "0",
+          "0"
+        ]
+      ]
+    }
+  ]
+}

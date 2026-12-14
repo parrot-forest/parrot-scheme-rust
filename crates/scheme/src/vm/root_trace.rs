@@ -537,7 +537,8 @@ impl OwnedRoots {
             storage.page.get_mut().take();
             match core::mem::replace(&mut storage.source, Source::Retired) {
                 Source::Continuation(source) => {
-                    if let Ok(value) = Arc::try_unwrap(source) {
+                    if let Some(last) = Arc::into_unique(source) {
+                        let value = triomphe::UniqueArc::into_inner(last);
                         storage.retired = Some(super::retirement::RetiredContinuation::new(value));
                     }
                 }
