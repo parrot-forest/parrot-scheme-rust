@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14T23:29:13.744727+00:00",
-  "scope_change": "关闭 T04-03.761，新增 T06-04.1671 至 .1676，更新 .1653、.1669，删除 0。",
-  "headline": "哈希表写入分片，7529 项逐名通过，1380 个 JVM 共享程序一致",
+  "updated": "2026-12-14T23:42:37.787051+00:00",
+  "scope_change": "关闭 .1671，启动 .1672 至 .1675，新增和删除均为 0。",
+  "headline": "写入分片版迁移和索引通过，核对 8426 条关联",
   "current_task_id": "T06-04",
-  "current_detail": "459 项来源。标准配置 4104 项、无默认特性 3425 项，保留原 7515 项。插入、更新、删除分片双配置各增 7 项。旧版四包收据仅适用 457 项来源。新版标准索引、四包重建、回滚与两小时长稳独立核验。",
+  "current_detail": "JVM 1450 个方法、4638 条断言通过。双向索引含 748 个声明和 493 项义务，1220 个工作区入口与 4 个探针共 1224 项。两次导出逐字节一致。完整 R6RS 符合性仍未裁定。SDK 首次缺少来源收据，保留失败日志，核对原始输入后重试。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "standard-index-table-edit-20261215-r01",
+      "title": "写入分片版迁移和索引通过，核对 8426 条关联",
+      "detail": "JVM 1450 个方法、4638 条断言通过。双向索引含 748 个声明和 493 项义务，1220 个工作区入口与 4 个探针共 1224 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/standard-index-table-edit-20261215-r01/report.json",
+      "sha256": "4408604d817366fdf5a758b6a5dc318f7117549885608fb9546d5ebe6a3c6668"
+    },
+    {
+      "id": "sdk-soak-host-account-20261215-r01",
+      "title": "SDK 096ff068 两小时长稳通过，55190 轮",
+      "detail": "455 项来源归档完成 1006280 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 55290 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-host-account-20261215-r01/report.json",
+      "sha256": "6bff63fba80d875502c3978a9c410cbf8e01af50da3ab3d3dc6f4fbaebd89e7f"
+    },
     {
       "id": "workspace-table-edit-20261215-r01",
       "title": "哈希表写入分片，7529 项逐名通过，1380 个 JVM 共享程序一致",
@@ -148652,7 +148678,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-14T23:29:13.744727+00:00",
+    "verified_at": "2026-12-14T23:42:37.787051+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
