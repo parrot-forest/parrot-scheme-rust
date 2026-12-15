@@ -68,6 +68,20 @@
   ],
   "batches": [
     {
+      "id": "release-symbol-storage-20261216-r04-delivery",
+      "title": "长符号版四包与 19 份收据通过同源复核",
+      "detail": "长符号缓冲区复用版 ARM64 8033 项、RK3576 仿真 1380 项、M7 仿真 14 项基础、1 项低内存和 1407 项完整测试全部通过。安装回滚 32 项，CLI 1400 项。四包清单 2091efdd，保存点 20261215T181754Z-84c90d3a。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-symbol-storage-20261216-r04-delivery/report.json",
+      "sha256": "33e539680251c2ae5e01023799b9e44173e535da5538185dc16b2438759eb3cf"
+    },
+    {
       "id": "snapshot-error-symbol-storage-20261216-r04",
       "title": "异常快照 21744 次分配拒绝与恢复通过",
       "detail": "首版探针假设求值失败返回后仍有活动帧，实际帧已经退出。修正版分开核验错误返回后和暂停带局部变量时的快照，各检查头部与完整内容、单次拒绝和持续拒绝。标准配置每次运行 5440 个拒绝点，无默认特性 5432 个。工作区和解包 SDK 分别重跑，日志相同。",
@@ -150169,7 +150183,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T18:10:49.684568+00:00",
+    "verified_at": "2026-12-15T18:18:56.220408+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
