@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T07:40:53.688243+00:00",
-  "scope_change": "已验证 .1720，推进 .1721 至 .1724 及 .1726。更新 .1718，新增 0，删除 0。",
-  "headline": "闭包版完成 4638 条迁移断言与两次 R6RS 索引导出",
+  "updated": "2026-12-15T08:08:48.719453+00:00",
+  "scope_change": "关闭 .1722、.1723、.1724，刷新 .1718 和 .1725，新增 0，删除 0。",
+  "headline": "闭包版四包严格摘要通过，19 份收据完成核对",
   "current_task_id": "T06-04",
-  "current_detail": "全部 1450 个方法的 4638 条断言通过。标准索引关联 748 个声明、493 项义务、1220 个测试和 4 个独立探针，共 8426 条关联。两次索引一致，仅标准与迁移报告摘要更新。完整 R6RS 符合性仍需独立判定。",
+  "current_detail": "SDK 逐名重放 7563 项，CLI 1400 项，输入验收 12 项。ARM64 仿真 8003 项、RK3576 仿真 1380 项、M7 三份固件重放通过。独立 SDK 长稳正在运行。完整标准、实体硬件与正式签名仍待核验。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,46 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-debug-closure-20261215-r01-delivery",
+      "title": "闭包版四包严格摘要通过，19 份收据完成核对",
+      "detail": "SDK 逐名重放 7563 项，CLI 1400 项，输入验收 12 项。ARM64 仿真 8003 项、RK3576 仿真 1380 项、M7 三份固件重放通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-debug-closure-20261215-r01-delivery/report.json",
+      "sha256": "f55082204fee4993596efa6a7d819a77eaa992670cac8f4e2040b500ba6102fc"
+    },
+    {
+      "id": "sdk-allocation-debug-closure-20261215-r01",
+      "title": "闭包版 SDK 与候选源码的 82611 条调用逐行一致",
+      "detail": "标准 43087 条、无默认特性 39524 条，34 项定位检查均通过。独立 SDK 重放 7563 项，未见迭代器收集入口。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-debug-closure-20261215-r01/report.json",
+      "sha256": "f343d6f5a0444f288578580ebed8c8a7d018b8aca477eec89d784bf8403c65da"
+    },
+    {
+      "id": "release-debug-closure-20261215-r01-rollout",
+      "title": "闭包版安装回滚 32 项通过，M7 三份固件通过，发行收据 14/19",
+      "detail": "464 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-debug-closure-20261215-r01-rollout/report.json",
+      "sha256": "51d57d94be2038a9a879d810bc82136d1309a275fb44548d71f125724e7a45d3"
+    },
     {
       "id": "standard-index-debug-closure-20261215-r01",
       "title": "闭包版完成 4638 条迁移断言与两次 R6RS 索引导出",
@@ -149357,7 +149397,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T07:40:53.688243+00:00",
+    "verified_at": "2026-12-15T08:08:48.719453+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
