@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T19:40:37.723390+00:00",
-  "scope_change": "完成 .1355、.1359、.1316 和 .1307。更新 .1323、.1767 和 .1769。新增 0 项，删除 0 项。",
-  "headline": "正式工作区与解包 SDK 的 47916 次诊断拒绝恢复通过",
-  "current_task_id": "T04-04",
-  "current_detail": "每个目标均复核 10872 次异常快照、2672 次历史复制、5160 次首次取消、5166 次类型错误和 88 次绑定表拒绝。对应输出逐字节一致。长符号版 5537 秒、42659 轮，诊断偏移版 151 秒、1148 轮，两者仍在运行。",
+  "updated": "2026-12-15T19:48:03.220716+00:00",
+  "scope_change": "完成 .1768，更新 .1767 和 .1769。新增 0 项，删除 0 项。",
+  "headline": "诊断偏移版四包同源校验通过，19 份原件已核对",
+  "current_task_id": "T06-04",
+  "current_detail": "ARM64 仿真 8037 项，RK3576 仿真 1380 项，M7 仿真 14、1、1407 项。CLI 归档 1400 项，安装及回滚 32 项。清单 43b67e19，保存点 20261215T194718Z-56a9c3ef。长符号版 5989 秒、46314 轮，诊断偏移版 604 秒、4778 轮。两份独立长稳继续。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-diagnostic-offset-20261216-r01-delivery",
+      "title": "诊断偏移版四包同源校验通过，19 份原件已核对",
+      "detail": "ARM64 仿真 8037 项，RK3576 仿真 1380 项，M7 仿真 14、1、1407 项。CLI 归档 1400 项，安装及回滚 32 项。清单 43b67e19，保存点 20261215T194718Z-56a9c3ef。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-diagnostic-offset-20261216-r01-delivery/report.json",
+      "sha256": "21ce4545619f76f7c80431d54c085d38b0b99be1839ca0356556fecda44d3d64"
+    },
     {
       "id": "debug-parity-diagnostic-offset-20261216-r01",
       "title": "正式工作区与解包 SDK 的 47916 次诊断拒绝恢复通过",
@@ -150308,7 +150321,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T19:40:37.723390+00:00",
+    "verified_at": "2026-12-15T19:48:03.220716+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
