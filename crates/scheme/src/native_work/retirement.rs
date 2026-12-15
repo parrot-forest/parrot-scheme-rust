@@ -69,6 +69,7 @@ impl PendingWork {
             | Self::StringCopy(_)
             | Self::Uncaught(_)
             | Self::SymbolText(_)
+            | Self::SymbolSpelling(_)
             | Self::BytevectorEqual(_)
             | Self::BytevectorCopy(_)
             | Self::ListConversion(_)

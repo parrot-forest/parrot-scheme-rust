@@ -716,21 +716,8 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
         }
         "string->symbol" => {
             arity(a, 1, 1)?;
-            let Object::String(chars, _) = vm.heap.get(&a[0])? else {
-                return Err(err(ErrorKind::Type, "Expected string"));
-            };
-            vm.charge_work(chars.len() as u64)?;
-            let (mut bytes, mut utf16_units) = (0usize, 0usize);
-            for c in chars {
-                bytes += c.len_utf8();
-                utf16_units += c.len_utf16();
-            }
-            vm.reserve_symbol_storage(utf16_units, bytes)?;
-            let mut name = String::new();
-            name.try_reserve_exact(bytes)
-                .map_err(|_| Error::allocation_failed("Symbol spelling allocation failed"))?;
-            name.extend(chars);
-            Value::symbol(&name)?
+            let length = string(vm, &a[0])?.len();
+            return symbol_text::SymbolSpelling::start(vm, a[0].clone(), length);
         }
         "cons" => {
             arity(a, 2, 2)?;

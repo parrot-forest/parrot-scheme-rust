@@ -68,6 +68,35 @@
   ],
   "batches": [
     {
+      "id": "workspace-symbol-spelling-20261216-r02",
+      "title": "字符串转符号正式版通过 7589 项回归",
+      "detail": "465 个来源与候选逐项相符。标准配置 4134 项，无默认特性配置 3455 项，新增混合 Unicode、GC 边界及两阶段取消各 3 项，逐名核对旧用例无缺失、忽略和过滤。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-symbol-spelling-20261216-r02/report.json",
+      "sha256": "46f5fd74aaa1601100c2a9f888317c604ffbd27a9eb39780c103a4e98e0f4197"
+    },
+    {
+      "id": "symbol-preflight-20261216-r02",
+      "title": "字符串转符号候选通过两配置内存拒绝和固定处理器复测",
+      "detail": "首版 4 个 Clippy 配置因测试模块位置失败。移至文件末尾后 8 项工具链与两配置 10 项专项通过。固定同一处理器，按正反顺序交替运行旧版和候选，合计 2880 个样本。标准配置 262145 个四字节字符、每次调度一步时，最长单片中位数由 1479 降至 212 微秒，首次分配后取消由 1836 降至 98 微秒。总耗时由 1479 增至 2187 微秒，末次分配后取消由 897 增至 970 微秒。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/symbol-preflight-20261216-r02/report.json",
+      "sha256": "16d7e386be486594b123477849c2a59c936e83c95294f67aa78f1f0ef41cba50"
+    },
+    {
       "id": "release-scalar-fill-20261215-r01-delivery",
       "title": "缓冲区分片版 19 份收据、四包重建和升级回滚通过",
       "detail": "SDK 7583 项逐名核对，CLI 1400 项，ARM64 8023 项，RK3576 仿真 1380 项，M7 仿真 14、1、1407 项。安装与回滚 32 项。",
@@ -150015,7 +150044,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T15:49:23.100875+00:00",
+    "verified_at": "2026-12-15T16:23:14.723620+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
