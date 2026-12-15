@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T00:26:40.353729+00:00",
-  "scope_change": "关闭 .1678，新增和删除均为 0。",
-  "headline": "语法转换版迁移和索引通过，核对 8426 条关联",
+  "updated": "2026-12-15T00:54:51.508736+00:00",
+  "scope_change": "关闭 .1680 至 .1682，启动 .1683，刷新 .1676。新增和删除均为 0。",
+  "headline": "460 项来源的四包同源验收通过，19 份原始收据齐全",
   "current_task_id": "T06-04",
-  "current_detail": "JVM 1450 个方法、4638 条断言通过。双向索引含 748 个声明和 493 项义务，1220 个工作区入口与 4 个探针共 1224 项。两次导出逐字节一致。完整 R6RS 符合性仍未裁定。已核对来源收据，继续独立验收四包。",
+  "current_detail": "SDK 离线重建 7535 项、CLI 原包 1400 项、六份输入 12 项。M7 仿真 14、1、1407 项与三个归档 ELF 一致。ARM64 仿真 7977 项，RK3576 包重放 1380 项。SDK b0dfaa70 与 797b3065 长稳独立计时。继续核对同步遍历与内存异常，实板和发布方签名仍缺。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-syntax-strip-20261215-r01-delivery",
+      "title": "460 项来源的四包同源验收通过，19 份原始收据齐全",
+      "detail": "SDK 离线重建 7535 项、CLI 原包 1400 项、六份输入 12 项。M7 仿真 14、1、1407 项与三个归档 ELF 一致。ARM64 仿真 7977 项，RK3576 包重放 1380 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-syntax-strip-20261215-r01-delivery/report.json",
+      "sha256": "dc09851d1a331f59b3304f9d459680c8e7a3f45bd4446923eba6195aa1ca43cc"
+    },
+    {
+      "id": "sdk-soak-table-snapshot-20261215-r01",
+      "title": "SDK ecc52c14 两小时长稳通过，53782 轮",
+      "detail": "457 项来源归档完成 980656 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 53882 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-table-snapshot-20261215-r01/report.json",
+      "sha256": "172a910cc399a8b8cbccf71c375575df988c8c06879b7b4f1272a41bfa98331a"
+    },
+    {
+      "id": "sdk-allocation-syntax-strip-20261215-r01",
+      "title": "SDK 797b3065 分配审查，22 个定位检查通过",
+      "detail": "两配置定位到相同的 35 个候选调用。哈希表读取和写入、语法转换共 11 个增长点逐个核对预留方式，关联 768 次实际分配拒绝。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-syntax-strip-20261215-r01/report.json",
+      "sha256": "61a30b5a7352cee0c0c74d7bb12030fe8f27ddb176057f1af0256e03ee13baec"
+    },
+    {
+      "id": "release-syntax-strip-20261215-r01-rollout",
+      "title": "语法转换版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+      "detail": "460 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-syntax-strip-20261215-r01-rollout/report.json",
+      "sha256": "b693cb76a4afae3bb3d678e7839e121ff81ffb390554750e5bf261b58f6dfea7"
+    },
     {
       "id": "standard-index-syntax-strip-20261215-r01",
       "title": "语法转换版迁移和索引通过，核对 8426 条关联",
@@ -148746,7 +148798,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T00:26:40.353729+00:00",
+    "verified_at": "2026-12-15T00:54:51.508736+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
