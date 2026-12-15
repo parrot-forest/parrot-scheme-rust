@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T05:27:23.836978+00:00",
-  "scope_change": "关闭 .1707，新增 .1712 并验证，刷新 .1704、.1709 与 .1710，删除 0。",
-  "headline": "收集修复版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+  "updated": "2026-12-15T05:50:24.902250+00:00",
+  "scope_change": "关闭 .1708 至 .1710，启动 .1711，刷新 .1704。无增删。",
+  "headline": "收集修复版四包通过，19 份收据齐全，ARM64 仿真 8003 项",
   "current_task_id": "T06-04",
-  "current_detail": "464 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。M7 仿真 14、1 和 1407 项通过。固件归档重放、ARM64 与 SDK 独立核对。",
+  "current_detail": "SDK 逐名重放 4121 与 3442 项，CLI 1400 项和最终输入 12 项通过。M7 三份固件归档一致，ARM64 两配置 3498 和 3121 项，另有共享 1380、分配 3、CLI 1，RK3576 仿真重放 1380 项。四份归档均严格核对摘要。两版 SDK 长稳独立计时，真机、签名与完整标准符合性仍未验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-collection-20261215-r02-delivery",
+      "title": "收集修复版四包通过，19 份收据齐全，ARM64 仿真 8003 项",
+      "detail": "SDK 逐名重放 4121 与 3442 项，CLI 1400 项和最终输入 12 项通过。M7 三份固件归档一致，ARM64 两配置 3498 和 3121 项，另有共享 1380、分配 3、CLI 1，RK3576 仿真重放 1380 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-collection-20261215-r02-delivery/report.json",
+      "sha256": "c7f30da25334cee17a98bc84595dc9ee4efa1f3150838de16ee0d224cee010ee"
+    },
+    {
+      "id": "sdk-allocation-collection-20261215-r02",
+      "title": "SDK 与候选 82373 条调用逐行一致，收集入口复核通过",
+      "detail": "标准配置 42968 行，无默认特性 39405 行，34 项定位检查通过，两配置均无迭代器收集。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-collection-20261215-r02/report.json",
+      "sha256": "8b3ebac63e4054f9ff95995bac10dc1f836e0cad205994d85c942c5bbd12a7a1"
+    },
     {
       "id": "release-collection-20261215-r02-rollout",
       "title": "收集修复版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
@@ -149184,7 +149210,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T05:27:23.836978+00:00",
+    "verified_at": "2026-12-15T05:50:24.902250+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
