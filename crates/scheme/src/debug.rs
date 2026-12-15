@@ -512,10 +512,6 @@ impl Vm {
             .map(String::as_str)
             .unwrap_or(slot)
     }
-    fn debug_environments(&self, env: &Value) -> Vec<BTreeMap<String, String>> {
-        self.snapshot_environments(env, &mut 0, &mut false)
-            .unwrap_or_default()
-    }
     fn snapshot_environments(
         &self,
         env: &Value,
@@ -857,7 +853,7 @@ impl Vm {
         Ok(text)
     }
     fn describe_debug_closure(&self, value: &Value) -> Result<String> {
-        let Ok(Object::Closure { function, env }) = self.heap.get(value) else {
+        let Some(Object::Closure { function, env }) = self.heap.get_optional(value) else {
             return Ok(String::new());
         };
         let function = &self.functions[*function];
@@ -867,36 +863,67 @@ impl Vm {
             .as_ref()
             .map(|slot| self.debug_local_name(slot))
             .unwrap_or("null");
-        let mut text = format!(
+        let mut text = rendering::Text::new();
+        text.append(format_args!(
             "closure {} parameters=[{parameters}] rest={rest}\n",
             function.name
-        );
-        for (depth, scope) in self.debug_environments(env).into_iter().enumerate() {
-            text.push_str(&format!("captured-scope={depth}\n"));
-            for (name, value) in scope.into_iter().take(32) {
-                text.push_str(&format!("  {name} = {value}\n"));
-            }
-            if text.encode_utf16().count() > 32768 {
-                text.push_str("...\n");
+        ))?;
+        let mut current = env;
+        let mut scope = Vec::<(&str, &Option<Value>)>::new();
+        for depth in 0..16 {
+            if current == &self.global {
                 break;
             }
+            let Some(Object::Env { parent, bindings }) = self.heap.get_optional(current) else {
+                break;
+            };
+            // 与快照的有序表一致，按显示名排序，重名时最后一个绑定生效。
+            scope.clear();
+            for (slot, binding) in bindings.iter().take(128) {
+                let name = self.debug_local_name(slot);
+                match scope.binary_search_by(|(key, _)| key.cmp(&name)) {
+                    Ok(i) => scope[i].1 = binding,
+                    Err(i) => {
+                        scope.try_reserve(1).map_err(|_| {
+                            Error::allocation_failed("Cannot allocate captured scope")
+                        })?;
+                        scope.insert(i, (name, binding));
+                    }
+                }
+            }
+            text.append(format_args!("captured-scope={depth}\n"))?;
+            for &(name, binding) in scope.iter().take(32) {
+                let value = self
+                    .snapshot_binding_preview(binding.as_ref())
+                    .ok_or_else(|| Error::allocation_failed("Cannot format captured binding"))?;
+                text.append(format_args!("  {name} = {value}\n"))?;
+            }
+            if text.units > 32768 {
+                text.append(format_args!("...\n"))?;
+                break;
+            }
+            let Some(parent) = parent else {
+                break;
+            };
+            current = parent;
         }
-        Ok(text)
+        Ok(text.value)
     }
     pub fn inspect(&self, name: &str, frame: usize) -> Result<String> {
         let value = self.debug_value(name, frame)?;
-        match self.heap.get(&value) {
-            Ok(Object::Closure { .. }) => self.describe_debug_closure(&value),
-            Ok(Object::CaseClosure(clauses)) => {
-                let mut text = String::from("case-lambda\n");
+        match self.heap.get_optional(&value) {
+            Some(Object::Closure { .. }) => self.describe_debug_closure(&value),
+            Some(Object::CaseClosure(clauses)) => {
+                let mut text = rendering::Text::new();
+                text.append(format_args!("case-lambda\n"))?;
                 for clause in clauses {
-                    if text.encode_utf16().count() > 32768 {
-                        text.push_str("...\n");
+                    if text.units > 32768 {
+                        text.append(format_args!("...\n"))?;
                         break;
                     }
-                    text.push_str(&self.describe_debug_closure(clause)?);
+                    text.append(format_args!("{}", self.describe_debug_closure(clause)?))?;
                 }
-                Ok(text)
+                Ok(text.value)
             }
             _ => rendering::describe(self, &value),
         }
@@ -926,17 +953,21 @@ impl Vm {
             .ok_or_else(|| Error::try_message(ErrorKind::State, "No compiled code"))?;
         let function = &self.functions[selected];
         let parameters = self.debug_parameters(&function.params)?;
-        let mut rows = vec![format!(
+        let mut rows = Vec::new();
+        rows.try_reserve_exact(1 + function.code.len().min(4096))
+            .map_err(|_| Error::allocation_failed("Cannot allocate disassembly rows"))?;
+        let mut header = rendering::Text::new();
+        header.append(format_args!(
             "procedure={} parameters=[{parameters}]",
             function.name
-        )];
-        rows.extend(function.code.iter().take(4096).enumerate().map(|(pc, op)| {
-            format!(
-                "{pc:04} {} {}",
-                self.debug_source(selected, pc),
-                format!("{op:?}").to_uppercase()
-            )
-        }));
+        ))?;
+        rows.push(header.value);
+        for (pc, op) in function.code.iter().take(4096).enumerate() {
+            let mut row = rendering::Text::new();
+            row.append(format_args!("{pc:04} {} ", self.debug_source(selected, pc)))?;
+            row.opcode(format_args!("{op:?}"))?;
+            rows.push(row.value);
+        }
         Ok(rows)
     }
 }

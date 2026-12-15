@@ -1,12 +1,12 @@
 use super::*;
 use core::fmt::Write;
 
-struct Text {
-    value: String,
-    units: usize,
+pub(super) struct Text {
+    pub(super) value: String,
+    pub(super) units: usize,
 }
 impl Text {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             value: String::new(),
             units: 0,
@@ -15,6 +15,25 @@ impl Text {
     fn push(&mut self, text: &str) {
         self.units += text.encode_utf16().count();
         self.value.push_str(text);
+    }
+    pub(super) fn append(&mut self, args: core::fmt::Arguments<'_>) -> Result<()> {
+        self.write_fmt(args)
+            .map_err(|_| Error::allocation_failed("Cannot format debug output"))
+    }
+    pub(super) fn opcode(&mut self, args: core::fmt::Arguments<'_>) -> Result<()> {
+        // 只转换指令。单个 Unicode 标量可能展开为多个大写字符。
+        struct Upper<'a>(&'a mut Text);
+        impl Write for Upper<'_> {
+            fn write_str(&mut self, text: &str) -> core::fmt::Result {
+                for ch in text.chars().flat_map(char::to_uppercase) {
+                    self.0.write_char(ch)?;
+                }
+                Ok(())
+            }
+        }
+        Upper(self)
+            .write_fmt(args)
+            .map_err(|_| Error::allocation_failed("Cannot format debug instruction"))
     }
     fn finish(mut self, limit: usize) -> String {
         if self.units > limit {

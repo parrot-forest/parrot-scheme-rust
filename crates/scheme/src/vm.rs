@@ -130,7 +130,9 @@ use crate::{
     heap::{Heap, Object, Value},
     primitives, read,
 };
-use alloc::{boxed::Box, collections::BTreeMap, format, string::String, vec, vec::Vec};
+#[cfg(any(test, feature = "test-support"))]
+use alloc::vec;
+use alloc::{boxed::Box, collections::BTreeMap, format, string::String, vec::Vec};
 #[path = "code_gc.rs"]
 mod code_gc;
 #[path = "debug.rs"]

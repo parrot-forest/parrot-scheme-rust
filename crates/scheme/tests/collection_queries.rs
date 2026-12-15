@@ -88,4 +88,46 @@ fn collection_queries_preserve_names_after_each_allocation_denial() {
             .values,
         ["#t"]
     );
+    vm.eval_named("inspect.ss", "(define f (let ((z #t) (a #f)) (lambda (ß . tail) (if ß z a)))) (define multi (case-lambda (() #t) ((b) b)))").unwrap();
+    let closure = "closure f parameters=[ß] rest=tail\ncaptured-scope=0\n  a = #f\n  z = #t\n";
+    let multi =
+        "case-lambda\nclosure  parameters=[] rest=null\nclosure  parameters=[b] rest=null\n";
+    let code = [
+        "procedure=f parameters=[ß]",
+        "0000 inspect.ss:1:55 LOAD(\"\\0GENERATED/6\")",
+        "0001 inspect.ss:1:51 JUMPFALSE(4)",
+        "0002 inspect.ss:1:57 LOAD(\"\\0GENERATED/4\")",
+        "0003 inspect.ss:1:51 JUMP(5)",
+        "0004 inspect.ss:1:59 LOAD(\"\\0GENERATED/3\")",
+        "0005 inspect.ss:1:32 RETURN",
+    ];
+    assert_eq!(vm.inspect("f", 0).unwrap(), closure);
+    assert_eq!(vm.inspect("multi", 0).unwrap(), multi);
+    assert_eq!(vm.disassemble("f").unwrap(), code);
+    for name in ["f", "multi"] {
+        verify_all_allocations(name, || vm.inspect(name, 0));
+    }
+    verify_all_allocations("code", || vm.disassemble("f"));
+    assert_eq!(
+        vm.eval("(list (f #t) (f #f) (multi) (multi #f))")
+            .unwrap()
+            .values,
+        ["(#t #f #t #f)"]
+    );
+}
+
+fn verify_all_allocations<T: std::fmt::Debug + Eq>(
+    name: &str,
+    query: impl Fn() -> parrot_scheme_rust::Result<T>,
+) {
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let baseline = query();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(count > 0);
+    exercise(query, baseline.unwrap(), count);
+    println!("{name}_denials={}", 2 * count);
 }
