@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T06:26:20.287982+00:00",
-  "scope_change": "新增并验证 .777，刷新 .666 和 .1241，删除 0。",
-  "headline": "堆发布两种配置各复验 256 处，记录 1052 次拒绝",
-  "current_task_id": "T04-03",
-  "current_detail": "每套覆盖 29 种对象、98 个用例和 526 次拒绝，另有 11 个专项用例核对 14 个位置。两次清单一致，32 个移动位置对应的源码片段和函数均相同。复核两份历史映射和新清单，未知摘要两处均拒绝。暂不关闭内部临时容器和依赖内部分配审查。",
+  "updated": "2026-12-15T06:42:49.810820+00:00",
+  "scope_change": "关闭 .1715 至 .1717，启动 .1718，刷新 .1711。无增删。",
+  "headline": "查看器版四包通过，19 份收据齐全，ARM64 仿真 8003 项",
+  "current_task_id": "T06-04",
+  "current_detail": "SDK 逐名重放 4121 与 3442 项，CLI 1400 项和最终输入 12 项通过。M7 三份固件归档一致，ARM64 两配置 3498 和 3121 项，另有共享 1380、分配 3、CLI 1，RK3576 仿真重放 1380 项。四份归档均严格核对摘要。两版 SDK 长稳独立计时，真机、签名与完整标准符合性仍未验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-debug-inspect-20261215-r01-delivery",
+      "title": "查看器版四包通过，19 份收据齐全，ARM64 仿真 8003 项",
+      "detail": "SDK 逐名重放 4121 与 3442 项，CLI 1400 项和最终输入 12 项通过。M7 三份固件归档一致，ARM64 两配置 3498 和 3121 项，另有共享 1380、分配 3、CLI 1，RK3576 仿真重放 1380 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-debug-inspect-20261215-r01-delivery/report.json",
+      "sha256": "3f7548df7356daf861af0b6745a71bc0faaf8eea40d89795dcb1c61d124d524d"
+    },
+    {
+      "id": "sdk-soak-macro-export-20261215-r01",
+      "title": "宏输出修复版 SDK 完成两小时长稳，52144 轮、950842 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 52244 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-macro-export-20261215-r01/report.json",
+      "sha256": "616b43f19fefda34865ccfe5c0817c87fc89c398e1707b1f798795205323181a"
+    },
+    {
+      "id": "sdk-allocation-debug-inspect-20261215-r01",
+      "title": "查看器 SDK 独立复核通过，82467 条调用逐行一致",
+      "detail": "标准配置 43015 条、无默认特性 39452 条编译器调用记录逐行相符，34 项定位检查通过。SDK 重放 7563 项，工作区和 JVM 共享程序已分别验证。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-debug-inspect-20261215-r01/report.json",
+      "sha256": "34ca420a6244378f4e37f44cc02501e8b70a770a7f8c50dc3889a7203da346ab"
+    },
     {
       "id": "publication-debug-inspect-20261215-r01",
       "title": "堆发布两种配置各复验 256 处，记录 1052 次拒绝",
@@ -149264,7 +149303,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T06:26:20.287982+00:00",
+    "verified_at": "2026-12-15T06:42:49.810820+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
