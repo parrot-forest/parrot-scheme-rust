@@ -68,6 +68,48 @@
   ],
   "batches": [
     {
+      "id": "sdk-allocation-symbol-spelling-20261216-r02",
+      "title": "符号版 SDK 的 83366 条调用记录逐行一致",
+      "detail": "正式工作区与解包 SDK 的标准配置 43467 条、无默认特性配置 39899 条调用记录完全一致，46 个定位检查通过。16 个真实分配拒绝样本均能返回资源错误并在同一 VM 重试。SDK 离线重建逐字节一致。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-symbol-spelling-20261216-r02/report.json",
+      "sha256": "9db3a74570385e3777fbe6869e08b413c12739f41df9eba75e6883826108ff35"
+    },
+    {
+      "id": "publication-symbol-spelling-20261216-r02",
+      "title": "符号版 14 个特殊堆操作完成双配置复核",
+      "detail": "两配置各 256 个位置中有 6 处行号变化，函数、类型与调用片段均相同。首次暂存脚本带有终端提示无法执行，从主仓原件重建并核对 3 行差异后，两套日志均重放通过，11 个专项覆盖全部 14 个特殊位置。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/publication-symbol-spelling-20261216-r02/report.json",
+      "sha256": "0ac1d42b8ab647e8e3801914e1c88dd51231490852a7d8ee7710a0aa04c1b71b"
+    },
+    {
+      "id": "symbol-review-20261216-r02",
+      "title": "符号版共享程序和迁移通过，向量分页版长稳完成",
+      "detail": "1380 个程序逐项一致，1450 个方法的 4638 条断言通过，安装和回滚 32 项通过。两配置各 256 个分配位置，重扫一致，各 98 个场景、526 条拒绝记录。向量分页版的 715 个采样和完成事件核验通过。首次汇总错用相邻版本的来源被断言拦截，重查原版工作区和归档后通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/symbol-review-20261216-r02/report.json",
+      "sha256": "2359e9b315e6c7e6ff8c538e679e5c0fbef2cd18c421b9d78fcd6ceea6808ba2"
+    },
+    {
       "id": "workspace-symbol-spelling-20261216-r02",
       "title": "字符串转符号正式版通过 7589 项回归",
       "detail": "465 个来源与候选逐项相符。标准配置 4134 项，无默认特性配置 3455 项，新增混合 Unicode、GC 边界及两阶段取消各 3 项，逐名核对旧用例无缺失、忽略和过滤。",
@@ -150044,7 +150086,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T16:23:14.723620+00:00",
+    "verified_at": "2026-12-15T16:49:59.129419+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
