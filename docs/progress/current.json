@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T23:30:06.621664+00:00",
-  "scope_change": "完成 .1791、.1792，启动 .1793，更新 .1375、.1784 和 .1788。新增 0 项，删除 0 项。",
-  "headline": "记录构造器版 1522 个共享程序、4638 条迁移断言和 32 项回滚通过",
-  "current_task_id": "T06-04",
-  "current_detail": "1380 个固定程序和 142 个补充程序均一致。核对全部 1450 个语言测试方法，双配置分别覆盖 256 个位置、98 个场景和 526 次拒绝。路径版 4524 秒、32016 轮，Linux 长路径版 1832 秒、13024 轮。记录构造器版继续重建 SDK 和四包。",
+  "updated": "2026-12-15T23:46:51.993797+00:00",
+  "scope_change": "新建 2 个验收小步，完成 .810，启动 .811。更新 .809，删除 0 项。",
+  "headline": "初始化候选在四种配置、两个探针下均通过 64 KiB 栈测试",
+  "current_task_id": "T04-03",
+  "current_detail": "Linux x86-64，分别链接 std 与 no_std 库，以 3 和 s 两种优化编译。64 至 128 KiB 的六档共 48 项全部通过。60 KiB 只有常规优化的 4 项通过，56 KiB 均溢出。第七版结合编译任务原地固定、借用构造结果和拆分短路与定义分支。独立候选正在做全量回归，主仓现版仍受初始化栈限制。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "bootstrap-stack-20261216-r07-stack",
+      "title": "初始化候选在四种配置、两个探针下均通过 64 KiB 栈测试",
+      "detail": "Linux x86-64，分别链接 std 与 no_std 库，以 3 和 s 两种优化编译。64 至 128 KiB 的六档共 48 项全部通过。60 KiB 只有常规优化的 4 项通过，56 KiB 均溢出。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/bootstrap-stack-20261216-r07-stack/report.json",
+      "sha256": "482575ec480e57977c2d07c87677b0d509ccf85bd2a38cc44d09320de8525b19"
+    },
     {
       "id": "record-stack-20261216-r01-compat",
       "title": "记录构造器版 1522 个共享程序、4638 条迁移断言和 32 项回滚通过",
@@ -150693,7 +150706,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T23:30:06.621664+00:00",
+    "verified_at": "2026-12-15T23:46:51.993797+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
