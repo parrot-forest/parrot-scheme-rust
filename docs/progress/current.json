@@ -68,6 +68,47 @@
   ],
   "batches": [
     {
+      "id": "snapshot-error-symbol-storage-20261216-r04",
+      "title": "异常快照 21744 次分配拒绝与恢复通过",
+      "detail": "首版探针假设求值失败返回后仍有活动帧，实际帧已经退出。修正版分开核验错误返回后和暂停带局部变量时的快照，各检查头部与完整内容、单次拒绝和持续拒绝。标准配置每次运行 5440 个拒绝点，无默认特性 5432 个。工作区和解包 SDK 分别重跑，日志相同。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/snapshot-error-symbol-storage-20261216-r04/report.json",
+      "sha256": "2ff9f53205b16b5b13e30f40e0bd036afc7c698916511b47e2b1257ba95666c5"
+    },
+    {
+      "id": "sdk-allocation-symbol-storage-20261216-r04",
+      "title": "复用版 SDK 83412 条调用逐行相符",
+      "detail": "新句柄两处定位加入后，48 个检查通过。正式源码与 SDK 的标准配置 43490 条、无默认特性配置 39922 条调用逐行一致。16 种分配拒绝分别核对错误类型、后继状态、GC 和原 VM 重试。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-symbol-storage-20261216-r04/report.json",
+      "sha256": "a71dfc8786fcf3c9d0c9645e923320abc17c98e420fac0d540f2e94aa5f0c8e3"
+    },
+    {
+      "id": "publication-symbol-storage-20261216-r04",
+      "title": "长符号复用版 JVM 对照、安装回滚和特殊堆操作通过",
+      "detail": "1380 个程序逐项一致，1450 个 JVM 方法的 4638 条迁移断言全部通过。安装回滚通过 32 项。每套配置重扫 256 个分配位置，42 处仅行号变化，逐项核对对象、函数与代码。各 98 个案例、526 条拒绝记录通过，另有 11 个专项覆盖 14 个特殊位置。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/publication-symbol-storage-20261216-r04/report.json",
+      "sha256": "c4ec39f55929a197904eaf5296d51215e9dfdbf8b624d140871e1607e738b14e"
+    },
+    {
       "id": "verified-symbol-storage-20261216-r04",
       "title": "长符号复用版 7593 项通过，上一轮缓冲区版两小时长稳完成",
       "detail": "正式来源与候选逐项一致，标准配置 4136 项、无默认特性 3457 项。各新增 2 个测试，旧用例逐名核对无缺失、忽略和过滤。缓冲区分片版 713 个采样和完成事件一致，7200 秒累计 49605 轮、904635 次求值。",
@@ -150128,7 +150169,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T17:42:39.714799+00:00",
+    "verified_at": "2026-12-15T18:10:49.684568+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
