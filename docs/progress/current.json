@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T13:55:05.282061+00:00",
-  "scope_change": "新增 T04-03.793 至 .795，更新 .782。主任务无增删和状态变化。",
-  "headline": "正式向量分页通过 7579 项，360 个取消样本及 4 次位图分配拒绝恢复",
-  "current_task_id": "T04-03",
-  "current_detail": "正式来源 465 个，逐名核对 4129 和 3450 项，原有用例没有缺失。262144 个元素索引 1 的标准配置取消报告中位数 60978 纳秒。继续核对字符串与字节向量的最终写入，独立验证 JVM、堆位置及发行重建。",
+  "updated": "2026-12-15T14:22:38.177255+00:00",
+  "scope_change": "关闭 .1752，无增删。",
+  "headline": "快照修复版 SDK 完成两小时长稳，55261 轮、1007573 次求值",
+  "current_task_id": "T06-04",
+  "current_detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 55361 次，含预热 100 轮。向量分页版继续独立核验四包和长稳。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,46 @@
     }
   ],
   "batches": [
+    {
+      "id": "sdk-soak-snapshot-capture-20261215-r01",
+      "title": "快照修复版 SDK 完成两小时长稳，55261 轮、1007573 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 55361 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-snapshot-capture-20261215-r01/report.json",
+      "sha256": "efd819b32fd7f7fe5cf706ea22bff61ed7ff18f0e8107fd173c1f963442ce9f8"
+    },
+    {
+      "id": "fill-latency-vector-slots-20261215-r01",
+      "title": "分页版三类容器 360 个样本通过，字符串和字节向量仍有同步写入",
+      "detail": "标准配置各测 3 个长度，每组 20 轮。262144 个元素时字符串提交中位数 23371 纳秒，字节向量 5670 纳秒。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/fill-latency-vector-slots-20261215-r01/report.json",
+      "sha256": "983399b2252ced27ee43f7a307c508b40049aaddaa2c6f28c32e73a569d1eb2a"
+    },
+    {
+      "id": "release-vector-slots-20261215-r03-rollout",
+      "title": "分页版通过 1380 个共享程序和 4638 条迁移断言，核对 13 份收据",
+      "detail": "当前 JVM 的 1450 个方法已对照。标准索引 748 声明、493 项义务、1224 项 Rust 入口，独立导出两次一致。M7 仿真 14、1、1407 项，安装与回滚 32 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-vector-slots-20261215-r03-rollout/report.json",
+      "sha256": "b289049b0dde339428f7525de5efa2a21040c40a684400da2df9e3b35f340616"
+    },
     {
       "id": "workspace-vector-slots-20261215-r03",
       "title": "正式向量分页通过 7579 项，360 个取消样本及 4 次位图分配拒绝恢复",
@@ -149865,7 +149905,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T13:55:05.282061+00:00",
+    "verified_at": "2026-12-15T14:22:38.177255+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
