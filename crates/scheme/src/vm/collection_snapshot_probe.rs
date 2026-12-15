@@ -178,6 +178,25 @@ mod tests {
         probe.recover().unwrap();
     }
     #[test]
+    fn enum_constructor_holds_no_extra_symbol_column_between_slices() {
+        let mut p = CollectionSnapshotProbe::new(7, 4096).unwrap();
+        let initial = p.references();
+        let mut work = crate::enumerations::Construct::new(&p.vm, &p.args).unwrap();
+        let mut calls = 0;
+        loop {
+            let done = work.advance(&mut p.vm).unwrap().is_some();
+            calls += 1;
+            assert_eq!(p.references(), initial);
+            assert!(calls < 1024);
+            if done {
+                break;
+            }
+        }
+        assert!(calls >= 3 * 4096 / 64);
+        drop(work);
+        p.recover().unwrap();
+    }
+    #[test]
     fn collection_snapshots_every_heap_publication_boundary_preserves_owners() {
         const WIDTH: usize = 129;
         for (kind, stages) in [(0, 2), (1, 1), (2, 3), (3, 1), (7, 1)] {
@@ -190,7 +209,9 @@ mod tests {
                 assert_eq!(p.vm.heap.live, live + allowed);
                 let held = match kind {
                     0 => WIDTH + 1,
-                    1 | 7 => WIDTH,
+                    1 => WIDTH,
+                    // %enum-create now traverses the original list in place.
+                    7 => 0,
                     2 | 3 => 2 * WIDTH,
                     _ => unreachable!(),
                 };

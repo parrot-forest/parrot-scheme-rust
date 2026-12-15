@@ -44,14 +44,15 @@ def summarize(raw):
 
 
 def summarize_recovery(raw):
-    denials = {(size, persistent, destroy)
+    denials = {(kind, size, persistent, destroy)
+               for kind in ("denial", "construct")
                for size in (257, 1031, 2053)
                for persistent in ("true", "false") for destroy in ("true", "false")}
-    groups = {name: [] for name in ("projection", "subset", "equality")}
+    groups = {name: [] for name in ("constructor", "projection", "subset", "equality")}
     for line in raw.splitlines():
         kind, case, mode, setting, value = line.split("\t")
-        if kind == "denial":
-            denials.remove((int(case), mode, setting))
+        if kind in ("denial", "construct"):
+            denials.remove((kind, int(case), mode, setting))
             if int(value) < 0 or (int(value) > 0) != (mode == "true"):
                 raise ValueError(line)
         elif kind == "cancel":
@@ -64,7 +65,7 @@ def summarize_recovery(raw):
             raise ValueError(line)
     if denials or any(len(samples) != 24 for samples in groups.values()):
         raise ValueError("取消或分配拒绝样本不完整")
-    return [dict(operation="denial", samples=12, retried=6, destroyed=6)] + [
+    return [dict(operation="denial", samples=24, retried=12, destroyed=12)] + [
         dict(operation=name, samples=len(samples), median_ns=statistics.median(samples),
              p95_ns=sorted(samples)[22], max_ns=max(samples))
         for name, samples in groups.items()]
@@ -131,7 +132,7 @@ def main():
                 probe_sha256=digest(probe), runner_sha256=digest(Path(__file__)),
                 binary_sha256=digest(binary), archive_sha256=sdk["archive_sha256"],
                 lock_sha256=digest(consumer / "Cargo.lock"), physical_board=False,
-                scope="独立线程发出取消至调用返回，投影分配拒绝后重试或销毁。仅为主机样本。" if args.recovery else
+                scope="独立线程发出取消至调用返回，构造或投影分配拒绝后重试或销毁。仅为主机样本。" if args.recovery else
                       "每组首轮预热。单次 run_slice(1) 耗时按指令计数是否改变分组。仅记录实测值，不保证最坏时限。")
     with output.open("x") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)

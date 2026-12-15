@@ -29,7 +29,7 @@ impl PendingWork {
             Self::Record(work) => work.retire_step(),
             Self::TableSnapshot(work) => work.retire_step(),
             Self::TableEdit(work) => work.retire_step(),
-            Self::EnumSearch(_) => true,
+            Self::EnumSearch(_) | Self::EnumConstruct(_) => true,
             Self::ListSearch(work) => work.retire_step(),
             Self::NumericComparison(work) => work.retire_step(),
             Self::Extrema(work) => vector(&mut work.args),

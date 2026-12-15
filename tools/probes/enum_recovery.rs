@@ -15,19 +15,20 @@ fn setup(n: usize) -> Vm {
     for i in 0..n {
         write!(input, " s{i}").unwrap();
     }
-    input.push_str(")) (define a (make-enumeration keys)) (define b (make-enumeration (reverse keys))) (define saved 'old)");
+    input.push_str(")) (define a (make-enumeration keys)) (define b (make-enumeration (reverse keys))) (define build (enum-set-constructor b)) (define saved 'old)");
     vm.eval(&input).unwrap();
     vm.try_collect_garbage().unwrap();
     vm
 }
 
+const BUILD: &str = "(set! saved (build keys))";
 const PROJECT: &str = "(set! saved (enum-set-projection a b))";
 fn verify(vm: &mut Vm, code: &str) {
     assert!(!vm.is_running());
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("saved").unwrap().values, ["old"]);
     vm.eval(code).unwrap();
-    let check = if code == PROJECT {
+    let check = if code == PROJECT || code == BUILD {
         "(enum-set=? saved b)"
     } else {
         "saved"
@@ -36,9 +37,9 @@ fn verify(vm: &mut Vm, code: &str) {
     vm.eval("(set! saved 'old)").unwrap();
 }
 
-fn deny(width: usize, persistent: bool, destroy: bool) {
+fn deny(code: &str, width: usize, persistent: bool, destroy: bool) {
     let mut vm = setup(width);
-    vm.start(PROJECT).unwrap();
+    vm.start(code).unwrap();
     EXACT_BYTES.store(width, Ordering::Relaxed);
     EXACT_SEEN.store(0, Ordering::Relaxed);
     PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
@@ -59,9 +60,10 @@ fn deny(width: usize, persistent: bool, destroy: bool) {
     let later = LATER_DENIALS.load(Ordering::Relaxed);
     assert_eq!(persistent, later > 0);
     if let Some(mut vm) = retained {
-        verify(&mut vm, PROJECT);
+        verify(&mut vm, code);
     }
-    println!("denial\t{width}\t{persistent}\t{destroy}\t{later}");
+    let kind = if code == BUILD { "construct" } else { "denial" };
+    println!("{kind}\t{width}\t{persistent}\t{destroy}\t{later}");
 }
 
 fn cancel(vm: &mut Vm, name: &str, code: &str, round: usize) {
@@ -82,10 +84,14 @@ fn cancel(vm: &mut Vm, name: &str, code: &str, round: usize) {
     }
     assert_eq!(steps, 128);
     let gate = Barrier::new(2);
+    let entered = AtomicBool::new(false);
     let delay = [250, 1000, 4000][round % 3];
     let elapsed = thread::scope(|s| {
         let worker = s.spawn(|| {
             gate.wait();
+            while !entered.load(Ordering::Acquire) {
+                thread::yield_now();
+            }
             thread::sleep(Duration::from_micros(delay));
             let request = Instant::now();
             token.cancel();
@@ -93,6 +99,7 @@ fn cancel(vm: &mut Vm, name: &str, code: &str, round: usize) {
         });
         gate.wait();
         let start = Instant::now();
+        entered.store(true, Ordering::Release);
         let result = vm.run_slice(u64::MAX);
         let returned = Instant::now();
         let request = worker.join().unwrap();
@@ -111,7 +118,8 @@ fn main() {
     for width in [257, 1031, 2053] {
         for persistent in [false, true] {
             for destroy in [false, true] {
-                deny(width, persistent, destroy);
+                deny(PROJECT, width, persistent, destroy);
+                deny(BUILD, width, persistent, destroy);
             }
         }
     }
@@ -119,6 +127,7 @@ fn main() {
     for round in 0..24 {
         for (name, code) in [
             ("projection", PROJECT),
+            ("constructor", BUILD),
             ("subset", "(set! saved (enum-set-subset? a b))"),
             ("equality", "(set! saved (enum-set=? a b))"),
         ] {

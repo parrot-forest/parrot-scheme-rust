@@ -5,6 +5,8 @@ use crate::{
     vm::Vm,
 };
 use alloc::vec::Vec;
+mod construct;
+pub(crate) use construct::Construct;
 mod search;
 pub(crate) use search::Search;
 
@@ -153,25 +155,12 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
     match name {
         "%enum-check" => Ok(args[0].clone()),
         "%enum-create" => {
-            let mut selected = member_buffer(vm, names.len())?;
-            vm.charge_work(names.len() as u64)?;
-            selected.resize(names.len(), false);
-            let mut input = Vec::new();
-            let result: Result<()> = (|| {
-                symbol_list_into(vm, &args[1], &mut input)?;
-                for name in &input {
-                    let i = find_symbol(vm, names, name)?
-                        .ok_or_else(|| assertion("Symbol outside enumeration universe"))?;
-                    selected[i] = true;
+            let mut work = Construct::new(vm, args)?;
+            loop {
+                if let Some(value) = work.advance(vm)? {
+                    return Ok(value);
                 }
-                Ok(())
-            })();
-            vm.retire_construction(ConstructionStorage::Columns(input, Vec::new()));
-            result?;
-            vm.heap.alloc(Object::Enumeration {
-                universe,
-                members: selected,
-            })
+            }
         }
         "%enum-index" => {
             if !matches!(&args[1], Value::Symbol(_)) {

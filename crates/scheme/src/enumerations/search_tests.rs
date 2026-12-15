@@ -174,3 +174,103 @@ fn search_resumes_without_recharging_an_outer_slot_or_symbol_header() {
         }
     }
 }
+
+#[test]
+fn constructor_yields_and_preserves_order_during_gc() {
+    let mut vm = reversed();
+    vm.eval("(define build (enum-set-constructor b)) (define keys (enum-set->list a))")
+        .unwrap();
+    check(
+        &mut vm,
+        "%enum-create",
+        "(enum-set=? b (build keys))",
+        "#t",
+        72,
+    );
+    check(
+        &mut vm,
+        "%enum-create",
+        "(enum-set->list (build '(s0 s96 s0)))",
+        "(s96 s0)",
+        2,
+    );
+    assert_eq!(
+        vm.eval("(enum-set->list (build '()))").unwrap().values,
+        ["()"]
+    );
+}
+
+#[test]
+fn constructor_cancels_before_publish_and_reuses_vm() {
+    let mut vm = reversed();
+    vm.eval("(define build (enum-set-constructor b)) (define keys (enum-set->list a)) (define saved 'old)").unwrap();
+    let source = "(set! saved (build keys))";
+    for target in [1, 3, 5, 29, 70] {
+        vm.start(source).unwrap();
+        let mut count = 0;
+        for _ in 0..5000 {
+            assert!(matches!(
+                vm.run_language_slice_for_test(1).unwrap(),
+                RunState::Yielded
+            ));
+            if vm
+                .native_work
+                .as_ref()
+                .is_some_and(|w| w.name() == "%enum-create")
+            {
+                count += 1;
+                if count == target {
+                    break;
+                }
+            }
+        }
+        assert_eq!(target, count);
+        vm.try_collect_garbage().unwrap();
+        vm.cancel();
+        assert_eq!(
+            vm.run_language_slice_for_test(1).unwrap_err().kind,
+            crate::ErrorKind::Cancelled
+        );
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("saved").unwrap().values, ["old"]);
+        vm.eval(source).unwrap();
+        assert_eq!(vm.eval("(enum-set=? saved b)").unwrap().values, ["#t"]);
+        vm.eval("(set! saved 'old)").unwrap();
+    }
+}
+
+#[test]
+fn constructor_checks_shape_then_type_before_membership() {
+    let mut vm = reversed();
+    vm.eval("(define build (enum-set-constructor a))").unwrap();
+    for (input, message) in [
+        ("'(bad 0 . x)", "Expected proper symbol list"),
+        ("'(bad 0)", "Expected symbol in enumeration list"),
+        ("'(bad)", "Symbol outside enumeration universe"),
+        (
+            "(let ((xs (list 'bad 0))) (set-cdr! (cdr xs) xs) xs)",
+            "Expected proper symbol list",
+        ),
+    ] {
+        let err = vm.eval(&format!("(build {input})")).unwrap_err();
+        assert_eq!(err.kind, crate::ErrorKind::Assertion);
+        assert_eq!(err.message, message);
+    }
+}
+
+#[test]
+fn constructor_yields_within_long_symbols() {
+    let mut vm = Vm::default();
+    let prefix = "z".repeat(4096);
+    vm.eval(&format!(
+        "(define build (enum-set-constructor (make-enumeration '({prefix}a {prefix}b))))"
+    ))
+    .unwrap();
+    check(
+        &mut vm,
+        "%enum-create",
+        &format!("(= 1 (length (enum-set->list (build '({prefix}b)))))"),
+        "#t",
+        3,
+    );
+}

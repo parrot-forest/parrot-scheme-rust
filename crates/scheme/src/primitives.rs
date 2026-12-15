@@ -1175,6 +1175,11 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
         _ if crate::integers::NAMES.contains(&name) => {
             return crate::integers::call_retained(vm, name, a);
         }
+        "%enum-create" => {
+            let work = crate::enumerations::Construct::new(vm, a)?;
+            return vm
+                .start_native_work(crate::native_work::PendingWork::EnumConstruct(work), true);
+        }
         "enum-set-subset?" | "enum-set=?" | "enum-set-projection" => {
             let search = crate::enumerations::Search::new(vm, name, a)?;
             return vm.start_native_work(crate::native_work::PendingWork::EnumSearch(search), true);

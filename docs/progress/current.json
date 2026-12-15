@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T02:13:56.093974+00:00",
-  "scope_change": "新增 .772 至 .775，基线已验证，其余三步分别验收。删除 0。",
-  "headline": "四包通过 19 项核验，定位枚举构造单步耗时",
-  "current_task_id": "T04-03",
-  "current_detail": "SDK 9ecf0406，64、256、1024、2048 符号的反序构造，单步峰值中位数分别为 0.090、1.173、14.968 和 50.057 毫秒。拆分构造、恢复和回归三步。SDK 797b3065 和 9ecf0406 各自继续长稳，实板、签名与完整标准裁定仍缺。",
+  "updated": "2026-12-15T02:45:03.050789+00:00",
+  "scope_change": "更新 .1683 为已验证，新增和删除均为 0。",
+  "headline": "SDK 797b3065 两小时长稳通过，54642 轮",
+  "current_task_id": "T06-04",
+  "current_detail": "460 项来源归档完成 996306 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 54742 次，含预热 100 轮。仅关闭 .1683。枚举查找与构造版分别验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,47 @@
     }
   ],
   "batches": [
+    {
+      "id": "sdk-soak-syntax-strip-20261215-r01",
+      "title": "SDK 797b3065 两小时长稳通过，54642 轮",
+      "detail": "460 项来源归档完成 996306 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 54742 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-syntax-strip-20261215-r01/report.json",
+      "sha256": "c523c7bddf9fbd8f7fc09ab4b3535df3d1eecf022e4638d1605622cc6493dc2d"
+    },
+    {
+      "id": "workspace-enum-construct-20261215-r02",
+      "title": "枚举构造双配置通过 7555 项，1380 项共享程序行为一致",
+      "detail": "463 项输入，标准配置 4117 项、无默认特性 3438 项。原 7545 项逐名保留，新增五例各执行两次，失败、忽略与过滤均为零。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-enum-construct-20261215-r02/report.json",
+      "sha256": "048332567beb950e8849944c0f8696971c64d59ee81b28babe84f86acbc7a8b8"
+    },
+    {
+      "id": "enum-construct-20261215-r02",
+      "title": "枚举构造分片与异常恢复通过，双配置全量回归中",
+      "detail": "构造改为直接遍历原列表。2048 项反序构造单步峰值中位数从 49.792 毫秒降至 40.432 微秒，整次累计从 50.138 增至 52.505 毫秒。并行回归负载下最慢单步 15.042 毫秒。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/enum-construct-20261215-r02/report.json",
+      "sha256": "163f659ad70bdd328c0809a28c80a780b79c6a07a898e73e869fac00228671fb"
+    },
     {
       "id": "sdk-enum-build-20261215-r01",
       "title": "四包通过 19 项核验，定位枚举构造单步耗时",
@@ -148931,7 +148972,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T02:13:56.093974+00:00",
+    "verified_at": "2026-12-15T02:45:03.050789+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
