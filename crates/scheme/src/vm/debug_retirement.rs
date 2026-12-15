@@ -25,13 +25,13 @@ impl RetiredDebug {
             };
             if let Some(frame) = snapshot.frames.last_mut() {
                 if let Some(environment) = frame.environments.last_mut() {
-                    if environment.pop_first().is_none() {
+                    if environment.pop_last().is_none() {
                         frame.environments.pop();
                     }
                 } else if frame.operands.pop().is_none() {
                     snapshot.frames.pop();
                 }
-            } else if snapshot.globals.pop_first().is_none() && snapshot.arguments.pop().is_none() {
+            } else if snapshot.globals.pop_last().is_none() && snapshot.arguments.pop().is_none() {
                 // All variable-size ownership is now empty; the remaining
                 // scalar strings/source handles have fixed multiplicity.
                 self.snapshot = None;

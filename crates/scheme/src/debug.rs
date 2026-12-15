@@ -58,13 +58,99 @@ impl core::fmt::Display for DebugEvent {
         )
     }
 }
+/// 调试快照中的有序名称表。分页增长失败时保留已有键值。
+#[derive(Clone, Default)]
+pub struct DebugBindings(crate::name_table::NameTable<String>);
+
+impl DebugBindings {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+    pub fn clear(&mut self) {
+        *self = Self::new();
+    }
+    pub fn get(&self, name: &str) -> Option<&String> {
+        self.0.get(name)
+    }
+    pub fn contains_key(&self, name: &str) -> bool {
+        self.0.contains_key(name)
+    }
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.0.keys()
+    }
+    pub fn values(&self) -> impl Iterator<Item = &String> {
+        self.0.values()
+    }
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.0.iter()
+    }
+    pub fn try_insert(&mut self, key: String, value: String) -> Result<Option<String>> {
+        self.0
+            .try_set(key, value, "Debug binding allocation failed")
+    }
+    pub(super) fn pop_last(&mut self) -> Option<(String, String)> {
+        self.0.pop_last()
+    }
+}
+impl core::ops::Index<&str> for DebugBindings {
+    type Output = String;
+    fn index(&self, name: &str) -> &String {
+        self.get(name).expect("no entry found for key")
+    }
+}
+impl core::fmt::Debug for DebugBindings {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_map().entries(self.iter()).finish()
+    }
+}
+impl PartialEq for DebugBindings {
+    fn eq(&self, other: &Self) -> bool {
+        self.len() == other.len() && self.iter().eq(other.iter())
+    }
+}
+impl Eq for DebugBindings {}
+impl<'a> IntoIterator for &'a DebugBindings {
+    type Item = (&'a String, &'a String);
+    type IntoIter = core::iter::Map<
+        crate::name_table::Entries<'a, String>,
+        fn(&'a (String, String)) -> Self::Item,
+    >;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.entries().map(|(k, v)| (k, v))
+    }
+}
+pub struct DebugBindingsIntoIter(crate::name_table::IntoEntries<String>);
+impl Iterator for DebugBindingsIntoIter {
+    type Item = (String, String);
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next()
+    }
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.0.len(), Some(self.0.len()))
+    }
+}
+impl ExactSizeIterator for DebugBindingsIntoIter {}
+impl IntoIterator for DebugBindings {
+    type Item = (String, String);
+    type IntoIter = DebugBindingsIntoIter;
+    fn into_iter(self) -> Self::IntoIter {
+        DebugBindingsIntoIter(self.0.into_iter())
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct DebugFrame {
     pub index: usize,
     pub pc: usize,
     pub procedure: String,
     pub source: crate::SourceSpan,
-    pub environments: Vec<BTreeMap<String, String>>,
+    pub environments: Vec<DebugBindings>,
     pub operands: Vec<String>,
 }
 #[derive(Clone, Debug)]
@@ -74,7 +160,7 @@ pub struct DebugSnapshot {
     pub state: String,
     pub event: DebugEvent,
     pub frames: Vec<DebugFrame>,
-    pub globals: BTreeMap<String, String>,
+    pub globals: DebugBindings,
     pub scheduled_procedure: String,
     pub arguments: Vec<String>,
     pub failure: String,
@@ -95,6 +181,62 @@ pub struct Breakpoint {
     pub source: Option<String>,
     pub line: usize,
     pub procedure: Option<String>,
+}
+
+impl DebugSnapshot {
+    /// 在低内存宿主中复制快照。失败时不修改原快照，也不返回半份副本。
+    pub fn try_clone(&self) -> Result<Self> {
+        fn exhausted() -> Error {
+            Error::allocation_failed("Cannot copy debug snapshot")
+        }
+        fn text(s: &str) -> Result<String> {
+            snapshot_text(s).ok_or_else(exhausted)
+        }
+        fn items<T>(src: &[T], mut copy: impl FnMut(&T) -> Result<T>) -> Result<Vec<T>> {
+            let mut result = Vec::new();
+            result
+                .try_reserve_exact(src.len())
+                .map_err(|_| exhausted())?;
+            for value in src {
+                result.push(copy(value)?);
+            }
+            Ok(result)
+        }
+        fn bindings(values: &DebugBindings) -> Result<DebugBindings> {
+            values
+                .0
+                .try_copy_with("Cannot copy snapshot bindings", |k, v| {
+                    Ok((text(k)?, text(v)?))
+                })
+                .map(DebugBindings)
+        }
+        Ok(Self {
+            engine: text(&self.engine)?,
+            fiber: text(&self.fiber)?,
+            state: text(&self.state)?,
+            event: DebugEvent {
+                operation: text(&self.event.operation)?,
+                procedure: text(&self.event.procedure)?,
+                source: self.event.source.clone(),
+                ..self.event
+            },
+            frames: items(&self.frames, |frame| {
+                Ok(DebugFrame {
+                    procedure: text(&frame.procedure)?,
+                    source: frame.source.clone(),
+                    environments: items(&frame.environments, bindings)?,
+                    operands: items(&frame.operands, |s| text(s))?,
+                    ..*frame
+                })
+            })?,
+            globals: bindings(&self.globals)?,
+            scheduled_procedure: text(&self.scheduled_procedure)?,
+            arguments: items(&self.arguments, |s| text(s))?,
+            failure: text(&self.failure)?,
+            pending: text(&self.pending)?,
+            ..*self
+        })
+    }
 }
 #[derive(Clone, Debug, Default)]
 pub struct Debugger {
@@ -545,7 +687,7 @@ impl Vm {
         env: &Value,
         captured: &mut usize,
         truncated: &mut bool,
-    ) -> Option<Vec<BTreeMap<String, String>>> {
+    ) -> Option<Vec<DebugBindings>> {
         let mut result = Vec::new();
         let mut current = Some(env.clone());
         for _ in 0..16 {
@@ -558,17 +700,19 @@ impl Vm {
             let Ok(Object::Env { parent, bindings }) = self.heap.get(&env) else {
                 break;
             };
-            let mut locals = BTreeMap::new();
+            let mut locals = DebugBindings::new();
             for (slot, (name, value)) in bindings.iter().enumerate() {
                 if slot >= 128 || *captured >= 2048 {
                     *truncated = true;
                     break;
                 }
                 *captured += 1;
-                locals.insert(
-                    snapshot_text(self.debug_local_name(name))?,
-                    self.snapshot_binding_preview(value.as_ref())?,
-                );
+                locals
+                    .try_insert(
+                        snapshot_text(self.debug_local_name(name))?,
+                        self.snapshot_binding_preview(value.as_ref())?,
+                    )
+                    .ok()?;
             }
             result.try_reserve(1).ok()?;
             result.push(locals);
@@ -661,10 +805,12 @@ impl Vm {
                     *truncated = true;
                     break;
                 }
-                globals.insert(
-                    snapshot_text(name)?,
-                    self.snapshot_binding_preview(value.as_ref())?,
-                );
+                globals
+                    .try_insert(
+                        snapshot_text(name)?,
+                        self.snapshot_binding_preview(value.as_ref())?,
+                    )
+                    .ok()?;
             }
         }
         for (name, binding) in self.realm.interaction_imports() {
@@ -679,7 +825,9 @@ impl Vm {
                     self.standard_procedure(&binding.canonical)
                 };
                 if let Ok(value) = value {
-                    globals.insert(snapshot_text(name)?, rendering::preview(self, &value)?);
+                    globals
+                        .try_insert(snapshot_text(name)?, rendering::preview(self, &value)?)
+                        .ok()?;
                 }
             }
         }
@@ -799,7 +947,7 @@ impl Vm {
             state: snapshot_field(snapshot_text(state), &mut truncated),
             event,
             frames: Vec::new(),
-            globals: BTreeMap::new(),
+            globals: DebugBindings::new(),
             scheduled_procedure: snapshot_field(
                 scheduled.as_ref().map_or_else(
                     || snapshot_text("none"),

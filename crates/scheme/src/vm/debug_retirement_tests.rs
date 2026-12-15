@@ -35,18 +35,22 @@ fn units(retired: &RetiredDebug) -> usize {
         })
 }
 fn wide_snapshot(vm: &Vm, width: usize) -> Box<DebugSnapshot> {
-    use alloc::{collections::BTreeMap, format, string::ToString};
+    use crate::DebugBindings;
+    use alloc::{format, string::ToString};
     let mut snapshot = vm.debug_snapshot(None);
     snapshot.frames.clear();
-    let bindings: BTreeMap<_, _> = (0..width)
-        .map(|i| (format!("key{i}"), format!("value{i}")))
-        .collect();
+    let mut bindings = DebugBindings::new();
+    for i in 0..width {
+        bindings
+            .try_insert(format!("key{i}"), format!("value{i}"))
+            .unwrap();
+    }
     snapshot.frames.push(super::super::DebugFrame {
         index: 0,
         pc: 0,
         procedure: "old".to_string(),
         source: snapshot.event.source.clone(),
-        environments: vec![bindings.clone(), BTreeMap::new()],
+        environments: vec![bindings.clone(), DebugBindings::new()],
         operands: vec!["old-operand".to_string(); width],
     });
     snapshot.frames.push(super::super::DebugFrame {
@@ -54,7 +58,7 @@ fn wide_snapshot(vm: &Vm, width: usize) -> Box<DebugSnapshot> {
         pc: 1,
         procedure: "empty".to_string(),
         source: snapshot.event.source.clone(),
-        environments: vec![BTreeMap::new(); width],
+        environments: vec![DebugBindings::new(); width],
         operands: vec![],
     });
     snapshot.globals = bindings;

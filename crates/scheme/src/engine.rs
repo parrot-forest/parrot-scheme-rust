@@ -664,22 +664,29 @@ impl Interaction {
     }
     pub fn snapshot(&self) -> Result<crate::DebugSnapshot> {
         let state = self.access()?;
-        let mut snapshot = state
-            .vm
-            .debugger
-            .failure_snapshot()
-            .cloned()
-            .unwrap_or_else(|| {
-                state.vm.debug_snapshot(
-                    state
-                        .outcome
-                        .as_ref()
-                        .and_then(|result| result.as_ref().err()),
-                )
-            });
-        if state.vm.debugger.failure_snapshot().is_none() {
-            snapshot.state = alloc::format!("{:?}", state.state).to_uppercase();
+        if let Some(snapshot) = state.vm.debugger.failure_snapshot() {
+            return snapshot.try_clone();
         }
+        let mut snapshot = state.vm.debug_snapshot(
+            state
+                .outcome
+                .as_ref()
+                .and_then(|result| result.as_ref().err()),
+        );
+        let name = match state.state {
+            FiberState::Ready => "READY",
+            FiberState::Running => "RUNNING",
+            FiberState::Waiting => "WAITING",
+            FiberState::Succeeded => "SUCCEEDED",
+            FiberState::Failed => "FAILED",
+            FiberState::Cancelled => "CANCELLED",
+        };
+        snapshot.state.clear();
+        snapshot
+            .state
+            .try_reserve_exact(name.len())
+            .map_err(|_| Error::allocation_failed("Cannot copy snapshot state"))?;
+        snapshot.state.push_str(name);
         Ok(snapshot)
     }
     pub fn inspect(&self, name: &str, frame: usize) -> Result<String> {

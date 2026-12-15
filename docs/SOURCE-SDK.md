@@ -2,6 +2,47 @@
 
 源码包内的中文 R6RS 手册位于 `docs/R6RS-LANGUAGE-REFERENCE.md`。声明索引、标准库用例、多库版本选择和端口示例均可离线查阅。先在包根目录运行 `cargo build --offline --locked --release --workspace`，再执行手册中的多库示例。使用自定义 `CARGO_TARGET_DIR` 时，按实际输出目录替换命令中的 `./target`。
 
+## 0.3.0 开发版调试快照迁移
+
+`DebugSnapshot::globals` 的类型由 `BTreeMap<String, String>` 改为 `DebugBindings`，`DebugFrame::environments` 改为 `Vec<DebugBindings>`。Scheme 代码不受影响。宿主若显式标注旧类型，需要修改签名并重新编译。
+
+`get` 处理可能缺失的键。索引只适用于已知存在的键，缺失时仍会 panic。`keys`、`values`、`iter`、借用和消费式遍历均按键升序。插入请用 `try_insert(key, value)?`，返回原值或 `None`。扩容失败时原表保持不变。构造参数字符串的开销由调用者承担。
+
+`Vm::debug_snapshot` 在捕获不完整时置位 `truncated`。低内存下用 `DebugSnapshot::try_clone()` 复制已捕获的内容，复制失败会返回 `ErrorKind::Resource`，释放内存后可重试。普通 `Clone` 不提供此保证。`Fiber::snapshot()` 复制历史失败记录时同样可以返回资源错误。
+
+```rust
+use parrot_scheme_rust::{DebugBindings, Result, Vm};
+
+fn main() -> Result<()> {
+    let mut vm = Vm::default();
+    vm.eval("(define answer 42)")?;
+    vm.start("(+ answer 1)")?;
+    let snapshot = vm.debug_snapshot(None);
+    let globals: &DebugBindings = &snapshot.globals;
+    assert_eq!(globals["answer"], "42");
+    assert!(globals.contains_key("answer"));
+    assert_eq!(globals.get("missing"), None);
+    for frame in &snapshot.frames {
+        let locals: &[DebugBindings] = &frame.environments;
+        for scope in locals {
+            for (name, value) in scope {
+                assert_eq!(scope.get(name), Some(value));
+            }
+        }
+    }
+    let mut copy = snapshot.try_clone()?;
+    copy.globals.clear();
+    copy.globals.try_insert("z".into(), "1".into())?;
+    copy.globals.try_insert("a".into(), "2".into())?;
+    let mut ordered = copy.globals.into_iter();
+    assert_eq!(ordered.next().unwrap().0, "a");
+    assert_eq!(ordered.next().unwrap().0, "z");
+    assert_eq!(ordered.next(), None);
+    assert_eq!(globals["answer"], "42");
+    Ok(())
+}
+```
+
 ## 从 0.2 迁移源码位置句柄
 
 0.3.0 将 `SourceSpan::source` 改为 `Option<SourceRevision>`，`SourceText::identity()` 返回 `&SourceRevision`。读取名称、摘要、行和切片的代码可继续使用原表达式。显式声明 `Arc<SourceIdentity>` 的宿主改用 `SourceRevision`，构造修订时用 `SourceRevision::try_new(identity)?` 处理内存不足。

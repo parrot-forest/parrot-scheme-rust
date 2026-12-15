@@ -384,8 +384,8 @@ pub use source::{
 pub use source_name::SourceName;
 pub use values::{Root, ValueKind};
 pub use vm::{
-    DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger, Evaluation, Limits,
-    RunState, Statistics, Submission, Vm,
+    DebugBindings, DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger,
+    Evaluation, Limits, RunState, Statistics, Submission, Vm,
 };
 
 /// 与导入解析器共用的标准库导出声明，返回只读静态名称。

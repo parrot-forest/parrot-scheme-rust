@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T10:32:06.316023+00:00",
-  "scope_change": "完成 .781 计时，新增 .782 和 .1325，更新 .1323，无删除。",
-  "headline": "原地填充 360 次计时，提交前取消最长 171.867 微秒",
-  "current_task_id": "T04-03",
-  "current_detail": "三种容器、三种长度各测 20 轮提交和取消。262144 元素向量最终调用中位数 2.304 毫秒，最长 2.319 毫秒。GC 后减少 262408 字节，9 类错误记录全部拒绝。最终写入期间的取消另验。新 SDK 确定采用 DebugBindings，核对显式类型迁移、查询和有序遍历。",
+  "updated": "2026-12-15T10:57:28.642480+00:00",
+  "scope_change": "完成 .1319 和 .1325，新增 .1328，更新 .1323 等关联项，无删除。",
+  "headline": "0.3.0 开发版采用 DebugBindings，7567 项逐名通过",
+  "current_task_id": "T04-04",
+  "current_detail": "标准 4123 项，无默认特性 3444 项，均无缺失。绑定表与历史复制恢复 728 次拒绝，指南中的独立宿主示例通过两种配置。显式 BTreeMap 字段须迁移。新源码的 JVM 差分、离线 SDK、跨平台与长稳独立验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,72 @@
     }
   ],
   "batches": [
+    {
+      "id": "debug-bindings-sdk-20261215-r01",
+      "title": "0.3.0 开发版采用 DebugBindings，7567 项逐名通过",
+      "detail": "标准 4123 项，无默认特性 3444 项，均无缺失。绑定表与历史复制恢复 728 次拒绝，指南中的独立宿主示例通过两种配置。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/debug-bindings-sdk-20261215-r01/report.json",
+      "sha256": "505ad4d8eaa182a558f691809108ec5cafd35fb9df1a1a53986012599d47b74b"
+    },
+    {
+      "id": "publication-fill-preflight-20261215-r01",
+      "title": "原地填充版堆发布复验通过，1052 次拒绝可恢复",
+      "detail": "每配置 29 种对象、256 处发布、98 个用例和 11 个专项。32 个位置的源码行号变化已逐项核对，拒绝两次未知摘要。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/publication-fill-preflight-20261215-r01/report.json",
+      "sha256": "61f00967ae9f79d6f6d2f1c29e04f6daf8459b34c1bf326bd52db4adbbdf8782"
+    },
+    {
+      "id": "sdk-allocation-fill-preflight-20261215-r01",
+      "title": "原地填充版 SDK 的 82733 条调用逐行一致",
+      "detail": "标准 43150 条，无默认特性 39583 条，34 个定位检查通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-fill-preflight-20261215-r01/report.json",
+      "sha256": "ae5048f555b29402282d3b643a8cc9b9b28b6cd77c28cda21190b23065ee7513"
+    },
+    {
+      "id": "release-fill-preflight-20261215-r01-delivery",
+      "title": "原地填充版四包通过严格校验，19 份收据已核对",
+      "detail": "SDK 逐名重放 7567 项，CLI 1400 项，输入验收 12 项。ARM64 仿真 8007 项、RK3576 仿真 1380 项、M7 三份固件重放通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-fill-preflight-20261215-r01-delivery/report.json",
+      "sha256": "ff2f40e40fbf6926058c95aa953715a8a80efe9517befde77300ae9517875735"
+    },
+    {
+      "id": "sdk-soak-debug-snapshot-text-20261215-r01",
+      "title": "快照头部版 SDK 完成两小时长稳，51091 轮、931678 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 51191 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-debug-snapshot-text-20261215-r01/report.json",
+      "sha256": "de1f414be07d49018ab5971a177b99e4ac8e5850234f0da28efd663642d4e009"
+    },
     {
       "id": "fill-timing-20261215-r01",
       "title": "原地填充 360 次计时，提交前取消最长 171.867 微秒",
@@ -149559,7 +149625,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T10:32:06.316023+00:00",
+    "verified_at": "2026-12-15T10:57:28.642480+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

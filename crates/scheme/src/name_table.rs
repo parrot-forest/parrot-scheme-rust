@@ -36,6 +36,16 @@ impl<V> NameTable<V> {
         self.len == 0
     }
 
+    pub(crate) fn pop_last(&mut self) -> Option<Entry<V>> {
+        let page = self.pages.last_mut()?;
+        let entry = page.pop()?;
+        if page.is_empty() {
+            self.pages.pop();
+        }
+        self.len -= 1;
+        Some(entry)
+    }
+
     fn page(&self, key: &str) -> usize {
         self.pages
             .partition_point(|p| p.last().unwrap().0.as_str() < key)

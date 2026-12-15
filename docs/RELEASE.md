@@ -134,6 +134,12 @@ GC管理对象的物理释放延后。若宿主依赖原错误返回前完成回
 
 ## 0.3.0 宿主 API 迁移
 
+### 调试绑定表
+
+开发版将调试快照的全局和局部绑定改为 `DebugBindings`，保留按名索引、查询与有序遍历。显式使用 `BTreeMap<String, String>` 的宿主须迁移字段类型。内存受限时请使用 `try_insert` 和 `DebugSnapshot::try_clone`。历史快照复制失败会返回资源错误。[迁移示例](SOURCE-SDK.md)
+
+### 源码与宿主接口
+
 `EngineConfig.filesystem` 及 `OsFileSystem::in_directory` 的返回值使用 `FileSystemHandle`。宿主配置中的 `Some(Arc::new(driver))` 改为 `Some(Arc::new(driver).into())`；转换与克隆均不分配。`Vm::set_filesystem` 仍接受原来的 `Option<Arc<dyn FileSystem>>`，内建句柄使用新增 `Vm::set_filesystem_handle`。内建共享块和绝对目录缓冲区申请失败可恢复；目录入口返回无额外堆分配的 `io::ErrorKind::OutOfMemory`。相对目录可用 `OsFileSystem::in_directory_from(absolute_base, relative)` 或 `EngineConfig::with_working_directory_from`，以显式基准避免标准库 CWD 分配。兼容入口查询 CWD 仍使用标准库，不能据此宣称操作系统路径处理全域 OOM 安全。
 
 新增 `ThreadInterrupt::try_current()` 和 `try_new()`：首次共享状态分配拒绝时返回 `Resource`。需要内存失败恢复的宿主应使用这两个入口；`current()` 与 `Default` 保留为可能 panic 的兼容包装。普通 VM 中断查询与宿主中断记录无需初始化堆上的共享状态。

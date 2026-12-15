@@ -156,7 +156,9 @@ mod snapshot;
 #[cfg(test)]
 mod strip_retire_tests;
 use core::{num::NonZeroUsize, task::Poll};
-pub use debug::{DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger};
+pub use debug::{
+    DebugBindings, DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger,
+};
 
 /// 按步读取一次提交。宿主持有此对象时独占 VM，丢弃对象即可放弃尚未编译的输入。
 #[must_use]

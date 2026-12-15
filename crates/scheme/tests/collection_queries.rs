@@ -132,6 +132,97 @@ fn collection_queries_preserve_names_after_each_allocation_denial() {
     };
     assert_eq!(output.values, ["#t"]);
     verify_snapshot_text();
+    verify_debug_bindings();
+    verify_snapshot_copy();
+}
+
+fn verify_snapshot_copy() {
+    let mut vm = Vm::default();
+    vm.start("(+ 11 31)").unwrap();
+    let mut saved = vm.debug_snapshot(None);
+    assert!(!saved.frames.is_empty());
+    saved.globals.clear();
+    for i in 0..40 {
+        saved
+            .globals
+            .try_insert(format!("n{i:02}"), format!("v{i}"))
+            .unwrap();
+    }
+    saved.frames[0].environments.push(saved.globals.clone());
+    saved.frames[0].operands.push("[#t]".into());
+    saved.arguments.push("11".into());
+    saved.failure = "测试错误".into();
+    let expected = format!("{saved:?}");
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    PERSISTENT.store(false, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let copy = saved.try_clone();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(count > 160);
+    assert_eq!(format!("{:?}", copy.unwrap()), expected);
+    for persistent in [false, true] {
+        for i in 1..=count {
+            PERSISTENT.store(persistent, Ordering::Relaxed);
+            FAILED_BYTES.store(0, Ordering::Relaxed);
+            PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+            DENY_PRINT_ALLOCATION.store(i, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let copy = saved.try_clone();
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(copy.unwrap_err().kind, ErrorKind::Resource);
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert_eq!(format!("{saved:?}"), expected);
+            assert_eq!(format!("{:?}", saved.try_clone().unwrap()), expected);
+        }
+    }
+    println!("copy_denials={}", 2 * count);
+}
+
+fn verify_debug_bindings() {
+    use parrot_scheme_rust::DebugBindings;
+    let mut bindings = DebugBindings::new();
+    for n in 0..32 {
+        bindings
+            .try_insert(format!("k{n:02}"), format!("v{n}"))
+            .unwrap();
+    }
+    assert_eq!(
+        bindings
+            .try_insert("k03".into(), "replacement".into())
+            .unwrap()
+            .as_deref(),
+        Some("v3")
+    );
+    assert_eq!(bindings.len(), 32);
+    assert_eq!(bindings["k03"], "replacement");
+    let expected = bindings.clone();
+    for persistent in [false, true] {
+        let key = "k03a".to_owned();
+        let value = "added".to_owned();
+        PERSISTENT.store(persistent, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = bindings.try_insert(key, value);
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert_eq!(bindings, expected);
+    }
+    bindings.try_insert("k03a".into(), "added".into()).unwrap();
+    assert_eq!(bindings.keys().nth(4).unwrap(), "k03a");
+    assert_eq!(bindings.values().nth(4).unwrap(), "added");
+    let owned: Vec<_> = bindings.clone().into_iter().collect();
+    assert_eq!(owned.len(), 33);
+    assert!(owned.windows(2).all(|pair| pair[0].0 < pair[1].0));
+    for (name, value) in &bindings {
+        assert_eq!(bindings.get(name), Some(value));
+    }
+    println!("binding_denials=2");
 }
 
 fn verify_snapshot_text() {
