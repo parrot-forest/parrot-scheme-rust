@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T19:19:27.646665+00:00",
-  "scope_change": "新增 .1357 和 .1358，更新 .1356 和 .1767。删除 0 项。",
-  "headline": "调试绑定分页 88 次拒绝恢复，堆分配复核 1052 条",
-  "current_task_id": "T04-04",
-  "current_detail": "空表到 1024 个中文键，覆盖目录扩容、拆页两侧、替换、查找与有序迭代。两种配置各 15 个场景，拒绝后原表不变且可原位重试。长符号版 4236 秒、33524 轮、611957 次求值。诊断偏移版继续四包重建。",
+  "updated": "2026-12-15T19:31:09.753698+00:00",
+  "scope_change": "更新 .1767、.1768，新增 3 步，删除 0 项。",
+  "headline": "原有 1380 项共享程序一致，新增独立语义检查 142 项",
+  "current_task_id": "T06-04",
+  "current_detail": "当前 JVM 1450 个方法、4638 条迁移断言全部通过。独立检查覆盖 and、or 和 28 个组合访问器，18 项逻辑、28 项取值、96 项逐层错误检查均与两端结果一致。长符号版已运行 4963 秒、38443 轮、701484 次求值。诊断偏移版继续四包重建和独立验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "r6rs-logic-pairs-diagnostic-offset-20261216-r01",
+      "title": "原有 1380 项共享程序一致，新增独立语义检查 142 项",
+      "detail": "当前 JVM 1450 个方法、4638 条迁移断言全部通过。独立检查覆盖 and、or 和 28 个组合访问器，18 项逻辑、28 项取值、96 项逐层错误检查均与两端结果一致。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/r6rs-logic-pairs-diagnostic-offset-20261216-r01/report.json",
+      "sha256": "313346a351b3487e2ba1c9c4d865b2a3ccdcfaa18effdb11a30c14747b5e908b"
+    },
     {
       "id": "diagnostic-offset-20261216-r01-binding-pages",
       "title": "调试绑定分页 88 次拒绝恢复，堆分配复核 1052 条",
@@ -150267,7 +150280,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T19:19:27.646665+00:00",
+    "verified_at": "2026-12-15T19:31:09.753698+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
