@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T15:12:42.997414+00:00",
-  "scope_change": "新增 .800，关闭 .794 和 .795，更新 .782。主任务无增删和状态变化。",
-  "headline": "正式缓冲区分片核验通过 7583 项、72 个边界组合和 160 条完整耗时记录",
-  "current_task_id": "T04-03",
-  "current_detail": "字符串和字节向量每片最多写 256 个元素。工作区 4131 和 3452 项均无缺失。262144 个元素每次调度 256 个单位时，宿主调用中位数 10，指令数 1024。后续独立核对 JVM 共享程序、四包、长稳及其他同步操作。",
+  "updated": "2026-12-15T15:49:23.100875+00:00",
+  "scope_change": "关闭 T06-04.1760，更新 .1757 和 .1761。主任务无增删和状态变化。",
+  "headline": "缓冲区分片版 19 份收据、四包重建和升级回滚通过",
+  "current_task_id": "T06-04",
+  "current_detail": "SDK 7583 项逐名核对，CLI 1400 项，ARM64 8023 项，RK3576 仿真 1380 项，M7 仿真 14、1、1407 项。安装与回滚 32 项。本版和前版分别继续独立长稳，实板与正式签名未验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,61 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-scalar-fill-20261215-r01-delivery",
+      "title": "缓冲区分片版 19 份收据、四包重建和升级回滚通过",
+      "detail": "SDK 7583 项逐名核对，CLI 1400 项，ARM64 8023 项，RK3576 仿真 1380 项，M7 仿真 14、1、1407 项。安装与回滚 32 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-scalar-fill-20261215-r01-delivery/report.json",
+      "sha256": "8e5cb4c9ce8b6e697143c81f8b6c29cfa47f8e54e9bb6d00299ff9e5f40e5c03"
+    },
+    {
+      "id": "sdk-allocation-scalar-fill-20261215-r01",
+      "title": "分片版 SDK 同源核验 83332 条调用，8 次宿主导出拒绝可恢复",
+      "detail": "标准 43450 条、无默认 39882 条与解包 SDK 逐行相同，40 个定位检查通过。暂停中分别拒绝 4100 字节的 UTF-8 输出与 1025 字节的字节向量输出。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-scalar-fill-20261215-r01/report.json",
+      "sha256": "dcf6aba537973189f96c398bcd59f86633c9a3b62daf33889d8e94836fe1166b"
+    },
+    {
+      "id": "publication-scalar-fill-20261215-r01",
+      "title": "缓冲区分片版 14 个堆专项位置已逐项核验",
+      "detail": "标准和无默认特性各 11 项专项全部通过。每套 256 个位置，199 处直接定位、22 处委托、21 处生成、14 处专项。核对 1052 条拒绝记录及插桩前后来源。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/publication-scalar-fill-20261215-r01/report.json",
+      "sha256": "a5427206b13772f0e37d1d54b4caa2f45a8b7d943038fc0ff585742c158f7518"
+    },
+    {
+      "id": "release-scalar-fill-20261215-r01-rollout",
+      "title": "缓冲区分片版通过 1380 个共享程序、4638 条迁移断言和 13 份收据核对",
+      "detail": "逐项对照 1450 个方法，标准索引两次相同。安装与回滚 32 项，M7 仿真 14、1、1407 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-scalar-fill-20261215-r01-rollout/report.json",
+      "sha256": "bd7281baf8d4826e393c0b47001842f23f817f4ef14b04cb2d0bc0efc50c9d77"
+    },
     {
       "id": "workspace-scalar-fill-20261215-r01",
       "title": "正式缓冲区分片核验通过 7583 项、72 个边界组合和 160 条完整耗时记录",
@@ -149960,7 +150015,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T15:12:42.997414+00:00",
+    "verified_at": "2026-12-15T15:49:23.100875+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
