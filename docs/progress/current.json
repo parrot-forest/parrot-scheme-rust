@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T08:19:32.016537+00:00",
-  "scope_change": "关闭 .1315，更新 .1307、.1316，新增 .1317 至 .1320 和 .1727 至 .1733。删除 0。",
-  "headline": "调试事件与快照头部通过 116 次分配拒绝，7563 项全量回归通过",
-  "current_task_id": "T04-04",
-  "current_detail": "两种配置合计 20 次事件错误返回、8 次兼容接口位置保留、88 次快照头部截断恢复。标准 4121 项、无默认 3442 项逐名通过，1380 个共享程序一致。新增 try_debug_event() 和 debug_snapshot_header()。保留现有快照结构与取值方式，继续核查环境绑定表和历史快照复制。",
+  "updated": "2026-12-15T08:34:37.204937+00:00",
+  "scope_change": "关闭 .1728，验证 .1733，刷新 .1725、.1730 与 .1731，删除 0。",
+  "headline": "快照头部版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+  "current_task_id": "T06-04",
+  "current_detail": "464 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。M7 仿真 14、1 和 1407 项通过。三份固件归档重放另验。ARM64 与 SDK 继续核对。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-debug-snapshot-text-20261215-r01-rollout",
+      "title": "快照头部版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+      "detail": "464 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-debug-snapshot-text-20261215-r01-rollout/report.json",
+      "sha256": "1e6c066d0eb5dc80da3d85c1ee3f874fc8929be68457a1a8fb42e8ae75858840"
+    },
+    {
+      "id": "standard-index-debug-snapshot-text-20261215-r01",
+      "title": "快照头部版完成 4638 条迁移断言与两次 R6RS 索引导出",
+      "detail": "全部 1450 个方法的 4638 条断言通过。标准索引关联 748 个声明、493 项义务、1220 个测试和 4 个独立探针，共 8426 条关联。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/standard-index-debug-snapshot-text-20261215-r01/report.json",
+      "sha256": "ba0f308f248415dddfd3b3ecf1c874e8d4ad9946d04110d6340e5534ec3ad100"
+    },
+    {
+      "id": "sdk-soak-debug-inspect-20261215-r01",
+      "title": "查看器版 SDK 完成两小时长稳，53453 轮、974669 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 53553 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-debug-inspect-20261215-r01/report.json",
+      "sha256": "c10df9885820de732e4c107e81b25b33c56f4970d33ee3f1101dcd0547949a02"
+    },
     {
       "id": "workspace-debug-snapshot-text-20261215-r01",
       "title": "调试事件与快照头部通过 116 次分配拒绝，7563 项全量回归通过",
@@ -149411,7 +149450,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T08:19:32.016537+00:00",
+    "verified_at": "2026-12-15T08:34:37.204937+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
