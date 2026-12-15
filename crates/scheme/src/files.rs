@@ -6,7 +6,7 @@ use crate::{
 };
 #[cfg(feature = "std")]
 use alloc::string::ToString;
-use alloc::{boxed::Box, collections::BTreeMap, string::String, sync::Arc, vec, vec::Vec};
+use alloc::{boxed::Box, collections::VecDeque, string::String, sync::Arc, vec, vec::Vec};
 use num_traits::ToPrimitive;
 
 #[derive(Clone, Copy, Debug)]
@@ -189,17 +189,68 @@ impl FileHandle for std::fs::File {
             .map_err(os_error)
     }
     fn close(self: Box<Self>) -> FileResult<()> {
-        #[cfg(unix)]
-        {
-            use std::os::fd::IntoRawFd;
-            // 所有权已经移出File；即使close被信号中断也不重试，避免关闭复用的描述符。
-            nix::unistd::close((*self).into_raw_fd())
-                .map_err(|cause| os_error(std::io::Error::from_raw_os_error(cause as i32)))
-        }
-        #[cfg(not(unix))]
-        {
-            drop(self);
-            Ok(())
+        close_os_file(*self)
+    }
+}
+#[cfg(feature = "std")]
+fn close_os_file(file: std::fs::File) -> FileResult<()> {
+    #[cfg(unix)]
+    {
+        use std::os::fd::IntoRawFd;
+        // 所有权已经移出File；即使close被信号中断也不重试，避免关闭复用的描述符。
+        nix::unistd::close(file.into_raw_fd())
+            .map_err(|cause| os_error(std::io::Error::from_raw_os_error(cause as i32)))
+    }
+    #[cfg(not(unix))]
+    {
+        drop(file);
+        Ok(())
+    }
+}
+
+// 在可能创建或截断文件的系统调用之前预留句柄空间。
+#[cfg(feature = "std")]
+struct FileSlot(Option<std::fs::File>);
+#[cfg(feature = "std")]
+impl FileSlot {
+    fn reserve() -> Result<Box<Self>> {
+        <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self(None))
+            .map_err(|_| Error::allocation_failed("File handle allocation failed"))
+    }
+    fn file(&mut self) -> &mut std::fs::File {
+        self.0.as_mut().expect("opened file slot")
+    }
+}
+#[cfg(feature = "std")]
+impl FileHandle for FileSlot {
+    fn read(&mut self, data: &mut [u8]) -> FileResult<usize> {
+        self.file().read(data)
+    }
+    fn write(&mut self, data: &[u8]) -> FileResult<usize> {
+        self.file().write(data)
+    }
+    fn position(&mut self) -> FileResult<u64> {
+        self.file().position()
+    }
+    fn seek(&mut self, position: u64) -> FileResult<()> {
+        self.file().seek(position)
+    }
+    fn close(self: Box<Self>) -> FileResult<()> {
+        close_os_file(self.0.expect("opened file slot"))
+    }
+}
+impl FileSystemHandle {
+    fn open_for_vm(
+        &self,
+        filename: &str,
+        options: FileOptions,
+    ) -> Result<FileResult<Box<dyn FileHandle>>> {
+        match &self.0 {
+            FileSystemBackend::Host(host) => Ok(host.open(filename, options)),
+            #[cfg(feature = "std")]
+            FileSystemBackend::Os(os) => {
+                Ok(os.open_reserved(filename, options, FileSlot::reserve()?))
+            }
         }
     }
 }
@@ -250,8 +301,13 @@ impl FileSystem for OsFileSystem {
     }
 }
 #[cfg(feature = "std")]
-impl FileSystem for DirectoryFiles {
-    fn open(&self, filename: &str, options: FileOptions) -> FileResult<Box<dyn FileHandle>> {
+impl DirectoryFiles {
+    fn open_reserved(
+        &self,
+        filename: &str,
+        options: FileOptions,
+        mut slot: Box<FileSlot>,
+    ) -> FileResult<Box<dyn FileHandle>> {
         if filename.ends_with(std::path::is_separator) {
             use std::io::ErrorKind;
             let kind = if !self.lookup_path(filename).map_err(Self::path_error)? {
@@ -275,17 +331,22 @@ impl FileSystem for DirectoryFiles {
                 }
             }
         }
-        flags
-            .open(self.resolve(filename))
-            .map_err(Self::path_error)
-            .and_then(|f| {
-                <Box<_> as fallible_collections::FallibleBox<_>>::try_new(f)
-                    .map(|handle| handle as Box<dyn FileHandle>)
-                    .map_err(|_| FileError {
-                        kind: FileErrorKind::Read,
-                        message: "File handle allocation failed".into(),
-                    })
-            })
+        slot.0 = Some(
+            flags
+                .open(self.resolve(filename))
+                .map_err(Self::path_error)?,
+        );
+        Ok(slot)
+    }
+}
+#[cfg(feature = "std")]
+impl FileSystem for DirectoryFiles {
+    fn open(&self, filename: &str, options: FileOptions) -> FileResult<Box<dyn FileHandle>> {
+        let slot = FileSlot::reserve().map_err(|e| FileError {
+            kind: FileErrorKind::Read,
+            message: e.message,
+        })?;
+        self.open_reserved(filename, options, slot)
     }
     fn exists(&self, filename: &str) -> FileResult<bool> {
         match self.lookup_path(filename) {
@@ -342,7 +403,8 @@ struct Opening {
 #[cfg_attr(not(feature = "std"), derive(Default))]
 pub(crate) struct Session {
     pub filesystem: Option<FileSystemHandle>,
-    handles: BTreeMap<usize, Entry>,
+    // 句柄编号单调递增。先预留再打开文件，按编号顺序关闭。
+    handles: VecDeque<(usize, Entry)>,
     opening: Option<Opening>,
     serial: usize,
     root_cursor: Option<FileRoots>,
@@ -366,7 +428,7 @@ impl Session {
             .map_err(|_| Error::allocation_failed("File system session allocation failed"))?;
         Ok(Self {
             filesystem: Some(filesystem),
-            handles: BTreeMap::new(),
+            handles: VecDeque::new(),
             opening: None,
             serial: 0,
             root_cursor: None,
@@ -377,16 +439,36 @@ impl Session {
         Ok(Self::default())
     }
 
+    fn handle_index(&self, id: usize) -> Option<usize> {
+        self.handles.binary_search_by_key(&id, |(key, _)| *key).ok()
+    }
+    fn handle_mut(&mut self, id: usize) -> Option<&mut Entry> {
+        let index = self.handle_index(id)?;
+        Some(&mut self.handles[index].1)
+    }
+    fn publish_handle(&mut self, id: usize, entry: Entry) {
+        debug_assert!(self.handles.len() < self.handles.capacity());
+        debug_assert!(self.handles.back().is_none_or(|(key, _)| *key < id));
+        self.root_cursor = None;
+        self.handles.push_back((id, entry));
+    }
+    #[cfg(test)]
     fn insert_handle(&mut self, id: usize, entry: Entry) {
         self.root_cursor = None;
-        self.handles.insert(id, entry);
+        if let Some(index) = self.handle_index(id) {
+            self.handles[index].1 = entry;
+        } else {
+            self.handles.try_reserve(1).unwrap();
+            self.publish_handle(id, entry);
+        }
     }
     fn remove_handle(&mut self, id: usize) -> Option<Entry> {
         if self.opening.as_ref().is_some_and(|open| open.id == id) {
             self.opening = None;
         }
         self.root_cursor = None;
-        self.handles.remove(&id)
+        let index = self.handle_index(id)?;
+        self.handles.remove(index).map(|(_, entry)| entry)
     }
     // %open-file 先取得句柄，再设置缓冲模式和可选转码器。最后一步成功后才交付。
     pub(crate) fn finish_port(&mut self, id: Option<usize>, transcoded: bool) {
@@ -403,16 +485,15 @@ impl Session {
     }
     fn associate(&mut self, id: usize, port: Value) -> Result<()> {
         let entry = self
-            .handles
-            .get_mut(&id)
+            .handle_mut(id)
             .ok_or_else(|| assertion("Closed file handle"))?;
-        self.root_cursor = None;
         entry.port = port;
+        self.root_cursor = None;
         Ok(())
     }
     fn take_next(&mut self) -> Option<Entry> {
         self.root_cursor = None;
-        self.handles.pop_first().map(|(_, entry)| entry)
+        self.handles.pop_front().map(|(_, entry)| entry)
     }
     pub(crate) fn root_trace_valid(&self) -> bool {
         self.root_cursor
@@ -434,7 +515,6 @@ impl Session {
         out: &mut impl crate::gc_work::TraceSink<Value>,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<bool> {
-        use core::ops::Bound::{Excluded, Unbounded};
         let mut cursor = self
             .root_cursor
             .take()
@@ -453,15 +533,17 @@ impl Session {
             if cursor.complete {
                 return Ok(true);
             }
-            let bound = cursor.after.map_or(Unbounded, Excluded);
+            let start = cursor.after.map_or(0, |last| {
+                self.handles.partition_point(|(id, _)| *id <= last)
+            });
             let mut after = cursor.after;
             let mut visits = 0;
             // Seek by key; do not replay the prefix on every page. No handle
             // borrow or host callback is retained or invoked by the cursor.
-            for (&id, entry) in self.handles.range((bound, Unbounded)).take(64) {
+            for (id, entry) in self.handles.range(start..).take(64) {
                 out.push(entry.port.clone());
                 out.check()?;
-                after = Some(id);
+                after = Some(*id);
                 visits += 1;
             }
             if let Some(token) = cancellation {
@@ -711,12 +793,24 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 "File opening already in progress",
             ));
         }
-        let fs = vm.files.filesystem.as_ref().ok_or_else(unavailable)?;
+        let fs = vm
+            .files
+            .filesystem
+            .as_ref()
+            .ok_or_else(unavailable)?
+            .clone();
         let id = vm.files.serial;
         let next = id.checked_add(1).ok_or_else(|| {
             Error::try_message(ErrorKind::Resource, "File handle identity exhausted")
         })?;
-        let handle = match fs.open(&filename, options) {
+        vm.files
+            .handles
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("File handle table allocation failed"))?;
+        let returned = Action::return_values([vm.num(Number::Exact(
+            num_rational::BigRational::from_integer(id.into()),
+        ))?])?;
+        let handle = match fs.open_for_vm(&filename, options)? {
             Ok(handle) => handle,
             Err(e) => return failure(vm, name, args[0].clone(), e),
         };
@@ -726,7 +820,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             transcode: args[4] != Value::Boolean(false),
             ready: false,
         });
-        vm.files.insert_handle(
+        vm.files.publish_handle(
             id,
             Entry {
                 handle,
@@ -734,10 +828,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 output: options.output,
             },
         );
-        let id = vm.num(Number::Exact(num_rational::BigRational::from_integer(
-            id.into(),
-        )))?;
-        return Action::return_values([id]);
+        return Ok(returned);
     }
     let requested_port = if let Ok(Object::Port(port)) = vm.heap.get(&args[0]) {
         Some((
@@ -767,7 +858,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         vm.files.associate(id, args[1].clone())?;
         return Action::return_values([Value::Unspecified]);
     }
-    if !vm.files.handles.contains_key(&id) {
+    let Some(handle_index) = vm.files.handle_index(id) else {
         if let Some((port, _)) = requested_port {
             return crate::ports::io_failure(
                 vm,
@@ -782,7 +873,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
             );
         }
         return Err(Error::try_message(ErrorKind::Io, "Retired file handle"));
-    }
+    };
     let position = if name == "%file-seek" {
         let position = vm.number(&args[1])?.as_integer()?;
         if position.sign() == num_bigint::Sign::Minus {
@@ -791,13 +882,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         match position.to_u64().filter(|n| *n <= i64::MAX as u64) {
             Some(n) => n,
             None => {
-                let port = vm
-                    .files
-                    .handles
-                    .get(&id)
-                    .ok_or_else(|| assertion("Closed file handle"))?
-                    .port
-                    .clone();
+                let port = vm.files.handles[handle_index].1.port.clone();
                 return crate::ports::io_failure(
                     vm,
                     port,
@@ -821,11 +906,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         (0, 0)
     };
     vm.charge(count as u64)?;
-    let entry = vm
-        .files
-        .handles
-        .get_mut(&id)
-        .ok_or_else(|| assertion("Closed file handle"))?;
+    let entry = &mut vm.files.handles[handle_index].1;
     let mut staged = Vec::new();
     let result = match name {
         "%file-read" | "%file-write" => {
@@ -992,7 +1073,7 @@ mod root_cursor_tests {
     fn empty() -> Session {
         Session {
             filesystem: None,
-            handles: BTreeMap::new(),
+            handles: VecDeque::new(),
             opening: None,
             serial: 0,
             root_cursor: None,
@@ -1004,6 +1085,34 @@ mod root_cursor_tests {
             port: Value::Object(id),
             output: false,
         }
+    }
+    #[test]
+    fn file_handle_wraparound_preserves_sparse_lookup_removal_and_root_order() {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let mut session = empty();
+        for n in 0..128 {
+            session.insert_handle(n * 2, entry(n, &calls));
+        }
+        for _ in 0..100 {
+            session.take_next().unwrap();
+        }
+        for n in 128..228 {
+            session.insert_handle(n * 2, entry(n, &calls));
+        }
+        assert!(session.remove_handle(301).is_none());
+        assert_eq!(session.remove_handle(300).unwrap().port, Value::Object(150));
+        session.associate(302, Value::Object(500)).unwrap();
+        let mut roots = Vec::new();
+        session.trace_roots(&mut roots, None).unwrap();
+        let expected: Vec<_> = (100..228)
+            .filter(|n| *n != 150)
+            .map(|n| Value::Object(if n == 151 { 500 } else { n }))
+            .collect();
+        assert_eq!(roots, expected);
+        for value in expected {
+            assert_eq!(session.take_next().unwrap().port, value);
+        }
+        assert!(session.take_next().is_none());
     }
     #[test]
     fn sparse_file_roots_seek_by_key_and_never_touch_host_handles() {
