@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T04:11:16.336055+00:00",
-  "scope_change": "验证 T04-04.1302，新增 T06-04.1699 至 .1704，启动 .1699。删除 0。",
-  "headline": "宏输出修复通过双配置 7559 项及 1380 个共享程序",
+  "updated": "2026-12-15T04:28:14.246239+00:00",
+  "scope_change": "关闭 .1700，新增 .1705 并验证，刷新 .1697、.1702 与 .1703，拆分 .1303 为四组，删除 0。",
+  "headline": "宏输出修复版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
   "current_task_id": "T06-04",
-  "current_detail": "标准配置 4119、无默认特性 3440 项逐名通过，保留原有 7555 项。新增共享复用、多字节顺序、循环输入与重试两例，两套配置均已执行。更新后的 463 项来源单独进行迁移、标准索引和发行验收。实板、正式签名和完整标准符合性仍未满足。",
+  "current_detail": "463 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。M7 仿真 14、1 和 1407 项通过。固件归档重放、ARM64 与 SDK 独立核对。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-macro-export-20261215-r01-rollout",
+      "title": "宏输出修复版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+      "detail": "463 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-macro-export-20261215-r01-rollout/report.json",
+      "sha256": "54dbe97c65e4929a21e9f0923c00bcf34043d6dcbfb09fe2e9a52e50df448b0f"
+    },
+    {
+      "id": "standard-index-macro-export-20261215-r01",
+      "title": "宏输出修复版复核 4638 条迁移断言和 1224 个反向入口",
+      "detail": "1450 个方法，4638 条断言均有执行记录。两次索引结果一致，748 个声明、493 项义务、8426 条关联，1220 个测试与 4 个独立探针。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/standard-index-macro-export-20261215-r01/report.json",
+      "sha256": "6086aee059e13358a3f9d92eb98ba4d946401c0e85260f60739fe73f610f6a6d"
+    },
     {
       "id": "workspace-macro-export-20261215-r01",
       "title": "宏输出修复通过双配置 7559 项及 1380 个共享程序",
@@ -149079,7 +149105,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T04:11:16.336055+00:00",
+    "verified_at": "2026-12-15T04:28:14.246239+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
