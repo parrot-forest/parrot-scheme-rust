@@ -68,6 +68,19 @@
   ],
   "batches": [
     {
+      "id": "release-symbol-spelling-20261216-r02-delivery",
+      "title": "符号版 19 份收据及四包严格核验通过",
+      "detail": "安装和回滚 32 项、ARM64 8029 项、RK3576 仿真 1380 项、M7 仿真基础 14 项、低内存 1 项及完整 1407 项通过。CLI 归档 1400 项通过。固定 19 份收据后，四包逐个核对 SHA-256，清单摘要 544cbf79，保存点 20261215T165826Z-64530d6d。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-symbol-spelling-20261216-r02-delivery/report.json",
+      "sha256": "49337fe1fba1a015190329241a4624d2eee3b551cde7041b8ba9bcd58fb0cb2a"
+    },
+    {
       "id": "sdk-allocation-symbol-spelling-20261216-r02",
       "title": "符号版 SDK 的 83366 条调用记录逐行一致",
       "detail": "正式工作区与解包 SDK 的标准配置 43467 条、无默认特性配置 39899 条调用记录完全一致，46 个定位检查通过。16 个真实分配拒绝样本均能返回资源错误并在同一 VM 重试。SDK 离线重建逐字节一致。",
@@ -150086,7 +150099,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T16:49:59.129419+00:00",
+    "verified_at": "2026-12-15T17:00:35.888028+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
