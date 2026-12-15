@@ -13,7 +13,7 @@ pub(crate) struct ScalarEquality {
     phase: Phase,
 }
 
-pub(super) fn symbol_step(
+pub(crate) fn symbol_step(
     vm: &Vm,
     left: &Arc<str>,
     right: &Arc<str>,

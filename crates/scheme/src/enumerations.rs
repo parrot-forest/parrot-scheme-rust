@@ -5,6 +5,11 @@ use crate::{
     vm::Vm,
 };
 use alloc::vec::Vec;
+mod search;
+pub(crate) use search::Search;
+
+#[cfg(test)]
+mod search_tests;
 
 pub(crate) const NAMES: &[&str] = &[
     "make-enumeration",
@@ -67,29 +72,6 @@ fn member_buffer(vm: &Vm, size: usize) -> Result<Vec<bool>> {
         .try_reserve_exact(size)
         .map_err(|_| Error::allocation_failed("Enumeration member allocation failed"))?;
     Ok(members)
-}
-fn relation(vm: &Vm, first: &Value, second: &Value, equality: bool) -> Result<bool> {
-    let (left, a) = set(vm, first)?;
-    let (right, b) = set(vm, second)?;
-    if a.len() > b.len() || (equality && a.len() != b.len()) {
-        return Ok(false);
-    }
-    let names = symbols(vm, &left)?;
-    let other = symbols(vm, &right)?;
-    for (i, name) in names.iter().enumerate() {
-        vm.charge_work(1)?;
-        let j = if left == right {
-            i
-        } else if let Some(j) = find_symbol(vm, other, name)? {
-            j
-        } else {
-            return Ok(false);
-        };
-        if (a[i] && !b[j]) || (equality && a[i] != b[j]) {
-            return Ok(false);
-        }
-    }
-    Ok(true)
 }
 
 #[cfg(test)]
@@ -218,12 +200,14 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
             }
             Ok(result)
         }
-        "enum-set-subset?" | "enum-set=?" => Ok(Value::Boolean(relation(
-            vm,
-            &args[0],
-            &args[1],
-            name == "enum-set=?",
-        )?)),
+        "enum-set-subset?" | "enum-set=?" | "enum-set-projection" => {
+            let mut work = Search::new(vm, name, args)?;
+            loop {
+                if let Some(result) = work.advance(vm)? {
+                    return Ok(result);
+                }
+            }
+        }
         "enum-set-universe" | "enum-set-complement" => {
             let mut selected = member_buffer(vm, members.len())?;
             for &present in members {
@@ -237,21 +221,16 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
         }
         _ => {
             let (other_universe, other_members) = set(vm, &args[1])?;
-            if name != "enum-set-projection" && universe != other_universe {
+            if universe != other_universe {
                 return Err(assertion("Enumeration sets have different types"));
             }
             let mut selected = member_buffer(vm, other_members.len())?;
-            for (i, other_name) in symbols(vm, &other_universe)?.iter().enumerate() {
+            for (i, &other) in other_members.iter().enumerate() {
                 vm.charge_work(1)?;
-                let value = if universe != other_universe {
-                    find_symbol(vm, names, other_name)?.is_some_and(|j| members[j])
-                } else {
-                    match name {
-                        "enum-set-projection" => members[i],
-                        "enum-set-union" => members[i] || other_members[i],
-                        "enum-set-intersection" => members[i] && other_members[i],
-                        _ => members[i] && !other_members[i],
-                    }
+                let value = match name {
+                    "enum-set-union" => members[i] || other,
+                    "enum-set-intersection" => members[i] && other,
+                    _ => members[i] && !other,
                 };
                 selected.push(value);
             }
