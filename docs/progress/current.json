@@ -68,6 +68,20 @@
   ],
   "batches": [
     {
+      "id": "type-failure-symbol-storage-20261216-r04",
+      "title": "类型错误恢复 10332 次通过，符号分片版长稳完成",
+      "detail": "正式源码和解包 SDK 各在 2583 个申请处单次和持续拒绝，类型错误与原会话重试全部保留。每个目标有 4 次未能返回完整源码位置，另列小步核查。符号分片版 714 个采样和完成事件、启动清单、SDK、构建与二进制均通过核验。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/type-failure-symbol-storage-20261216-r04/report.json",
+      "sha256": "f5a38e8ab58ed3c48492d9110cb01f359e330621f0065ed375f6db28aa6c065b"
+    },
+    {
       "id": "initial-failure-symbol-storage-20261216-r04",
       "title": "取消时首次保存异常的 10320 次分配拒绝恢复",
       "detail": "正式源码与解包 SDK 各在 2580 个申请处分别拒绝一次和持续拒绝。每个目标单次拒绝时快照缺失 6 次、截断 2565 次、完整 9 次。持续拒绝时缺失 2574 次、完整 6 次。所有样本均保留取消状态和原始错误种类，下一次提交都能正常求值。",
@@ -150211,7 +150225,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T18:39:44.457174+00:00",
+    "verified_at": "2026-12-15T18:51:28.907653+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
