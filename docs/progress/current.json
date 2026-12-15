@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T14:33:09.718489+00:00",
-  "scope_change": "关闭 T06-04.1756、T04-04.1328 和 .1332，更新 .1323、.1757。主任务无增删和状态变化。",
-  "headline": "向量分页版 19 份收据和四包严格校验通过，独立长稳运行中",
-  "current_task_id": "T06-04",
-  "current_detail": "465 个来源。SDK 7579 项逐名通过且离线重建一致，CLI 1400 项，ARM64 8019 项，RK3576 仿真 1380 项，M7 三个固件 14、1、1407 项。当前 SDK 归档 57eead162392 仍须独立运行 7200 秒，实板与生产签名未验收。",
+  "updated": "2026-12-15T14:40:48.038352+00:00",
+  "scope_change": "新增 T04-04.1337，更新 T06-04.1757。主任务无增删和状态变化。",
+  "headline": "分页版 SDK 核对 83238 个调用，36 项定位检查通过",
+  "current_task_id": "T04-04",
+  "current_detail": "标准配置 43403 条，无默认特性 39835 条。正式源码与解包后的 SDK 逐行核对配置、文件、行列、函数和调用目标。两配置均定位到位图的可失败预留。当前版长稳已核对 694 秒、5821 轮。继续核对取消和其他间接分配。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,20 @@
     }
   ],
   "batches": [
+    {
+      "id": "sdk-allocation-vector-slots-20261215-r03",
+      "title": "分页版 SDK 核对 83238 个调用，36 项定位检查通过",
+      "detail": "标准配置 43403 条，无默认特性 39835 条。正式源码与解包后的 SDK 逐行核对配置、文件、行列、函数和调用目标。两配置均定位到位图的可失败预留。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-vector-slots-20261215-r03/report.json",
+      "sha256": "cd2df3b9f74ade0192630646b04b5a7c46bce885a303c0b1900fcbb91dae6f11"
+    },
     {
       "id": "release-vector-slots-20261215-r03-delivery",
       "title": "向量分页版 19 份收据和四包严格校验通过，独立长稳运行中",
@@ -149919,7 +149933,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T14:33:09.718489+00:00",
+    "verified_at": "2026-12-15T14:40:48.038352+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
