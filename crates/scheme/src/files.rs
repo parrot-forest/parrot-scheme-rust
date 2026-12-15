@@ -335,8 +335,8 @@ impl DirectoryFiles {
     }
     fn lookup_path(path: &std::path::Path, filename: &str) -> std::io::Result<bool> {
         let directory_only = filename.ends_with(std::path::is_separator);
-        match std::fs::metadata(path) {
-            Ok(info) => Ok(!directory_only || info.is_dir()),
+        match platform::directory(path, true) {
+            Ok(is_directory) => Ok(!directory_only || is_directory),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
             Err(e) => Err(e),
         }
@@ -373,19 +373,7 @@ impl DirectoryFiles {
             };
             return Err(os_error(kind.into()));
         }
-        let mut flags = std::fs::OpenOptions::new();
-        flags.read(options.input).write(options.output);
-        if options.output {
-            flags.truncate(!options.no_truncate);
-            if !options.no_create {
-                if options.no_fail {
-                    flags.create(true);
-                } else {
-                    flags.create_new(true);
-                }
-            }
-        }
-        slot.0 = Some(flags.open(path).map_err(Self::path_error)?);
+        slot.0 = Some(platform::open(path, options).map_err(Self::path_error)?);
         Ok(slot)
     }
 }
@@ -425,7 +413,7 @@ impl DirectoryFiles {
     fn delete_resolved(&self, path: &std::path::Path, filename: &str) -> FileResult<()> {
         if filename.ends_with(std::path::is_separator) {
             #[cfg(unix)]
-            return std::fs::remove_dir(path).map_err(|error| {
+            return platform::remove(path, true).map_err(|error| {
                 // rmdir can also report ENOTDIR for the final file or symlink.
                 if error.kind() == std::io::ErrorKind::NotADirectory
                     && self.resolve(filename, true).is_ok_and(|resolved| {
@@ -441,9 +429,35 @@ impl DirectoryFiles {
             #[cfg(not(unix))]
             return Err(os_error(std::io::ErrorKind::Unsupported.into()));
         }
-        let kind = std::fs::symlink_metadata(path)
-            .map_err(Self::path_error)?
-            .file_type();
+        let directory = platform::directory(path, false).map_err(Self::path_error)?;
+        platform::remove(path, directory).map_err(os_error)
+    }
+}
+
+#[cfg(all(feature = "std", not(target_os = "linux")))]
+mod platform {
+    use super::FileOptions;
+    use std::{fs, io, path::Path};
+    pub(super) fn open(path: &Path, options: FileOptions) -> io::Result<fs::File> {
+        let mut flags = fs::OpenOptions::new();
+        flags.read(options.input).write(options.output);
+        if options.output {
+            flags.truncate(!options.no_truncate);
+            if !options.no_create {
+                if options.no_fail {
+                    flags.create(true);
+                } else {
+                    flags.create_new(true);
+                }
+            }
+        }
+        flags.open(path)
+    }
+    pub(super) fn directory(path: &Path, follow: bool) -> io::Result<bool> {
+        if follow {
+            return fs::metadata(path).map(|metadata| metadata.is_dir());
+        }
+        let kind = fs::symlink_metadata(path)?.file_type();
         #[cfg(windows)]
         let directory = {
             use std::os::windows::fs::FileTypeExt;
@@ -451,11 +465,123 @@ impl DirectoryFiles {
         };
         #[cfg(not(windows))]
         let directory = kind.is_dir();
+        Ok(directory)
+    }
+    pub(super) fn remove(path: &Path, directory: bool) -> io::Result<()> {
         if directory {
-            std::fs::remove_dir(path).map_err(os_error)
+            fs::remove_dir(path)
         } else {
-            std::fs::remove_file(path).map_err(os_error)
+            fs::remove_file(path)
         }
+    }
+}
+
+#[cfg(all(feature = "std", target_os = "linux"))]
+mod platform {
+    use super::FileOptions;
+    use nix::{
+        errno::Errno,
+        fcntl::{self, OFlag},
+        sys::stat::{self, Mode, SFlag},
+        unistd::{self, UnlinkatFlags},
+    };
+    use std::{ffi::CStr, fs::File, io, os::unix::ffi::OsStrExt, path::Path};
+
+    // 直接传 CStr，避免 std 和 nix 对长路径执行不可恢复的 CString 分配。
+    #[inline(never)]
+    fn converted<const N: usize, T>(
+        bytes: &[u8],
+        op: impl FnOnce(&CStr) -> nix::Result<T>,
+    ) -> io::Result<T> {
+        if bytes.len() >= N {
+            return Err(Errno::ENAMETOOLONG.into());
+        }
+        let mut buf = [0u8; N];
+        buf[..bytes.len()].copy_from_slice(bytes);
+        let name = CStr::from_bytes_with_nul(&buf[..=bytes.len()])
+            .map_err(|_| io::ErrorKind::InvalidInput)?;
+        op(name).map_err(Into::into)
+    }
+    fn with_name<T>(path: &Path, op: impl FnOnce(&CStr) -> nix::Result<T>) -> io::Result<T> {
+        let bytes = path.as_os_str().as_bytes();
+        if bytes.len() < 256 {
+            converted::<256, _>(bytes, op)
+        } else {
+            converted::<{ nix::libc::PATH_MAX as usize }, _>(bytes, op)
+        }
+    }
+    pub(super) fn open(path: &Path, options: FileOptions) -> io::Result<File> {
+        let mut flags = OFlag::O_CLOEXEC
+            | match (options.input, options.output) {
+                (true, false) => OFlag::O_RDONLY,
+                (false, true) => OFlag::O_WRONLY,
+                (true, true) => OFlag::O_RDWR,
+                (false, false) => return Err(Errno::EINVAL.into()),
+            };
+        if options.output {
+            if !options.no_create {
+                flags |= OFlag::O_CREAT;
+                if !options.no_fail {
+                    flags |= OFlag::O_EXCL;
+                }
+            }
+            if !options.no_truncate && !flags.contains(OFlag::O_EXCL) {
+                flags |= OFlag::O_TRUNC;
+            }
+        }
+        with_name(path, |name| {
+            loop {
+                match fcntl::open(name, flags, Mode::from_bits_truncate(0o666)) {
+                    Err(Errno::EINTR) => continue,
+                    result => break result.map(File::from),
+                }
+            }
+        })
+    }
+    pub(super) fn directory(path: &Path, follow: bool) -> io::Result<bool> {
+        with_name(path, |name| {
+            let meta = if follow {
+                stat::stat(name)?
+            } else {
+                stat::lstat(name)?
+            };
+            Ok(SFlag::from_bits_truncate(meta.st_mode) & SFlag::S_IFMT == SFlag::S_IFDIR)
+        })
+    }
+    pub(super) fn remove(path: &Path, directory: bool) -> io::Result<()> {
+        with_name(path, |name| {
+            unistd::unlinkat(
+                fcntl::AT_FDCWD,
+                name,
+                if directory {
+                    UnlinkatFlags::RemoveDir
+                } else {
+                    UnlinkatFlags::NoRemoveDir
+                },
+            )
+        })
+    }
+
+    #[test]
+    fn path_buffers_use_byte_length_and_reject_interior_nul() {
+        for n in [0, 1, 255, 256, 512, 1023, 1024, 4095, 4096] {
+            let bytes = alloc::vec![0xff;n];
+            let result = with_name(Path::new(std::ffi::OsStr::from_bytes(&bytes)), |name| {
+                Ok(name.to_bytes() == bytes)
+            });
+            if n < 4096 {
+                assert!(result.unwrap());
+            } else {
+                assert_eq!(
+                    result.unwrap_err().raw_os_error(),
+                    Some(nix::libc::ENAMETOOLONG)
+                );
+            }
+        }
+        assert_eq!(
+            with_name(Path::new("x\0y"), |_| Ok(())).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
     }
 }
 struct Entry {
