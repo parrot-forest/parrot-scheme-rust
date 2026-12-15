@@ -219,7 +219,12 @@ impl Preview<'_> {
                 self.number_component(&parts.1, depth + 1)?;
                 self.text.write_str("i")
             }
-            _ => self.text.write_str(&number.write()),
+            _ => {
+                let value = number
+                    .write_checked(10, None, &mut |_, _| Ok(()))
+                    .map_err(|_| core::fmt::Error)?;
+                self.text.write_str(&value)
+            }
         }
     }
     fn number_component(&mut self, number: &Number, depth: usize) -> core::fmt::Result {

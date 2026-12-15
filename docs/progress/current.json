@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T11:10:37.759447+00:00",
-  "scope_change": "新增 .1329，更新 .1323、.1328 和 .1739，无删除。",
-  "headline": "调试表版与当前 JVM 的 1380 个共享程序全部一致",
-  "current_task_id": "T04-04",
-  "current_detail": "逐项核对程序编号与原文，输出、值列表、异常与退出状态一致。JVM 快照 be9e30cb 保持只读。新版本离线 SDK、平台和长稳待重建，完整 R6RS 符合性仍须核验。",
+  "updated": "2026-12-15T12:07:02.452272+00:00",
+  "scope_change": "完成 .1748、.1749，更新 .1750、.1751、.1739 和 .1747，无增删。",
+  "headline": "完整快照修复版通过 4638 条迁移断言，Linux 回滚 32 项通过",
+  "current_task_id": "T06-04",
+  "current_detail": "748 个声明、493 项义务和 1224 个测试及探针条目，两次导出完全一致。Linux 两次构建一致，时延检查 112 项，M7 基础与拒绝仿真通过。已固定 12 份收据，SDK、M7 完整固件、ARM64、RK3576 和本版长稳仍待验收。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,100 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-snapshot-capture-20261215-r01-rollout",
+      "title": "完整快照修复版通过 4638 条迁移断言，Linux 回滚 32 项通过",
+      "detail": "748 个声明、493 项义务和 1224 个测试及探针条目，两次导出完全一致。Linux 两次构建一致，时延检查 112 项，M7 基础与拒绝仿真通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-snapshot-capture-20261215-r01-rollout/report.json",
+      "sha256": "ad7d80781f5d55b52b1421d96e1c6349493d711a8f4e3f3142e7e810c9527565"
+    },
+    {
+      "id": "workspace-snapshot-capture-20261215-r01-differential",
+      "title": "完整快照修复版 1380 项 JVM 差分通过，启动独立重建",
+      "detail": "程序编号和原文逐条相同，JVM 与 Rust 在输出、值、异常和退出状态上均一致。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-snapshot-capture-20261215-r01-differential/report.json",
+      "sha256": "e7830447919d2d81351b283a3586892799357e80e750cf397420688b4e799626"
+    },
+    {
+      "id": "workspace-snapshot-capture-20261215-r01",
+      "title": "合入完整快照数字预览修复，5498 次拒绝恢复、7567 项回归通过",
+      "detail": "在捕获中遇到内存拒绝时返回截断快照。标准 4123 项、无默认 3444 项逐名无增减，8 项工具链检查通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-snapshot-capture-20261215-r01/report.json",
+      "sha256": "fab54b5fde6000de6eb578aac4e168355bf7de44600d63df6a38c1c94acbbee6"
+    },
+    {
+      "id": "release-debug-bindings-sdk-20261215-r01-delivery",
+      "title": "调试表版完成 19 份收据与四包校验",
+      "detail": "SDK 逐名通过 7567 项，CLI 1400 项，发行输入 12 项。ARM64 仿真 8007 项、RK3576 仿真 1380 项、M7 三份固件重放通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-debug-bindings-sdk-20261215-r01-delivery/report.json",
+      "sha256": "729adcbc187b394c84b120af8f249e568f9791219651081ccd6940b6609a4c16"
+    },
+    {
+      "id": "sdk-allocation-debug-bindings-sdk-20261215-r01",
+      "title": "调试表版 SDK 的 83002 条调用逐行核对一致",
+      "detail": "标准 43285 条，无默认特性 39717 条。34 个定位检查通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-debug-bindings-sdk-20261215-r01/report.json",
+      "sha256": "19c168244c6f29914c54cc62408bfea75fab015c85609c9ff3c45d8e57700803"
+    },
+    {
+      "id": "snapshot-capture-20261215-r01",
+      "title": "修复候选通过完整快照 5498 次拒绝与恢复",
+      "detail": "复现数字预览在分配失败时 panic。改用可失败的数字转换，单次与持续拒绝分别遍历 1375 和 1374 个申请位置。两配置均保持源位置与指令计数，重试结果一致，继续求值得到 42。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/snapshot-capture-20261215-r01/report.json",
+      "sha256": "4111a79ded28efb2dda99ef692a2d6f2402fb83c968853ecf30d80299b0f998c"
+    },
+    {
+      "id": "release-debug-bindings-sdk-20261215-r01-rollout",
+      "title": "调试表版通过 4638 条断言与 8 项工具链检查，发行收据 13/19",
+      "detail": "1450 个方法、748 个声明、493 项义务，重复导出索引一致。Linux 重建一致，升级回滚 32 项通过，M7 仿真 14、1 和 1407 项通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-debug-bindings-sdk-20261215-r01-rollout/report.json",
+      "sha256": "cd6990fc4795c05393e17db616ca5cffcccc7047e433bb984dd5de82669d61b7"
+    },
     {
       "id": "workspace-debug-bindings-sdk-20261215-r01-differential",
       "title": "调试表版与当前 JVM 的 1380 个共享程序全部一致",
@@ -149639,7 +149733,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T11:10:37.759447+00:00",
+    "verified_at": "2026-12-15T12:07:02.452272+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

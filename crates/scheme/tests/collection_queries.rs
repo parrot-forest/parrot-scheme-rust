@@ -134,6 +134,105 @@ fn collection_queries_preserve_names_after_each_allocation_denial() {
     verify_snapshot_text();
     verify_debug_bindings();
     verify_snapshot_copy();
+    verify_full_snapshot();
+}
+
+use parrot_scheme_rust::{DebugSnapshot, RunState};
+
+fn capture(vm: &Vm, deny: usize, persistent: bool) -> DebugSnapshot {
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    PERSISTENT.store(persistent, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(deny, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm.debug_snapshot(None);
+    ACTIVE.store(false, Ordering::Relaxed);
+    result
+}
+
+fn verify_full_snapshot() {
+    limit_injection_to_current_thread();
+    let mut vm = Vm::default();
+    vm.eval("(define numbers (vector -42 3/7 2.5 1+2i)) (define shared (list 1 2)) (define alias (vector shared shared)) (define (inner local) (+ 40 (car (cdr local))))").unwrap();
+    vm.start("(+ 0 (inner shared))").unwrap();
+    for _ in 0..4096 {
+        let snap = vm.debug_snapshot(None);
+        if snap.frames.len() >= 2
+            && snap.frames[0]
+                .environments
+                .iter()
+                .any(|e| e.contains_key("local"))
+            && !snap.frames[0].operands.is_empty()
+        {
+            break;
+        }
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    let baseline = capture(&vm, 0, false);
+    let requests = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    println!(
+        "requests={requests} frames={} globals={} truncated={}",
+        baseline.frames.len(),
+        baseline.globals.len(),
+        baseline.truncated
+    );
+    assert!(!baseline.truncated);
+    let numbers = &baseline.globals["numbers"];
+    assert!(
+        numbers.contains("3/7") && numbers.contains("2.5"),
+        "{numbers}"
+    );
+    assert!(baseline.frames.len() >= 2);
+    assert!(
+        baseline.frames[0]
+            .environments
+            .iter()
+            .any(|e| e.contains_key("local"))
+    );
+    assert!(!baseline.frames[0].operands.is_empty());
+    assert!(baseline.globals.contains_key("alias") && baseline.globals.contains_key("shared"));
+    let expected = format!("{baseline:?}");
+    let initial = vm.statistics().instructions;
+    assert!(requests > 50);
+    for persistent in [false, true] {
+        for deny in 1..=requests {
+            let partial = capture(&vm, deny, persistent);
+            assert_ne!(FAILED_BYTES.load(Ordering::Relaxed), 0, "{deny}");
+            assert!(partial.truncated, "snapshot omitted truncation at {deny}");
+            assert_eq!(vm.statistics().instructions, initial);
+            assert_eq!(partial.event.source, baseline.event.source);
+            assert!(partial.frames.len() <= baseline.frames.len());
+            for (name, v) in &partial.globals {
+                assert_eq!(baseline.globals.get(name), Some(v));
+            }
+            assert_eq!(
+                format!("{:?}", vm.debug_snapshot(None)),
+                expected,
+                "retry {deny}"
+            );
+        }
+    }
+    let mut completed = false;
+    for _ in 0..4096 {
+        if let RunState::Complete(result) = vm.run_slice(256).unwrap() {
+            assert_eq!(result.values, ["42"]);
+            completed = true;
+            break;
+        }
+    }
+    assert!(completed);
+    assert_eq!(
+        vm.eval("(eq? (vector-ref alias 0) (vector-ref alias 1))")
+            .unwrap()
+            .values,
+        ["#t"]
+    );
+    println!(
+        "capture_denials={} retry={} continuation=42 alias=true",
+        2 * requests,
+        2 * requests
+    );
 }
 
 fn verify_snapshot_copy() {
