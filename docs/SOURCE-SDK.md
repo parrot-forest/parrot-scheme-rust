@@ -49,6 +49,12 @@ fn main() -> Result<()> {
 
 例如，执行 `(+ 1 (car #t))` 时，类型错误指向字节 5。即使分配错误正文或保存完整位置失败，宿主仍可用这个偏移标出调用的开头。
 
+### 读取 Fiber 清理错误
+
+低内存宿主可以调用 `fiber.try_cleanup_failures()?` 取得清理错误列表。复制失败返回 `ErrorKind::Resource`，释放内存后可以重试，原始记录与原因句柄保持不变。调度期间无法借用执行状态时返回 `ErrorKind::State`。原有的 `cleanup_failures()` 仍返回普通向量，复制时需要足够内存。
+
+交互会话打开文件时，如果在文件关联、缓冲模式设置或转码期间出错或取消，VM 会尝试关闭本次尚未交付的文件句柄。此前已打开的文件仍由调用方正常关闭。关闭句柄不会撤销文件系统已经完成的创建或截断。
+
 ## 从 0.2 迁移源码位置句柄
 
 0.3.0 将 `SourceSpan::source` 改为 `Option<SourceRevision>`，`SourceText::identity()` 返回 `&SourceRevision`。读取名称、摘要、行和切片的代码可继续使用原表达式。显式声明 `Arc<SourceIdentity>` 的宿主改用 `SourceRevision`，构造修订时用 `SourceRevision::try_new(identity)?` 处理内存不足。

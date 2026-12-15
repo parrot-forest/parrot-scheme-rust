@@ -240,6 +240,21 @@ impl Fiber {
     pub fn cleanup_failures(&self) -> Vec<Error> {
         self.execution.borrow().vm.cleanup_failures().to_vec()
     }
+    /// 复制清理错误。分配失败时返回资源错误，不修改原记录，可释放内存后重试。
+    pub fn try_cleanup_failures(&self) -> Result<Vec<Error>> {
+        let execution = self.execution.try_borrow().map_err(|_| {
+            Error::try_message(ErrorKind::State, "Cannot inspect Fiber during dispatch")
+        })?;
+        let failures = execution.vm.cleanup_failures();
+        let exhausted = || Error::allocation_failed("Cannot copy cleanup failures");
+        let mut copy = Vec::new();
+        copy.try_reserve_exact(failures.len())
+            .map_err(|_| exhausted())?;
+        for failure in failures {
+            copy.push(failure.try_diagnostic_copy().ok_or_else(exhausted)?);
+        }
+        Ok(copy)
+    }
     pub fn result(&self) -> Result<Evaluation> {
         crate::native::check_entry()?;
         self.execution.borrow().result("Fiber is not terminal")
@@ -767,6 +782,22 @@ impl Drop for Engine {
 #[cfg(test)]
 mod library_registration_cancellation_tests {
     use super::*;
+
+    #[test]
+    fn cleanup_read_storage_busy_fiber_returns_state_and_can_retry() {
+        let mut engine = Engine::default();
+        let fiber = engine.start("42").unwrap();
+        let active = fiber.execution.try_borrow_mut().unwrap();
+        assert_eq!(
+            fiber.try_cleanup_failures().unwrap_err().kind,
+            ErrorKind::State
+        );
+        drop(active);
+        assert_eq!(
+            fiber.try_cleanup_failures().unwrap(),
+            fiber.cleanup_failures()
+        );
+    }
 
     #[test]
     fn engine_library_registration_observes_the_caller_token() {

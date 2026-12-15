@@ -334,10 +334,16 @@ struct Entry {
     port: Value,
     output: bool,
 }
+struct Opening {
+    id: usize,
+    transcode: bool,
+    ready: bool,
+}
 #[cfg_attr(not(feature = "std"), derive(Default))]
 pub(crate) struct Session {
     pub filesystem: Option<FileSystemHandle>,
     handles: BTreeMap<usize, Entry>,
+    opening: Option<Opening>,
     serial: usize,
     root_cursor: Option<FileRoots>,
 }
@@ -361,6 +367,7 @@ impl Session {
         Ok(Self {
             filesystem: Some(filesystem),
             handles: BTreeMap::new(),
+            opening: None,
             serial: 0,
             root_cursor: None,
         })
@@ -375,8 +382,24 @@ impl Session {
         self.handles.insert(id, entry);
     }
     fn remove_handle(&mut self, id: usize) -> Option<Entry> {
+        if self.opening.as_ref().is_some_and(|open| open.id == id) {
+            self.opening = None;
+        }
         self.root_cursor = None;
         self.handles.remove(&id)
+    }
+    // %open-file 先取得句柄，再设置缓冲模式和可选转码器。最后一步成功后才交付。
+    pub(crate) fn finish_port(&mut self, id: Option<usize>, transcoded: bool) {
+        if let Some(open) = &mut self.opening {
+            if Some(open.id) == id && open.transcode == transcoded {
+                open.ready = true;
+            }
+        }
+    }
+    pub(crate) fn commit_opening(&mut self) {
+        if self.opening.as_ref().is_some_and(|open| open.ready) {
+            self.opening = None;
+        }
     }
     fn associate(&mut self, id: usize, port: Value) -> Result<()> {
         let entry = self
@@ -504,7 +527,22 @@ fn close_failure(vm: &mut Vm, port: Value, output: bool, cause: FileError) -> Er
 }
 
 impl Vm {
+    pub(crate) fn abort_opening(&mut self, failure: Error) -> Error {
+        let Some(open) = self.files.opening.take() else {
+            return failure;
+        };
+        let Some(entry) = self.files.remove_handle(open.id) else {
+            return failure;
+        };
+        match entry.handle.close() {
+            Ok(()) => failure,
+            Err(cause) => {
+                failure.with_cleanup(close_failure(self, entry.port, entry.output, cause))
+            }
+        }
+    }
     pub(crate) fn close_files(&mut self) -> Result<()> {
+        self.files.opening = None;
         let mut outcome = Ok(());
         while let Some(entry) = self.files.take_next() {
             let closed = entry
@@ -667,15 +705,27 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 "Open file port limit exceeded",
             ));
         }
+        if vm.files.opening.is_some() {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "File opening already in progress",
+            ));
+        }
         let fs = vm.files.filesystem.as_ref().ok_or_else(unavailable)?;
+        let id = vm.files.serial;
+        let next = id.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "File handle identity exhausted")
+        })?;
         let handle = match fs.open(&filename, options) {
             Ok(handle) => handle,
             Err(e) => return failure(vm, name, args[0].clone(), e),
         };
-        let id = vm.files.serial;
-        vm.files.serial = id.checked_add(1).ok_or_else(|| {
-            Error::try_message(ErrorKind::Resource, "File handle identity exhausted")
-        })?;
+        vm.files.serial = next;
+        vm.files.opening = Some(Opening {
+            id,
+            transcode: args[4] != Value::Boolean(false),
+            ready: false,
+        });
         vm.files.insert_handle(
             id,
             Entry {
@@ -943,6 +993,7 @@ mod root_cursor_tests {
         Session {
             filesystem: None,
             handles: BTreeMap::new(),
+            opening: None,
             serial: 0,
             root_cursor: None,
         }

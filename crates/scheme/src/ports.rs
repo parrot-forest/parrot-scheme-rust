@@ -4,11 +4,7 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm, return_bundle},
 };
-use alloc::{
-    string::{String, ToString},
-    vec,
-    vec::Vec,
-};
+use alloc::{string::String, vec, vec::Vec};
 
 pub(crate) const LIMIT: usize = 1_048_576;
 
@@ -1647,8 +1643,10 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
         let Value::Symbol(mode) = &a[1] else {
             return Err(fail("Expected buffer mode"));
         };
-        p.buffer_mode = Some(mode.to_string());
+        p.buffer_mode = Some(snapshot_mode(mode)?);
+        let file = p.file;
         store(vm, &a[0], p)?;
+        vm.files.finish_port(file, false);
         return ret(Value::Unspecified);
     }
     if name.starts_with("%port-") {
@@ -1735,6 +1733,8 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
         "transcoded-port" => {
             arity(a, 2, 2)?;
             let p = transcode(vm, &a[0], &a[1])?;
+            let file = port_ref(vm, &p)?.file;
+            vm.files.finish_port(file, true);
             return ret(p);
         }
         "%open-output-port" => {
@@ -2243,6 +2243,32 @@ mod output_slice_tests {
         vm.heap
             .alloc(Object::Port(Port::new(vec![0; 4], textual, false, true)))
             .unwrap()
+    }
+
+    #[test]
+    fn buffer_mode_storage_publishes_once_and_rejects_non_symbols() {
+        let mut vm = Vm::default();
+        let value = output(&mut vm, false);
+        for name in ["line", "block", "none"] {
+            let before = port_ref(&vm, &value).unwrap().revision;
+            call(
+                &mut vm,
+                "%file-buffer-mode!",
+                vec![value.clone(), Value::symbol(name).unwrap()],
+            )
+            .unwrap();
+            assert!(
+                call(
+                    &mut vm,
+                    "%file-buffer-mode!",
+                    vec![value.clone(), Value::Boolean(false)]
+                )
+                .is_err()
+            );
+            let current = port_ref(&vm, &value).unwrap();
+            assert_eq!(current.buffer_mode.as_deref(), Some(name));
+            assert_eq!(current.revision, before + 1);
+        }
     }
 
     fn budget(vm: &mut Vm, bytes: u64) {

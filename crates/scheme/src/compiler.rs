@@ -3,7 +3,7 @@ use crate::{Datum as RuntimeDatum, Error, ErrorKind, Limits, Result};
 use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
-    string::{String, ToString},
+    string::String,
     vec,
     vec::Vec,
 };
@@ -2306,7 +2306,18 @@ impl Compiler<'_> {
         let mut opaque = Datum::Boolean(false, None);
         let mut fields = Vec::new();
         let mut accessors = Vec::new();
-        let mut seen = BTreeSet::new();
+        // 记录声明只有七种子句。只保存标志，避免复制关键字或为集合分配节点。
+        #[derive(Clone, Copy, PartialEq)]
+        enum Clause {
+            Fields,
+            Parent,
+            ParentRtd,
+            Protocol,
+            Sealed,
+            Opaque,
+            Nongenerative,
+        }
+        let mut seen = [false; 7];
         if condition {
             parent = Self::intrinsic(
                 "%condition-type",
@@ -2329,20 +2340,26 @@ impl Compiler<'_> {
         } else {
             for clause in &args[1..] {
                 let parts = clause.proper()?;
-                let Some(key) = parts
-                    .first()
-                    .and_then(|d| self.keyword_ref(d))
-                    .map(Self::copy_mark_text)
-                    .transpose()?
-                else {
-                    return Err(bad("Invalid record clause"));
+                let key = match parts.first().and_then(|d| self.keyword_ref(d)) {
+                    Some("fields") => Clause::Fields,
+                    Some("parent") => Clause::Parent,
+                    Some("parent-rtd") => Clause::ParentRtd,
+                    Some("protocol") => Clause::Protocol,
+                    Some("sealed") => Clause::Sealed,
+                    Some("opaque") => Clause::Opaque,
+                    Some("nongenerative") => Clause::Nongenerative,
+                    Some(_) => {
+                        self.remember_expansion_use(&parts[0])?;
+                        return Err(bad("Unknown record clause"));
+                    }
+                    None => return Err(bad("Invalid record clause")),
                 };
                 self.remember_expansion_use(&parts[0])?;
-                if !seen.insert(key.to_string()) {
+                if core::mem::replace(&mut seen[key as usize], true) {
                     return Err(bad("Duplicate record clause"));
                 }
-                match key.as_str() {
-                    "fields" => {
+                match key {
+                    Clause::Fields => {
                         for field in &parts[1..] {
                             let (field, mutable, accessor, mutator) = if field.as_symbol().is_some()
                             {
@@ -2402,8 +2419,8 @@ impl Compiler<'_> {
                             accessors.push((accessor, mutator));
                         }
                     }
-                    "parent" => {
-                        if parts.len() != 2 || seen.contains("parent-rtd") {
+                    Clause::Parent => {
+                        if parts.len() != 2 || seen[Clause::ParentRtd as usize] {
                             return Err(bad("Invalid record parent clause"));
                         }
                         if parts[1].as_symbol() == Some(name.as_str())
@@ -2420,30 +2437,30 @@ impl Compiler<'_> {
                             parts[1].try_copy(&self.expansion.cancellation)?,
                         ]);
                     }
-                    "parent-rtd" => {
-                        if parts.len() != 3 || seen.contains("parent") {
+                    Clause::ParentRtd => {
+                        if parts.len() != 3 || seen[Clause::Parent as usize] {
                             return Err(bad("Invalid parent-rtd clause"));
                         }
                         parent = parts[1].try_copy(&self.expansion.cancellation)?;
                         parent_cd = parts[2].try_copy(&self.expansion.cancellation)?;
                     }
-                    "protocol" => {
+                    Clause::Protocol => {
                         if parts.len() != 2 {
                             return Err(bad("Invalid protocol clause"));
                         }
                         protocol = parts[1].try_copy(&self.expansion.cancellation)?;
                     }
-                    "sealed" | "opaque" => {
+                    Clause::Sealed | Clause::Opaque => {
                         if parts.len() != 2 || !matches!(parts[1], Datum::Boolean(_, _)) {
                             return Err(bad("Expected literal boolean"));
                         }
-                        if key == "sealed" {
+                        if key == Clause::Sealed {
                             sealed = parts[1].try_copy(&self.expansion.cancellation)?;
                         } else {
                             opaque = parts[1].try_copy(&self.expansion.cancellation)?;
                         }
                     }
-                    "nongenerative" => {
+                    Clause::Nongenerative => {
                         if parts.len() > 2 {
                             return Err(bad("Invalid nongenerative clause"));
                         }
@@ -2454,11 +2471,10 @@ impl Compiler<'_> {
                             alloc::format!("\0record/{}/{declaration}", self.epoch)
                         });
                     }
-                    _ => return Err(bad("Unknown record clause")),
                 }
             }
         }
-        if seen.contains("protocol") {
+        if seen[Clause::Protocol as usize] {
             protocol = Self::intrinsic("%record-require-protocol", vec![protocol]);
         }
         let type_expression = Self::intrinsic(
@@ -5024,6 +5040,40 @@ impl Compiler<'_> {
     }
 }
 
+#[cfg(test)]
+mod record_clause_storage {
+    use crate::{ErrorKind, Vm};
+    #[test]
+    fn record_clause_storage_rejects_repetition_and_conflicting_parents() {
+        let mut vm = Vm::default();
+        for clause in [
+            "fields",
+            "parent base",
+            "parent-rtd #f #f",
+            "protocol values",
+            "sealed #f",
+            "opaque #t",
+            "nongenerative",
+        ] {
+            let source =
+                alloc::format!("(import (rnrs)) (define-record-type r ({clause}) ({clause}))");
+            let error = vm.eval(&source).unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Syntax, "{source}");
+            assert!(
+                error.message.contains("Duplicate record clause"),
+                "{source} {error}"
+            );
+        }
+        for clauses in [
+            "(parent base) (parent-rtd #f #f)",
+            "(parent-rtd #f #f) (parent base)",
+        ] {
+            let source = alloc::format!("(import (rnrs)) (define-record-type r {clauses})");
+            assert_eq!(vm.eval(&source).unwrap_err().kind, ErrorKind::Syntax);
+        }
+        assert_eq!(vm.eval("(import (rnrs)) (define-record-type r (opaque #f) (fields x) (sealed #t)) (r-x (make-r 42))").unwrap().values,["42"]);
+    }
+}
 #[cfg(test)]
 mod expansion_output_boundary_tests {
     use crate::{ErrorKind, Vm};

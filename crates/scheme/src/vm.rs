@@ -2283,6 +2283,7 @@ impl Vm {
         let mut prepared_failure = None;
         let mut outcome = self.run_inner(budget, stop_at_host_boundary, &mut prepared_failure);
         if let Err(failure) = outcome {
+            let failure = self.abort_opening(failure);
             let mut failure = self.locate_error(failure);
             if !failure.diagnostic_allocation_failed && failure.calls.is_none() {
                 self.attach_call_trace(&mut failure);
@@ -2464,6 +2465,7 @@ impl Vm {
                 self.since_gc += 1;
             }
             if let Err(error) = self.step(prepared_failure) {
+                let error = self.abort_opening(error);
                 if let Some((target, _, _)) = &self.control.expansion_escape {
                     if target.activation == self.activation {
                         *prepared_failure = None;
@@ -2510,6 +2512,7 @@ impl Vm {
                 self.control.diagnostic_frame = None;
             }
             self.record_control_usage()?;
+            self.files.commit_opening();
             self.retire_completed_diagnostic();
             // A host can publish completion before its callback returns. Give the
             // executor a chance to observe a pause before retiring that operation.
