@@ -353,7 +353,9 @@ pub(super) fn render_with_limit_kind(
                     if !display {
                         out.character('"')?;
                     }
-                    for &c in chars {
+                    let uniform = vm.heap.has_uniform_tail(id);
+                    for &raw in chars {
+                        let c = if uniform { chars[0] } else { raw };
                         if display {
                             out.character(c)?;
                         } else {
@@ -376,7 +378,9 @@ pub(super) fn render_with_limit_kind(
                 }
                 Object::Bytevector(bytes, _) => {
                     out.append("#vu8(")?;
-                    for (i, &byte) in bytes.iter().enumerate() {
+                    let uniform = vm.heap.has_uniform_tail(id);
+                    for (i, &raw) in bytes.iter().enumerate() {
+                        let byte = if uniform { bytes[0] } else { raw };
                         if i != 0 {
                             out.character(' ')?;
                         }

@@ -278,7 +278,15 @@ impl ExportWorkspace {
                                 s.len(),
                                 64usize.saturating_add(s.len().saturating_mul(4)),
                             )?;
-                            Datum::String(copy_chars(s)?)
+                            if vm.heap.has_uniform_tail(*id) {
+                                let mut text = String::new();
+                                text.try_reserve_exact(s.len().saturating_mul(s[0].len_utf8()))
+                                    .map_err(|_| allocation())?;
+                                text.extend(core::iter::repeat_n(s[0], s.len()));
+                                Datum::String(text)
+                            } else {
+                                Datum::String(copy_chars(s)?)
+                            }
                         }
                         Object::Bytevector(bytes, _) => {
                             vm.export_workspace(bytes.len(), 64usize.saturating_add(bytes.len()))?;
@@ -286,7 +294,11 @@ impl ExportWorkspace {
                             result
                                 .try_reserve_exact(bytes.len())
                                 .map_err(|_| allocation())?;
-                            result.extend_from_slice(bytes);
+                            if vm.heap.has_uniform_tail(*id) {
+                                result.resize(bytes.len(), bytes[0]);
+                            } else {
+                                result.extend_from_slice(bytes);
+                            }
                             Datum::Bytevector(result)
                         }
                         Object::Vector(values, _) => {

@@ -461,6 +461,9 @@ impl Collection {
                         };
                         if slot.object.is_some() && slot.mark_epoch != self.epoch {
                             let object = slot.object.take().unwrap();
+                            if heap.scalar_fill.is_some_and(|(id, _)| id == index) {
+                                heap.scalar_fill = None;
+                            }
                             if heap.filling == Some(index) {
                                 // Retirement owns the bitmap and the slot charge until the final step.
                                 heap.filling = None;

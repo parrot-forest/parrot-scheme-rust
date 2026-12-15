@@ -273,8 +273,18 @@ impl ContainerFill {
                 }
                 match fill {
                     Mutation::Vector(value) => vm.heap.commit_vector_fill(target, value.clone())?,
-                    Mutation::String(value) => vm.heap.writable_chars(target)?.fill(*value),
-                    Mutation::Bytevector(value) => vm.heap.writable_bytes(target)?.fill(*value),
+                    Mutation::String(value) => {
+                        if let Some(first) = vm.heap.writable_chars(target)?.first_mut() {
+                            *first = *value;
+                            vm.heap.commit_scalar_fill(target)?;
+                        }
+                    }
+                    Mutation::Bytevector(value) => {
+                        if let Some(first) = vm.heap.writable_bytes(target)?.first_mut() {
+                            *first = *value;
+                            vm.heap.commit_scalar_fill(target)?;
+                        }
+                    }
                 }
                 return Ok(Some(Value::Unspecified));
             }

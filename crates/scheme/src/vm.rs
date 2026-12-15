@@ -2362,7 +2362,7 @@ impl Vm {
                     "Evaluation cancelled",
                 ));
             }
-            if self.heap.advance_vector_fill() {
+            if self.heap.advance_vector_fill() || self.heap.advance_scalar_fill() {
                 continue;
             }
             if self.deferred_collection {

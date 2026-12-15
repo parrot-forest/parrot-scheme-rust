@@ -241,6 +241,7 @@ struct Slot {
 }
 pub(crate) struct Heap {
     filling: Option<usize>,
+    scalar_fill: Option<(usize, usize)>,
     pub budget: Option<crate::resources::ResourceBudget>,
     slots: Vec<Slot>,
     pages: pair_pages::Pages,
@@ -260,6 +261,7 @@ impl Heap {
         Self {
             budget: None,
             filling: None,
+            scalar_fill: None,
             slots: Vec::new(),
             pages: pair_pages::Pages::default(),
             free: Vec::new(),
@@ -556,6 +558,43 @@ impl Heap {
         let active = self.mutable_slots(target)?.begin(fill);
         self.filling = active.then_some(*id);
         Ok(())
+    }
+    // A scalar fill is visible as soon as its first page is written. No
+    // Scheme instruction may inspect the raw buffer before the drain finishes.
+    pub(crate) fn has_uniform_tail(&self, id: usize) -> bool {
+        self.scalar_fill.is_some_and(|(owner, _)| id == owner)
+    }
+    pub(crate) fn commit_scalar_fill(&mut self, target: &Value) -> Result<()> {
+        let Value::Object(id) = target else {
+            return Err(Error::try_message(
+                ErrorKind::Type,
+                "Expected mutable buffer",
+            ));
+        };
+        self.scalar_fill = Some((*id, 0));
+        self.advance_scalar_fill();
+        Ok(())
+    }
+    pub(crate) fn advance_scalar_fill(&mut self) -> bool {
+        let Some((id, start)) = self.scalar_fill else {
+            return false;
+        };
+        fn advance<T: Copy>(data: &mut [T], start: usize) -> Option<usize> {
+            if data.is_empty() {
+                return None;
+            }
+            let end = start.saturating_add(vector_slots::PAGE).min(data.len());
+            let uniform = data[0];
+            data[start..end].fill(uniform);
+            (end < data.len()).then_some(end)
+        }
+        self.scalar_fill = match self.slots[id].object.as_mut() {
+            Some(Object::String(data, true)) => advance(data, start),
+            Some(Object::Bytevector(data, true)) => advance(data, start),
+            _ => None,
+        }
+        .map(|next| (id, next));
+        true
     }
     pub(crate) fn advance_vector_fill(&mut self) -> bool {
         let Some(id) = self.filling else {
@@ -1518,6 +1557,111 @@ mod tests {
         }
     }
 
+    #[test]
+    fn scalar_fill_sweep_and_reuse() {
+        let mut heap = Heap::new(32, 1 << 20);
+        let value = heap.alloc(Object::Bytevector(vec![1; 513], true)).unwrap();
+        heap.writable_bytes(&value).unwrap()[0] = 4;
+        heap.commit_scalar_fill(&value).unwrap();
+        assert!(heap.scalar_fill.is_some());
+        heap.collect(vec![]);
+        assert!(heap.scalar_fill.is_none());
+        assert_eq!((heap.live, heap.bytes), (0, 0));
+        let next = heap.alloc(Object::String(vec!['x'; 513], true)).unwrap();
+        assert_eq!(next, value);
+        assert!(!heap.advance_scalar_fill());
+    }
+    #[test]
+    fn scalar_fill_per_page_and_alias_visibility() {
+        use crate::{RunState, Vm};
+        for kind in ["string", "bytevector"] {
+            for cancel in [false, true] {
+                let mut vm = Vm::default();
+                let (initial, new, source) = if kind == "string" {
+                    ("#\\a", "#\\x1f642", "(string-ref x 1024)")
+                } else {
+                    ("0", "-1", "(bytevector-u8-ref x 1024)")
+                };
+                let setup = alloc::format!(
+                    "(define x (make-{kind} 1025 {initial})) (define alias x) (define after #f) (vector x x)"
+                );
+                let out = vm.eval(&setup).unwrap();
+                let root = out.objects[0].clone();
+                let expected = vm
+                    .eval(&alloc::format!(
+                        "(let ((x (make-{kind} 1025 {new}))) (vector x x))"
+                    ))
+                    .unwrap()
+                    .values[0]
+                    .clone();
+                vm.start(&alloc::format!(
+                    "(begin ({kind}-fill! x {new}) (set! after #t))"
+                ))
+                .unwrap();
+                for _ in 0..4096 {
+                    if vm.heap.scalar_fill.is_some() {
+                        break;
+                    }
+                    assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+                }
+                let (id, _) = vm.heap.scalar_fill.unwrap();
+                let before = vm.statistics().instructions;
+                for start in [256, 512, 768, 1024] {
+                    assert_eq!(vm.heap.scalar_fill, Some((id, start)));
+                    assert_eq!(vm.statistics().instructions, before);
+                    vm.try_collect_garbage().unwrap();
+                    assert_eq!(vm.write_value(&root).unwrap(), expected);
+                    assert_eq!(vm.export_value(&root).unwrap().write(), expected);
+                    let raw = vm.heap.get(&Value::Object(id)).unwrap();
+                    match raw {
+                        Object::String(data, _) => assert_eq!(
+                            data.iter().take_while(|&&x| x == '\u{1f642}').count(),
+                            start
+                        ),
+                        Object::Bytevector(data, _) => {
+                            assert_eq!(data.iter().take_while(|&&x| x == 255).count(), start)
+                        }
+                        _ => panic!(),
+                    }
+                    if cancel && start == 512 {
+                        vm.cancel();
+                        assert_eq!(
+                            vm.run_slice(1).unwrap_err().kind,
+                            crate::ErrorKind::Cancelled
+                        );
+                        assert_eq!(
+                            vm.write_value(&root).unwrap_err().kind,
+                            crate::ErrorKind::Cancelled
+                        );
+                        vm.set_cancellation(crate::Cancellation::default()).unwrap();
+                        assert_eq!(
+                            vm.write_value(&root).unwrap_err().kind,
+                            crate::ErrorKind::Cancelled
+                        );
+                        vm.start("42").unwrap();
+                        assert_eq!(vm.write_value(&root).unwrap(), expected);
+                        while vm.is_running() {
+                            vm.run_slice(32).unwrap();
+                        }
+                        break;
+                    }
+                    assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+                }
+                if !cancel {
+                    assert!(vm.heap.scalar_fill.is_none());
+                    while vm.is_running() {
+                        vm.run_slice(32).unwrap();
+                    }
+                }
+                let query = alloc::format!(
+                    "(and (eq? x alias) (eq? after {}) (equal? {source} {}))",
+                    if cancel { "#f" } else { "#t" },
+                    if kind == "string" { new } else { "255" }
+                );
+                assert_eq!(vm.eval(&query).unwrap().values, ["#t"]);
+            }
+        }
+    }
     #[test]
     fn rejected_slot_allocation_preserves_budget_and_free_slots() {
         let mut heap = Heap::new(8, 16384);

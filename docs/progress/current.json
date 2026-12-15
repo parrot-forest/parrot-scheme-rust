@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T14:40:48.038352+00:00",
-  "scope_change": "新增 T04-04.1337，更新 T06-04.1757。主任务无增删和状态变化。",
-  "headline": "分页版 SDK 核对 83238 个调用，36 项定位检查通过",
-  "current_task_id": "T04-04",
-  "current_detail": "标准配置 43403 条，无默认特性 39835 条。正式源码与解包后的 SDK 逐行核对配置、文件、行列、函数和调用目标。两配置均定位到位图的可失败预留。当前版长稳已核对 694 秒、5821 轮。继续核对取消和其他间接分配。",
+  "updated": "2026-12-15T15:12:42.997414+00:00",
+  "scope_change": "新增 .800，关闭 .794 和 .795，更新 .782。主任务无增删和状态变化。",
+  "headline": "正式缓冲区分片核验通过 7583 项、72 个边界组合和 160 条完整耗时记录",
+  "current_task_id": "T04-03",
+  "current_detail": "字符串和字节向量每片最多写 256 个元素。工作区 4131 和 3452 项均无缺失。262144 个元素每次调度 256 个单位时，宿主调用中位数 10，指令数 1024。后续独立核对 JVM 共享程序、四包、长稳及其他同步操作。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,33 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-scalar-fill-20261215-r01",
+      "title": "正式缓冲区分片核验通过 7583 项、72 个边界组合和 160 条完整耗时记录",
+      "detail": "字符串和字节向量每片最多写 256 个元素。工作区 4131 和 3452 项均无缺失。262144 个元素每次调度 256 个单位时，宿主调用中位数 10，指令数 1024。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-scalar-fill-20261215-r01/report.json",
+      "sha256": "d3a318ca0e0caee683229b9776898fdc9115c857d540302687b5088a4edb6e98"
+    },
+    {
+      "id": "scalar-fill-20261215-r01",
+      "title": "字符串和字节向量分片候选通过 7583 项，边界 72 项",
+      "detail": "首片最多写 256 个元素，宿主导出、预览和打印在每次暂停时看到完整新值。标准及无默认特性分别通过 4131 和 3452 项，工具链 8 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/scalar-fill-20261215-r01/report.json",
+      "sha256": "3f11102d7c0d77d71aacf7962065e3e95fc152f99784794683bbada721ea39cb"
+    },
     {
       "id": "sdk-allocation-vector-slots-20261215-r03",
       "title": "分页版 SDK 核对 83238 个调用，36 项定位检查通过",
@@ -149933,7 +149960,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T14:40:48.038352+00:00",
+    "verified_at": "2026-12-15T15:12:42.997414+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
