@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T01:45:22.709095+00:00",
-  "scope_change": "关闭 .1685，新增和删除均为 0。",
-  "headline": "枚举分片版迁移和索引通过，核对 8426 条关联",
-  "current_task_id": "T06-04",
-  "current_detail": "JVM 1450 个方法、4638 条断言通过。双向索引含 748 个声明和 493 项义务，1220 个工作区入口与 4 个探针共 1224 项。两次导出逐字节一致。完整 R6RS 符合性仍未裁定。已核对来源收据，继续独立验收四包。",
+  "updated": "2026-12-15T02:13:56.093974+00:00",
+  "scope_change": "新增 .772 至 .775，基线已验证，其余三步分别验收。删除 0。",
+  "headline": "四包通过 19 项核验，定位枚举构造单步耗时",
+  "current_task_id": "T04-03",
+  "current_detail": "SDK 9ecf0406，64、256、1024、2048 符号的反序构造，单步峰值中位数分别为 0.090、1.173、14.968 和 50.057 毫秒。拆分构造、恢复和回归三步。SDK 797b3065 和 9ecf0406 各自继续长稳，实板、签名与完整标准裁定仍缺。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,86 @@
     }
   ],
   "batches": [
+    {
+      "id": "sdk-enum-build-20261215-r01",
+      "title": "四包通过 19 项核验，定位枚举构造单步耗时",
+      "detail": "SDK 9ecf0406，64、256、1024、2048 符号的反序构造，单步峰值中位数分别为 0.090、1.173、14.968 和 50.057 毫秒。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-enum-build-20261215-r01/report.json",
+      "sha256": "946cb263b1600a51fa397847ecc00c1043f7ca317bf1c75dad9175888e413e19"
+    },
+    {
+      "id": "sdk-enum-recovery-20261215-r02",
+      "title": "正式目录复跑取消与分配拒绝",
+      "detail": "72 次取消、12 次拒绝通过。最长 310084 纳秒。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-enum-recovery-20261215-r02/report.json",
+      "sha256": "847768816f758b7e8f90c05af9a8c84536d82db5dd80ba467d857a72b8c1b977"
+    },
+    {
+      "id": "release-enum-search-20261215-r01-delivery",
+      "title": "462 项来源的四包同源验收通过，19 份原始收据齐全",
+      "detail": "SDK 离线重建 7545 项、CLI 原包 1400 项、六份输入 12 项。M7 仿真 14、1、1407 项与三个归档 ELF 一致。ARM64 仿真 7987 项，RK3576 包重放 1380 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-enum-search-20261215-r01-delivery/report.json",
+      "sha256": "e7f282994c211815013c54ab58d8899495278ae044d07ce1a438716aeb1d1fd3"
+    },
+    {
+      "id": "sdk-enum-recovery-20261215-r01",
+      "title": "解包 SDK 通过 72 次跨线程取消和 12 次投影分配拒绝",
+      "detail": "SDK 9ecf0406，2053 个符号反序输入，子集、相等与投影各 24 次。请求至返回最慢 344427 纳秒。每次取消后旧绑定和同 VM 重试均通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-enum-recovery-20261215-r01/report.json",
+      "sha256": "fadaaa65e49af9a3ba7bda07bbc2ea447344a6d5b5c3771653aba83598d3d039"
+    },
+    {
+      "id": "sdk-soak-table-edit-20261215-r01",
+      "title": "SDK b0dfaa70 两小时长稳通过，53445 轮",
+      "detail": "459 项来源归档完成 974520 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 53545 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-table-edit-20261215-r01/report.json",
+      "sha256": "06521913de77382ee9bbbbbee76ad1d034572ee9db29b56f5bdca2495576da48"
+    },
+    {
+      "id": "release-enum-search-20261215-r01-rollout",
+      "title": "枚举分片版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+      "detail": "462 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-enum-search-20261215-r01-rollout/report.json",
+      "sha256": "6c0a510f85b635213e8334c7dc0805895acd8d80b591bc947485725dcb15a908"
+    },
     {
       "id": "standard-index-enum-search-20261215-r01",
       "title": "枚举分片版迁移和索引通过，核对 8426 条关联",
@@ -148851,7 +148931,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T01:45:22.709095+00:00",
+    "verified_at": "2026-12-15T02:13:56.093974+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

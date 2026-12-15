@@ -27,7 +27,7 @@ def summarize(raw):
             raise ValueError(row)
         runs.append((calls, advances, execute, other, elapsed))
     summary = []
-    for name in ("strip", "list", "complement", "subset", "projection"):
+    for name in ("build", "strip", "list", "complement", "subset", "projection"):
         for size in (64, 256, 1024, 2048):
             runs = groups.pop((name, size))
             if len(runs) != 6:
@@ -43,10 +43,38 @@ def summarize(raw):
     return summary
 
 
+def summarize_recovery(raw):
+    denials = {(size, persistent, destroy)
+               for size in (257, 1031, 2053)
+               for persistent in ("true", "false") for destroy in ("true", "false")}
+    groups = {name: [] for name in ("projection", "subset", "equality")}
+    for line in raw.splitlines():
+        kind, case, mode, setting, value = line.split("\t")
+        if kind == "denial":
+            denials.remove((int(case), mode, setting))
+            if int(value) < 0 or (int(value) > 0) != (mode == "true"):
+                raise ValueError(line)
+        elif kind == "cancel":
+            samples = groups[case]
+            if (int(mode) != len(samples) or int(setting) != (250, 1000, 4000)[len(samples) % 3]
+                    or int(value) <= 0):
+                raise ValueError(line)
+            samples.append(int(value))
+        else:
+            raise ValueError(line)
+    if denials or any(len(samples) != 24 for samples in groups.values()):
+        raise ValueError("取消或分配拒绝样本不完整")
+    return [dict(operation="denial", samples=12, retried=6, destroyed=6)] + [
+        dict(operation=name, samples=len(samples), median_ns=statistics.median(samples),
+             p95_ns=sorted(samples)[22], max_ns=max(samples))
+        for name, samples in groups.items()]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--batch", required=True)
+    parser.add_argument("--recovery", action="store_true", help="枚举取消与拒绝分配恢复")
     args = parser.parse_args()
     root = Path.cwd()
     if root != Path.home() / "parrot/lang/scheme" or not re.fullmatch("[a-z0-9-]+", args.batch):
@@ -72,7 +100,10 @@ def main():
     check_input()
     consumer = work / "consumer"
     (consumer / "src").mkdir(parents=True)
-    probe = Path(__file__).parent / "probes/collection_slices.rs"
+    name = "enum_recovery" if args.recovery else "collection_slices"
+    probe = Path(__file__).parent / "probes" / (name + ".rs")
+    if args.recovery and "crates/scheme/tests/fixtures/heap_allocation_probe.rs" not in sources:
+        raise ValueError("SDK 缺少已核对的分配探针")
     shutil.copyfile(probe, consumer / "src/main.rs")
     (consumer / "Cargo.toml").write_text(
         '[package]\nname="collection-slices"\nversion="0.0.0"\nedition="2024"\n'
@@ -91,7 +122,7 @@ def main():
     binary = target / "release/collection-slices"
     raw = run(str(binary))
     (work / "measurements.tsv").write_text(raw)
-    results = summarize(raw)
+    results = summarize_recovery(raw) if args.recovery else summarize(raw)
     check_input()
     if digest(probe) != digest(consumer / "src/main.rs"):
         raise ValueError("测量程序变化")
@@ -100,12 +131,13 @@ def main():
                 probe_sha256=digest(probe), runner_sha256=digest(Path(__file__)),
                 binary_sha256=digest(binary), archive_sha256=sdk["archive_sha256"],
                 lock_sha256=digest(consumer / "Cargo.lock"), physical_board=False,
-                scope="每组首轮预热。单次 run_slice(1) 耗时按指令计数是否改变分组。仅记录实测值，不保证最坏时限。")
+                scope="独立线程发出取消至调用返回，投影分配拒绝后重试或销毁。仅为主机样本。" if args.recovery else
+                      "每组首轮预热。单次 run_slice(1) 耗时按指令计数是否改变分组。仅记录实测值，不保证最坏时限。")
     with output.open("x") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     print(digest(output))
     for row in results:
-        print(row["operation"], row["width"], row["advances"], row["median_peak_ns"])
+        print(row)
 
 
 if __name__ == "__main__":

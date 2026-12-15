@@ -44,12 +44,13 @@ fn main() {
             write!(setup, " s{i}").unwrap();
         }
         setup.push_str(
-            ")) (define a (make-enumeration keys)) (define b (make-enumeration (reverse keys)))",
+            ")) (define a (make-enumeration keys)) (define b (make-enumeration (reverse keys))) (define build (enum-set-constructor b))",
         );
         vm.eval(&setup).unwrap();
         let strip = format!("(= (vector-length (syntax->datum data)) {n})");
         let list = format!("(= (length (enum-set->list a)) {n})");
         let cases = [
+            ("build", "(enum-set-member? 's0 (build keys))"),
             ("strip", strip.as_str()),
             ("list", list.as_str()),
             (
