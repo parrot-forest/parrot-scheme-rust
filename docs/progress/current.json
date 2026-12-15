@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T19:31:09.753698+00:00",
-  "scope_change": "更新 .1767、.1768，新增 3 步，删除 0 项。",
-  "headline": "原有 1380 项共享程序一致，新增独立语义检查 142 项",
-  "current_task_id": "T06-04",
-  "current_detail": "当前 JVM 1450 个方法、4638 条迁移断言全部通过。独立检查覆盖 and、or 和 28 个组合访问器，18 项逻辑、28 项取值、96 项逐层错误检查均与两端结果一致。长符号版已运行 4963 秒、38443 轮、701484 次求值。诊断偏移版继续四包重建和独立验收。",
+  "updated": "2026-12-15T19:40:37.723390+00:00",
+  "scope_change": "完成 .1355、.1359、.1316 和 .1307。更新 .1323、.1767 和 .1769。新增 0 项，删除 0 项。",
+  "headline": "正式工作区与解包 SDK 的 47916 次诊断拒绝恢复通过",
+  "current_task_id": "T04-04",
+  "current_detail": "每个目标均复核 10872 次异常快照、2672 次历史复制、5160 次首次取消、5166 次类型错误和 88 次绑定表拒绝。对应输出逐字节一致。长符号版 5537 秒、42659 轮，诊断偏移版 151 秒、1148 轮，两者仍在运行。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,34 @@
     }
   ],
   "batches": [
+    {
+      "id": "debug-parity-diagnostic-offset-20261216-r01",
+      "title": "正式工作区与解包 SDK 的 47916 次诊断拒绝恢复通过",
+      "detail": "每个目标均复核 10872 次异常快照、2672 次历史复制、5160 次首次取消、5166 次类型错误和 88 次绑定表拒绝。对应输出逐字节一致。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/debug-parity-diagnostic-offset-20261216-r01/report.json",
+      "sha256": "465f3a60f2b96d517aae826b07f43c9f38fcc414a327e8c75825d710a56cabb7"
+    },
+    {
+      "id": "diagnostic-offset-20261216-r01-sdk-review",
+      "title": "偏移修复版 SDK 7597 项逐名通过，M7 三种配置仿真通过",
+      "detail": "解包 SDK 离线重建字节一致，83418 条调用逐行比对通过，48 项定位与 16 次符号拒绝通过。安装与回滚 32 项，M7 仿真 14、1、1407 项通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/diagnostic-offset-20261216-r01-sdk-review/report.json",
+      "sha256": "463f6261de338253e485d6f3f12ead89e74970263b781e9a6a6a2a2a26115daa"
+    },
     {
       "id": "r6rs-logic-pairs-diagnostic-offset-20261216-r01",
       "title": "原有 1380 项共享程序一致，新增独立语义检查 142 项",
@@ -150280,7 +150308,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T19:31:09.753698+00:00",
+    "verified_at": "2026-12-15T19:40:37.723390+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
