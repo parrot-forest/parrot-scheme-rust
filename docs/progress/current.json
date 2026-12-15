@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T12:07:02.452272+00:00",
-  "scope_change": "完成 .1748、.1749，更新 .1750、.1751、.1739 和 .1747，无增删。",
-  "headline": "完整快照修复版通过 4638 条迁移断言，Linux 回滚 32 项通过",
+  "updated": "2026-12-15T12:39:07.073103+00:00",
+  "scope_change": "完成 .1750、.1751，启动 .1752，更新 .1747 和 .1332，无增删。",
+  "headline": "完整快照修复版四包严格验证通过，19 份收据已固定",
   "current_task_id": "T06-04",
-  "current_detail": "748 个声明、493 项义务和 1224 个测试及探针条目，两次导出完全一致。Linux 两次构建一致，时延检查 112 项，M7 基础与拒绝仿真通过。已固定 12 份收据，SDK、M7 完整固件、ARM64、RK3576 和本版长稳仍待验收。",
+  "current_detail": "SDK 逐名 7567 项、CLI 1400 项、输入 12 项。ARM64 仿真 8007 项，RK3576 仿真 1380 项，M7 三份固件离线重放通过。调试表版及修复版两项长稳继续独立核对。写入中取消会在提交结束后生效，无硬实时保证。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,72 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-snapshot-capture-20261215-r01-delivery",
+      "title": "完整快照修复版四包严格验证通过，19 份收据已固定",
+      "detail": "SDK 逐名 7567 项、CLI 1400 项、输入 12 项。ARM64 仿真 8007 项，RK3576 仿真 1380 项，M7 三份固件离线重放通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-snapshot-capture-20261215-r01-delivery/report.json",
+      "sha256": "e196e16e2b8b2a7ed2a0b08825c431de986757513d6ecc5932a5322c33253ed0"
+    },
+    {
+      "id": "sdk-allocation-snapshot-capture-20261215-r01",
+      "title": "完整快照修复版 SDK 的 83008 条分配调用一致",
+      "detail": "标准配置 43288 条、无默认特性 39720 条，逐行相符。34 项定位检查通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-snapshot-capture-20261215-r01/report.json",
+      "sha256": "13715b7fac1c7dd6ba9352e26a7abefaefbb8b06e46f623be0e6e7c0e1d94ca7"
+    },
+    {
+      "id": "sdk-soak-fill-preflight-20261215-r01",
+      "title": "原地填充版 SDK 完成两小时长稳，52919 轮、964947 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 53019 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-fill-preflight-20261215-r01/report.json",
+      "sha256": "f6e47b2ffc5ff7c9ec989fb66108a69c3b3244110c9f1b579ac1adfe00284f9a"
+    },
+    {
+      "id": "vector-commit-review-20261215-r01",
+      "title": "双配置重跑 360 次写入中取消，18 组错误输入按预期拒绝",
+      "detail": "二次独立构建，标准配置下 262144 元素的第 2 项发出请求，返回宿主中位数 2.264 毫秒，报告取消中位数 2.410 毫秒。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/vector-commit-review-20261215-r01/report.json",
+      "sha256": "b8855d5bb99ae86c386ad9545df6da5529d3d980152ca00162c5e6543daa23d6"
+    },
+    {
+      "id": "vector-commit-20261215-r01",
+      "title": "首次逐位置验证向量写入中的取消，360 个样本通过",
+      "detail": "三种长度、每种三个位置，在旧符号释放时发出取消。三个位置均在下一次调度报告取消，别名可见本次完整填充，后续赋值没有执行。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/vector-commit-20261215-r01/report.json",
+      "sha256": "5157bba80899510196b64aa223868d3b54d1d04ec4050f1b93bc111615db63b3"
+    },
     {
       "id": "release-snapshot-capture-20261215-r01-rollout",
       "title": "完整快照修复版通过 4638 条迁移断言，Linux 回滚 32 项通过",
@@ -149733,7 +149799,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T12:07:02.452272+00:00",
+    "verified_at": "2026-12-15T12:39:07.073103+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
