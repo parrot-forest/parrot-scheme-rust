@@ -43,6 +43,12 @@ fn main() -> Result<()> {
 }
 ```
 
+### 低内存时读取错误位置
+
+宿主先读取 `Error::span`。如果完整位置不可用，再读取 `Error::offset`，它是从 0 开始的 UTF-8 字节偏移。执行期间若诊断分配失败，VM 优先保留错误自带的偏移，缺少偏移时从当前指令读取。没有可用指令位置时可能两者都为空。错误正文和调试快照也可能缺失，请按 `Error::kind` 识别错误。
+
+例如，执行 `(+ 1 (car #t))` 时，类型错误指向字节 5。即使分配错误正文或保存完整位置失败，宿主仍可用这个偏移标出调用的开头。
+
 ## 从 0.2 迁移源码位置句柄
 
 0.3.0 将 `SourceSpan::source` 改为 `Option<SourceRevision>`，`SourceText::identity()` 返回 `&SourceRevision`。读取名称、摘要、行和切片的代码可继续使用原表达式。显式声明 `Arc<SourceIdentity>` 的宿主改用 `SourceRevision`，构造修订时用 `SourceRevision::try_new(identity)?` 处理内存不足。

@@ -39,11 +39,23 @@ fn trial(index: usize, persistent: bool) -> (usize, u8, bool, bool) {
     );
     let resource = failure.kind == ErrorKind::Resource;
     let located = failure.span.is_some();
+    assert_eq!(failure.kind, ErrorKind::Type, "{index} {persistent}");
+    assert_eq!(failure.offset, Some(5), "{index} {persistent}");
+    if let Some(span) = &failure.span {
+        assert_eq!(
+            (span.start_byte, span.end_byte, span.line, span.column),
+            (5, 13, 1, 6)
+        );
+    } else {
+        assert!(failure.to_string().ends_with("(byte 5)"));
+    }
     if index == 0 {
         assert!(!resource && located);
     }
     assert_eq!(s.state().unwrap(), FiberState::Failed);
-    assert_eq!(s.result().unwrap_err().kind, failure.kind);
+    let saved = s.result().unwrap_err();
+    assert_eq!(saved.kind, failure.kind);
+    assert_eq!(saved.offset, failure.offset, "saved {index} {persistent}");
     let captured = s
         .with_debugger(|d| match d.failure_snapshot() {
             None => 0,
@@ -76,7 +88,7 @@ fn main() {
             buckets[state as usize] += 1;
         }
         println!(
-            "persistent={persistent} resource={resources} located={locations} absent={} truncated={} complete={} retries={count}",
+            "persistent={persistent} resource={resources} located={locations} offsets={count} saved_offsets={count} absent={} truncated={} complete={} retries={count}",
             buckets[0], buckets[1], buckets[2]
         );
     }

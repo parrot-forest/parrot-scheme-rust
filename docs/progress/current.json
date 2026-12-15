@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T19:04:10.705694+00:00",
-  "scope_change": "完成 .1352，更新 .1316 和 .1767。新增 5 步，1 项已验证、1 项进行中、3 项待执行，删除 0 项。",
-  "headline": "定位低内存下的源码偏移丢失，候选验证 5166 次拒绝",
+  "updated": "2026-12-15T19:19:27.646665+00:00",
+  "scope_change": "新增 .1357 和 .1358，更新 .1356 和 .1767。删除 0 项。",
+  "headline": "调试绑定分页 88 次拒绝恢复，堆分配复核 1052 条",
   "current_task_id": "T04-04",
-  "current_detail": "正文申请 21 字节失败时偏移丢失，位置对象申请 80 字节失败时已有偏移。候选直接读取当前指令，5166 次均保留类型、偏移 5 和会话重试，5162 次保留完整位置。8 项工具链检查通过。正式长符号版已运行 3350 秒、26818 轮、489909 次求值，继续等待终态。",
+  "current_detail": "空表到 1024 个中文键，覆盖目录扩容、拆页两侧、替换、查找与有序迭代。两种配置各 15 个场景，拒绝后原表不变且可原位重试。长符号版 4236 秒、33524 轮、611957 次求值。诊断偏移版继续四包重建。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,34 @@
     }
   ],
   "batches": [
+    {
+      "id": "diagnostic-offset-20261216-r01-binding-pages",
+      "title": "调试绑定分页 88 次拒绝恢复，堆分配复核 1052 条",
+      "detail": "空表到 1024 个中文键，覆盖目录扩容、拆页两侧、替换、查找与有序迭代。两种配置各 15 个场景，拒绝后原表不变且可原位重试。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/diagnostic-offset-20261216-r01-binding-pages/report.json",
+      "sha256": "ba5bac4416deecdf718057626f4ca3f89797ef66b02752fb84f56011bca2580a"
+    },
+    {
+      "id": "diagnostic-offset-20261216-r01",
+      "title": "诊断偏移修复合入，双配置 7597 项通过",
+      "detail": "错误正文分配失败时保留当前指令偏移，已有偏移优先。标准 4138 项与无默认特性 3459 项通过，旧用例逐名零缺失。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/diagnostic-offset-20261216-r01/report.json",
+      "sha256": "2b938736f473fc62806fa0de90235041d197cb861d2c44b4cba69cca826ac11b"
+    },
     {
       "id": "diagnostic-offset-20261216-r01-probe",
       "title": "定位低内存下的源码偏移丢失，候选验证 5166 次拒绝",
@@ -150239,7 +150267,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T19:04:10.705694+00:00",
+    "verified_at": "2026-12-15T19:19:27.646665+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

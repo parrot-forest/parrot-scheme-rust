@@ -1827,8 +1827,15 @@ impl Vm {
             .map_err(|_| Error::allocation_failed("Condition message allocation failed"))?;
         Ok(output.0)
     }
-    fn locate_error(&self, failure: Error) -> Error {
-        if failure.span.is_some() || failure.diagnostic_allocation_failed {
+    fn locate_error(&self, mut failure: Error) -> Error {
+        if failure.span.is_some() {
+            return failure;
+        }
+        if failure.diagnostic_allocation_failed {
+            // 诊断分配已失败，只借用当前指令的位置，不再申请空间或覆盖已有偏移。
+            if self.running && failure.offset.is_none() {
+                failure.offset = self.last_span.as_ref().map(|span| span.start_byte);
+            }
             return failure;
         }
         if self.running {
@@ -4919,6 +4926,40 @@ mod invoke_successor_baseline {
         assert_eq!(triomphe::Arc::strong_count(&marker), before);
         vm.drain_execution_retirement(None).unwrap();
         assert_eq!(triomphe::Arc::strong_count(&marker), 1);
+    }
+}
+
+#[cfg(test)]
+mod diagnostic_offset_tests {
+    use super::*;
+
+    fn degraded() -> Error {
+        let mut failure = Error::from_message(ErrorKind::Type, String::new());
+        failure.diagnostic_allocation_failed = true;
+        failure
+    }
+
+    #[test]
+    fn diagnostic_offset_keeps_current_instruction_without_span_storage() {
+        let mut vm = Vm::default();
+        vm.start("42").unwrap();
+        vm.last_span = Some(crate::SourceSpan::synthetic_static("test.ss", 5, 13, 1, 6));
+        let failure = vm.locate_error(degraded());
+        assert_eq!(failure.offset, Some(5));
+        assert!(failure.span.is_none() && failure.diagnostic_allocation_failed);
+        assert_eq!(alloc::format!("{failure}"), "type:  (byte 5)");
+        assert_eq!(vm.locate_error(degraded().at(0)).offset, Some(0));
+    }
+
+    #[test]
+    fn diagnostic_offset_does_not_invent_a_location_or_reuse_a_finished_unit() {
+        let mut vm = Vm::default();
+        vm.eval("(+ 1 2)").unwrap();
+        assert!(vm.last_span.is_some());
+        assert_eq!(vm.locate_error(degraded()).offset, None);
+        vm.start("42").unwrap();
+        assert!(vm.last_span.is_none());
+        assert_eq!(vm.locate_error(degraded()).offset, None);
     }
 }
 
