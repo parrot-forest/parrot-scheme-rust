@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T07:32:33.052473+00:00",
-  "scope_change": "新增并验证 .778，刷新 .666 和 .1241，删除 0。",
-  "headline": "闭包版堆发布两种配置各复验 256 处，记录 1052 次拒绝",
-  "current_task_id": "T04-03",
-  "current_detail": "每套覆盖 29 种对象、98 个用例和 526 次拒绝，另有 11 个专项用例核对 14 个位置。两次清单一致，28 个移动位置对应的源码片段和函数均相同。复核三份历史映射和新清单，未知摘要两处均拒绝。暂不关闭内部临时容器和依赖内部分配审查。",
+  "updated": "2026-12-15T07:40:53.688243+00:00",
+  "scope_change": "已验证 .1720，推进 .1721 至 .1724 及 .1726。更新 .1718，新增 0，删除 0。",
+  "headline": "闭包版完成 4638 条迁移断言与两次 R6RS 索引导出",
+  "current_task_id": "T06-04",
+  "current_detail": "全部 1450 个方法的 4638 条断言通过。标准索引关联 748 个声明、493 项义务、1220 个测试和 4 个独立探针，共 8426 条关联。两次索引一致，仅标准与迁移报告摘要更新。完整 R6RS 符合性仍需独立判定。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "standard-index-debug-closure-20261215-r01",
+      "title": "闭包版完成 4638 条迁移断言与两次 R6RS 索引导出",
+      "detail": "全部 1450 个方法的 4638 条断言通过。标准索引关联 748 个声明、493 项义务、1220 个测试和 4 个独立探针，共 8426 条关联。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/standard-index-debug-closure-20261215-r01/report.json",
+      "sha256": "192cc2e51b2daa4a2a5789f7805f45a3ae0120bc6ee14b9b9c11b380dd34b417"
+    },
+    {
+      "id": "sdk-soak-collection-20261215-r02",
+      "title": "收集修复版 SDK 完成两小时长稳，53403 轮、973759 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 53503 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-collection-20261215-r02/report.json",
+      "sha256": "3ae687e095794fffc2843110d263a183e476bd3a00fe83a5e9c7165c04a4a022"
+    },
     {
       "id": "publication-debug-closure-20261215-r01",
       "title": "闭包版堆发布两种配置各复验 256 处，记录 1052 次拒绝",
@@ -149331,7 +149357,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T07:32:33.052473+00:00",
+    "verified_at": "2026-12-15T07:40:53.688243+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
