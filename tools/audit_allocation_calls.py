@@ -18,6 +18,11 @@ SPAN = re.compile(r'// scope \d+ at (crates/scheme/src/[^:]+):(\d+):(\d+): (\d+)
 
 
 def category(callee):
+    # 按完整路径识别语义不同的同名入口。保留索引行，方便继续审查其间接调用。
+    if callee == 'vm::Vm::collect':
+        return '垃圾回收入口'
+    if callee in ('runtime_costs::reserve', 'ResourceBudget::reserve'):
+        return '资源预算记账'
     # Calls through combinators can carry a constructor as a function item.
     if re.search(r'\bBox\b.*?::new\}', callee):
         return '间接装箱'

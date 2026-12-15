@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T03:24:06.536595+00:00",
-  "scope_change": "关闭 .1694 至 .1696，启动 .1697，刷新 .1690。新增和删除均为 0。",
-  "headline": "463 项来源的四包同源验收通过，19 份原始收据齐全",
+  "updated": "2026-12-15T04:11:16.336055+00:00",
+  "scope_change": "验证 T04-04.1302，新增 T06-04.1699 至 .1704，启动 .1699。删除 0。",
+  "headline": "宏输出修复通过双配置 7559 项及 1380 个共享程序",
   "current_task_id": "T06-04",
-  "current_detail": "SDK 离线重建 7555 项、CLI 原包 1400 项、六份输入 12 项。M7 仿真 14、1、1407 项与三个归档 ELF 一致。ARM64 仿真 7997 项，RK3576 包重放 1380 项。SDK 9ecf0406 与 5df32bbb 长稳独立计时。继续核对同步遍历与内存异常，实板和发布方签名仍缺。",
+  "current_detail": "标准配置 4119、无默认特性 3440 项逐名通过，保留原有 7555 项。新增共享复用、多字节顺序、循环输入与重试两例，两套配置均已执行。更新后的 463 项来源单独进行迁移、标准索引和发行验收。实板、正式签名和完整标准符合性仍未满足。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,60 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-macro-export-20261215-r01",
+      "title": "宏输出修复通过双配置 7559 项及 1380 个共享程序",
+      "detail": "标准配置 4119、无默认特性 3440 项逐名通过，保留原有 7555 项。新增共享复用、多字节顺序、循环输入与重试两例，两套配置均已执行。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-macro-export-20261215-r01/report.json",
+      "sha256": "8d1ee6de53818fdf6cb127139826372ba1bde7cbf2423da49d0a7f9b8bf066ab"
+    },
+    {
+      "id": "sdk-soak-enum-search-20261215-r01",
+      "title": "SDK 9ecf0406 两小时长稳通过，54133 轮",
+      "detail": "462 项来源归档完成 987044 次求值，715 个样本通过事件校验。取消、预算失败和异步退休各 54233 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-enum-search-20261215-r01/report.json",
+      "sha256": "daee204bc2c89adfac238ff0520964f5aec0e750907f47dc3b3b2fb3de051c6e"
+    },
+    {
+      "id": "transformer-output-matrix-20261215-r01",
+      "title": "宏输出五种内存拒绝复现并修正，候选通过 200 次恢复",
+      "detail": "旧版首次拒绝时字符串、运行时向量、链表、语法列表和语法向量五类进程均收到 SIGABRT。修正版各配置命中 1、9、24、8、8 次申请，单次与持续拒绝均返回资源错误并在同一 VM 重试。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/transformer-output-matrix-20261215-r01/report.json",
+      "sha256": "751a974ade5829e337e211a85cece5be73758c73adc2afff85b3ac60ebfacbba"
+    },
+    {
+      "id": "sdk-allocation-enum-construct-20261215-r03",
+      "title": "SDK 分配调用索引复核 82145 行，纠正 132 条同名误分类",
+      "detail": "463 项来源 SDK 的 42854 和 39291 行调用逐项保留。每套配置各将 65 个 reserve 识别为预算记账，1 个 Vm::collect 识别为垃圾回收。34 个定位检查和 4 个工具测试通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-allocation-enum-construct-20261215-r03/report.json",
+      "sha256": "c14a22add1948af6de5aec82aca3d155c69585784a8c1ab05dd3e6241e906e91"
+    },
     {
       "id": "release-enum-construct-20261215-r02-delivery",
       "title": "463 项来源的四包同源验收通过，19 份原始收据齐全",
@@ -149025,7 +149079,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T03:24:06.536595+00:00",
+    "verified_at": "2026-12-15T04:11:16.336055+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

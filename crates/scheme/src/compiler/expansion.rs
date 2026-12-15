@@ -1,9 +1,26 @@
 use super::*;
 use crate::{
     heap::{Object, Value},
-    syntax::{Context, Wrapped},
+    syntax::{ActiveObjects, Context, Wrapped},
     vm::Vm,
 };
+
+// Grow only after validating the next element. A late syntax error must
+// not trigger a reservation for the entire unvisited suffix.
+fn output_items<T>(
+    input: &[T],
+    mut convert: impl FnMut(&T) -> Result<Datum>,
+) -> Result<Vec<Datum>> {
+    let mut result = Vec::new();
+    for item in input {
+        let value = convert(item)?;
+        result
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Transformer output allocation failed"))?;
+        result.push(value);
+    }
+    Ok(result)
+}
 
 type OutputMarks = OrderedBindings<(usize, String), String>;
 
@@ -739,7 +756,14 @@ impl Compiler<'_> {
                 ));
             }
             let mut marks = OutputMarks::default();
-            c.transformer_output(vm, &values[0], &mut marks, &mut BTreeSet::new(), &mut 0, 0)
+            c.transformer_output(
+                vm,
+                &values[0],
+                &mut marks,
+                &mut ActiveObjects::default(),
+                &mut 0,
+                0,
+            )
         });
         self.transformer_input = previous;
         result
@@ -895,7 +919,20 @@ impl Compiler<'_> {
                 }
                 Object::String(chars, _) => {
                     self.output_copy_budget(chars.len() as u64, 64 + 4 * chars.len() as u64)?;
-                    Datum::Literal(crate::Datum::String(chars.iter().collect()), None)
+                    let mut len = 0;
+                    for chunk in chars.chunks(256) {
+                        self.expansion.cancellation.check()?;
+                        len += chunk.iter().map(|c| c.len_utf8()).sum::<usize>();
+                    }
+                    let mut text = String::new();
+                    text.try_reserve_exact(len).map_err(|_| {
+                        Error::allocation_failed("Transformer string allocation failed")
+                    })?;
+                    for chunk in chars.chunks(256) {
+                        self.expansion.cancellation.check()?;
+                        text.extend(chunk.iter().copied());
+                    }
+                    Datum::Literal(crate::Datum::String(text), None)
                 }
                 Object::Bytevector(bytes, _) => {
                     self.output_copy_budget(bytes.len() as u64, 64 + bytes.len() as u64)?;
@@ -920,16 +957,16 @@ impl Compiler<'_> {
         vm: &Vm,
         v: &Value,
         marks: &mut OutputMarks,
-        active: &mut BTreeSet<usize>,
+        active: &mut ActiveObjects,
         work: &mut usize,
         depth: usize,
     ) -> Result<Datum> {
         self.transformer_output_tick(work, depth)?;
-        Ok(match vm.heap.get(v) {
-            Ok(Object::Syntax(s)) => {
+        Ok(match vm.heap.get_optional(v) {
+            Some(Object::Syntax(s)) => {
                 self.output_datum(vm, &s.datum, &s.context, marks, active, work, depth)?
             }
-            Ok(Object::Pair(..) | Object::PagedPair) => {
+            Some(Object::Pair(..) | Object::PagedPair) => {
                 let mut items = Vec::new();
                 let mut spine = Vec::new();
                 let mut tail = v.clone();
@@ -938,12 +975,18 @@ impl Compiler<'_> {
                     let Value::Object(id) = &tail else {
                         unreachable!()
                     };
-                    if !active.insert(*id) {
-                        return Err(Error::try_message(
-                            ErrorKind::Syntax,
-                            "Cyclic transformer output",
-                        ));
-                    }
+                    active.enter_checked(
+                        *id,
+                        ErrorKind::Syntax,
+                        "Cyclic transformer output",
+                        || Ok(()),
+                    )?;
+                    spine.try_reserve(1).map_err(|_| {
+                        Error::allocation_failed("Transformer spine allocation failed")
+                    })?;
+                    items.try_reserve(1).map_err(|_| {
+                        Error::allocation_failed("Transformer list allocation failed")
+                    })?;
                     spine.push(*id);
                     items.push(self.transformer_output(vm, car, marks, active, work, depth + 1)?);
                     tail = cdr;
@@ -958,18 +1001,17 @@ impl Compiler<'_> {
                 }
                 self.output_list(items, end, vm.heap.source(v).cloned())?
             }
-            Ok(Object::Vector(items, _)) => {
+            Some(Object::Vector(items, _)) => {
                 let Value::Object(id) = v else { unreachable!() };
-                if !active.insert(*id) {
-                    return Err(Error::try_message(
-                        ErrorKind::Syntax,
-                        "Cyclic transformer vector",
-                    ));
-                }
-                let items = items
-                    .iter()
-                    .map(|v| self.transformer_output(vm, v, marks, active, work, depth + 1))
-                    .collect::<Result<_>>()?;
+                active.enter_checked(
+                    *id,
+                    ErrorKind::Syntax,
+                    "Cyclic transformer vector",
+                    || Ok(()),
+                )?;
+                let items = output_items(items, |v| {
+                    self.transformer_output(vm, v, marks, active, work, depth + 1)
+                })?;
                 active.remove(id);
                 Datum::Vector(items, vm.heap.source(v).cloned())
             }
@@ -1062,7 +1104,7 @@ impl Compiler<'_> {
         d: &Datum,
         context: &Context,
         marks: &mut OutputMarks,
-        active: &mut BTreeSet<usize>,
+        active: &mut ActiveObjects,
         work: &mut usize,
         depth: usize,
     ) -> Result<Datum> {
@@ -1090,10 +1132,9 @@ impl Compiler<'_> {
                 Datum::Identifier(output)
             }
             Datum::List(items, tail, source) => {
-                let items = items
-                    .iter()
-                    .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
-                    .collect::<Result<_>>()?;
+                let items = output_items(items, |d| {
+                    self.output_datum(vm, d, context, marks, active, work, depth + 1)
+                })?;
                 let end = tail
                     .as_deref()
                     .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
@@ -1101,10 +1142,9 @@ impl Compiler<'_> {
                 self.output_list(items, end, source.clone())?
             }
             Datum::Vector(items, source) => Datum::Vector(
-                items
-                    .iter()
-                    .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
-                    .collect::<Result<_>>()?,
+                output_items(items, |d| {
+                    self.output_datum(vm, d, context, marks, active, work, depth + 1)
+                })?,
                 source.clone(),
             ),
             _ => d.try_copy(&self.expansion.cancellation)?,
@@ -1119,6 +1159,95 @@ mod transformer_export_budget_tests {
     use crate::{Number, ResourceLimits};
 
     use crate::compiler::tests::compiler;
+
+    #[test]
+    fn transformer_exports_shared_vectors_twice_with_utf8_and_order_intact() {
+        let mut vm = Vm::default();
+        let limits = Limits::default();
+        let mut expansion = Expansion::default();
+        let mut c = compiler(&limits, &mut expansion);
+        let text = "λ中😀".repeat(513);
+        let leaf = vm
+            .heap
+            .alloc(Object::String(text.chars().collect(), true))
+            .unwrap();
+        let shared = vm
+            .heap
+            .alloc(Object::Vector(vec![leaf, Value::Boolean(false)], true))
+            .unwrap();
+        let list = vm
+            .list(&[shared.clone(), shared], Value::Nil, true)
+            .unwrap();
+        let mut active = ActiveObjects::default();
+        let output = c
+            .transformer_output(
+                &vm,
+                &list,
+                &mut OutputMarks::default(),
+                &mut active,
+                &mut 0,
+                0,
+            )
+            .unwrap();
+        assert!(active.is_empty());
+        let Datum::List(items, None, _) = output else {
+            panic!("list expected")
+        };
+        assert_eq!(items.len(), 2);
+        for item in items {
+            let Datum::Vector(v, _) = item else {
+                panic!("vector expected")
+            };
+            assert!(
+                matches!(&v[..],[Datum::Literal(crate::Datum::String(x),_),Datum::Boolean(false,_)] if x==&text)
+            );
+        }
+    }
+
+    #[test]
+    fn transformer_cycles_are_syntax_errors_and_siblings_can_retry() {
+        let mut vm = Vm::default();
+        let limits = Limits::default();
+        let mut expansion = Expansion::default();
+        let mut c = compiler(&limits, &mut expansion);
+        for (setup, msg) in [
+            (
+                "(let ((x (list 1))) (set-cdr! x x) x)",
+                "Cyclic transformer output",
+            ),
+            (
+                "(let ((v (vector #f))) (vector-set! v 0 v) v)",
+                "Cyclic transformer vector",
+            ),
+        ] {
+            let result = vm.eval(setup).unwrap();
+            let obj = vm.roots.get(&result.objects[0]).unwrap();
+            let result = c.transformer_output(
+                &vm,
+                &obj,
+                &mut OutputMarks::default(),
+                &mut ActiveObjects::default(),
+                &mut 0,
+                0,
+            );
+            let Err(err) = result else {
+                panic!("expected cycle")
+            };
+            assert_eq!(err.kind, ErrorKind::Syntax);
+            assert_eq!(err.message, msg);
+            assert!(
+                c.transformer_output(
+                    &vm,
+                    &Value::Boolean(true),
+                    &mut OutputMarks::default(),
+                    &mut ActiveObjects::default(),
+                    &mut 0,
+                    0
+                )
+                .is_ok()
+            );
+        }
+    }
 
     #[test]
     fn phase_call_restores_outer_identifier_uses_on_success_and_error() {
@@ -1476,7 +1605,7 @@ mod transformer_export_budget_tests {
                     &Datum::Literal(datum, None),
                     &Context::default(),
                     &mut OutputMarks::default(),
-                    &mut BTreeSet::new(),
+                    &mut ActiveObjects::default(),
                     &mut 0,
                     0,
                 )
@@ -1485,7 +1614,7 @@ mod transformer_export_budget_tests {
                     &vm,
                     &value,
                     &mut OutputMarks::default(),
-                    &mut BTreeSet::new(),
+                    &mut ActiveObjects::default(),
                     &mut 0,
                     0,
                 )
@@ -1562,7 +1691,7 @@ mod transformer_export_budget_tests {
             definition: None,
         }));
         let mut marks = OutputMarks::default();
-        let mut active = BTreeSet::new();
+        let mut active = ActiveObjects::default();
         let result =
             compiler.output_datum(&vm, &datum, &context, &mut marks, &mut active, &mut 0, 0);
         assert!(matches!(result, Err(error) if error.kind == ErrorKind::Resource));
@@ -1605,7 +1734,7 @@ mod transformer_export_budget_tests {
             &datum,
             &Context::default(),
             &mut marks,
-            &mut BTreeSet::new(),
+            &mut ActiveObjects::default(),
             &mut 0,
             0,
         );
@@ -1643,7 +1772,7 @@ mod transformer_export_budget_tests {
                     &datum,
                     &context,
                     marks,
-                    &mut BTreeSet::new(),
+                    &mut ActiveObjects::default(),
                     &mut 0,
                     0,
                 )
@@ -1699,7 +1828,7 @@ mod transformer_export_budget_tests {
                     &vm,
                     &value,
                     &mut OutputMarks::default(),
-                    &mut BTreeSet::new(),
+                    &mut ActiveObjects::default(),
                     &mut 0,
                     0,
                 )
@@ -1729,7 +1858,7 @@ mod transformer_export_budget_tests {
                 &vm,
                 &value,
                 &mut OutputMarks::default(),
-                &mut BTreeSet::new(),
+                &mut ActiveObjects::default(),
                 &mut 0,
                 0,
             )

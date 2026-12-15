@@ -898,7 +898,7 @@ fn record_binding_uses(vm: &mut Vm, operands: [&triomphe::Arc<Wrapped>; 2]) -> R
 }
 // 语法对象可以共享子图。只在当前遍历路径中判环，退出子树时移除对象。
 #[derive(Default)]
-struct ActiveObjects(hashbrown::HashTable<usize>);
+pub(crate) struct ActiveObjects(hashbrown::HashTable<usize>);
 
 fn hash_object_id(id: &usize) -> u64 {
     (*id as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
@@ -906,11 +906,23 @@ fn hash_object_id(id: &usize) -> u64 {
 
 impl ActiveObjects {
     fn enter(&mut self, vm: &Vm, id: usize, cycle: &'static str) -> Result<()> {
+        self.enter_checked(id, ErrorKind::Assertion, cycle, || {
+            crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)
+        })
+    }
+
+    pub(crate) fn enter_checked(
+        &mut self,
+        id: usize,
+        kind: ErrorKind,
+        cycle: &'static str,
+        charge: impl FnOnce() -> Result<()>,
+    ) -> Result<()> {
         let hash = hash_object_id(&id);
         if self.0.find(hash, |entry| *entry == id).is_some() {
-            return Err(Error::try_message(ErrorKind::Assertion, cycle));
+            return Err(Error::try_message(kind, cycle));
         }
-        crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)?;
+        charge()?;
         self.0
             .try_reserve(1, hash_object_id)
             .map_err(|_| Error::allocation_failed("Syntax cycle table allocation failed"))?;
@@ -918,7 +930,12 @@ impl ActiveObjects {
         Ok(())
     }
 
-    fn remove(&mut self, id: &usize) {
+    #[cfg(test)]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub(crate) fn remove(&mut self, id: &usize) {
         if let Ok(entry) = self.0.find_entry(hash_object_id(id), |entry| entry == id) {
             entry.remove();
         }
