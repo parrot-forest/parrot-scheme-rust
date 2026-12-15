@@ -68,6 +68,20 @@
   ],
   "batches": [
     {
+      "id": "interaction-snapshot-symbol-storage-20261216-r04",
+      "title": "交互会话保存的失败快照通过 5344 次拒绝恢复",
+      "detail": "标准配置的交互会话读取包含 2 个栈帧、646 个全局绑定的失败快照。每次复制有 1336 处申请，分别拒绝一次和持续拒绝。正式源码与解包 SDK 各执行 2672 次，均返回资源错误，原始异常、断点、快照内容未变。分片 GC 后可以在原会话求值，旧失败快照随新提交退出。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/interaction-snapshot-symbol-storage-20261216-r04/report.json",
+      "sha256": "e48ead70420eca2963bac14921315b1a05426ca561b11e1a2eb2d6737c5a6978"
+    },
+    {
       "id": "release-symbol-storage-20261216-r04-delivery",
       "title": "长符号版四包与 19 份收据通过同源复核",
       "detail": "长符号缓冲区复用版 ARM64 8033 项、RK3576 仿真 1380 项、M7 仿真 14 项基础、1 项低内存和 1407 项完整测试全部通过。安装回滚 32 项，CLI 1400 项。四包清单 2091efdd，保存点 20261215T181754Z-84c90d3a。",
@@ -150183,7 +150197,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T18:18:56.220408+00:00",
+    "verified_at": "2026-12-15T18:29:03.766668+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
