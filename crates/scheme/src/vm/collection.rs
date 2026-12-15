@@ -819,7 +819,7 @@ mod plan_retirement_tests {
                 .as_mut()
                 .unwrap()
                 .roots
-                .push(Value::Symbol(symbol.clone()));
+                .push(Value::Symbol(symbol.clone().into()));
         }
     }
     fn drain(vm: &mut Vm) {
@@ -914,7 +914,7 @@ mod plan_retirement_tests {
         let mut vm = Vm::default();
         let symbol = Arc::<str>::from("actual-control-root");
         vm.control.record_uids =
-            alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096].into();
+            alloc::vec![(symbol.clone().into(), Value::Symbol(symbol.clone().into())); 4096].into();
         vm.begin_vm_collection(None).unwrap();
         for _ in 0..100_000 {
             if Arc::strong_count(&symbol) >= 8705 {
@@ -992,7 +992,7 @@ mod heap_roots_retirement_tests {
     use triomphe::Arc;
     fn fill_heap(vm: &mut Vm, symbol: &Arc<str>) -> usize {
         vm.control.record_uids =
-            alloc::vec![(symbol.clone(), Value::Symbol(symbol.clone())); 4096].into();
+            alloc::vec![(symbol.clone().into(), Value::Symbol(symbol.clone().into())); 4096].into();
         vm.begin_vm_collection(None).unwrap();
         for _ in 0..100_000 {
             if vm.collection.as_ref().unwrap().phase == Phase::Heap {
@@ -1065,7 +1065,7 @@ mod heap_roots_retirement_tests {
         let plan = vm.collection.as_mut().unwrap();
         plan.phase = Phase::Control;
         for _ in 0..4096 {
-            plan.roots.push(Value::Symbol(symbol.clone()));
+            plan.roots.push(Value::Symbol(symbol.clone().into()));
         }
         // Removing the receiver exercises refusal after control enumeration,
         // without invoking a VM invalidation shortcut before the supply call.

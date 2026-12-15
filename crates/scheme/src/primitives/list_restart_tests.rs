@@ -1,5 +1,4 @@
 use crate::{ErrorKind, RunState, Vm, heap::Value};
-use triomphe::Arc;
 
 fn reach(vm: &mut Vm, name: &str, target: usize) {
     let mut seen = 0;
@@ -52,24 +51,24 @@ fn host_repeated_rewrites_preserve_buffer_ownership_gc_and_final_result_or_cance
                 panic!("symbol input");
             };
             vm.try_collect_garbage().unwrap();
-            let baseline = Arc::strong_count(&symbol);
+            let baseline = symbol.strong_count();
             vm.start(&alloc::format!("(set! result {expression})"))
                 .unwrap();
             reach(&mut vm, name, target);
-            let before = Arc::strong_count(&symbol);
+            let before = symbol.strong_count();
             assert!(
                 before > baseline + 512,
                 "{name}: count={before}, baseline={baseline}"
             );
             vm.set_pair_car(&head, &marker).unwrap();
             assert!(
-                before - Arc::strong_count(&symbol) <= 1,
+                before - symbol.strong_count() <= 1,
                 "{name} eagerly released accumulated buffer"
             );
-            let retained = Arc::strong_count(&symbol);
+            let retained = symbol.strong_count();
             vm.set_pair_car(&head, &marker).unwrap();
             vm.set_pair_cdr(&head, &nil).unwrap();
-            assert_eq!(Arc::strong_count(&symbol), retained);
+            assert_eq!(symbol.strong_count(), retained);
             drop(marker);
             drop(head);
             drop(nil);
@@ -93,7 +92,7 @@ fn host_repeated_rewrites_preserve_buffer_ownership_gc_and_final_result_or_cance
             assert_eq!(vm.eval("(list result calls)").unwrap().values, [expected]);
             vm.eval("(set! xs '())").unwrap();
             vm.try_collect_garbage().unwrap();
-            assert_eq!(Arc::strong_count(&symbol), 1);
+            assert_eq!(symbol.strong_count(), 1);
         }
     }
 }

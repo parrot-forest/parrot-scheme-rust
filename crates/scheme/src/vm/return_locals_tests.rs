@@ -20,7 +20,7 @@ fn wind(marker: &Arc<str>) -> Dynamic {
             handlers: (0..4096)
                 .map(|id| Dynamic {
                     id,
-                    kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                    kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                 })
                 .collect(),
         },
@@ -28,7 +28,10 @@ fn wind(marker: &Arc<str>) -> Dynamic {
 }
 fn target(marker: &Arc<str>) -> Continuation {
     Continuation {
-        frames: vec![Frame::Preserve(vec![Value::Symbol(marker.clone()); 4096])],
+        frames: vec![Frame::Preserve(vec![
+            Value::Symbol(marker.clone().into());
+            4096
+        ])],
         dynamic: Vec::new(),
         activation: 0,
     }
@@ -85,7 +88,7 @@ fn return_locals_ignored_transfer_hook_values_are_retired() {
         values: vec![Value::Boolean(true)],
         entering: None,
     }];
-    let values = vec![Value::Symbol(marker.clone()); 4096];
+    let values = vec![Value::Symbol(marker.clone().into()); 4096];
     let before = Arc::strong_count(&marker);
     vm.deliver(values).unwrap();
     assert_eq!(Arc::strong_count(&marker), before);
@@ -109,7 +112,7 @@ fn return_locals_wind_enter_type_and_copy_budget_failures_keep_both_inputs() {
                 Value::Boolean(false)
             },
         )];
-        let values = vec![Value::Symbol(marker.clone()); 4096];
+        let values = vec![Value::Symbol(marker.clone().into()); 4096];
         if valid {
             vm.attach_budget(Some(exhausted()));
         }
@@ -139,7 +142,7 @@ fn return_locals_noncontinuable_condition_failure_keeps_dynamic_and_values() {
         continuable: false,
     }];
     vm.attach_budget(Some(exhausted()));
-    let values = vec![Value::Symbol(marker.clone()); 4096];
+    let values = vec![Value::Symbol(marker.clone().into()); 4096];
     let before = Arc::strong_count(&marker);
     assert_eq!(vm.deliver(values).unwrap_err().kind, ErrorKind::Resource);
     assert_eq!(Arc::strong_count(&marker), before);
@@ -154,10 +157,10 @@ fn return_locals_transfer_dynamic_rejection_preserves_target_saved_and_hook_valu
     let marker = Arc::<str>::from("transfer-dynamic-locals");
     vm.control.frames = vec![Frame::Transfer {
         target: Box::new(target(&marker)),
-        values: vec![Value::Symbol(marker.clone()); 4096],
+        values: vec![Value::Symbol(marker.clone().into()); 4096],
         entering: Some(wind(&marker)),
     }];
-    let values = vec![Value::Symbol(marker.clone()); 4096];
+    let values = vec![Value::Symbol(marker.clone().into()); 4096];
     vm.attach_budget(Some(exhausted()));
     let before = Arc::strong_count(&marker);
     assert_eq!(vm.deliver(values).unwrap_err().kind, ErrorKind::Resource);
@@ -172,7 +175,7 @@ fn return_locals_transfer_cancelled_before_mutation_retires_target_and_values() 
     let mut vm = ready();
     let marker = Arc::<str>::from("cancelled-transfer-locals");
     let target = target(&marker);
-    let values = vec![Value::Symbol(marker.clone()); 4096];
+    let values = vec![Value::Symbol(marker.clone().into()); 4096];
     let old_frames = vm.control.frames.len();
     vm.cancellation.cancel();
     let before = Arc::strong_count(&marker);
@@ -213,7 +216,7 @@ fn return_locals_reader_and_library_failures_keep_discarded_values() {
             Frame::LibraryInitialized(usize::MAX)
         };
         vm.control.frames = vec![frame];
-        let values = vec![Value::Symbol(marker.clone()); 4096];
+        let values = vec![Value::Symbol(marker.clone().into()); 4096];
         let before = Arc::strong_count(&marker);
         let error = vm.deliver(values).unwrap_err();
         assert_eq!(
@@ -237,7 +240,7 @@ fn return_locals_entering_transfer_copy_failure_keeps_original_target() {
     let marker = Arc::<str>::from("entering-transfer-copy");
     let mut target = target(&marker);
     target.dynamic.push(wind(&marker));
-    let values = vec![Value::Symbol(marker.clone()); 4096];
+    let values = vec![Value::Symbol(marker.clone().into()); 4096];
     vm.attach_budget(Some(exhausted()));
     let before = Arc::strong_count(&marker);
     let error = vm.transfer(target, values).unwrap_err();
@@ -257,7 +260,7 @@ fn return_locals_noncontinuable_reraise_error_keeps_saved_dynamic_until_cleanup(
         dynamic: vec![wind(&marker)],
         continuable: false,
     }];
-    let values = vec![Value::Symbol(marker.clone()); 4096];
+    let values = vec![Value::Symbol(marker.clone().into()); 4096];
     let before = Arc::strong_count(&marker);
     let error = vm.deliver(values).unwrap_err();
     assert_eq!(error.kind, ErrorKind::Uncaught);
@@ -278,7 +281,7 @@ fn return_locals_caught_type_error_retires_locals_before_invoking_scheme_handler
         id: 20,
         kind: DynamicKind::Handler(Value::Primitive("values")),
     }];
-    vm.control.result = Some(vec![Value::Symbol(marker.clone()); 4096]);
+    vm.control.result = Some(vec![Value::Symbol(marker.clone().into()); 4096]);
     vm.control.delivery_pending = true;
     let before = Arc::strong_count(&marker);
     assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));

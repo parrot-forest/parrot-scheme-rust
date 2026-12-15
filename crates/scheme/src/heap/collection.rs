@@ -1066,7 +1066,7 @@ mod heap_roots_retirement_tests {
         let mut heap = Heap::new(32, 1 << 20);
         let symbol = Arc::<str>::from("old-heap-root");
         heap.begin_collection(
-            vec![Value::Symbol(symbol.clone()); 4096].into(),
+            vec![Value::Symbol(symbol.clone().into()); 4096].into(),
             Worklist::new(),
             0,
             None,
@@ -1086,7 +1086,7 @@ mod heap_roots_retirement_tests {
             let mut heap = Heap::new(32, 1 << 20);
             let symbol = Arc::<str>::from("bounded-heap-root");
             heap.begin_collection(
-                vec![Value::Symbol(symbol.clone()); width].into(),
+                vec![Value::Symbol(symbol.clone().into()); width].into(),
                 Worklist::new(),
                 0,
                 None,
@@ -1149,7 +1149,8 @@ mod heap_roots_retirement_tests {
             let mut heap = Heap::new(32, 1 << 20);
             let symbol = Arc::<str>::from("unaccepted-roots");
             let old_symbol = Arc::<str>::from("existing-roots");
-            let mut roots: Worklist<Value> = vec![Value::Symbol(symbol.clone()); 4096].into();
+            let mut roots: Worklist<Value> =
+                vec![Value::Symbol(symbol.clone().into()); 4096].into();
             let mut code: Worklist<usize> = vec![17; 4096].into();
             if state != 0 {
                 heap.begin_empty_collection(1, None).unwrap();
@@ -1168,7 +1169,7 @@ mod heap_roots_retirement_tests {
                     .as_mut()
                     .unwrap()
                     .roots
-                    .push(Value::Symbol(old_symbol.clone())),
+                    .push(Value::Symbol(old_symbol.clone().into())),
                 7 => heap.collection.as_mut().unwrap().code_roots.push(19),
                 _ => unreachable!(),
             }
@@ -1209,7 +1210,7 @@ mod heap_roots_retirement_tests {
         let mut heap = Heap::new(32, 1 << 20);
         let symbol = Arc::<str>::from("start-refusal");
         heap.begin_collection(
-            vec![Value::Symbol(symbol.clone()); 4096].into(),
+            vec![Value::Symbol(symbol.clone().into()); 4096].into(),
             Worklist::new(),
             0,
             None,
@@ -1399,7 +1400,7 @@ mod syntax_retirement_tests {
             let wrapped = Wrapped {
                 datum: Arc::new(Datum::Vector(
                     (0..4096)
-                        .map(|_| Datum::Embedded(Value::Symbol(marker.clone())))
+                        .map(|_| Datum::Embedded(Value::Symbol(marker.clone().into())))
                         .collect(),
                     None,
                 )),
@@ -1458,7 +1459,7 @@ mod syntax_probe {
                 use crate::syntax::{Context, Plan, Template, Wrapped};
                 let mut datum = Datum::Vector(
                     (0..4096)
-                        .map(|_| Datum::Embedded(Value::Symbol(symbol.clone())))
+                        .map(|_| Datum::Embedded(Value::Symbol(symbol.clone().into())))
                         .collect(),
                     None,
                 );

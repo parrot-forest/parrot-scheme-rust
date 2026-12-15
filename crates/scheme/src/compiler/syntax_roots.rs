@@ -627,7 +627,7 @@ mod syntax_retirement_tests {
     fn source(kind: usize, marker: &Arc<str>) -> Source {
         let mut datum = Datum::Vector(
             (0..4096)
-                .map(|_| Datum::Embedded(Value::Symbol(marker.clone())))
+                .map(|_| Datum::Embedded(Value::Symbol(marker.clone().into())))
                 .collect(),
             None,
         );

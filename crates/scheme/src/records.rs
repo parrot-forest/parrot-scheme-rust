@@ -1,3 +1,4 @@
+use crate::heap::SymbolName;
 use crate::{
     Error, ErrorKind, Result,
     heap::{Object, Value},
@@ -10,7 +11,6 @@ use crate::{
     vm::list_spine::{CHUNK, ListSpine},
 };
 use alloc::vec::Vec;
-use triomphe::Arc;
 
 pub(crate) mod uid;
 
@@ -51,14 +51,14 @@ pub(crate) const INTERNAL: &[&str] = &[
 ];
 #[derive(Clone, Debug)]
 pub(crate) struct RecordType {
-    pub name: Arc<str>,
+    pub name: SymbolName,
     pub parent: Option<Value>,
-    pub uid: Option<Arc<str>>,
+    pub uid: Option<SymbolName>,
     pub sealed: bool,
     pub opaque: bool,
     pub declared_opaque: bool,
     pub depth: usize,
-    pub fields: Vec<(Arc<str>, bool)>,
+    pub fields: Vec<(SymbolName, bool)>,
     pub field_name_bytes: usize,
     pub offset: usize,
 }
@@ -70,7 +70,7 @@ impl RecordType {
         self.name.len()
             + self.uid.as_ref().map_or(0, |s| s.len())
             + self.field_name_bytes
-            + self.fields.len() * core::mem::size_of::<(Arc<str>, bool)>()
+            + self.fields.len() * core::mem::size_of::<(SymbolName, bool)>()
     }
 }
 #[derive(Clone, Debug)]
@@ -194,7 +194,7 @@ fn boolean(value: &Value) -> Result<bool> {
         Err(assertion("Expected boolean"))
     }
 }
-fn symbol(value: &Value) -> Result<Arc<str>> {
+fn symbol(value: &Value) -> Result<SymbolName> {
     if let Value::Symbol(name) = value {
         Ok(name.clone())
     } else {
@@ -293,7 +293,7 @@ impl FieldComparison {
             if mutable != other {
                 return Err(assertion("Incompatible nongenerative record declaration"));
             }
-            if !self.different_name && !Arc::ptr_eq(a, b) {
+            if !self.different_name && !SymbolName::ptr_eq(a, b) {
                 if a.len() != b.len() {
                     self.different_name = true;
                 } else {
@@ -341,10 +341,23 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
     outcome
 }
 
+// A single tag tracks both positions while a field list is being scanned.
+// Keep the names alive until validation or retirement, including malformed tails.
+#[derive(Default)]
+pub(crate) enum FieldParts {
+    #[default]
+    Empty,
+    First(SymbolName),
+    Second {
+        _name: SymbolName,
+    },
+    Both(SymbolName, SymbolName),
+}
+
 pub(crate) enum TypePhase {
     Read {
         cursor: Option<ListSpine>,
-        parts: [Option<Arc<str>>; 2],
+        parts: FieldParts,
     },
     Lookup {
         result: Bundle,
@@ -361,7 +374,7 @@ impl TypePhase {
     fn new() -> Self {
         Self::Read {
             cursor: None,
-            parts: [None, None],
+            parts: FieldParts::Empty,
         }
     }
 }
@@ -538,11 +551,19 @@ impl RecordWork {
                     // Traverse even malformed tails for cycle, budget and error order.
                     // Only the first two elements can contribute to a valid field.
                     if !walk.visit_limited(vm, &mut remaining, |value| {
-                        if index < 2 {
-                            parts[index] = match value {
-                                Value::Symbol(s) => Some(s.clone()),
-                                _ => None,
-                            };
+                        if let Value::Symbol(name) = value {
+                            if index == 0 {
+                                *parts = FieldParts::First(name.clone());
+                            } else if index == 1 {
+                                *parts = match core::mem::take(parts) {
+                                    FieldParts::First(first) => {
+                                        FieldParts::Both(first, name.clone())
+                                    }
+                                    _ => FieldParts::Second {
+                                        _name: name.clone(),
+                                    },
+                                };
+                            }
                         }
                         index += 1;
                         Ok(())
@@ -552,24 +573,26 @@ impl RecordWork {
                     if walk.length() != 2 {
                         return Err(assertion("Invalid record field"));
                     }
-                    let mutable = match parts[0]
-                        .as_deref()
-                        .ok_or_else(|| assertion("Expected symbol"))?
-                    {
+                    let qualifier = match &*parts {
+                        FieldParts::First(first) | FieldParts::Both(first, _) => first,
+                        FieldParts::Empty | FieldParts::Second { .. } => {
+                            return Err(assertion("Expected symbol"));
+                        }
+                    };
+                    let mutable = match qualifier.as_ref() {
                         "mutable" => true,
                         "immutable" => false,
                         _ => return Err(assertion("Invalid field mutability")),
                     };
-                    let name = parts[1]
-                        .take()
-                        .ok_or_else(|| assertion("Expected symbol"))?;
+                    let FieldParts::Both(_, name) = core::mem::take(parts) else {
+                        return Err(assertion("Expected symbol"));
+                    };
                     ty.field_name_bytes =
                         ty.field_name_bytes.checked_add(name.len()).ok_or_else(|| {
                             Error::allocation_failed("Record field name size overflow")
                         })?;
                     ty.fields.push((name, mutable));
                     *cursor = None;
-                    parts[0] = None;
                 }
                 // Reserve delivery before a fresh UID becomes visible.
                 *phase = TypePhase::Lookup {
@@ -913,7 +936,7 @@ mod tests {
     fn record_comparison_caps_bytes_and_preserves_declaration_precedence() {
         let long = "界".repeat(4097);
         let make = || RecordType {
-            name: Arc::from("test"),
+            name: SymbolName::from("test"),
             uid: None,
             parent: None,
             sealed: false,
@@ -921,12 +944,12 @@ mod tests {
             declared_opaque: false,
             depth: 1,
             offset: 0,
-            fields: alloc::vec![(Arc::from(long.as_str()), false); 130],
+            fields: alloc::vec![(SymbolName::from(long.as_str()), false); 130],
             field_name_bytes: long.len() * 130,
         };
         let old = make();
         let mut new = make();
-        assert!(!Arc::ptr_eq(&old.fields[0].0, &new.fields[0].0));
+        assert!(!SymbolName::ptr_eq(&old.fields[0].0, &new.fields[0].0));
         let mut compare = FieldComparison::default();
         let mut calls = 0;
         loop {
@@ -940,7 +963,7 @@ mod tests {
             }
         }
         assert_eq!(calls, (130 * long.len()).div_ceil(4096));
-        new.fields[0].0 = Arc::from("other");
+        new.fields[0].0 = SymbolName::from("other");
         new.fields[129].1 = true;
         let mut compare = FieldComparison::default();
         for step in [64, 128] {
@@ -964,7 +987,7 @@ mod tests {
 
     #[test]
     fn registry_preserves_uids_through_gc_and_accepts_reuse_at_capacity() {
-        fn record(uid: Arc<str>, sealed: bool) -> RecordType {
+        fn record(uid: SymbolName, sealed: bool) -> RecordType {
             RecordType {
                 name: uid.clone(),
                 uid: Some(uid),
@@ -981,7 +1004,7 @@ mod tests {
         let mut vm = Vm::default();
         let mut records = Vec::new();
         for step in 0..4096 {
-            let uid: Arc<str> = format!("uid-{:04}", (step * 37) % 4096).into();
+            let uid: SymbolName = format!("uid-{:04}", (step * 37) % 4096).into();
             let descriptor = make_type(&mut vm, record(uid.clone(), false)).unwrap();
             records.push((uid, descriptor));
         }

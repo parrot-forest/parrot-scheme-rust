@@ -143,7 +143,7 @@ mod tests {
         let marker = Arc::<str>::from("successor-owned-input");
         vm.defer_invocation(
             Value::Boolean(false),
-            vec![Value::Symbol(marker.clone()); 4096],
+            vec![Value::Symbol(marker.clone().into()); 4096],
         )
         .unwrap();
         vm.cancel();

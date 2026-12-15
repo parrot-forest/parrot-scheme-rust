@@ -2,7 +2,6 @@
 use super::{Heap, Object, Value};
 use crate::{Error, ErrorKind, Result, SourceSpan};
 use alloc::{boxed::Box, vec::Vec};
-use triomphe::Arc;
 
 pub(crate) const PAGE_TAG: usize = 1 << (usize::BITS - 1);
 const WIDTH: usize = 256;
@@ -28,7 +27,7 @@ fn capacity() -> Error {
 // 共享同一标识符的存储可以常数时间判断；内容相同的独立字符串也可分别保存。
 fn same_storage(left: &Value, right: &Value) -> bool {
     match (left, right) {
-        (Value::Symbol(left), Value::Symbol(right)) => Arc::ptr_eq(left, right),
+        (Value::Symbol(left), Value::Symbol(right)) => crate::heap::SymbolName::ptr_eq(left, right),
         _ => left == right,
     }
 }

@@ -167,7 +167,7 @@ mod list_restart_tests {
             spine: ListSpine::new(Value::Nil),
             cursor: Some(Value::Nil),
             restarting: false,
-            target: Target::Vector(alloc::vec![Value::Symbol(marker.clone()); 4096]),
+            target: Target::Vector(alloc::vec![Value::Symbol(marker.clone().into()); 4096]),
         };
         let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
             allocation_bytes: 1,
@@ -203,7 +203,7 @@ mod list_restart_tests {
         for width in [65, 4096] {
             let mut vm = Vm::default();
             let symbol = Arc::<str>::from("restart-owned-value");
-            let value = || Value::Symbol(symbol.clone());
+            let value = || Value::Symbol(symbol.clone().into());
             let mut work = ListCopy {
                 spine: ListSpine::new(Value::Nil),
                 cursor: Some(Value::Nil),

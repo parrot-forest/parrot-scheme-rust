@@ -68,6 +68,35 @@
   ],
   "batches": [
     {
+      "id": "verified-symbol-storage-20261216-r04",
+      "title": "长符号复用版 7593 项通过，上一轮缓冲区版两小时长稳完成",
+      "detail": "正式来源与候选逐项一致，标准配置 4136 项、无默认特性 3457 项。各新增 2 个测试，旧用例逐名核对无缺失、忽略和过滤。缓冲区分片版 713 个采样和完成事件一致，7200 秒累计 49605 轮、904635 次求值。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/verified-symbol-storage-20261216-r04/report.json",
+      "sha256": "cbadb55cff2cd403b38fd90470c7e7f8ad7f0b19ca3f7b6ad692643f4a97edeb"
+    },
+    {
+      "id": "symbol-storage-preflight-20261216-r04",
+      "title": "长符号缓冲区复用候选完成 4320 次计时及分配恢复",
+      "detail": "前两版执行状态尺寸触发 4 种 Clippy 拒绝。第三版提前丢弃无效记录字段的第一个符号，原断言要求保留两个引用。第四版压缩字段状态并保留原有两个引用，8 项工具链和双配置 16 个专项通过，补丁可双向重放。标准配置 262145 个四字节字符的最长单片中位数由 197 降至 3.5 微秒，末次取消从 823 降至 640 微秒。无默认特性首测两版均有约 6 毫秒长片，换核心复测未再观察到相同延迟，保留全部采样。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/symbol-storage-preflight-20261216-r04/candidate.json",
+      "sha256": "27e5a99cf0064505c88f825db3b29101ee93f95b20b891b64a64486f0d437e4b"
+    },
+    {
       "id": "release-symbol-spelling-20261216-r02-delivery",
       "title": "符号版 19 份收据及四包严格核验通过",
       "detail": "安装和回滚 32 项、ARM64 8029 项、RK3576 仿真 1380 项、M7 仿真基础 14 项、低内存 1 项及完整 1407 项通过。CLI 归档 1400 项通过。固定 19 份收据后，四包逐个核对 SHA-256，清单摘要 544cbf79，保存点 20261215T165826Z-64530d6d。",
@@ -150099,7 +150128,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T17:00:35.888028+00:00",
+    "verified_at": "2026-12-15T17:42:39.714799+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

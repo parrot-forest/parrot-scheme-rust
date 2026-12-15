@@ -20,10 +20,10 @@ impl DynamicSuccessorProbe {
         vm.control.frames = Vec::new();
         vm.control.dynamic = Vec::new();
         let marker = Arc::<str>::from("dynamic-successor-refusal");
-        let values = || vec![Value::Symbol(marker.clone()); 4096];
+        let values = || vec![Value::Symbol(marker.clone().into()); 4096];
         let mut entering = Dynamic {
             id: 0,
-            kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+            kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
         };
         for _ in 0..128 {
             entering = Dynamic {

@@ -210,7 +210,9 @@ mod tests {
             vm.start("42").unwrap();
             let symbol: Arc<str> = Arc::from("error-retirement");
             vm.replace_frames(vec![Frame::Preserve(vec![
-                Value::Symbol(symbol.clone());
+                Value::Symbol(
+                    symbol.clone().into()
+                );
                 4096
             ])]);
             if cancel {
@@ -248,7 +250,7 @@ mod contracts {
         vm.eval("(define kept 42)").unwrap();
         vm.start("kept").unwrap();
         let symbol: Arc<str> = Arc::from("all-groups");
-        let value = || Value::Symbol(symbol.clone());
+        let value = || Value::Symbol(symbol.clone().into());
         vm.replace_frames(vec![Frame::Preserve(vec![value(); 1024])]);
         vm.control.dynamic = vec![
             Dynamic {
@@ -365,8 +367,8 @@ mod contracts {
             Dynamic {
                 id: 0,
                 kind: DynamicKind::Wind {
-                    before: Value::Symbol(symbol.clone()),
-                    after: Value::Symbol(symbol.clone()),
+                    before: Value::Symbol(symbol.clone().into()),
+                    after: Value::Symbol(symbol.clone().into()),
                     handlers: vec![]
                 }
             };
@@ -517,7 +519,8 @@ mod native_retirement_tests {
     }
     fn wide(vm: &mut Vm, name: &'static str, symbol: &Arc<str>) {
         let Action::Work(work) =
-            crate::primitives::call(vm, name, vec![Value::Symbol(symbol.clone()); 4096]).unwrap()
+            crate::primitives::call(vm, name, vec![Value::Symbol(symbol.clone().into()); 4096])
+                .unwrap()
         else {
             panic!("missing work");
         };
@@ -544,7 +547,7 @@ mod native_retirement_tests {
             let error = vm
                 .call_expansion(
                     Value::Primitive("="),
-                    vec![Value::Symbol(symbol.clone()); 4096],
+                    vec![Value::Symbol(symbol.clone().into()); 4096],
                     10000,
                 )
                 .unwrap_err();

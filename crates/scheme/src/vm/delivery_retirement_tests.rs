@@ -23,7 +23,7 @@ fn delivery_retirement_preserve_keeps_old_values_and_yields_between_frames() {
             .map(|_| Frame::Preserve(vec![Value::Boolean(true)]))
             .collect(),
     );
-    vm.deliver(vec![Value::Symbol(marker.clone()); 4096])
+    vm.deliver(vec![Value::Symbol(marker.clone().into()); 4096])
         .unwrap();
     assert_eq!(
         Arc::strong_count(&marker),
@@ -65,7 +65,7 @@ fn wind(marker: &Arc<str>, count: usize) -> Dynamic {
             handlers: (0..count)
                 .map(|id| Dynamic {
                     id: id as u64 + 1,
-                    kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                    kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                 })
                 .collect(),
         },
@@ -80,7 +80,7 @@ fn delivery_retirement_handler_chain_preserves_multiple_gc_roots_and_instruction
     vm.control.dynamic = (0..256)
         .map(|id| Dynamic {
             id,
-            kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+            kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
         })
         .collect();
     vm.replace_frames((0..256).map(Frame::HandlerExit).collect());
@@ -187,7 +187,7 @@ fn delivery_retirement_cancel_precedes_cleanup_and_same_vm_restarts() {
     let mut vm = ready();
     let marker = Arc::<str>::from("return-before-cancel");
     vm.replace_frames(vec![Frame::Preserve(vec![Value::Boolean(true)])]);
-    vm.deliver(vec![Value::Symbol(marker.clone()); 4096])
+    vm.deliver(vec![Value::Symbol(marker.clone().into()); 4096])
         .unwrap();
     vm.cancellation.cancel();
     assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);

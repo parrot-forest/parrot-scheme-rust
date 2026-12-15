@@ -1,11 +1,11 @@
 use super::Action;
+use crate::heap::SymbolName;
 use crate::{
     Error, Result, Vm,
     heap::{Object, Value},
     native_work::PendingWork,
 };
 use alloc::vec::Vec;
-use triomphe::Arc;
 
 pub(crate) struct SymbolSpelling {
     pub(crate) source: Value,
@@ -45,7 +45,9 @@ impl SymbolSpelling {
         let chunk = &chars[self.offset..end];
         if let Some(name) = &mut self.spelling {
             if self.offset == chars.len() {
-                // The shared symbol still requires a single contiguous copy.
+                if chars.len() > SymbolText::BLOCK {
+                    return Value::encoded_symbol(core::mem::take(name)).map(Some);
+                }
                 return Value::symbol(name).map(Some);
             }
             name.extend(chunk);
@@ -70,7 +72,7 @@ impl SymbolSpelling {
 }
 
 pub(crate) struct SymbolText {
-    name: Arc<str>,
+    name: SymbolName,
     offset: usize,
     scalars: usize,
     output: Option<Vec<char>>,
@@ -79,7 +81,7 @@ pub(crate) struct SymbolText {
 impl SymbolText {
     const BLOCK: usize = 256;
 
-    pub(super) fn start(vm: &mut Vm, name: Arc<str>) -> Result<Action> {
+    pub(super) fn start(vm: &mut Vm, name: SymbolName) -> Result<Action> {
         vm.charge_work(name.len().div_ceil(4) as u64)?;
         let mut work = Self {
             name,
@@ -134,6 +136,40 @@ impl SymbolText {
 mod spelling_tests {
     use crate::{ErrorKind, RunState, Vm};
     use alloc::format;
+
+    #[test]
+    fn symbol_spelling_owns_the_original_encoding_buffer() {
+        use crate::heap::{SymbolName, Value};
+        let text = "aé界🙂".repeat(1025);
+        let ptr = text.as_ptr();
+        let expected = Value::symbol(&text).unwrap();
+        let actual = Value::encoded_symbol(text).unwrap();
+        assert_eq!(actual, expected);
+        let Value::Symbol(SymbolName::Encoded(name)) = actual else {
+            panic!()
+        };
+        assert_eq!(ptr, name.as_str().as_ptr());
+    }
+
+    #[test]
+    fn symbol_spelling_mixed_representations_share_record_uid() {
+        let mut vm = Vm::default();
+        let spelling = "abc".repeat(257);
+        let source = format!(
+            r#"
+            (define a '{spelling})
+            (define input (string-copy "{spelling}"))
+            (define b (string->symbol input))
+            (define (record uid)
+              (make-record-type-descriptor 'foo #f uid #f #f '#()))
+            (define first (record a))
+            (string-fill! input #\z)
+            (list (eq? a b) (eqv? b a) (symbol=? a b) (equal? (list a) (list b))
+                  (pair? (memq b (list a))) (eq? first (record b))
+                  (eq? b (string->symbol input)))"#
+        );
+        assert_eq!(vm.eval(&source).unwrap().values, ["(#t #t #t #t #t #t #f)"]);
+    }
 
     #[test]
     fn symbol_spelling_roundtrip_with_gc_between_blocks() {

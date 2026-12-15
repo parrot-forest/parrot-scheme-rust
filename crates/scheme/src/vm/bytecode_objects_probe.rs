@@ -17,7 +17,7 @@ impl BytecodeObjectsProbe {
         vm.eval("(define kept 42)")?;
         vm.start("kept")?;
         let marker = Arc::<str>::from("operand-storage");
-        let value = Value::Symbol(marker.clone());
+        let value = Value::Symbol(marker.clone().into());
         let names: Vec<_> = (0..width).map(|index| alloc::format!("a{index}")).collect();
         let mut args = Vec::new();
         let mut target = Value::Nil;

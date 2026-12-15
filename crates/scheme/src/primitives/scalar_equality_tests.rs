@@ -19,7 +19,10 @@ fn direct_symbol_comparison_preserves_work_charges_and_short_circuit() {
         let result = super::call(
             &mut vm,
             "symbol=?",
-            vec![Value::Symbol(left.clone()), Value::Symbol(right)],
+            vec![
+                Value::Symbol(left.clone().into()),
+                Value::Symbol(right.into()),
+            ],
         )
         .unwrap();
         assert!(

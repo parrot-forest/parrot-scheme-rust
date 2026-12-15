@@ -8,7 +8,7 @@ fn rejected(n: usize, nested: bool) {
     vm.clear_frames();
     vm.drain_execution_retirement(None).unwrap();
     let marker = Arc::<str>::from("strip-owner");
-    let make = || vec![Value::Symbol(marker.clone()); n];
+    let make = || vec![Value::Symbol(marker.clone().into()); n];
     let mut data = make();
     if nested {
         data.push(vm.heap.alloc(Object::Vector(make().into(), true)).unwrap());
@@ -59,7 +59,7 @@ fn partially_built_list_retires_unpublished_elements_and_preserves_input() {
     let marker = Arc::<str>::from("list-owner");
     let input = vm
         .list(
-            &vec![Value::Symbol(marker.clone()); 129],
+            &vec![Value::Symbol(marker.clone().into()); 129],
             Value::Boolean(false),
             true,
         )
@@ -90,7 +90,7 @@ fn partially_built_list_retires_unpublished_elements_and_preserves_input() {
     let mut list = output[0].clone();
     for _ in 0..129 {
         let (value, tail, _) = vm.heap.pair_fields(&list).unwrap();
-        assert_eq!(*value, Value::Symbol(marker.clone()));
+        assert_eq!(*value, Value::Symbol(marker.clone().into()));
         list = tail;
     }
     assert_eq!(list, Value::Boolean(false));

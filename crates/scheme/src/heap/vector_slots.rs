@@ -224,7 +224,7 @@ mod tests {
         let n = 32771usize;
         let old = triomphe::Arc::<str>::from("host-edit");
         let mut heap = crate::heap::Heap::new(128, 4 << 20);
-        let mut items = alloc::vec![Value::Symbol(old.clone());n];
+        let mut items = alloc::vec![Value::Symbol(old.clone().into());n];
         let vector = heap.alloc_vector(&mut items, true).unwrap();
         heap.commit_vector_fill(&vector, Value::Boolean(true))
             .unwrap();
@@ -339,7 +339,7 @@ mod tests {
     fn fill_retains_buffer_and_releases_only_one_page_per_step() {
         for n in [0, 1, 255, 256, 257, 513, 32771] {
             let old = triomphe::Arc::<str>::from("old");
-            let mut slots = VectorSlots::from(vec![Value::Symbol(old.clone()); n]);
+            let mut slots = VectorSlots::from(vec![Value::Symbol(old.clone().into()); n]);
             let address = slots.as_ptr();
             let mut pending = slots.begin(Value::Boolean(true));
             let mut left = n.saturating_sub(PAGE);

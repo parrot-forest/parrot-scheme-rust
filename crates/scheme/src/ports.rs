@@ -3023,7 +3023,7 @@ mod bookmark_tests {
         let mut p = Port::new(Vec::new(), true, true, true);
         p.enable_duplex().unwrap();
         for _ in 0..4096 {
-            p.save_bookmark(&mut vm.heap, &Value::Symbol(marker.clone()))
+            p.save_bookmark(&mut vm.heap, &Value::Symbol(marker.clone().into()))
                 .unwrap();
         }
         let before = triomphe::Arc::strong_count(&marker);

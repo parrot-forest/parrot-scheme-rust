@@ -1,6 +1,7 @@
 use super::{Action, eqv, scalar_equality};
 #[cfg(test)]
 use crate::gc_work::RootScan;
+use crate::heap::SymbolName;
 use crate::{
     Error, ErrorKind, Result, Vm,
     gc_work::TraceSink,
@@ -9,12 +10,13 @@ use crate::{
 };
 use alloc::vec::Vec;
 use hashbrown::HashTable;
+#[cfg(test)]
 use triomphe::Arc;
 
 type ObjectPair = (usize, usize);
 
 enum Cursor {
-    Symbols(Arc<str>, Arc<str>, usize),
+    Symbols(SymbolName, SymbolName, usize),
     Sequence(ObjectPair, usize),
 }
 
@@ -416,7 +418,7 @@ mod native_retirement_tests {
     #[test]
     fn equality_pending_pairs_release_two_references_per_retirement_step() {
         let symbol = Arc::<str>::from("equality-retirement");
-        let value = || Value::Symbol(symbol.clone());
+        let value = || Value::Symbol(symbol.clone().into());
         let mut work = StructuralEquality::new(value(), value()).unwrap();
         for _ in 0..4095 {
             work.todo.push(Item::Compare(value(), value()));

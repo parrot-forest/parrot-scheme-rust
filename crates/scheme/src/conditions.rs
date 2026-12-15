@@ -267,9 +267,9 @@ fn condition_type<'a>(vm: &'a Vm, name: &str) -> Result<&'a Value> {
         .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))
 }
 
-fn shared_name(text: &str) -> Result<Arc<str>> {
+fn shared_name(text: &str) -> Result<crate::heap::SymbolName> {
     Arc::try_from_header_and_str((), text)
-        .map(Into::into)
+        .map(|name| crate::heap::SymbolName::Shared(name.into()))
         .map_err(|_| Error::allocation_failed("Condition type name allocation failed"))
 }
 

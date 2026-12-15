@@ -18,7 +18,7 @@ fn bytecode_objects_case_closure_keeps_operands_on_heap_refusal() {
         function,
         ip: 0,
         env: vm.global.clone(),
-        stack: vec![vec![Value::Symbol(marker.clone())]; width],
+        stack: vec![vec![Value::Symbol(marker.clone().into())]; width],
     }]);
     vm.drain_execution_retirement(None).unwrap();
     let limit = vm.heap.set_test_object_limit(vm.heap.live);
@@ -99,7 +99,7 @@ fn bytecode_objects_case_result_push_refusal_preserves_published_clauses() {
     let stack = (0..width)
         .map(|_| {
             let mut bundle = Vec::with_capacity(2);
-            bundle.push(Value::Symbol(marker.clone()));
+            bundle.push(Value::Symbol(marker.clone().into()));
             bundle
         })
         .collect();

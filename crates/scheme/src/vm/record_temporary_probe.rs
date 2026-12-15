@@ -29,10 +29,10 @@ impl RecordTemporaryProbe {
         let marker: Arc<str> = Arc::from("record-marker");
         let uid: Arc<str> = Arc::from("record-probe");
         let type_spec = |length, nongenerative| RecordType {
-            name: Arc::from("probe"),
+            name: crate::heap::SymbolName::from(Arc::<str>::from("probe")),
             parent: None,
             uid: if nongenerative {
-                Some(uid.clone())
+                Some(uid.clone().into())
             } else {
                 None
             },
@@ -40,7 +40,7 @@ impl RecordTemporaryProbe {
             opaque: false,
             declared_opaque: false,
             depth: 1,
-            fields: vec![(marker.clone(), false); length],
+            fields: vec![(marker.clone().into(), false); length],
             field_name_bytes: marker.len() * length,
             offset: 0,
         };
@@ -54,7 +54,7 @@ impl RecordTemporaryProbe {
         };
         let (name, arguments) = if matches!(kind, 5 | 6 | 10) {
             let fields = vm.list(
-                &vec![Value::Symbol(marker.clone()); width],
+                &vec![Value::Symbol(marker.clone().into()); width],
                 Value::Nil,
                 true,
             )?;
@@ -63,20 +63,26 @@ impl RecordTemporaryProbe {
             ("record-type-field-names", vec![rtd.unwrap()])
         } else {
             let field = vm.list(
-                &[Value::symbol("immutable")?, Value::Symbol(marker.clone())],
+                &[
+                    Value::symbol("immutable")?,
+                    Value::Symbol(marker.clone().into()),
+                ],
                 Value::Nil,
                 true,
             )?;
             let mut fields = vec![field; width];
             if kind == 0 {
                 fields[width - 1] = vm.list(
-                    &[Value::symbol("invalid")?, Value::Symbol(marker.clone())],
+                    &[
+                        Value::symbol("invalid")?,
+                        Value::Symbol(marker.clone().into()),
+                    ],
                     Value::Nil,
                     true,
                 )?;
             } else if kind == 1 {
                 fields = vec![vm.list(
-                    &vec![Value::Symbol(marker.clone()); width],
+                    &vec![Value::Symbol(marker.clone().into()); width],
                     Value::Nil,
                     true,
                 )?];
@@ -88,7 +94,7 @@ impl RecordTemporaryProbe {
                     Value::symbol("probe")?,
                     Value::Boolean(false),
                     if matches!(kind, 2 | 3 | 9) {
-                        Value::Symbol(uid)
+                        Value::Symbol(uid.into())
                     } else {
                         Value::Boolean(false)
                     },
@@ -136,8 +142,8 @@ impl RecordTemporaryProbe {
             crate::records::make_type(
                 &mut self.vm,
                 RecordType {
-                    name: key.clone(),
-                    uid: Some(key),
+                    name: key.clone().into(),
+                    uid: Some(key.into()),
                     parent: None,
                     sealed: false,
                     opaque: false,
@@ -230,21 +236,21 @@ mod tests {
             let original = crate::records::make_type(
                 &mut p.vm,
                 RecordType {
-                    name: key.clone(),
-                    uid: Some(key.clone()),
+                    name: key.clone().into(),
+                    uid: Some(key.clone().into()),
                     parent: None,
                     declared_opaque: false,
                     opaque: false,
                     sealed: false,
                     depth: 1,
-                    fields: vec![(p.marker.clone(), false); 2],
+                    fields: vec![(p.marker.clone().into(), false); 2],
                     field_name_bytes: 2 * p.marker.len(),
                     offset: 0,
                 },
             )
             .unwrap();
             let mut args = p.arguments.take().unwrap();
-            args[2] = Value::Symbol(Arc::from(key.as_ref()));
+            args[2] = Value::Symbol(crate::heap::SymbolName::from(key.as_ref()));
             p.vm.invoke(Value::Primitive(p.name), args).unwrap();
             for _ in 1..steps {
                 p.vm.step(&mut None).unwrap();
@@ -442,7 +448,7 @@ mod tests {
                 (RecordWork::Instance { .. }, Object::Record(_, fields)) => {
                     assert_eq!(fields.len(), 257);
                     assert_eq!(fields[0], changed);
-                    assert_eq!(fields[256], Value::Symbol(p.marker.clone()));
+                    assert_eq!(fields[256], Value::Symbol(p.marker.clone().into()));
                 }
                 _ => panic!("wrong record result"),
             }
@@ -577,14 +583,14 @@ mod tests {
         let mut heap = crate::heap::Heap::new(100, 8 << 20);
         let marker: Arc<str> = Arc::from("field");
         heap.alloc(Object::RecordType(RecordType {
-            name: Arc::from("type"),
+            name: crate::heap::SymbolName::from("type"),
             parent: None,
             uid: None,
             sealed: false,
             opaque: false,
             declared_opaque: false,
             depth: 1,
-            fields: vec![(marker.clone(), false); 4096],
+            fields: vec![(marker.clone().into(), false); 4096],
             field_name_bytes: marker.len() * 4096,
             offset: 0,
         }))

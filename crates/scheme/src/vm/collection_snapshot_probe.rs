@@ -20,7 +20,7 @@ impl CollectionSnapshotProbe {
         vm.clear_frames();
         vm.drain_execution_retirement(None)?;
         let marker = Arc::<str>::from("snapshot-marker");
-        let symbol = Value::Symbol(marker.clone());
+        let symbol = Value::Symbol(marker.clone().into());
         let (primitive, args) = match kind {
             0 => {
                 let list = vm.list(&vec![symbol; width], Value::Nil, true)?;
@@ -246,7 +246,7 @@ mod tests {
         let mut p = CollectionSnapshotProbe::new(0, 129).unwrap();
         p.args[0] =
             p.vm.list(
-                &vec![Value::Symbol(p.marker.clone()); 129],
+                &vec![Value::Symbol(p.marker.clone().into()); 129],
                 Value::Boolean(false),
                 true,
             )

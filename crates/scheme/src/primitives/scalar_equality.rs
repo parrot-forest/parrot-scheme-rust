@@ -1,6 +1,6 @@
 use super::{Action, Bundle, Error, ErrorKind, Result, Value, Vm, arity};
+use crate::heap::SymbolName;
 use crate::native_work::PendingWork;
-use triomphe::Arc;
 
 enum Phase {
     Validate(usize),
@@ -15,13 +15,13 @@ pub(crate) struct ScalarEquality {
 
 pub(crate) fn symbol_step(
     vm: &Vm,
-    left: &Arc<str>,
-    right: &Arc<str>,
+    left: &SymbolName,
+    right: &SymbolName,
     offset: &mut usize,
 ) -> Result<Option<bool>> {
     if *offset == 0 {
         vm.charge_work(1)?;
-        if Arc::ptr_eq(left, right) {
+        if SymbolName::ptr_eq(left, right) {
             return Ok(Some(true));
         }
         if left.len() != right.len() {

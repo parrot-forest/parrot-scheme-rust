@@ -159,9 +159,9 @@ fn dynamic_successor_cancel_and_reset_at_charge_append_reverse_retain_all_inputs
             let marker = Arc::<str>::from("post-update-input");
             vm.set_handlers_then(
                 (0..4096)
-                    .map(|id| handler(id, Value::Symbol(marker.clone())))
+                    .map(|id| handler(id, Value::Symbol(marker.clone().into())))
                     .collect(),
-                successor(Value::Symbol(marker.clone())),
+                successor(Value::Symbol(marker.clone().into())),
             );
             while phase(vm.control.dynamic_update.as_ref().unwrap()) != wanted {
                 assert!(!vm.advance_dynamic_update().unwrap());
@@ -311,7 +311,10 @@ fn dynamic_successor_tail_native_and_direct_calls_keep_error_diagnostics() {
 fn dynamic_successor_success_retires_large_diagnostic_by_slice() {
     let mut vm = ready();
     let marker = Arc::<str>::from("completed-diagnostic");
-    vm.control.diagnostic_frame = Some(Frame::Preserve(vec![Value::Symbol(marker.clone()); 4096]));
+    vm.control.diagnostic_frame = Some(Frame::Preserve(vec![
+        Value::Symbol(marker.clone().into());
+        4096
+    ]));
     vm.set_handlers_then(
         (0..4096)
             .map(|id| handler(id, Value::Boolean(false)))
@@ -335,7 +338,7 @@ fn dynamic_successor_success_retires_large_diagnostic_by_slice() {
 #[test]
 fn dynamic_successor_deep_pending_tree_drops_without_recursive_stack_growth() {
     let marker = Arc::<str>::from("deep-successor");
-    let mut context = handler(0, Value::Symbol(marker.clone()));
+    let mut context = handler(0, Value::Symbol(marker.clone().into()));
     for _ in 0..4096 {
         context = Dynamic {
             id: 1,

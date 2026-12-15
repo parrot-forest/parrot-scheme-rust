@@ -32,7 +32,7 @@ impl ConditionTemporaryProbe {
         // Traced symbols let this ownership probe count releases without
         // changing Value or the production allocator. Language tests below use
         // genuine simple conditions and check component identity and order.
-        let payload = vec![Value::Symbol(marker.clone()); width];
+        let payload = vec![Value::Symbol(marker.clone().into()); width];
         let arguments = if kind == 8 {
             vec![vm.lookup(&vm.global, "input")?]
         } else if kind == 9 {
@@ -40,7 +40,7 @@ impl ConditionTemporaryProbe {
         } else if matches!(kind, 4 | 5) {
             payload
         } else if kind == 7 {
-            vec![Value::Symbol(marker.clone())]
+            vec![Value::Symbol(marker.clone().into())]
         } else {
             let input = vm.heap.alloc(Object::Condition(payload))?;
             if kind == 0 {
@@ -84,7 +84,7 @@ impl ConditionTemporaryProbe {
                 .failure_condition(
                     "&assertion",
                     "Invalid call",
-                    Some(Value::Symbol(self.marker.clone())),
+                    Some(Value::Symbol(self.marker.clone().into())),
                     &[],
                 )
                 .map(|_| ())

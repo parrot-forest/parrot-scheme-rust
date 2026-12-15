@@ -255,14 +255,13 @@ fn character_value(name: &str, args: &[Value]) -> Result<Value> {
             "char-downcase" => Value::Character(simple(c, 1)),
             "char-titlecase" => Value::Character(simple(c, 2)),
             "char-foldcase" => Value::Character(simple(c, 3)),
-            "char-general-category" => Value::Symbol(
+            "char-general-category" => Value::symbol(
                 [
                     "Cn", "Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Me", "Mc", "Nd", "Nl", "No", "Zs",
                     "Zl", "Zp", "Cc", "Cf", "Co", "Cs", "Pd", "Ps", "Pe", "Pc", "Po", "Sm", "Sc",
                     "Sk", "So", "Pi", "Pf",
-                ][(props >> 8 & 255) as usize]
-                    .into(),
-            ),
+                ][(props >> 8 & 255) as usize],
+            )?,
             _ => Value::Boolean(match name {
                 "char-alphabetic?" => props & 1 != 0,
                 "char-numeric?" => props & 128 != 0,

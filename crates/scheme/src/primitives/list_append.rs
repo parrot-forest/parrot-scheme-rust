@@ -131,7 +131,7 @@ mod list_restart_tests {
         for width in [65, 4096] {
             let mut vm = Vm::default();
             let symbol = Arc::<str>::from("restart-owned-value");
-            let value = || Value::Symbol(symbol.clone());
+            let value = || Value::Symbol(symbol.clone().into());
             let mut work = ListAppend {
                 inputs: alloc::vec![Value::Nil, Value::Nil],
                 next_input: 0,

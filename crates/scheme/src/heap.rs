@@ -15,13 +15,74 @@ pub(crate) use collection::CollectionProgress;
 pub(crate) use pair_pages::PAGE_TAG;
 pub(crate) use vector_slots::{VectorIter, VectorSlots};
 
+/// Retain the encoding buffer of a long runtime symbol. Literal and short
+/// names still share their bytes in one allocation.
+#[derive(Clone, Debug)]
+pub(crate) enum SymbolName {
+    Shared(triomphe::Arc<str>),
+    Encoded(triomphe::Arc<String>),
+}
+
+impl SymbolName {
+    #[cfg(test)]
+    pub(crate) fn strong_count(&self) -> usize {
+        match self {
+            Self::Shared(name) => triomphe::Arc::strong_count(name),
+            Self::Encoded(name) => triomphe::Arc::strong_count(name),
+        }
+    }
+    pub(crate) fn ptr_eq(left: &Self, right: &Self) -> bool {
+        match (left, right) {
+            (Self::Shared(a), Self::Shared(b)) => triomphe::Arc::ptr_eq(a, b),
+            (Self::Encoded(a), Self::Encoded(b)) => triomphe::Arc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+}
+impl core::ops::Deref for SymbolName {
+    type Target = str;
+    fn deref(&self) -> &str {
+        match self {
+            Self::Shared(s) => s,
+            Self::Encoded(s) => s.as_str(),
+        }
+    }
+}
+impl AsRef<str> for SymbolName {
+    fn as_ref(&self) -> &str {
+        self
+    }
+}
+impl PartialEq for SymbolName {
+    fn eq(&self, other: &Self) -> bool {
+        Self::ptr_eq(self, other) || **self == **other
+    }
+}
+impl From<triomphe::Arc<str>> for SymbolName {
+    fn from(s: triomphe::Arc<str>) -> Self {
+        Self::Shared(s)
+    }
+}
+#[cfg(test)]
+impl From<&str> for SymbolName {
+    fn from(s: &str) -> Self {
+        Self::Shared(triomphe::Arc::from(s))
+    }
+}
+#[cfg(test)]
+impl From<String> for SymbolName {
+    fn from(s: String) -> Self {
+        Self::Shared(triomphe::Arc::from(s))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
     Unspecified,
     Nil,
     Boolean(bool),
     Character(char),
-    Symbol(triomphe::Arc<str>),
+    Symbol(SymbolName),
     Object(usize),
     Primitive(&'static str),
     Host(usize),
@@ -31,7 +92,13 @@ impl Value {
     pub(crate) fn symbol(name: &str) -> Result<Self> {
         let name = triomphe::Arc::try_from_header_and_str((), name)
             .map_err(|_| Error::allocation_failed("Symbol spelling allocation failed"))?;
-        Ok(Self::Symbol(name.into()))
+        Ok(Self::Symbol(SymbolName::Shared(name.into())))
+    }
+
+    pub(crate) fn encoded_symbol(name: String) -> Result<Self> {
+        let value = triomphe::Arc::try_new(name)
+            .map_err(|_| Error::allocation_failed("Symbol spelling allocation failed"))?;
+        Ok(Self::Symbol(SymbolName::Encoded(value)))
     }
 
     pub fn truth(&self) -> bool {
@@ -1509,7 +1576,7 @@ mod tests {
                     heap.collect(Vec::new());
                 }
                 let marker = triomphe::Arc::<str>::from("atomic-vector");
-                let mut values = vec![Value::Symbol(marker.clone()); 4096];
+                let mut values = vec![Value::Symbol(marker.clone().into()); 4096];
                 let pointer = values.as_ptr();
                 let capacity = values.capacity();
                 match failure {
@@ -1762,17 +1829,17 @@ mod tests {
     fn symbol_values_share_immutable_names_and_compare_by_content() {
         use triomphe::Arc;
         let name: Arc<str> = "long-symbol".repeat(4096).into();
-        let value = Value::Symbol(name.clone());
+        let value = Value::Symbol(name.clone().into());
         let values = vec![value.clone(); 4096];
         for copy in &values {
             let Value::Symbol(copy) = copy else {
                 unreachable!()
             };
-            assert!(Arc::ptr_eq(&name, copy));
+            assert!(SymbolName::ptr_eq(&name.clone().into(), copy));
         }
         let distinct: Arc<str> = name.to_string().into();
         assert!(!Arc::ptr_eq(&name, &distinct));
-        assert_eq!(value, Value::Symbol(distinct));
+        assert_eq!(value, Value::Symbol(distinct.into()));
         drop(values);
         assert_eq!(Arc::count(&name), 2);
     }

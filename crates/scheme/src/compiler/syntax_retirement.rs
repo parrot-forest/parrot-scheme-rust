@@ -1452,7 +1452,7 @@ fn fixture(
         collections::{BTreeMap, BTreeSet},
         vec,
     };
-    let leaf = || Datum::Embedded(Value::Symbol(symbol.clone()));
+    let leaf = || Datum::Embedded(Value::Symbol(symbol.clone().into()));
     let base_span = || crate::SourceSpan {
         name: crate::SourceName::from_static("syntax-retire"),
         source: Some(revision.clone()),

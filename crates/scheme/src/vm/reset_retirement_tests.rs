@@ -8,7 +8,9 @@ fn reset_retirement_clear_frames_keeps_wide_old_stack() {
     vm.start("42").unwrap();
     let marker = Arc::<str>::from("reset-old-stack");
     vm.replace_frames(vec![Frame::Preserve(vec![
-        Value::Symbol(marker.clone());
+        Value::Symbol(
+            marker.clone().into()
+        );
         4096
     ])]);
     vm.clear_frames();
@@ -42,7 +44,7 @@ fn complete(vm: &mut Vm) -> crate::Evaluation {
     panic!("reset execution stalled")
 }
 fn marker_values(marker: &Arc<str>, n: usize) -> Bundle {
-    vec![Value::Symbol(marker.clone()); n]
+    vec![Value::Symbol(marker.clone().into()); n]
 }
 fn wind(marker: &Arc<str>, n: usize) -> Dynamic {
     Dynamic {
@@ -53,7 +55,7 @@ fn wind(marker: &Arc<str>, n: usize) -> Dynamic {
             handlers: (0..n)
                 .map(|i| Dynamic {
                     id: i as u64 + 1,
-                    kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                    kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                 })
                 .collect(),
         },
@@ -66,7 +68,10 @@ fn reset_retirement_all_groups_share_slices_and_cancel_preserves_ownership() {
     let marker = Arc::<str>::from("reset-groups");
     vm.replace_frames(vec![Frame::Preserve(marker_values(&marker, 4096))]);
     vm.control.dynamic = vec![wind(&marker, 1024)];
-    vm.control.pending = Some((Value::Symbol(marker.clone()), marker_values(&marker, 512)));
+    vm.control.pending = Some((
+        Value::Symbol(marker.clone().into()),
+        marker_values(&marker, 512),
+    ));
     vm.control.result = Some(marker_values(&marker, 512));
     let count = Arc::strong_count(&marker);
     vm.clear_frames();

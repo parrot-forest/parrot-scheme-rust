@@ -303,7 +303,10 @@ mod tests {
         let symbol: Arc<str> = Arc::from("retirement-sentinel");
         vm.heap
             .alloc(Object::Continuation(Arc::new(Continuation {
-                frames: vec![Frame::Preserve(vec![Value::Symbol(symbol.clone()); 4096])],
+                frames: vec![Frame::Preserve(vec![
+                    Value::Symbol(symbol.clone().into());
+                    4096
+                ])],
                 dynamic: vec![],
                 activation: 0,
             })))
@@ -336,8 +339,8 @@ pub(crate) fn fixture(depth: usize, width: usize, symbol: &triomphe::Arc<str>) -
         frames: vec![Frame::Code {
             function: 0,
             ip: 0,
-            env: Value::Symbol(symbol.clone()),
-            stack: vec![vec![Value::Symbol(symbol.clone()); width]],
+            env: Value::Symbol(symbol.clone().into()),
+            stack: vec![vec![Value::Symbol(symbol.clone().into()); width]],
         }],
         dynamic: vec![],
         activation: 0,
@@ -346,10 +349,10 @@ pub(crate) fn fixture(depth: usize, width: usize, symbol: &triomphe::Arc<str>) -
         value = Continuation {
             frames: vec![Frame::Transfer {
                 target: Box::new(value),
-                values: vec![Value::Symbol(symbol.clone())],
+                values: vec![Value::Symbol(symbol.clone().into())],
                 entering: Some(Dynamic {
                     id: 0,
-                    kind: DynamicKind::Handler(Value::Symbol(symbol.clone())),
+                    kind: DynamicKind::Handler(Value::Symbol(symbol.clone().into())),
                 }),
             }],
             dynamic: vec![],
@@ -400,7 +403,7 @@ mod contracts {
     #[test]
     fn all_frame_kinds_and_nested_winds_retire_without_executing_handlers() {
         let symbol: Arc<str> = Arc::from("not-a-procedure");
-        let v = || Value::Symbol(symbol.clone());
+        let v = || Value::Symbol(symbol.clone().into());
         let mut dynamic = Dynamic {
             id: 0,
             kind: DynamicKind::Handler(v()),

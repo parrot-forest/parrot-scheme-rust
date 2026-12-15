@@ -311,12 +311,12 @@ impl DynamicUpdateProbe {
                         handlers: (0..1024)
                             .map(|id| Dynamic {
                                 id,
-                                kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                                kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                             })
                             .collect(),
                     }
                 } else {
-                    DynamicKind::Handler(Value::Symbol(marker.clone()))
+                    DynamicKind::Handler(Value::Symbol(marker.clone().into()))
                 },
             })
             .collect();
@@ -431,7 +431,7 @@ mod tests {
                 if id % 257 == 0 {
                     wind(id)
                 } else {
-                    handler(id, Value::Symbol(marker.clone()))
+                    handler(id, Value::Symbol(marker.clone().into()))
                 }
             })
             .collect();
@@ -535,7 +535,7 @@ mod tests {
             vm.control.dynamic = vec![wind(1)];
             vm.set_handlers(
                 (10000..12048)
-                    .map(|id| handler(id, Value::Symbol(marker.clone())))
+                    .map(|id| handler(id, Value::Symbol(marker.clone().into())))
                     .collect(),
             );
             if mode == "cancel" {
@@ -624,7 +624,7 @@ mod tests {
         let marker = Arc::<str>::from("reset-update");
         vm.set_handlers(
             (0..4096)
-                .map(|id| handler(id, Value::Symbol(marker.clone())))
+                .map(|id| handler(id, Value::Symbol(marker.clone().into())))
                 .collect(),
         );
         vm.retire_reset_control_values();

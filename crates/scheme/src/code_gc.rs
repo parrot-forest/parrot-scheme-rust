@@ -1934,7 +1934,9 @@ mod syntax_retirement_tests {
                     Wrapped {
                         datum: Arc::new(compiler::Datum::Vector(
                             (0..4096)
-                                .map(|_| compiler::Datum::Embedded(Value::Symbol(marker.clone())))
+                                .map(|_| {
+                                    compiler::Datum::Embedded(Value::Symbol(marker.clone().into()))
+                                })
                                 .collect(),
                             None,
                         )),

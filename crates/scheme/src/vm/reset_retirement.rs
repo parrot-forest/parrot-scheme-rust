@@ -23,7 +23,7 @@ pub(super) struct RetiredReset {
     diagnostic: Option<Frame>,
     invocation_args: Option<Bundle>,
     numeric_operands: Option<crate::numeric::operands::RetiredOperands>,
-    record_fields: Option<Vec<(triomphe::Arc<str>, bool)>>,
+    record_fields: Option<Vec<(crate::heap::SymbolName, bool)>>,
 
     construction: Option<super::construction::ConstructionStorage>,
     condition_values: Option<Bundle>,
@@ -315,7 +315,7 @@ impl Vm {
             *slot = Some(storage);
         }
     }
-    pub(crate) fn retire_record_fields(&mut self, fields: Vec<(triomphe::Arc<str>, bool)>) {
+    pub(crate) fn retire_record_fields(&mut self, fields: Vec<(crate::heap::SymbolName, bool)>) {
         if !self.is_running() || fields.len() <= 1 {
             return;
         }
@@ -554,7 +554,7 @@ impl ResetRetirementProbe {
         })?;
         vm.drain_execution_retirement(None)?;
         let marker = triomphe::Arc::<str>::from("reset-refusal-probe");
-        let value = || Value::Symbol(marker.clone());
+        let value = || Value::Symbol(marker.clone().into());
         let mut continuation = Continuation {
             frames: vec![Frame::Preserve(vec![value(); 1024])],
             dynamic: Vec::new(),
@@ -636,7 +636,7 @@ impl DeliveryRetirementProbe {
                 handlers: (0..1024)
                     .map(|id| Dynamic {
                         id,
-                        kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                        kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                     })
                     .collect(),
             },
@@ -648,7 +648,7 @@ impl DeliveryRetirementProbe {
             },
             Frame::Preserve(vec![Value::Boolean(true)]),
         ]);
-        let values = vec![Value::Symbol(marker.clone()); 4096];
+        let values = vec![Value::Symbol(marker.clone().into()); 4096];
         Ok(Self { vm, values, marker })
     }
     pub fn handoff(&mut self) -> Result<()> {

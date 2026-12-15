@@ -1,12 +1,12 @@
 //! UID lookup can yield with a byte offset into either level of the sorted index.
+use crate::heap::SymbolName;
 use crate::{Error, ErrorKind, Result, heap::Value};
 use alloc::vec::Vec;
 use core::cmp::Ordering;
-use triomphe::Arc;
 
 const PAGE: usize = 64;
 const LIMIT: usize = 4096;
-type Entry = (Arc<str>, Value);
+type Entry = (SymbolName, Value);
 pub(crate) type Entries<'a> = core::iter::Flatten<core::slice::Iter<'a, Vec<Entry>>>;
 
 #[derive(Default)]
@@ -156,7 +156,7 @@ impl Search {
         }
     }
 
-    pub(super) fn advance(&mut self, table: &Registry, uid: &Arc<str>) -> Option<Position> {
+    pub(super) fn advance(&mut self, table: &Registry, uid: &SymbolName) -> Option<Position> {
         if self.len != table.len {
             *self = Self::new(table);
         }
@@ -182,7 +182,7 @@ impl Search {
                 Some(page) => &table.pages[page][mid],
                 None => table.pages[mid].last().unwrap(),
             };
-            if Arc::ptr_eq(key, uid) {
+            if SymbolName::ptr_eq(key, uid) {
                 return Some(Position::Found(value.clone()));
             }
             let shared = key.len().min(uid.len());
@@ -214,7 +214,7 @@ mod tests {
             let mut seen = vec![false; LIMIT];
             for i in 0..LIMIT {
                 let id = (i * stride) % LIMIT;
-                let key: Arc<str> = Arc::from(format!("uid-{id:04}"));
+                let key: SymbolName = SymbolName::from(format!("uid-{id:04}"));
                 let mut lookup = Search::new(&table);
                 let Some(Position::Vacant(p, n)) = lookup.advance(&table, &key) else {
                     panic!("unexpected lookup");
@@ -250,9 +250,9 @@ mod tests {
             assert!((flat..=flat + flat / 4).contains(&bytes));
         }
         let mut table = Registry::default();
-        let key: Arc<str> = Arc::from("界".repeat(8192));
+        let key: SymbolName = SymbolName::from("界".repeat(8192));
         table.push((key.clone(), Value::Object(5)));
-        let other: Arc<str> = Arc::from(key.as_ref());
+        let other: SymbolName = SymbolName::from(key.as_ref());
         let mut search = Search::new(&table);
         for part in 1..6 {
             assert!(search.advance(&table, &other).is_none());

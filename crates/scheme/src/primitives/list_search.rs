@@ -4,11 +4,11 @@ use super::{
 };
 #[cfg(test)]
 use crate::gc_work::RootScan;
+use crate::heap::SymbolName;
 use crate::{Error, ErrorKind, Result, gc_work::TraceSink, native_work::PendingWork};
-use triomphe::Arc;
 
 enum Compare {
-    Symbols(Arc<str>, Arc<str>, usize),
+    Symbols(SymbolName, SymbolName, usize),
     Objects(StructuralEquality),
 }
 
@@ -20,7 +20,6 @@ struct PendingMatch {
 
 pub(crate) struct ListSearch {
     name: &'static str,
-    association: bool,
     key: Value,
     cursor: Value,
     anchor: Value,
@@ -51,7 +50,6 @@ impl ListSearch {
         };
         let mut search = Self {
             name,
-            association: name.starts_with("ass"),
             key,
             anchor: cursor.clone(),
             cursor,
@@ -122,7 +120,7 @@ impl ListSearch {
                 return Ok(Some(Value::Boolean(false)));
             }
             let entry = pair(vm, &self.cursor)?.0;
-            let (test, found) = if self.association {
+            let (test, found) = if self.name.starts_with("ass") {
                 (pair(vm, &entry)?.0, entry)
             } else {
                 (entry, self.cursor.clone())

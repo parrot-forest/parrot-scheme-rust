@@ -109,7 +109,7 @@ impl InvokeInputProbe {
             vm.limits.frames = 0;
         }
         let marker = Arc::<str>::from("owned-call-arguments");
-        let input = Some(vec![Value::Symbol(marker.clone()); width]);
+        let input = Some(vec![Value::Symbol(marker.clone().into()); width]);
         Ok(Self {
             vm,
             input,
@@ -219,7 +219,7 @@ impl InvokeInputProbe {
         )?;
         if kind == 1 {
             let length = probe.vm.num(crate::Number::integer(width as i64))?;
-            probe.input = Some(vec![length, Value::Symbol(probe.marker.clone())]);
+            probe.input = Some(vec![length, Value::Symbol(probe.marker.clone().into())]);
         } else if kind == 2 {
             let list = probe
                 .vm
@@ -342,7 +342,7 @@ mod tests {
             };
             assert!(*mutable);
             assert_eq!(values.len(), 4096);
-            assert_eq!(values[4095], Value::Symbol(probe.marker.clone()));
+            assert_eq!(values[4095], Value::Symbol(probe.marker.clone().into()));
             probe.recover().unwrap();
         }
     }

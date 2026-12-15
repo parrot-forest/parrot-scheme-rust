@@ -9,7 +9,7 @@ fn new_submission_retains_old_debug_indices_until_maintenance() {
     vm.eval("(define kept 42)").unwrap();
     let symbol = Arc::<str>::from("old-debug-index");
     vm.debugger.failure = Some(Box::new(vm.debug_snapshot(None)));
-    vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone())); 4096];
+    vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone().into())); 4096];
     vm.start("kept").unwrap();
     assert!(vm.debugger.failure_snapshot().is_none());
     assert!(vm.control.debug_failure_frames.is_empty());
@@ -84,7 +84,7 @@ fn old_snapshot_all_containers_retire_in_bounded_units_and_cancellation_is_retry
         let mut vm = Vm::default();
         let symbol = Arc::<str>::from("old-index");
         vm.debugger.failure = Some(wide_snapshot(&vm, width));
-        vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone())); width];
+        vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone().into())); width];
         vm.retire_debug_failure();
         let before = units(vm.control.retired_debug[0].as_ref().unwrap());
         let token = crate::Cancellation::default();
@@ -122,7 +122,7 @@ fn new_submission_then_immediate_failure_preserves_old_slot_and_new_diagnostics(
     vm.eval("(define kept 42)").unwrap();
     vm.debugger.failure = Some(wide_snapshot(&vm, 4096));
     let symbol = Arc::<str>::from("old-index");
-    vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone())); 4096];
+    vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone().into())); 4096];
     vm.start("kept").unwrap();
     assert!(vm.has_debug_retirement());
     let ptr = vm.control.retired_debug[0]
@@ -185,7 +185,7 @@ fn nested_errors_preserve_both_debug_slots_and_restore_outer_frames() {
     let symbol = Arc::<str>::from("inner-debug");
     for _ in 0..3 {
         vm.debugger.failure = Some(wide_snapshot(&vm, 65));
-        vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone())); 4096];
+        vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone().into())); 4096];
         vm.call_expansion(Value::Boolean(false), vec![], 10000)
             .unwrap_err();
         assert!(vm.control.retired_debug[1].is_some());

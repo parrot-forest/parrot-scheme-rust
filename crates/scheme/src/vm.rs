@@ -112,7 +112,7 @@ mod admission_baseline {
         let mut vm = Vm::new(Default::default()).unwrap();
         vm.drain_execution_retirement(None).unwrap();
         let marker = triomphe::Arc::<str>::from("rejected-frame");
-        let frame = Frame::Preserve(vec![Value::Symbol(marker.clone()); 4096]);
+        let frame = Frame::Preserve(vec![Value::Symbol(marker.clone().into()); 4096]);
         vm.limits.frames = 0;
         let refs = triomphe::Arc::strong_count(&marker);
         let error = vm.push_frame(frame).unwrap_err();
@@ -4883,7 +4883,7 @@ mod dynamic_update_baseline {
                 handlers: (0..4096)
                     .map(|id| Dynamic {
                         id,
-                        kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                        kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                     })
                     .collect(),
             },
@@ -4910,7 +4910,7 @@ mod invoke_successor_baseline {
         vm.start("42").unwrap();
         vm.drain_execution_retirement(None).unwrap();
         let marker = triomphe::Arc::<str>::from("rejected-call-arguments");
-        let args = vec![Value::Symbol(marker.clone()); 4096];
+        let args = vec![Value::Symbol(marker.clone().into()); 4096];
         let before = triomphe::Arc::strong_count(&marker);
         assert_eq!(
             vm.invoke(Value::Boolean(false), args).unwrap_err().kind,

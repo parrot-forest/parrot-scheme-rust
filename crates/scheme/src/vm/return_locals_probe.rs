@@ -19,7 +19,7 @@ impl ReturnLocalsProbe {
         vm.start("42")?;
         vm.drain_execution_retirement(None)?;
         let marker = Arc::<str>::from("return-locals-refusal");
-        let values = || vec![Value::Symbol(marker.clone()); 4096];
+        let values = || vec![Value::Symbol(marker.clone().into()); 4096];
         let wind = || Dynamic {
             id: 10,
             kind: DynamicKind::Wind {
@@ -28,7 +28,7 @@ impl ReturnLocalsProbe {
                 handlers: (0..4096)
                     .map(|id| Dynamic {
                         id,
-                        kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                        kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                     })
                     .collect(),
             },

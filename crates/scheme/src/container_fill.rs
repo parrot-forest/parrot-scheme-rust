@@ -314,8 +314,9 @@ mod tests {
     fn managed_vector_fill_rejection_keeps_completed_output_for_retirement() {
         let mut vm = Vm::default();
         let marker = triomphe::Arc::<str>::from("retained-fill");
-        let mut work =
-            ContainerFill::Vector(Fill::new(&vm, 4096, Value::Symbol(marker.clone())).unwrap());
+        let mut work = ContainerFill::Vector(
+            Fill::new(&vm, 4096, Value::Symbol(marker.clone().into())).unwrap(),
+        );
         for _ in 0..15 {
             assert!(work.advance(&mut vm).unwrap().is_none());
         }

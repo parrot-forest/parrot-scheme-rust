@@ -83,7 +83,7 @@ impl AdmissionRetirementProbe {
         vm.control.dynamic = Vec::new();
         vm.operand_values = 0;
         let marker = triomphe::Arc::<str>::from("admission-refusal");
-        let values = || vec![Value::Symbol(marker.clone()); 4096];
+        let values = || vec![Value::Symbol(marker.clone().into()); 4096];
         let input = match kind {
             0 => {
                 let mut target = Continuation {
@@ -116,7 +116,7 @@ impl AdmissionRetirementProbe {
                     handlers: (0..4096)
                         .map(|id| Dynamic {
                             id,
-                            kind: DynamicKind::Handler(Value::Symbol(marker.clone())),
+                            kind: DynamicKind::Handler(Value::Symbol(marker.clone().into())),
                         })
                         .collect(),
                 },
@@ -313,7 +313,7 @@ mod tests {
                     cancelled: false,
                 });
             }
-            let frame = Frame::Preserve(vec![Value::Symbol(marker.clone()); 1024]);
+            let frame = Frame::Preserve(vec![Value::Symbol(marker.clone().into()); 1024]);
             let before = Arc::strong_count(&marker);
             p.vm.push_frame(frame).unwrap_err();
             assert_eq!(Arc::strong_count(&marker), before);
@@ -458,7 +458,7 @@ mod tests {
                 id: 11,
                 kind: DynamicKind::Handler(Value::Primitive("error")),
             }];
-            p.vm.control.result = Some(vec![Value::Symbol(p.marker.clone()); 4096]);
+            p.vm.control.result = Some(vec![Value::Symbol(p.marker.clone().into()); 4096]);
             p.vm.control.delivery_pending = true;
             p.vm.limits.frames = 0;
             let before = p.references();

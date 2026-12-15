@@ -205,9 +205,10 @@ mod tests {
         let mut state = Storage::new().unwrap();
         for i in 0..4096 {
             state.library_initializers.insert(i, Value::Object(i));
-            state
-                .record_uids
-                .push((Arc::from(format!("r{i:04}")), Value::Object(i + 4096)));
+            state.record_uids.push((
+                crate::heap::SymbolName::from(format!("r{i:04}")),
+                Value::Object(i + 4096),
+            ));
             state
                 .condition_types
                 .try_set(
@@ -280,7 +281,7 @@ mod tests {
             .insert(usize::MAX, a.clone());
         vm.control
             .record_uids
-            .push((Arc::from("table-root-tail"), b.clone()));
+            .push((crate::heap::SymbolName::from("table-root-tail"), b.clone()));
         vm.control
             .condition_types
             .try_set(String::from("table-root-tail"), c.clone(), "test condition")
