@@ -66,4 +66,26 @@ fn collection_queries_preserve_names_after_each_allocation_denial() {
         "denials={}",
         2 * (requests * (1 + usize::from(cfg!(feature = "std"))) + 2)
     );
+    vm.eval("(define x (list #t #f)) (define state (vector x x))")
+        .unwrap();
+    let expected = vm.inspect("state", 0).unwrap();
+    assert!(expected.starts_with("value: #1 Vec length=2\n  [0]: #2 Pair\n"));
+    assert!(expected.ends_with("  [1]: #ref 2\n"));
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let baseline = vm.inspect("state", 0);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(baseline.unwrap(), expected);
+    let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(count > 1);
+    exercise(|| vm.inspect("state", 0), expected, count);
+    println!("inspection_denials={}", count * 2);
+    assert_eq!(
+        vm.eval("(eq? (vector-ref state 0) (vector-ref state 1))")
+            .unwrap()
+            .values,
+        ["#t"]
+    );
 }

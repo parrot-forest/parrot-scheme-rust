@@ -271,15 +271,17 @@ impl Preview<'_> {
     }
 }
 
-pub(super) fn describe(vm: &Vm, value: &Value) -> String {
+pub(super) fn describe(vm: &Vm, value: &Value) -> Result<String> {
     let mut inspector = Inspector {
         vm,
         text: Text::new(),
         seen: Vec::new(),
         nodes: 0,
     };
-    inspector.visit(value, "value", 0);
-    inspector.text.finish(32768)
+    inspector
+        .visit(value, format_args!("value"), 0)
+        .map_err(|_| Error::allocation_failed("Debug inspection allocation failed"))?;
+    Ok(inspector.text.finish(32768))
 }
 
 struct Inspector<'a> {
@@ -289,14 +291,20 @@ struct Inspector<'a> {
     nodes: usize,
 }
 impl<'a> Inspector<'a> {
-    fn visit(&mut self, value: &Value, label: &str, depth: usize) {
+    fn visit(
+        &mut self,
+        value: &Value,
+        label: core::fmt::Arguments<'_>,
+        depth: usize,
+    ) -> core::fmt::Result {
         self.nodes += 1;
         if self.nodes > 128 || self.text.units > 32768 {
-            return;
+            return Ok(());
         }
-        self.text.push(&"  ".repeat(depth));
-        self.text.push(label);
-        self.text.push(": ");
+        for _ in 0..depth {
+            self.text.write_str("  ")?;
+        }
+        write!(self.text, "{label}: ")?;
         // Heap identity is stable during this read-only traversal. Immediate characters
         // have no allocation identity in the Rust value representation.
         let previous = self
@@ -304,76 +312,79 @@ impl<'a> Inspector<'a> {
             .iter()
             .position(|old| !matches!(value, Value::Character(_)) && old == value);
         if let Some(index) = previous {
-            self.text.push(&format!("#ref {}\n", index + 1));
-            return;
+            writeln!(self.text, "#ref {}", index + 1)?;
+            return Ok(());
         }
+        self.seen.try_reserve(1).map_err(|_| core::fmt::Error)?;
         self.seen.push(value.clone());
-        self.text
-            .push(&format!("#{} {}", self.seen.len(), self.class(value)));
+        let class = self.class(value);
+        write!(self.text, "#{} {}", self.seen.len(), class)?;
         if depth >= 5 {
-            self.text.push(" ...\n");
-            return;
+            self.text.write_str(" ...\n")?;
+            return Ok(());
         }
-        match self.vm.heap.get(value) {
-            Ok(Object::Pair(..) | Object::PagedPair) => {
+        match self.vm.heap.get_optional(value) {
+            Some(Object::Pair(..) | Object::PagedPair) => {
                 let (car, cdr, _) = self.vm.heap.pair_fields(value).expect("pair fields");
-                self.text.push("\n");
-                self.visit(car, "car", depth + 1);
-                self.visit(&cdr, "cdr", depth + 1);
+                self.text.write_str("\n")?;
+                self.visit(car, format_args!("car"), depth + 1)?;
+                self.visit(&cdr, format_args!("cdr"), depth + 1)?;
             }
-            Ok(Object::Vector(values, _)) => {
-                self.text.push(&format!(" length={}\n", values.len()));
+            Some(Object::Vector(values, _)) => {
+                writeln!(self.text, " length={}", values.len())?;
                 for (index, value) in values.iter().take(32).enumerate() {
-                    self.visit(value, &format!("[{index}]"), depth + 1);
+                    self.visit(value, format_args!("[{index}]"), depth + 1)?;
                 }
             }
-            Ok(Object::Record(rtd, fields)) => {
-                if let Ok(Object::RecordType(rtd)) = self.vm.heap.get(rtd) {
+            Some(Object::Record(rtd, fields)) => {
+                if let Some(Object::RecordType(rtd)) = self.vm.heap.get_optional(rtd) {
                     let end = rtd
                         .name
                         .char_indices()
                         .nth(32768)
                         .map_or(rtd.name.len(), |(index, _)| index);
-                    self.text.push(" type=");
-                    self.text.push(&rtd.name[..end]);
-                    self.text.push(if rtd.opaque {
+                    self.text.write_str(" type=")?;
+                    self.text.write_str(&rtd.name[..end])?;
+                    self.text.write_str(if rtd.opaque {
                         " opaque=true\n"
                     } else {
                         " opaque=false\n"
-                    });
+                    })?;
                 } else {
-                    self.text.push("\n");
+                    self.text.write_str("\n")?;
                 }
                 for (index, value) in fields.iter().take(32).enumerate() {
-                    self.visit(value, &format!("field[{index}]"), depth + 1);
+                    self.visit(value, format_args!("field[{index}]"), depth + 1)?;
                 }
             }
-            Ok(Object::Hashtable(table)) => {
-                self.text.push(&format!(
-                    " size={} mutable={} revision={}\n",
+            Some(Object::Hashtable(table)) => {
+                writeln!(
+                    self.text,
+                    " size={} mutable={} revision={}",
                     table.debug_entries().len(),
                     table.debug_mutable(),
                     table.debug_revision()
-                ));
+                )?;
                 for (index, (_, key, value)) in table.debug_entries().iter().take(32).enumerate() {
-                    self.visit(key, &format!("key[{index}]"), depth + 1);
-                    self.visit(value, &format!("value[{index}]"), depth + 1);
+                    self.visit(key, format_args!("key[{index}]"), depth + 1)?;
+                    self.visit(value, format_args!("value[{index}]"), depth + 1)?;
                 }
             }
-            Ok(Object::Port(port)) => {
-                self.text.push(&format!(
-                    " input={} output={} textual={} closed={}\n",
+            Some(Object::Port(port)) => {
+                writeln!(
+                    self.text,
+                    " input={} output={} textual={} closed={}",
                     port.input, port.output, port.textual, port.closed
-                ));
+                )?;
             }
             _ => {
-                self.text.push(" ");
-                if let Some(preview) = preview(self.vm, value) {
-                    self.text.push(&preview);
-                }
-                self.text.push("\n");
+                self.text.write_str(" ")?;
+                let preview = preview(self.vm, value).ok_or(core::fmt::Error)?;
+                self.text.write_str(&preview)?;
+                self.text.write_str("\n")?;
             }
         }
+        Ok(())
     }
     fn class(&self, value: &Value) -> &'static str {
         match value {

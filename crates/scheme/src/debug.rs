@@ -898,7 +898,7 @@ impl Vm {
                 }
                 Ok(text)
             }
-            _ => Ok(rendering::describe(self, &value)),
+            _ => rendering::describe(self, &value),
         }
     }
     pub fn disassemble(&self, name: &str) -> Result<Vec<String>> {
