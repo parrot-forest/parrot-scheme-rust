@@ -130,9 +130,11 @@ use crate::{
     heap::{Heap, Object, Value},
     primitives, read,
 };
+#[cfg(test)]
+use alloc::format;
 #[cfg(any(test, feature = "test-support"))]
 use alloc::vec;
-use alloc::{boxed::Box, collections::BTreeMap, format, string::String, vec::Vec};
+use alloc::{boxed::Box, collections::BTreeMap, string::String, vec::Vec};
 #[path = "code_gc.rs"]
 mod code_gc;
 #[path = "debug.rs"]
@@ -2439,7 +2441,7 @@ impl Vm {
                 && self.native_work.is_none()
                 && self.debugger.active()
             {
-                let event = self.debug_event();
+                let event = self.try_debug_event()?;
                 let breakpoint = self.debug_alias_breakpoint();
                 if self.debugger.before(event, breakpoint)? {
                     return Ok(RunState::Yielded);

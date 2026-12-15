@@ -654,11 +654,11 @@ impl Interaction {
         Ok(self.access()?.vm.debugger.paused())
     }
     pub fn event(&self) -> Result<crate::DebugEvent> {
-        Ok(self.access()?.vm.debug_event())
+        self.access()?.vm.try_debug_event()
     }
     pub fn resume(&self, mode: crate::DebugMode) -> Result<()> {
         let mut state = self.access()?;
-        let event = state.vm.debug_event();
+        let event = state.vm.try_debug_event()?;
         state.vm.debugger.resume(mode, event);
         Ok(())
     }

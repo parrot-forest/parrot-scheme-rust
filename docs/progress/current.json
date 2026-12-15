@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T08:08:48.719453+00:00",
-  "scope_change": "关闭 .1722、.1723、.1724，刷新 .1718 和 .1725，新增 0，删除 0。",
-  "headline": "闭包版四包严格摘要通过，19 份收据完成核对",
-  "current_task_id": "T06-04",
-  "current_detail": "SDK 逐名重放 7563 项，CLI 1400 项，输入验收 12 项。ARM64 仿真 8003 项、RK3576 仿真 1380 项、M7 三份固件重放通过。独立 SDK 长稳正在运行。完整标准、实体硬件与正式签名仍待核验。",
+  "updated": "2026-12-15T08:19:32.016537+00:00",
+  "scope_change": "关闭 .1315，更新 .1307、.1316，新增 .1317 至 .1320 和 .1727 至 .1733。删除 0。",
+  "headline": "调试事件与快照头部通过 116 次分配拒绝，7563 项全量回归通过",
+  "current_task_id": "T04-04",
+  "current_detail": "两种配置合计 20 次事件错误返回、8 次兼容接口位置保留、88 次快照头部截断恢复。标准 4121 项、无默认 3442 项逐名通过，1380 个共享程序一致。新增 try_debug_event() 和 debug_snapshot_header()。保留现有快照结构与取值方式，继续核查环境绑定表和历史快照复制。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,20 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-debug-snapshot-text-20261215-r01",
+      "title": "调试事件与快照头部通过 116 次分配拒绝，7563 项全量回归通过",
+      "detail": "两种配置合计 20 次事件错误返回、8 次兼容接口位置保留、88 次快照头部截断恢复。标准 4121 项、无默认 3442 项逐名通过，1380 个共享程序一致。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-debug-snapshot-text-20261215-r01/report.json",
+      "sha256": "a1f01fdc139efe811d95afb12cae954be7a174997d57c5acf3dd655d34669f29"
+    },
     {
       "id": "release-debug-closure-20261215-r01-delivery",
       "title": "闭包版四包严格摘要通过，19 份收据完成核对",
@@ -149397,7 +149411,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T08:08:48.719453+00:00",
+    "verified_at": "2026-12-15T08:19:32.016537+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

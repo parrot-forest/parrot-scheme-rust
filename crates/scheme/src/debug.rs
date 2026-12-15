@@ -1,5 +1,5 @@
 use super::*;
-use alloc::{collections::VecDeque, string::ToString};
+use alloc::collections::VecDeque;
 #[path = "debug_render.rs"]
 mod rendering;
 
@@ -8,6 +8,19 @@ fn snapshot_text(value: &str) -> Option<String> {
     owned.try_reserve_exact(value.len()).ok()?;
     owned.push_str(value);
     Some(owned)
+}
+
+fn snapshot_format(args: core::fmt::Arguments<'_>) -> Option<String> {
+    let mut text = rendering::Text::new();
+    text.append(args).ok()?;
+    Some(text.value)
+}
+
+fn snapshot_field(text: Option<String>, truncated: &mut bool) -> String {
+    text.unwrap_or_else(|| {
+        *truncated = true;
+        String::new()
+    })
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -374,19 +387,15 @@ impl Vm {
                     })
             })
     }
-    fn debug_procedure(&self, value: &Value) -> String {
+    fn debug_procedure(&self, value: &Value) -> Option<String> {
         match value {
-            Value::Primitive(name) => (*name).into(),
-            _ => match self.heap.get(value) {
-                Ok(Object::Closure { function, .. }) => {
+            Value::Primitive(name) => snapshot_text(name),
+            _ => match self.heap.get_optional(value) {
+                Some(Object::Closure { function, .. }) => {
                     let name = &self.functions[*function].name;
-                    if name.is_empty() {
-                        "lambda".into()
-                    } else {
-                        name.clone()
-                    }
+                    snapshot_text(if name.is_empty() { "lambda" } else { name })
                 }
-                _ => self.debug_preview_value(value),
+                _ => rendering::preview(self, value),
             },
         }
     }
@@ -418,7 +427,47 @@ impl Vm {
             tail,
         ))
     }
+    /// 内存不足时保留程序位置和调用深度，两个文本字段留空。
     pub fn debug_event(&self) -> DebugEvent {
+        self.try_debug_event()
+            .unwrap_or_else(|_| self.event_position().1)
+    }
+
+    /// 不推进 VM。文本分配失败时返回资源错误，调用方可原位重试。
+    pub fn try_debug_event(&self) -> Result<DebugEvent> {
+        let (function, mut event) = self.event_position();
+        let scheduled = self.debug_scheduled();
+        event.procedure = if let Some(work) = &self.native_work {
+            snapshot_text(work.name())
+        } else if let Some((procedure, _, _)) = &scheduled {
+            self.debug_procedure(procedure)
+        } else {
+            snapshot_text(
+                self.functions
+                    .get(function)
+                    .map(|f| f.name.as_str())
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or("<top-level>"),
+            )
+        }
+        .ok_or_else(|| Error::allocation_failed("Cannot allocate debug procedure"))?;
+        let mut operation = rendering::Text::new();
+        if self.native_work.is_some() || scheduled.is_some() {
+            operation.append(format_args!("CALL {}", event.procedure))?;
+        } else if let Some(op) = self
+            .functions
+            .get(function)
+            .and_then(|f| f.code.get(event.pc))
+        {
+            operation.opcode(format_args!("{op:?}"))?;
+        } else {
+            operation.append(format_args!("DONE"))?;
+        }
+        event.operation = operation.value;
+        Ok(event)
+    }
+
+    fn event_position(&self) -> (usize, DebugEvent) {
         let (function, pc) = self
             .control
             .diagnostic_frame
@@ -431,49 +480,28 @@ impl Vm {
             .unwrap_or((0, 0));
         let in_work = self.native_work.is_some();
         let pc = if in_work { pc.saturating_sub(1) } else { pc };
-        let scheduled = self.debug_scheduled();
-        let procedure = if let Some(work) = &self.native_work {
-            work.name().into()
-        } else {
-            scheduled
-                .as_ref()
-                .map(|(p, _, _)| self.debug_procedure(p))
-                .unwrap_or_else(|| {
-                    self.functions
-                        .get(function)
-                        .map(|f| f.name.clone())
-                        .filter(|n| !n.is_empty())
-                        .unwrap_or_else(|| "<top-level>".into())
-                })
-        };
-        let operation = if in_work || scheduled.is_some() {
-            format!("CALL {procedure}")
-        } else {
-            self.functions
-                .get(function)
-                .and_then(|f| f.code.get(pc))
-                .map(|op| format!("{op:?}").to_uppercase())
-                .unwrap_or_else(|| "DONE".into())
-        };
-        DebugEvent {
-            instructions: self.debugger.instructions(self.stats.instructions),
-            source: self.debug_source(function, pc),
-            depth: self
-                .control
-                .frames
-                .iter()
-                .filter(|f| matches!(f, Frame::Code { .. }))
-                .count()
-                + usize::from(in_work && self.control.diagnostic_frame.is_some()),
-            pc,
-            operation,
-            procedure,
-            tail_call: if in_work {
-                self.control.diagnostic_frame.is_some()
-            } else {
-                scheduled.is_some_and(|(_, _, tail)| tail)
+        (
+            function,
+            DebugEvent {
+                instructions: self.debugger.instructions(self.stats.instructions),
+                source: self.debug_source(function, pc),
+                depth: self
+                    .control
+                    .frames
+                    .iter()
+                    .filter(|f| matches!(f, Frame::Code { .. }))
+                    .count()
+                    + usize::from(in_work && self.control.diagnostic_frame.is_some()),
+                pc,
+                operation: String::new(),
+                procedure: String::new(),
+                tail_call: if in_work {
+                    self.control.diagnostic_frame.is_some()
+                } else {
+                    self.debug_scheduled().is_some_and(|(_, _, tail)| tail)
+                },
             },
-        }
+        )
     }
     pub(super) fn debug_alias_breakpoint(&self) -> Option<u64> {
         let (procedure, _, _) = self.debug_scheduled()?;
@@ -658,10 +686,22 @@ impl Vm {
         Some(())
     }
     pub fn debug_snapshot(&self, failure: Option<&Error>) -> DebugSnapshot {
-        self.snapshot_with_failure(
-            failure,
-            failure.map(ToString::to_string).unwrap_or_default(),
-        )
+        let header = self.snapshot_header(failure, Self::snapshot_failure_text(failure));
+        self.complete_snapshot(failure, header)
+    }
+
+    /// 只读取当前事件、状态、待调用参数和计数。跳过调用帧及全局绑定，
+    /// 适合只需轻量诊断的宿主。返回值的 truncated 只表示头部本身有缺失。
+    pub fn debug_snapshot_header(&self, failure: Option<&Error>) -> DebugSnapshot {
+        self.snapshot_header(failure, Self::snapshot_failure_text(failure))
+            .0
+    }
+
+    fn snapshot_failure_text(failure: Option<&Error>) -> Option<String> {
+        match failure {
+            Some(error) => snapshot_format(format_args!("{error}")),
+            None => Some(String::new()),
+        }
     }
 
     pub(super) fn snapshot_with_failure(
@@ -669,29 +709,51 @@ impl Vm {
         failure: Option<&Error>,
         failure_text: String,
     ) -> DebugSnapshot {
+        let header = self.snapshot_header(failure, Some(failure_text));
+        self.complete_snapshot(failure, header)
+    }
+
+    fn snapshot_header(
+        &self,
+        failure: Option<&Error>,
+        failure_text: Option<String>,
+    ) -> (DebugSnapshot, bool) {
         let mut truncated = false;
+        let failure_text = snapshot_field(failure_text, &mut truncated);
         let scheduled = self.debug_scheduled();
         #[cfg(feature = "std")]
         let pending = self.host_wait.as_ref().map_or_else(
-            || String::from("none"),
-            |token| format!("remaining-nanos={}", token.remaining().as_nanos()),
+            || snapshot_text("none"),
+            |token| {
+                snapshot_format(format_args!(
+                    "remaining-nanos={}",
+                    token.remaining().as_nanos()
+                ))
+            },
         );
         #[cfg(not(feature = "std"))]
-        let pending = String::from("none");
+        let pending = snapshot_text("none");
+        let pending = snapshot_field(pending, &mut truncated);
         let mut event = self.debug_event();
+        truncated |= event.operation.is_empty();
         if failure.is_some() {
-            event.operation = "ERROR".into();
+            event.operation = snapshot_field(snapshot_text("ERROR"), &mut truncated);
             event.tail_call = false;
         }
         if let Some(span) = failure.and_then(|error| error.span.as_ref()) {
             event.source = span.as_ref().clone();
         }
+        let mut argument_limit = false;
         let arguments = scheduled
             .as_ref()
             .map(|(_, arguments, _)| {
                 let mut previews = Vec::new();
                 for value in arguments.clone() {
-                    if previews.len() == 128 || previews.try_reserve(1).is_err() {
+                    if previews.len() == 128 {
+                        argument_limit = true;
+                        break;
+                    }
+                    if previews.try_reserve(1).is_err() {
                         truncated = true;
                         break;
                     }
@@ -706,21 +768,21 @@ impl Vm {
             .unwrap_or_default();
         #[cfg(feature = "std")]
         let (engine, fiber, operations, cleanup_failures) = (
-            format!(
+            snapshot_format(format_args!(
                 "engine@{:p}",
                 triomphe::Arc::as_ptr(&self.operation_identity.engine)
-            ),
-            format!(
+            )),
+            snapshot_format(format_args!(
                 "fiber@{:p}",
                 triomphe::Arc::as_ptr(&self.operation_identity.fiber)
-            ),
+            )),
             self.operation_serial,
             self.cleanup_failure_count,
         );
         #[cfg(not(feature = "std"))]
         let (engine, fiber, operations, cleanup_failures) = (
-            format!("vm@{:x}", self.roots.identity()),
-            format!("vm@{:x}", self.roots.identity()),
+            snapshot_format(format_args!("vm@{:x}", self.roots.identity())),
+            snapshot_format(format_args!("vm@{:x}", self.roots.identity())),
             0,
             0,
         );
@@ -732,16 +794,19 @@ impl Vm {
             state
         };
         let mut snapshot = DebugSnapshot {
-            engine,
-            fiber,
-            state: state.into(),
+            engine: snapshot_field(engine, &mut truncated),
+            fiber: snapshot_field(fiber, &mut truncated),
+            state: snapshot_field(snapshot_text(state), &mut truncated),
             event,
             frames: Vec::new(),
             globals: BTreeMap::new(),
-            scheduled_procedure: scheduled
-                .as_ref()
-                .map(|(p, _, _)| self.debug_procedure(p))
-                .unwrap_or_else(|| "none".into()),
+            scheduled_procedure: snapshot_field(
+                scheduled.as_ref().map_or_else(
+                    || snapshot_text("none"),
+                    |(p, _, _)| self.debug_procedure(p),
+                ),
+                &mut truncated,
+            ),
             arguments,
             failure: failure_text,
             pending,
@@ -768,13 +833,19 @@ impl Vm {
             cleanup_failures,
             truncated,
         };
-        if self.fill_snapshot(failure, &mut snapshot).is_none() {
+        let allocation_failed = snapshot.truncated;
+        snapshot.truncated |= argument_limit;
+        (snapshot, allocation_failed)
+    }
+    fn complete_snapshot(
+        &self,
+        failure: Option<&Error>,
+        (mut snapshot, allocation_failed): (DebugSnapshot, bool),
+    ) -> DebugSnapshot {
+        if !allocation_failed && self.fill_snapshot(failure, &mut snapshot).is_none() {
             snapshot.truncated = true;
         }
         snapshot
-    }
-    fn debug_preview_value(&self, value: &Value) -> String {
-        rendering::preview(self, value).unwrap_or_default()
     }
     fn snapshot_binding_preview(&self, value: Option<&Value>) -> Option<String> {
         match value {

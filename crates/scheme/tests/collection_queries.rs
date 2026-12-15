@@ -114,6 +114,113 @@ fn collection_queries_preserve_names_after_each_allocation_denial() {
             .values,
         ["(#t #f #t #f)"]
     );
+    vm.start("(f #t)").unwrap();
+    verify_event_denials(&vm, "opcode");
+    for _ in 0..128 {
+        if vm.debug_event().operation == "CALL f" {
+            break;
+        }
+        assert!(matches!(
+            vm.run_slice(1).unwrap(),
+            parrot_scheme_rust::RunState::Yielded
+        ));
+    }
+    assert_eq!(vm.debug_event().operation, "CALL f");
+    verify_event_denials(&vm, "call");
+    let parrot_scheme_rust::RunState::Complete(output) = vm.run_slice(1024).unwrap() else {
+        panic!("closure did not finish")
+    };
+    assert_eq!(output.values, ["#t"]);
+    verify_snapshot_text();
+}
+
+fn verify_snapshot_text() {
+    let vm = Vm::default();
+    let error = parrot_scheme_rust::Error::new(ErrorKind::Range, "test-range");
+    for failure in [None, Some(&error)] {
+        let original = vm.debug_snapshot_header(failure);
+        assert!(!original.truncated);
+        assert_eq!(original.pending, "none");
+        assert_eq!(original.state, "SUCCEEDED");
+        if let Some(error) = failure {
+            assert_eq!(original.event.operation, "ERROR");
+            assert_eq!(original.failure, error.to_string());
+        }
+        // 只测头部，完整快照另含标准库绑定。
+        assert!(original.frames.is_empty() && original.globals.is_empty());
+        let mut full = vm.debug_snapshot(failure);
+        assert!(!full.globals.is_empty());
+        full.globals.clear();
+        assert_eq!(format!("{full:?}"), format!("{original:?}"));
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PERSISTENT.store(false, Ordering::Relaxed);
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let base = vm.debug_snapshot_header(failure);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+        assert!(count > 4);
+        let expected = format!("{original:?}");
+        assert_eq!(format!("{base:?}"), expected);
+        for persistent in [false, true] {
+            for deny in 1..=count {
+                PERSISTENT.store(persistent, Ordering::Relaxed);
+                FAILED_BYTES.store(0, Ordering::Relaxed);
+                PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+                DENY_PRINT_ALLOCATION.store(deny, Ordering::Relaxed);
+                ACTIVE.store(true, Ordering::Relaxed);
+                let partial = vm.debug_snapshot_header(failure);
+                ACTIVE.store(false, Ordering::Relaxed);
+                assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+                assert!(partial.truncated, "denial {deny} of {count}");
+                assert_eq!(partial.event.source, original.event.source);
+                assert_eq!(format!("{:?}", vm.debug_snapshot_header(failure)), expected);
+            }
+        }
+        let label = if failure.is_some() {
+            "failure"
+        } else {
+            "normal"
+        };
+        println!("{label}_denials={}", count * 2);
+    }
+}
+
+fn verify_event_denials(vm: &Vm, name: &str) {
+    let read = || {
+        vm.try_debug_event().map(|event| {
+            (
+                event.source,
+                event.pc,
+                event.depth,
+                event.instructions,
+                event.tail_call,
+                event.operation,
+                event.procedure,
+            )
+        })
+    };
+    verify_all_allocations(name, read);
+    let before = read().unwrap();
+    for persistent in [false, true] {
+        PERSISTENT.store(persistent, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(1, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let event = vm.debug_event();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert!(event.operation.is_empty() && event.procedure.is_empty());
+        assert_eq!(event.source, before.0);
+        assert_eq!(
+            (event.pc, event.depth, event.instructions, event.tail_call),
+            (before.1, before.2, before.3, before.4)
+        );
+        assert_eq!(read().unwrap(), before);
+    }
 }
 
 fn verify_all_allocations<T: std::fmt::Debug + Eq>(
