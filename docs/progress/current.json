@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T21:37:55.130405+00:00",
-  "scope_change": "完成 .1769 和 .1323，新增 0 项，删除 0 项。",
-  "headline": "诊断偏移版完成两小时，50005 轮和 911915 次求值通过",
+  "updated": "2026-12-15T21:42:22.773869+00:00",
+  "scope_change": "完成 .1779，更新 .1776、.1780。新增 0 项，删除 0 项。",
+  "headline": "句柄预留版四份归档同源核验通过，19 份报告已固定",
   "current_task_id": "T06-04",
-  "current_detail": "归档 d2057b35095f 运行 7200 秒，714 个采样和 1 条终态逐项复核。最终存活堆和尾段中位数均为 1700 字节，最终描述符 4 个，取消及资源失败各 50105 次。该归档的长稳通过。文件回滚版、句柄版分别验收，路径候选保留独立来源。",
+  "current_detail": "Linux CLI 1400 项、SDK 7604 项、安装回滚 32 项、ARM64 8044 项、RK3576 仿真 1380 项、Cortex-M7 仿真 14、1 和 1407 项通过。保存点 20261215T214148Z-a6e71a9a，校验清单 SHA-256 为 97450dfe49ead8252075d9a5d68134287b54e920592a0c6d7193af78aedd4cbb。文件回滚版 3458 秒、24427 轮。句柄版 774 秒、6160 轮。两者均等待 7200 秒终态。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-file-handles-20261216-r02-delivery",
+      "title": "句柄预留版四份归档同源核验通过，19 份报告已固定",
+      "detail": "Linux CLI 1400 项、SDK 7604 项、安装回滚 32 项、ARM64 8044 项、RK3576 仿真 1380 项、Cortex-M7 仿真 14、1 和 1407 项通过。保存点 20261215T214148Z-a6e71a9a，校验清单 SHA-256 为 97450dfe49ead8252075d9a5d68134287b54e920592a0c6d7193af78aedd4cbb。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-file-handles-20261216-r02-delivery/report.json",
+      "sha256": "2a2c0b853a2a5e77f9099e067ecc1df36aa4a6ee6547eba6d3b1746772bfef65"
+    },
     {
       "id": "sdk-soak-diagnostic-offset-20261216-r01",
       "title": "诊断偏移版完成两小时，50005 轮和 911915 次求值通过",
@@ -150501,7 +150514,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T21:37:55.130405+00:00",
+    "verified_at": "2026-12-15T21:42:22.773869+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
