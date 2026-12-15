@@ -35,6 +35,9 @@ SPECIAL = {
 
 # 463 项来源的两个枚举查找入口、哈希表快照和记录发布已重新逐项核对。
 CURRENT_INVENTORY = '2753cf388d5ca0ba1db960eac27ab73e2958dc79b72368298c6358f8ba6a05cb'
+# 查看器版的 32 个位置仅行号变化，两配置的 256 个调用、名称和片段均已逐项比对。
+INSPECT_INVENTORY = '7486d01b038b17c8b64ef9cd2c4cc260c9f5fd0e3800bc9b7da0067294dc432e'
+REVIEWED_INVENTORIES = frozenset((INVENTORY, CURRENT_INVENTORY, INSPECT_INVENTORY))
 CURRENT_FORWARDED = {
     11: [114, 212],  # container_fill
     12: [115, 213],  # custom_join
@@ -62,9 +65,9 @@ def require(condition, reason):
 
 
 def classify(sites, rows, bodies, inventory=INVENTORY):
-    require(inventory in (INVENTORY, CURRENT_INVENTORY), '需要审查新的发布位置清单')
-    forwarded, special, vector = ((CURRENT_FORWARDED, CURRENT_SPECIAL, 253)
-                                  if inventory == CURRENT_INVENTORY else (FORWARDED, SPECIAL, 250))
+    require(inventory in REVIEWED_INVENTORIES, '需要审查新的发布位置清单')
+    forwarded, special, vector = ((FORWARDED, SPECIAL, 250)
+                                  if inventory == INVENTORY else (CURRENT_FORWARDED, CURRENT_SPECIAL, 253))
     result = {}
 
     def add(index, category, cases=(), calls=()):
@@ -118,7 +121,7 @@ def main():
     require(inv['success'] and tuples['success'] and probe['passed'] and probe['source_unchanged'],
             '输入批次未通过')
     inventory = sha(args.inventory)
-    require(inventory in (INVENTORY, CURRENT_INVENTORY) and inventory == tuples['reference_sha256'] == probe['inventory_sha256'],
+    require(inventory in REVIEWED_INVENTORIES and inventory == tuples['reference_sha256'] == probe['inventory_sha256'],
             'MIR 清单变化，需要重新核对路径')
     require(source_digests(root) == inv['source_digests'] == probe['source_digests'] == tuples['source_digests'],
             '已验收来源不同')

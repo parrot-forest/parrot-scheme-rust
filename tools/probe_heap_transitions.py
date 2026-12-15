@@ -9,7 +9,7 @@ import subprocess
 
 from probe_object_sites import once, sha
 from run_update_regression import source_digests
-from verify_publication_paths import CURRENT_INVENTORY, CURRENT_SPECIAL, INVENTORY, SPECIAL, require
+from verify_publication_paths import CURRENT_SPECIAL, INVENTORY, REVIEWED_INVENTORIES, SPECIAL, require
 
 
 METHODS = {
@@ -28,7 +28,7 @@ METHODS = {
 
 
 def select_methods(inventory):
-    require(inventory in (INVENTORY, CURRENT_INVENTORY), '生产 MIR 已发生变化，请重新核对位置')
+    require(inventory in REVIEWED_INVENTORIES, '生产 MIR 已发生变化，请重新核对位置')
     if inventory == INVENTORY:
         return METHODS, SPECIAL
     by_name = {label: index for index, label in CURRENT_SPECIAL.items()}
