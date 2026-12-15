@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T12:39:07.073103+00:00",
-  "scope_change": "完成 .1750、.1751，启动 .1752，更新 .1747 和 .1332，无增删。",
-  "headline": "完整快照修复版四包严格验证通过，19 份收据已固定",
+  "updated": "2026-12-15T13:41:42.187810+00:00",
+  "scope_change": "关闭 .1747，无增删。",
+  "headline": "调试表版 SDK 完成两小时长稳，54188 轮、988044 次求值",
   "current_task_id": "T06-04",
-  "current_detail": "SDK 逐名 7567 项、CLI 1400 项、输入 12 项。ARM64 仿真 8007 项，RK3576 仿真 1380 项，M7 三份固件离线重放通过。调试表版及修复版两项长稳继续独立核对。写入中取消会在提交结束后生效，无硬实时保证。",
+  "current_detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 54288 次，含预热 100 轮。快照修复版单独计时，向量候选仍在隔离验证。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "sdk-soak-debug-bindings-sdk-20261215-r01",
+      "title": "调试表版 SDK 完成两小时长稳，54188 轮、988044 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 54288 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-debug-bindings-sdk-20261215-r01/report.json",
+      "sha256": "8cf2db9fd87dabea2ad842ecc8b0f81219616f870408fcb6889b302953b63e57"
+    },
+    {
+      "id": "vector-slots-20261215-r02",
+      "title": "第二版宿主单次最多清理一页，提前回收仍残留 24 字节计费",
+      "detail": "7575 项逐名通过，360 个取消样本通过。5 个写入位置释放 0、256、0、256、3 个旧值，4 次分配拒绝可重试。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/vector-slots-20261215-r02/report.json",
+      "sha256": "614306d0c0d59213d6928dc9f1279e09603b284631a09ed73487599e115f04a2"
+    },
+    {
+      "id": "vector-slots-20261215-r01",
+      "title": "向量首版分片通过 7573 项，暂停时的宿主写入仍有长循环",
+      "detail": "双配置 360 个取消样本通过。暂停后修改任一抽查位置均同步清理 32515 个旧槽。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/vector-slots-20261215-r01/report.json",
+      "sha256": "d7b039bea85fc6bf127a1b00fb5be627bd9161906efe4fc04911762bfcba0848"
+    },
     {
       "id": "release-snapshot-capture-20261215-r01-delivery",
       "title": "完整快照修复版四包严格验证通过，19 份收据已固定",
@@ -149799,7 +149838,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T12:39:07.073103+00:00",
+    "verified_at": "2026-12-15T13:41:42.187810+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
