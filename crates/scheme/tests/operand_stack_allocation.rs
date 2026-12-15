@@ -1533,6 +1533,65 @@ fn enumeration_constructor_identifier_failure_preserves_bindings_and_retries() {
     reject_enumeration_constructor_storage(
         parrot_scheme_rust::test_support::syntax_identifier_storage_bytes(),
     );
+    for width in [2, 3] {
+        reject_enumeration_template_storage(
+            width * parrot_scheme_rust::test_support::syntax_datum_storage_bytes(),
+        );
+    }
+}
+
+#[cfg(feature = "test-support")]
+fn reject_enumeration_template_storage(bytes: usize) {
+    const SOURCE: &str = "(define-enumeration shade (red green red blue) shades)";
+    let ready = || {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define retained 'old)").unwrap();
+        vm
+    };
+    let mut vm = ready();
+    ACTIVE.set(Some(Injection {
+        watch_size: bytes,
+        ..Default::default()
+    }));
+    let outcome = vm.start(SOURCE);
+    let trace = ACTIVE.replace(None).unwrap();
+    outcome.unwrap();
+    assert!(trace.matches > 0);
+    eprintln!("enum_template bytes={bytes} matches={}", trace.matches);
+    for persistent in [false, true] {
+        for skip_watched in 0..trace.matches {
+            let mut vm = ready();
+            eprintln!(
+                "enum_template_reject bytes={bytes} skip={skip_watched} persistent={persistent}"
+            );
+            ACTIVE.set(Some(Injection {
+                watch_size: bytes,
+                reject_watched_size: true,
+                skip_watched,
+                persistent,
+                ..Default::default()
+            }));
+            let outcome = vm.start(SOURCE);
+            let denied = ACTIVE.replace(None).unwrap();
+            assert_eq!(denied.first_denied_size, bytes);
+            assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            assert!(
+                !vm.syntax_bindings()
+                    .iter()
+                    .any(|n| n == "shade" || n == "shades")
+            );
+            vm.eval(SOURCE).unwrap();
+            assert_eq!(
+                vm.eval("(list (shade red) (enum-set->list (shades blue green red)))")
+                    .unwrap()
+                    .values,
+                ["(red (red green blue))"]
+            );
+        }
+    }
 }
 
 #[test]

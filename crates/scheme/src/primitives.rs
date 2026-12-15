@@ -1,6 +1,6 @@
 use crate::{
     Error, ErrorKind, Number, Result,
-    container_fill::ContainerFill,
+    container_fill::{ContainerFill, Mutation},
     heap::{Object, Value},
     vm::{Bundle, Vm},
 };
@@ -835,11 +835,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                 return Err(err(ErrorKind::Type, "Expected vector"));
             };
             mutable(*m)?;
-            for _ in 0..xs.len() {
-                vm.charge_work(1)?;
-            }
-            vm.heap.writable_vector(&a[0])?.fill(a[1].clone());
-            Value::Unspecified
+            return ContainerFill::mutate(vm, &a[0], Mutation::Vector(a[1].clone()), xs.len());
         }
         "vector->list" => {
             arity(a, 1, 1)?;
@@ -896,11 +892,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
             };
             mutable(*m)?;
             let fill = character(&a[1])?;
-            for _ in 0..s.len() {
-                vm.charge_work(1)?;
-            }
-            vm.heap.writable_chars(&a[0])?.fill(fill);
-            Value::Unspecified
+            return ContainerFill::mutate(vm, &a[0], Mutation::String(fill), s.len());
         }
         "substring" | "string-copy" => {
             let count = if name == "substring" { 3 } else { 1 };
@@ -1016,11 +1008,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                 .filter(|n| (-128..=255).contains(n))
                 .ok_or_else(|| err(ErrorKind::Assertion, "Invalid byte fill"))?;
             mutable(*m)?;
-            for _ in 0..xs.len() {
-                vm.charge_work(1)?;
-            }
-            vm.heap.writable_bytes(&a[0])?.fill(b as u8);
-            Value::Unspecified
+            return ContainerFill::mutate(vm, &a[0], Mutation::Bytevector(b as u8), xs.len());
         }
         "bytevector-copy" => {
             arity(a, 1, 1)?;

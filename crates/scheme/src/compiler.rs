@@ -3661,15 +3661,19 @@ impl Compiler<'_> {
             self.expansion.cancellation.check()?;
             symbols.push(RuntimeDatum::Symbol(name));
         }
-        let define = list(vec![
-            core_form("define"),
-            s(&runtime),
-            Self::intrinsic(
-                "make-enumeration",
-                vec![Datum::Constant(RuntimeDatum::list(symbols))],
-            ),
-        ]);
-        Ok(define)
+        let mut call = Vec::new();
+        call.try_reserve_exact(2)
+            .map_err(|_| Error::allocation_failed("Cannot allocate enumeration call"))?;
+        call.push(Datum::Builtin("make-enumeration"));
+        call.push(Datum::Constant(RuntimeDatum::list(symbols)));
+        let mut define = Vec::new();
+        define
+            .try_reserve_exact(3)
+            .map_err(|_| Error::allocation_failed("Cannot allocate enumeration definition"))?;
+        define.push(core_form("define"));
+        define.push(Datum::Symbol(runtime, None));
+        define.push(list(call));
+        Ok(list(define))
     }
 
     #[inline(never)]
