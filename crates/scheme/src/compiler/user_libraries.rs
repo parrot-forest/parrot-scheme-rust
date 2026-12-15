@@ -350,14 +350,15 @@ impl Realm {
             }
             let mut body_syntax = Vec::new();
             body_syntax
-                .try_reserve_exact(node.children.len().saturating_sub(3))
+                .try_reserve_exact(body.len())
                 .map_err(|_| Error::allocation_failed("Cannot retain located library body"))?;
-            for child in node.children.iter().skip(3) {
+            for (i, datum) in body.iter().enumerate() {
                 slice.step(&expansion.cancellation).await?;
+                let child = node.children.get(i + 3);
                 body_syntax.push(
                     input_syntax::convert(
-                        &child.value,
-                        Some(child),
+                        child.map_or(datum, |location| &location.value),
+                        child,
                         &mut slice,
                         &expansion.cancellation,
                     )
@@ -537,17 +538,11 @@ impl Compiler<'_> {
                 )?;
             }
         }
-        let converted;
-        let body = match declaration.body_syntax.get(1..) {
-            Some(body) => body,
-            None => {
-                converted = declaration.body[1..]
-                    .iter()
-                    .map(Datum::from_runtime)
-                    .collect::<Result<Vec<_>>>()?;
-                &converted
-            }
-        };
+        // 第一个表单是 import。原生库在上面的 loaded 分支返回。
+        let body = declaration
+            .body_syntax
+            .get(1..)
+            .ok_or_else(|| library_error("Missing library import"))?;
         // JVM 为每个库单独编译。库与主程序各自限制展开，共用执行域的累计资源账本。
         let parent_expansions = core::mem::take(&mut self.macro_expansions);
         let parent_work = core::mem::take(&mut self.expansion_work);
@@ -661,6 +656,33 @@ mod realm_library_snapshot {
         ))
         .unwrap();
         realm
+    }
+
+    #[test]
+    fn collection_library_keeps_all_forms_when_locations_are_partial() {
+        let source = "(library (example) (export a b) (import (rnrs)) (define a '#(x y)) (define b '(a . b)))";
+        let nodes = crate::DatumReader::new("partial.ss", source, Limits::default())
+            .unwrap()
+            .read_all()
+            .unwrap();
+        assert_eq!(nodes[0].children.len(), 6);
+        for keep in 0..=6 {
+            let mut input = nodes.clone();
+            input[0].children.truncate(keep);
+            let mut realm = Realm::default();
+            crate::arithmetic_slice::finish(realm.add_libraries(
+                &input,
+                &Expansion::default(),
+                core::num::NonZeroUsize::MIN,
+            ))
+            .unwrap();
+            let decl = &realm.libraries[0].declaration;
+            assert_eq!(decl.body_syntax.len(), 3);
+            for (i, form) in decl.body_syntax.iter().enumerate() {
+                assert_eq!(form.source().is_some(), keep > i + 3);
+                assert_eq!(form.runtime().unwrap(), decl.body[i]);
+            }
+        }
     }
 
     #[test]

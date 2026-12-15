@@ -265,11 +265,17 @@ impl Realm {
     ) -> impl Iterator<Item = (&String, &crate::libraries::Binding)> {
         self.interaction.iter().flat_map(|s| s.imports.iter())
     }
-    pub(crate) fn syntax_bindings(&self) -> Vec<String> {
-        self.interaction
-            .as_ref()
-            .map(|s| s.syntax.bindings.keys().cloned().collect())
-            .unwrap_or_default()
+    pub(crate) fn try_syntax_bindings(&self) -> Result<Vec<String>> {
+        let mut names = Vec::new();
+        if let Some(state) = &self.interaction {
+            names
+                .try_reserve_exact(state.syntax.bindings.len())
+                .map_err(|_| Error::allocation_failed("Cannot allocate syntax binding names"))?;
+            for name in state.syntax.bindings.keys() {
+                names.push(crate::syntax::identifier_text(name)?);
+            }
+        }
+        Ok(names)
     }
 }
 
@@ -550,6 +556,7 @@ impl Datum {
             _ => None,
         }
     }
+    #[cfg(test)]
     pub(crate) fn from_runtime(d: &RuntimeDatum) -> Result<Self> {
         match d {
             RuntimeDatum::Unspecified => Ok(Self::Unspecified),
@@ -1015,7 +1022,7 @@ pub(crate) struct Compiler<'a> {
     loading: BTreeSet<usize>,
     macro_scopes: Vec<SyntaxScope>,
     macros: MacroSlots,
-    pattern_scopes: Vec<BTreeMap<String, (String, usize)>>,
+    pattern_scopes: Vec<crate::name_table::NameTable<(String, usize)>>,
     expansion: &'a mut Expansion,
     transformer_depth: usize,
     initializers: BTreeMap<usize, usize>,
@@ -1344,13 +1351,20 @@ pub(crate) async fn compile_interaction_sliced(
             )?;
         } else {
             for name in [
-                vec!["rnrs"],
-                vec!["rnrs", "r5rs"],
-                vec!["rnrs", "eval"],
-                vec!["rnrs", "mutable-pairs"],
-                vec!["rnrs", "mutable-strings"],
+                &["rnrs"][..],
+                &["rnrs", "r5rs"],
+                &["rnrs", "eval"],
+                &["rnrs", "mutable-pairs"],
+                &["rnrs", "mutable-strings"],
             ] {
-                let spec = RuntimeDatum::list(name.into_iter().map(RuntimeDatum::symbol).collect());
+                let mut parts = Vec::new();
+                parts
+                    .try_reserve_exact(name.len())
+                    .map_err(|_| Error::allocation_failed("Cannot allocate interaction import"))?;
+                for part in name {
+                    parts.push(RuntimeDatum::Symbol(crate::syntax::identifier_text(part)?));
+                }
+                let spec = RuntimeDatum::list(parts);
                 triomphe::Arc::make_mut(&mut bindings.imports).try_extend(
                     crate::libraries::import_set(&spec, 0, &expansion.cancellation)?,
                 )?;
@@ -3542,6 +3556,140 @@ impl Compiler<'_> {
         }
         Ok(())
     }
+    // 递归展开普通表单时无需为枚举表和语法副本保留栈空间。
+    #[inline(never)]
+    fn enumeration_definition(&mut self, form: &Datum, body: &mut BodyExpansion) -> Result<Datum> {
+        let xs = form.proper()?;
+        if xs.len() != 4 {
+            return Err(error(
+                "define-enumeration requires name, members and constructor",
+            ));
+        }
+        let name = symbol(&xs[1])?;
+        let constructor = symbol(&xs[3])?;
+        if name == constructor {
+            return Err(error("Duplicate enumeration syntax name"));
+        }
+        let members = xs[2].proper()?;
+        // 先校验形状，保留错误顺序。宏引入的成员按原始名称去重。
+        for member in members {
+            if member.as_symbol().is_none() {
+                return Err(error("Expected identifier"));
+            }
+        }
+        let mut seen = crate::name_table::NameTable::new();
+        let mut unique = Vec::new();
+        syntax_rules::copy_work::reserve_slots(self, &mut unique, members.len())?;
+        for member in members {
+            let name = match member {
+                Datum::Identifier(id) => crate::syntax::identifier_text(&id.name)?,
+                _ => symbol(member)?,
+            };
+            syntax_rules::copy_work::charge(
+                self,
+                (name.len() as u64).saturating_add(32),
+                name.len() as u64,
+            )?;
+            let duplicate = seen
+                .try_set(
+                    crate::syntax::identifier_text(&name)?,
+                    (),
+                    "Cannot record enumeration member",
+                )?
+                .is_some();
+            if !duplicate {
+                unique.push(name);
+            }
+        }
+        let names = unique;
+        let runtime = self.fresh_syntax_key()?;
+        self.reserve_name(crate::syntax::identifier_text(&runtime)?, body)?;
+        for (name, slot) in [(name, None), (constructor, Some(self.try_slot(&runtime)?))] {
+            self.check_expansion_binding_change(&name)?;
+            if body.declared.contains_key(&name) {
+                return Err(Error::try_message(
+                    ErrorKind::Syntax,
+                    "Duplicate enumeration binding",
+                ));
+            }
+            if body
+                .syntax_definitions
+                .try_set(
+                    crate::syntax::identifier_text(&name)?,
+                    (),
+                    "Cannot record enumeration binding",
+                )?
+                .is_some()
+            {
+                return Err(Error::try_message(
+                    ErrorKind::Syntax,
+                    "Duplicate enumeration binding",
+                ));
+            }
+            if self
+                .imports
+                .as_ref()
+                .is_some_and(|imports| imports.contains_key(&name))
+            {
+                return Err(error("Cannot redefine imported binding"));
+            }
+            let id = self.macros.len();
+            let mut copy = Vec::new();
+            copy.try_reserve_exact(names.len())
+                .map_err(|_| Error::allocation_failed("Cannot copy enumeration member names"))?;
+            for member in &names {
+                self.expansion.cancellation.check()?;
+                copy.push(crate::syntax::identifier_text(member)?);
+            }
+            let mut transformer = syntax_rules::Transformer::enumeration(copy, slot)?;
+            transformer.source = form.source().cloned();
+            self.macros
+                .prepare_write(1, self.expansion)?
+                .push(Some(transformer.into_shared()?));
+            self.macro_scopes.last_mut().unwrap().bindings.set(
+                &name,
+                id,
+                &self.expansion.cancellation,
+            )?;
+            self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
+        }
+        let mut symbols = Vec::new();
+        symbols
+            .try_reserve_exact(names.len())
+            .map_err(|_| Error::allocation_failed("Cannot allocate enumeration symbols"))?;
+        for name in names {
+            self.expansion.cancellation.check()?;
+            symbols.push(RuntimeDatum::Symbol(name));
+        }
+        let define = list(vec![
+            core_form("define"),
+            s(&runtime),
+            Self::intrinsic(
+                "make-enumeration",
+                vec![Datum::Constant(RuntimeDatum::list(symbols))],
+            ),
+        ]);
+        Ok(define)
+    }
+
+    #[inline(never)]
+    fn push_pattern_scope(&mut self, body: &syntax_case::Body) -> Result<()> {
+        let mut bindings = crate::name_table::NameTable::new();
+        for (name, dimension) in &body.variables {
+            self.expansion.cancellation.check()?;
+            bindings.try_set(
+                crate::syntax::identifier_text(name)?,
+                (self.try_slot(name)?, *dimension),
+                "Cannot allocate pattern binding",
+            )?;
+        }
+        self.pattern_scopes
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot allocate pattern scope"))?;
+        self.pattern_scopes.push(bindings);
+        Ok(())
+    }
+
     fn expand_body_forms(
         &mut self,
         forms: &[Datum],
@@ -3673,101 +3821,7 @@ impl Compiler<'_> {
                     continue;
                 }
                 Some("define-enumeration") => {
-                    let xs = form.proper()?;
-                    if xs.len() != 4 {
-                        return Err(error(
-                            "define-enumeration requires name, members and constructor",
-                        ));
-                    }
-                    let name = symbol(&xs[1])?;
-                    let constructor = symbol(&xs[3])?;
-                    if name == constructor {
-                        return Err(error("Duplicate enumeration syntax name"));
-                    }
-                    let names = xs[2]
-                        .proper()?
-                        .iter()
-                        .map(|d| match d {
-                            Datum::Identifier(id) => Ok(id.name.clone()),
-                            _ => symbol(d),
-                        })
-                        .collect::<Result<Vec<_>>>()?;
-                    let mut seen = crate::name_table::NameTable::new();
-                    let mut unique = Vec::new();
-                    syntax_rules::copy_work::reserve_slots(self, &mut unique, names.len())?;
-                    for name in names {
-                        syntax_rules::copy_work::charge(
-                            self,
-                            (name.len() as u64).saturating_add(32),
-                            name.len() as u64,
-                        )?;
-                        let duplicate = seen
-                            .try_set(
-                                crate::syntax::identifier_text(&name)?,
-                                (),
-                                "Cannot record enumeration member",
-                            )?
-                            .is_some();
-                        if !duplicate {
-                            unique.push(name);
-                        }
-                    }
-                    let names = unique;
-                    let runtime = self.fresh_syntax_key()?;
-                    self.reserve_name(runtime.clone(), body)?;
-                    for (name, slot) in [(name, None), (constructor, Some(self.slot(&runtime)))] {
-                        self.check_expansion_binding_change(&name)?;
-                        if body.declared.contains_key(&name) {
-                            return Err(Error::try_message(
-                                ErrorKind::Syntax,
-                                "Duplicate enumeration binding",
-                            ));
-                        }
-                        if body
-                            .syntax_definitions
-                            .try_set(
-                                crate::syntax::identifier_text(&name)?,
-                                (),
-                                "Cannot record enumeration binding",
-                            )?
-                            .is_some()
-                        {
-                            return Err(Error::try_message(
-                                ErrorKind::Syntax,
-                                "Duplicate enumeration binding",
-                            ));
-                        }
-                        if self
-                            .imports
-                            .as_ref()
-                            .is_some_and(|imports| imports.contains_key(&name))
-                        {
-                            return Err(error("Cannot redefine imported binding"));
-                        }
-                        let id = self.macros.len();
-                        let mut transformer =
-                            syntax_rules::Transformer::enumeration(names.clone(), slot)?;
-                        transformer.source = form.source().cloned();
-                        self.macros
-                            .prepare_write(1, self.expansion)?
-                            .push(Some(transformer.into_shared()?));
-                        self.macro_scopes.last_mut().unwrap().bindings.set(
-                            &name,
-                            id,
-                            &self.expansion.cancellation,
-                        )?;
-                        self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
-                    }
-                    let define = list(vec![
-                        core_form("define"),
-                        s(&runtime),
-                        Self::intrinsic(
-                            "make-enumeration",
-                            vec![Datum::Constant(RuntimeDatum::list(
-                                names.iter().map(RuntimeDatum::symbol).collect(),
-                            ))],
-                        ),
-                    ]);
+                    let define = self.enumeration_definition(form, body)?;
                     self.expand_body(&[define], body, nesting + 1, None)?;
                     continue;
                 }
@@ -4444,12 +4498,7 @@ impl Compiler<'_> {
         }
         match d {
             Datum::PatternBody(body) => {
-                let bindings = body
-                    .variables
-                    .iter()
-                    .map(|(name, dimension)| (name.clone(), (self.slot(name), *dimension)))
-                    .collect();
-                self.pattern_scopes.push(bindings);
+                self.push_pattern_scope(body)?;
                 let result = self.expr(f, &body.expression, tail, depth + 1);
                 self.pattern_scopes.pop();
                 result

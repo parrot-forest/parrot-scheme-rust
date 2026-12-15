@@ -1661,8 +1661,14 @@ impl Vm {
         self.limits.instructions = budget;
         Ok(())
     }
+    /// 兼容旧宿主。若无法分配结果将 panic，受限环境请用 [Self::try_syntax_bindings]。
     pub fn syntax_bindings(&self) -> Vec<String> {
-        self.realm.syntax_bindings()
+        self.try_syntax_bindings()
+            .expect("Cannot allocate syntax binding names")
+    }
+    /// 返回交互宏名称的独立副本，分配失败后可以在原实例上重试。
+    pub fn try_syntax_bindings(&self) -> Result<Vec<String>> {
+        self.realm.try_syntax_bindings()
     }
     /// 读取交互命令，保留原执行的取消信号、指令预算和计数。
     /// 缓冲分配或宿主读取失败时保留已提交前缀；恢复资源后可重试。

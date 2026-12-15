@@ -693,13 +693,18 @@ impl Vm {
         let arguments = scheduled
             .as_ref()
             .map(|(_, arguments, _)| {
-                let mut arguments = arguments.clone();
-                let previews = arguments
-                    .by_ref()
-                    .take(128)
-                    .map(|v| self.debug_preview_value(v))
-                    .collect();
-                truncated |= arguments.next().is_some();
+                let mut previews = Vec::new();
+                for value in arguments.clone() {
+                    if previews.len() == 128 || previews.try_reserve(1).is_err() {
+                        truncated = true;
+                        break;
+                    }
+                    let Some(text) = rendering::preview(self, value) else {
+                        truncated = true;
+                        break;
+                    };
+                    previews.push(text);
+                }
                 previews
             })
             .unwrap_or_default();
@@ -839,17 +844,24 @@ impl Vm {
             "Variable does not exist",
         ))
     }
-    fn describe_debug_closure(&self, value: &Value) -> String {
+    fn debug_parameters(&self, slots: &[String]) -> Result<String> {
+        let mut text = String::new();
+        for (i, slot) in slots.iter().enumerate() {
+            let name = self.debug_local_name(slot);
+            let separator = if i == 0 { "" } else { ", " };
+            text.try_reserve(name.len().saturating_add(separator.len()))
+                .map_err(|_| Error::allocation_failed("Cannot allocate debug parameters"))?;
+            text.push_str(separator);
+            text.push_str(name);
+        }
+        Ok(text)
+    }
+    fn describe_debug_closure(&self, value: &Value) -> Result<String> {
         let Ok(Object::Closure { function, env }) = self.heap.get(value) else {
-            return String::new();
+            return Ok(String::new());
         };
         let function = &self.functions[*function];
-        let parameters = function
-            .params
-            .iter()
-            .map(|slot| self.debug_local_name(slot))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let parameters = self.debug_parameters(&function.params)?;
         let rest = function
             .rest
             .as_ref()
@@ -869,12 +881,12 @@ impl Vm {
                 break;
             }
         }
-        text
+        Ok(text)
     }
     pub fn inspect(&self, name: &str, frame: usize) -> Result<String> {
         let value = self.debug_value(name, frame)?;
         match self.heap.get(&value) {
-            Ok(Object::Closure { .. }) => Ok(self.describe_debug_closure(&value)),
+            Ok(Object::Closure { .. }) => self.describe_debug_closure(&value),
             Ok(Object::CaseClosure(clauses)) => {
                 let mut text = String::from("case-lambda\n");
                 for clause in clauses {
@@ -882,7 +894,7 @@ impl Vm {
                         text.push_str("...\n");
                         break;
                     }
-                    text.push_str(&self.describe_debug_closure(clause));
+                    text.push_str(&self.describe_debug_closure(clause)?);
                 }
                 Ok(text)
             }
@@ -913,12 +925,7 @@ impl Vm {
             .or(self.control.last_code)
             .ok_or_else(|| Error::try_message(ErrorKind::State, "No compiled code"))?;
         let function = &self.functions[selected];
-        let parameters = function
-            .params
-            .iter()
-            .map(|slot| self.debug_local_name(slot))
-            .collect::<Vec<_>>()
-            .join(", ");
+        let parameters = self.debug_parameters(&function.params)?;
         let mut rows = vec![format!(
             "procedure={} parameters=[{parameters}]",
             function.name

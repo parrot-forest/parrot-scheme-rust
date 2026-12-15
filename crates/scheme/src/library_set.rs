@@ -71,8 +71,19 @@ impl LibrarySet {
             .filter_map(|(index, entry)| self.includes_index(index).then_some(entry.0))
     }
 
+    /// 兼容旧宿主。若无法分配结果将 panic，受限环境请用 [Self::try_names]。
     pub fn names(&self) -> Vec<&'static str> {
-        self.enabled_names().collect()
+        self.try_names().expect("Cannot allocate library names")
+    }
+
+    /// 按标准库声明顺序返回已启用的名称。
+    pub fn try_names(&self) -> Result<Vec<&'static str>> {
+        let mut names = Vec::new();
+        names
+            .try_reserve_exact(self.enabled_names().count())
+            .map_err(storage_error)?;
+        names.extend(self.enabled_names());
+        Ok(names)
     }
 
     pub(crate) fn syntax_enabled(&self, name: &str) -> bool {

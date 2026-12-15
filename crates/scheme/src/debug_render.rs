@@ -329,9 +329,18 @@ impl<'a> Inspector<'a> {
             }
             Ok(Object::Record(rtd, fields)) => {
                 if let Ok(Object::RecordType(rtd)) = self.vm.heap.get(rtd) {
-                    let name: String = rtd.name.chars().take(32768).collect();
-                    self.text
-                        .push(&format!(" type={name} opaque={}\n", rtd.opaque));
+                    let end = rtd
+                        .name
+                        .char_indices()
+                        .nth(32768)
+                        .map_or(rtd.name.len(), |(index, _)| index);
+                    self.text.push(" type=");
+                    self.text.push(&rtd.name[..end]);
+                    self.text.push(if rtd.opaque {
+                        " opaque=true\n"
+                    } else {
+                        " opaque=false\n"
+                    });
                 } else {
                     self.text.push("\n");
                 }

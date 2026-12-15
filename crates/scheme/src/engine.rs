@@ -642,7 +642,7 @@ impl Interaction {
         self.access()?.vm.inspect_input(name, source)
     }
     pub fn syntax_bindings(&self) -> Result<Vec<String>> {
-        Ok(self.access()?.vm.syntax_bindings())
+        self.access()?.vm.try_syntax_bindings()
     }
     pub fn resources(&self) -> Result<crate::ResourceUsage> {
         Ok(self.access()?.vm.resources())
