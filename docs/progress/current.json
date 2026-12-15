@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T19:48:03.220716+00:00",
-  "scope_change": "完成 .1768，更新 .1767 和 .1769。新增 0 项，删除 0 项。",
-  "headline": "诊断偏移版四包同源校验通过，19 份原件已核对",
+  "updated": "2026-12-15T20:09:30.007183+00:00",
+  "scope_change": "完成 .1767，更新 .1769。新增 0 项，删除 0 项。",
+  "headline": "长符号复用版独立 SDK 完成两小时长稳",
   "current_task_id": "T06-04",
-  "current_detail": "ARM64 仿真 8037 项，RK3576 仿真 1380 项，M7 仿真 14、1、1407 项。CLI 归档 1400 项，安装及回滚 32 项。清单 43b67e19，保存点 20261215T194718Z-56a9c3ef。长符号版 5989 秒、46314 轮，诊断偏移版 604 秒、4778 轮。两份独立长稳继续。",
+  "current_detail": "归档 83afb222，54262 轮、989391 次求值，715 个采样与终态核对通过。尾段堆中位数和最终存活堆均 1700 字节，最终描述符 4 个。偏移修复版独立运行 1898 秒、13221 轮。文件回滚版候选仍在全量回归。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,33 @@
     }
   ],
   "batches": [
+    {
+      "id": "sdk-soak-symbol-storage-20261216-r04",
+      "title": "长符号复用版独立 SDK 完成两小时长稳",
+      "detail": "归档 83afb222，54262 轮、989391 次求值，715 个采样与终态核对通过。尾段堆中位数和最终存活堆均 1700 字节，最终描述符 4 个。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-symbol-storage-20261216-r04/report.json",
+      "sha256": "3e1a33dc487df2eec3ff4bfeebd23cfd5aa8df264b00834b5e1736824875c214"
+    },
+    {
+      "id": "record-buffer-20261216-r02-preflight",
+      "title": "候选修复交互文件打开失败后遗留句柄，147 次拒绝与取消验证通过",
+      "detail": "首轮探针误将第 1 次申请当作模式字符串，逐项定位后确认是第 3 次。修复前 24 次拒绝均多留一个句柄，候选全部恢复。扩展测试 126 次拒绝、15 次取消均保留原端口，清理错误复制 6 次拒绝后可重试。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/record-buffer-20261216-r02-preflight/report.json",
+      "sha256": "801959feb3de4d9b4a223618dd31badab934c14ed0f70d25d0528407c4f4f5e6"
+    },
     {
       "id": "release-diagnostic-offset-20261216-r01-delivery",
       "title": "诊断偏移版四包同源校验通过，19 份原件已核对",
@@ -150321,7 +150348,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T19:48:03.220716+00:00",
+    "verified_at": "2026-12-15T20:09:30.007183+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
