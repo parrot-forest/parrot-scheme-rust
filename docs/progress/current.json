@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T10:57:28.642480+00:00",
-  "scope_change": "完成 .1319 和 .1325，新增 .1328，更新 .1323 等关联项，无删除。",
-  "headline": "0.3.0 开发版采用 DebugBindings，7567 项逐名通过",
+  "updated": "2026-12-15T11:10:37.759447+00:00",
+  "scope_change": "新增 .1329，更新 .1323、.1328 和 .1739，无删除。",
+  "headline": "调试表版与当前 JVM 的 1380 个共享程序全部一致",
   "current_task_id": "T04-04",
-  "current_detail": "标准 4123 项，无默认特性 3444 项，均无缺失。绑定表与历史复制恢复 728 次拒绝，指南中的独立宿主示例通过两种配置。显式 BTreeMap 字段须迁移。新源码的 JVM 差分、离线 SDK、跨平台与长稳独立验收。",
+  "current_detail": "逐项核对程序编号与原文，输出、值列表、异常与退出状态一致。JVM 快照 be9e30cb 保持只读。新版本离线 SDK、平台和长稳待重建，完整 R6RS 符合性仍须核验。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,20 @@
     }
   ],
   "batches": [
+    {
+      "id": "workspace-debug-bindings-sdk-20261215-r01-differential",
+      "title": "调试表版与当前 JVM 的 1380 个共享程序全部一致",
+      "detail": "逐项核对程序编号与原文，输出、值列表、异常与退出状态一致。JVM 快照 be9e30cb 保持只读。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/workspace-debug-bindings-sdk-20261215-r01-differential/report.json",
+      "sha256": "6f091aa5c1fd06afabe016f6414cebfa6957911f0de295964778b2645ecf1155"
+    },
     {
       "id": "debug-bindings-sdk-20261215-r01",
       "title": "0.3.0 开发版采用 DebugBindings，7567 项逐名通过",
@@ -149625,7 +149639,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T10:57:28.642480+00:00",
+    "verified_at": "2026-12-15T11:10:37.759447+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
