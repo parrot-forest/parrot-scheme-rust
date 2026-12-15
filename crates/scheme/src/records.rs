@@ -14,6 +14,8 @@ use alloc::vec::Vec;
 
 pub(crate) mod uid;
 
+const MAX_RECORD_DEPTH: usize = 128;
+
 pub(crate) const NAMES: &[&str] = &[
     "make-record-type-descriptor",
     "record-type-descriptor?",
@@ -241,7 +243,7 @@ fn resolve_type(vm: &mut Vm, t: &mut RecordType, search: &mut uid::Search) -> Re
             return Ok(Resolution::Existing(existing));
         }
     }
-    if t.depth > 128 || t.total() > 65536 {
+    if t.depth > MAX_RECORD_DEPTH || t.total() > 65536 {
         return Err(Error::try_message(
             ErrorKind::Restriction,
             "Record descriptor limit exceeded",
@@ -674,10 +676,48 @@ fn make_rcd(
         }
         Some(parent)
     } else if let Some(parent) = expected_parent {
-        Some(make_rcd(vm, parent, None, None)?)
+        Some(default_parent_rcd(vm, parent)?)
     } else {
         None
     };
+    alloc_rcd(vm, rtd, parent, protocol)
+}
+
+// The descriptor already owns its ancestors. Keep their heap indices while
+// walking upward, then allocate in the same root-to-leaf order as before.
+#[inline(never)]
+fn default_parent_rcd(vm: &mut Vm, mut next: Value) -> Result<Value> {
+    let mut ancestors = [0usize; MAX_RECORD_DEPTH - 1];
+    let mut len = 0;
+    loop {
+        vm.charge_work(0)?;
+        let Value::Object(index) = next else {
+            return Err(assertion("Expected record type descriptor"));
+        };
+        let slot = ancestors.get_mut(len).ok_or_else(|| {
+            Error::try_message(ErrorKind::Restriction, "Record descriptor limit exceeded")
+        })?;
+        *slot = index;
+        len += 1;
+        let Some(parent) = &descriptor(vm, &next)?.parent else {
+            break;
+        };
+        next = parent.clone();
+    }
+    let mut parent = None;
+    for &index in ancestors[..len].iter().rev() {
+        vm.charge_work(0)?;
+        parent = Some(alloc_rcd(vm, Value::Object(index), parent, None)?);
+    }
+    Ok(parent.expect("at least one ancestor"))
+}
+
+fn alloc_rcd(
+    vm: &mut Vm,
+    rtd: Value,
+    parent: Option<Value>,
+    protocol: Option<Value>,
+) -> Result<Value> {
     vm.heap.alloc(Object::ConstructorDescriptor {
         rtd,
         parent,
@@ -931,6 +971,78 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
 mod tests {
     use super::*;
     use alloc::format;
+
+    fn child(vm: &mut Vm, parent: Option<Value>) -> Result<Value> {
+        make_type(
+            vm,
+            RecordType {
+                name: SymbolName::from("child"),
+                parent,
+                uid: None,
+                sealed: false,
+                opaque: false,
+                declared_opaque: false,
+                depth: 1,
+                fields: Vec::new(),
+                field_name_bytes: 0,
+                offset: 0,
+            },
+        )
+    }
+
+    #[test]
+    fn implicit_constructor_builds_the_whole_parent_chain_at_the_limit() {
+        let mut vm = Vm::default();
+        let mut types = Vec::new();
+        for _ in 0..MAX_RECORD_DEPTH {
+            types.push(child(&mut vm, types.last().cloned()).unwrap());
+        }
+        let leaf = types.last().unwrap().clone();
+        assert_eq!(
+            child(&mut vm, Some(leaf.clone())).unwrap_err().kind,
+            ErrorKind::Restriction
+        );
+        let mut current = Some(make_rcd(&mut vm, leaf, None, None).unwrap());
+        for expected in types.iter().rev() {
+            let Object::ConstructorDescriptor {
+                rtd,
+                parent,
+                protocol,
+            } = vm.heap.get(current.as_ref().unwrap()).unwrap()
+            else {
+                panic!()
+            };
+            assert_eq!(rtd, expected);
+            assert!(protocol.is_none());
+            current = parent.clone();
+        }
+        assert!(current.is_none());
+    }
+
+    #[test]
+    fn implicit_constructor_checks_cancellation_and_reuses_explicit_parent() {
+        let mut vm = Vm::default();
+        let root = child(&mut vm, None).unwrap();
+        let leaf = child(&mut vm, Some(root.clone())).unwrap();
+        let explicit = make_rcd(&mut vm, root.clone(), None, None).unwrap();
+        let result = make_rcd(&mut vm, leaf.clone(), Some(explicit.clone()), None).unwrap();
+        let Object::ConstructorDescriptor { parent, .. } = vm.heap.get(&result).unwrap() else {
+            panic!()
+        };
+        assert_eq!(parent.as_ref(), Some(&explicit));
+        assert_eq!(
+            make_rcd(&mut vm, root, Some(explicit), None)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Assertion
+        );
+        vm.cancel();
+        assert_eq!(
+            make_rcd(&mut vm, leaf, None, None).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+    }
 
     #[test]
     fn record_comparison_caps_bytes_and_preserves_declaration_precedence() {

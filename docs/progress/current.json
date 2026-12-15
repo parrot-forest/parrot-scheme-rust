@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T23:02:47.898414+00:00",
-  "scope_change": "完成 .1374，启动 .1788，更新 .1780、.1784 和 .1787。新增 0 项，删除 0 项。",
-  "headline": "Linux 长路径独立 SDK 7607 项通过，203 次常规复测及 180 次路径拒绝通过",
-  "current_task_id": "T06-04",
-  "current_detail": "重建字节一致，83629 条分配调用记录逐行核对。两份独立探针重建后分别在 82、637、645、1414 和 3523 字节目录运行，原中止场景通过。句柄版运行 5551 秒、39762 轮，路径版 2891 秒、20424 轮，Linux 长路径版 201 秒、1380 轮。",
+  "updated": "2026-12-15T23:19:48.431108+00:00",
+  "scope_change": "主任务无增删。新增八个验收小步，完成两步，三步进行中，三步待办。删除 0 项。",
+  "headline": "记录构造器改用迭代，双配置 7611 项与八项工具链通过",
+  "current_task_id": "T04-03",
+  "current_detail": "x86-64 优化版旧路径每层栈帧 520 字节，新辅助函数固定 1576 字节。80 KiB 宿主上构造 128 层、拒绝第 129 层、继续求值 42 均通过。分阶段探针 68、72、80 KiB 旧版执行溢出，新版均通过。两版 64 KiB 都在初始化时溢出。当前继续核对共享程序、分配拒绝、SDK 和四包，独立登记初始化栈问题。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,34 @@
     }
   ],
   "batches": [
+    {
+      "id": "record-stack-20261216-r01",
+      "title": "记录构造器改用迭代，双配置 7611 项与八项工具链通过",
+      "detail": "x86-64 优化版旧路径每层栈帧 520 字节，新辅助函数固定 1576 字节。80 KiB 宿主上构造 128 层、拒绝第 129 层、继续求值 42 均通过。分阶段探针 68、72、80 KiB 旧版执行溢出，新版均通过。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04",
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/record-stack-20261216-r01/report.json",
+      "sha256": "f434799571f7ebda315f2142be3fd0e6adc4d9dfc45fc637425c9e385fccabc5"
+    },
+    {
+      "id": "release-linux-path-20261216-r01-delivery",
+      "title": "Linux 长路径版四份归档同源核验通过，19 份报告已固定",
+      "detail": "Linux CLI 1400 项、SDK 7607 项、安装回滚 32 项、ARM64 8047 项、RK3576 仿真 1380 项、Cortex-M7 仿真 14、1 和 1407 项通过。保存点 20261215T231627Z-3a68b972，校验清单 SHA-256 为 96b8527293fb260e0824a2dbd5f144cd8c47eb5c81de2b148c93e9bfffc7102e。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-linux-path-20261216-r01-delivery/report.json",
+      "sha256": "4ae4484f347e0af48fc081e6a74dc1f5c5c08a16dcb73dc5f62f1beb239ab95b"
+    },
     {
       "id": "linux-path-20261216-r01-sdk-review",
       "title": "Linux 长路径独立 SDK 7607 项通过，203 次常规复测及 180 次路径拒绝通过",
@@ -150638,7 +150666,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T23:02:47.898414+00:00",
+    "verified_at": "2026-12-15T23:19:48.431108+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
