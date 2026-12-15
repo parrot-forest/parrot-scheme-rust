@@ -33,12 +33,38 @@ SPECIAL = {
 }
 
 
+# 463 项来源的两个枚举查找入口、哈希表快照和记录发布已重新逐项核对。
+CURRENT_INVENTORY = '2753cf388d5ca0ba1db960eac27ab73e2958dc79b72368298c6358f8ba6a05cb'
+CURRENT_FORWARDED = {
+    11: [114, 212],  # container_fill
+    12: [115, 213],  # custom_join
+    30: [117, 217],  # extract_port_output
+    56: [123, 227],  # list_conversion
+    79: [124, 233],  # utf_conversion
+    93: [138], 94: [204],  # condition
+    95: [161], 96: [162],  # environment
+    97: [164],  # publish_table
+    100: [208], 101: [206],  # record
+    102: [127], 103: [154],  # case_closure / publish_environment
+}
+
+CURRENT_SPECIAL = {
+    150: '环境大小预检', 152: '精简库替换环境', 155: '堆接纳后清空旧所有者',
+    156: '续延退休', 157: '求值环境退休', 158: '语法对象退休', 159: '语法计划退休',
+    174: '分页列表查询', 179: '原语替换 Pair', 185: '替换 car', 186: '替换 cdr',
+    191: '批量替换输入端口', 193: '端口状态提交', 201: 'Promise 缓存提交',
+}
+
+
 def require(condition, reason):
     if not condition:
         raise ValueError(reason)
 
 
-def classify(sites, rows, bodies):
+def classify(sites, rows, bodies, inventory=INVENTORY):
+    require(inventory in (INVENTORY, CURRENT_INVENTORY), '需要审查新的发布位置清单')
+    forwarded, special, vector = ((CURRENT_FORWARDED, CURRENT_SPECIAL, 253)
+                                  if inventory == CURRENT_INVENTORY else (FORWARDED, SPECIAL, 250))
     result = {}
 
     def add(index, category, cases=(), calls=()):
@@ -49,7 +75,7 @@ def classify(sites, rows, bodies):
     for record in coverage(sites, rows):
         if record['cases']:
             add(record['site'], '直接定位', record['cases'])
-    for call, indices in FORWARDED.items():
+    for call, indices in forwarded.items():
         for index in indices:
             kind, variant, filename = sites[index][:3]
             require(kind == '构造' and filename == sites[call][2], f'构造路径改变 {index}')
@@ -66,12 +92,12 @@ def classify(sites, rows, bodies):
         add(target, '内部委托', cases, calls)
         if method == 'alloc_vector':
             require(all(r['variant'] == 'Vector' for r in matching), '向量委托类型不符')
-            add(250, '经同一函数发布', cases, [target])
+            add(vector, '经同一函数发布', cases, [target])
     for index, site in enumerate(sites):
         if site[0] == '构造' and site[-1] == 'heap::Object::' + site[1]:
             require(site[1] in bodies, f'缺少生成函数体 {site[1]}')
             add(index, '生成函数体')
-    for index, label in SPECIAL.items():
+    for index, label in special.items():
         require(sites[index][0] == '构造', f'专项目标改变 {index}')
         add(index, '独立专项待核对')
         result[index]['operation'] = label
@@ -91,7 +117,8 @@ def main():
     inv, tuples, probe = [json.loads(p.read_bytes()) for p in (args.inventory, args.tuples, args.probe)]
     require(inv['success'] and tuples['success'] and probe['passed'] and probe['source_unchanged'],
             '输入批次未通过')
-    require(sha(args.inventory) == INVENTORY == tuples['reference_sha256'] == probe['inventory_sha256'],
+    inventory = sha(args.inventory)
+    require(inventory in (INVENTORY, CURRENT_INVENTORY) and inventory == tuples['reference_sha256'] == probe['inventory_sha256'],
             'MIR 清单变化，需要重新核对路径')
     require(source_digests(root) == inv['source_digests'] == probe['source_digests'] == tuples['source_digests'],
             '已验收来源不同')
@@ -112,11 +139,11 @@ def main():
         rows = mapped_evidence(output, sites, root)
         require(rows == trace['rows'] and {r['case'] for r in rows} == expected, '日志未覆盖完整用例集')
         require(f'test result: ok. {len(expected)} passed; 0 failed; 0 ignored;' in output, '测试汇总不符')
-        paths = classify(sites, rows, tuples['profiles'][mode]['tuple_bodies'])
+        paths = classify(sites, rows, tuples['profiles'][mode]['tuple_bodies'], inventory)
         counts = Counter(row['category'] for row in paths)
         profiles[mode] = dict(counts=counts, trials=len(rows), cases=len(expected), sites=paths)
         print(mode, counts, len(rows))
-    report = dict(passed=True, profiles=profiles, inventory_sha256=INVENTORY,
+    report = dict(passed=True, profiles=profiles, inventory_sha256=inventory,
                   probe_sha256=sha(args.probe), tuples_sha256=sha(args.tuples),
                   driver_sha256=sha(Path(__file__)), verified_task_ids=[])
     with args.report.open('x', encoding='utf-8') as stream:

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T03:00:50.901875+00:00",
-  "scope_change": "关闭 .1693，新增 .1698 并验证，刷新 .1690、.1695 与 .1696，删除 0。",
-  "headline": "枚举构造版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+  "updated": "2026-12-15T03:24:06.536595+00:00",
+  "scope_change": "关闭 .1694 至 .1696，启动 .1697，刷新 .1690。新增和删除均为 0。",
+  "headline": "463 项来源的四包同源验收通过，19 份原始收据齐全",
   "current_task_id": "T06-04",
-  "current_detail": "463 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。M7 仿真 14、1 和 1407 项通过。固件归档重放、ARM64 与 SDK 独立核对。",
+  "current_detail": "SDK 离线重建 7555 项、CLI 原包 1400 项、六份输入 12 项。M7 仿真 14、1、1407 项与三个归档 ELF 一致。ARM64 仿真 7997 项，RK3576 包重放 1380 项。SDK 9ecf0406 与 5df32bbb 长稳独立计时。继续核对同步遍历与内存异常，实板和发布方签名仍缺。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,33 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-enum-construct-20261215-r02-delivery",
+      "title": "463 项来源的四包同源验收通过，19 份原始收据齐全",
+      "detail": "SDK 离线重建 7555 项、CLI 原包 1400 项、六份输入 12 项。M7 仿真 14、1、1407 项与三个归档 ELF 一致。ARM64 仿真 7997 项，RK3576 包重放 1380 项。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-enum-construct-20261215-r02-delivery/report.json",
+      "sha256": "254b9f6c78ee2cd7aa0fcf3f489e399039cec4a0740705b3b5c13bb525d9d8a3"
+    },
+    {
+      "id": "publication-enum-construct-20261215-r02",
+      "title": "复核 29 种对象的 256 个发布位置，双配置各 526 次拒绝",
+      "detail": "每套配置有 199 个直接定位、20 个同函数发布、2 个内部委托、21 个生成函数体及 14 个独立专项位置。98 个用例合计 526 次拒绝，另有 11 项专项测试。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/publication-enum-construct-20261215-r02/report.json",
+      "sha256": "18d4f1ba9ac434b70b6d634a7628b246fbccfab498a4b259d1d7d9b8515917a6"
+    },
     {
       "id": "release-enum-construct-20261215-r02-rollout",
       "title": "枚举构造版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
@@ -148998,7 +149025,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T03:00:50.901875+00:00",
+    "verified_at": "2026-12-15T03:24:06.536595+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
