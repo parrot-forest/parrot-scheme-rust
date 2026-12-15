@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T05:11:52.240497+00:00",
-  "scope_change": "关闭 .1306，新增 .1706 至 .1711，刷新 .1697、.1704 和 .1307。删除 0。",
-  "headline": "收集入口修复版双配置 7563 项和 JVM 共享程序 1380 项全部通过",
+  "updated": "2026-12-15T05:21:12.589437+00:00",
+  "scope_change": "验证 .1706，启动 .1707 至 .1710。新增和删除 0。",
+  "headline": "收集修复版复核 4638 条迁移断言和 1224 个反向入口",
   "current_task_id": "T06-04",
-  "current_detail": "标准 4121、无默认 3442，保留旧版 7559 项，新增 4 项。三次深层展开栈溢出均已修正，未提升线程栈。继续核对 464 项来源的标准、重建、安装回滚、仿真、SDK、四包与长稳。",
+  "current_detail": "1450 个方法，4638 条断言均有执行记录。两次索引结果一致，748 个声明、493 项义务、8426 条关联，1220 个测试与 4 个独立探针。正式构建、回滚与跨目标验收单列。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "standard-index-collection-20261215-r02",
+      "title": "收集修复版复核 4638 条迁移断言和 1224 个反向入口",
+      "detail": "1450 个方法，4638 条断言均有执行记录。两次索引结果一致，748 个声明、493 项义务、8426 条关联，1220 个测试与 4 个独立探针。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/standard-index-collection-20261215-r02/report.json",
+      "sha256": "d3c179df8bef8c4da887f2453a6d8be7cad965c5d69fcd4f6fbe55dfb080a7d3"
+    },
+    {
+      "id": "sdk-soak-enum-construct-20261215-r02",
+      "title": "构造版 SDK 完成两小时长稳，53162 轮、969371 次求值",
+      "detail": "校验 715 个样本和 1 条完成记录，取消、预算拒绝、异步退休各 53262 次，含预热 100 轮。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/sdk-soak-enum-construct-20261215-r02/report.json",
+      "sha256": "2b5eedf1afe9dcb31b7780829261b45b36d9a6e0758ea37501b8beb7ef55f2fd"
+    },
     {
       "id": "workspace-collection-20261215-r02",
       "title": "收集入口修复版双配置 7563 项和 JVM 共享程序 1380 项全部通过",
@@ -149145,7 +149171,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T05:11:52.240497+00:00",
+    "verified_at": "2026-12-15T05:21:12.589437+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",

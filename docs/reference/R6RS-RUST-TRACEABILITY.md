@@ -2,7 +2,7 @@
 
 ## 当前 JVM
 
-当前 JVM 快照为 `be9e30cb`。本轮非业务测试有 1,450 个 JVM 方法、4,638 条迁移断言。Rust 双配置 7,559 项通过，1,380 个共享程序的结果与独立修正后的 JVM 一致。见[本轮语言回归](../progress/evidence/workspace-macro-export-20261215-r01/report.json)和[索引复验](../progress/evidence/standard-index-macro-export-20261215-r01/report.json)。
+当前 JVM 快照为 `be9e30cb`。本轮非业务测试有 1,450 个 JVM 方法、4,638 条迁移断言。Rust 双配置 7,563 项通过，1,380 个共享程序的结果与独立修正后的 JVM 一致。见[本轮语言回归](../progress/evidence/workspace-collection-20261215-r02/report.json)和[索引复验](../progress/evidence/standard-index-collection-20261215-r02/report.json)。
 
 [当前双向索引](r6rs-current-index.json)覆盖 748 个声明和 493 条义务。义务中有 468 条要求、9 条建议、16 条实现政策。此索引证明测试映射及本轮执行结果，仍需另行裁定完整 R6RS 符合性。
 
