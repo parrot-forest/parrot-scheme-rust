@@ -61,6 +61,14 @@ VM 在调用文件系统打开方法前，先为句柄表和返回值预留空�
 
 这项保证只覆盖打开之前的预留。自定义 `FileSystem::open` 需要自行处理分配和副作用。若宿主需要原子替换，请先写入同一文件系统上的临时文件，完成写入并检查关闭结果后，再按平台规则替换目标文件。
 
+### 工作目录和错误消息
+
+在内建文件系统上，VM 为相对文件名和工作目录预留拼接空间。预留失败会返回资源错误。调用 `delete-file` 时也会先准备返回值，避免因返回值申请失败而在删除成功后报错。
+
+系统错误正文采用错误类别和系统编号，例如 `entity not found (os error 2)`。正文申请失败时可以为空。Scheme 代码应检查文件条件，Rust 宿主应检查 `FileError.kind`，请勿依赖本地化消息。直接调用 `FileSystem` 时仍使用 `FileResult`，路径存储失败归入 `FileErrorKind::Filename`。
+
+这些保证覆盖运行时直接控制的预留。平台标准库、长路径转换和自定义文件系统内部的分配仍有各自的限制。
+
 ## 从 0.2 迁移源码位置句柄
 
 0.3.0 将 `SourceSpan::source` 改为 `Option<SourceRevision>`，`SourceText::identity()` 返回 `&SourceRevision`。读取名称、摘要、行和切片的代码可继续使用原表达式。显式声明 `Arc<SourceIdentity>` 的宿主改用 `SourceRevision`，构造修订时用 `SourceRevision::try_new(identity)?` 处理内存不足。

@@ -4,8 +4,6 @@ use crate::{
     primitives::Action,
     vm::Vm,
 };
-#[cfg(feature = "std")]
-use alloc::string::ToString;
 use alloc::{boxed::Box, collections::VecDeque, string::String, sync::Arc, vec, vec::Vec};
 use num_traits::ToPrimitive;
 
@@ -167,9 +165,17 @@ fn os_error(error: std::io::Error) -> FileError {
         std::io::ErrorKind::PermissionDenied => FileErrorKind::Protection,
         _ => FileErrorKind::Filename,
     };
+    // Formatting an OS error directly can allocate a platform message internally.
+    let message = match error.raw_os_error() {
+        Some(code) => Error::try_formatted_message(
+            ErrorKind::Io,
+            format_args!("{} (os error {code})", error.kind()),
+        ),
+        None => Error::try_formatted_message(ErrorKind::Io, format_args!("{}", error.kind())),
+    };
     FileError {
         kind,
-        message: error.to_string(),
+        message: message.message,
     }
 }
 #[cfg(feature = "std")]
@@ -249,7 +255,31 @@ impl FileSystemHandle {
             FileSystemBackend::Host(host) => Ok(host.open(filename, options)),
             #[cfg(feature = "std")]
             FileSystemBackend::Os(os) => {
-                Ok(os.open_reserved(filename, options, FileSlot::reserve()?))
+                let path = os.resolve(filename, true)?;
+                Ok(DirectoryFiles::open_reserved(
+                    &path,
+                    filename,
+                    options,
+                    FileSlot::reserve()?,
+                ))
+            }
+        }
+    }
+    fn query_for_vm(&self, filename: &str, exists: bool) -> Result<FileResult<Value>> {
+        match &self.0 {
+            FileSystemBackend::Host(host) if exists => {
+                Ok(host.exists(filename).map(Value::Boolean))
+            }
+            FileSystemBackend::Host(host) => Ok(host.delete(filename).map(|_| Value::Unspecified)),
+            #[cfg(feature = "std")]
+            FileSystemBackend::Os(os) => {
+                let path = os.resolve(filename, exists)?;
+                Ok(if exists {
+                    DirectoryFiles::exists_resolved(&path, filename).map(Value::Boolean)
+                } else {
+                    os.delete_resolved(&path, filename)
+                        .map(|_| Value::Unspecified)
+                })
             }
         }
     }
@@ -265,23 +295,47 @@ impl DirectoryFiles {
         result
     }
 
-    fn resolve<'a>(&self, filename: &'a str) -> alloc::borrow::Cow<'a, std::path::Path> {
-        let path = std::path::Path::new(filename);
-        match &self.0 {
-            Some(base) if !filename.is_empty() && !path.is_absolute() => {
-                alloc::borrow::Cow::Owned(base.join(path))
-            }
-            _ => alloc::borrow::Cow::Borrowed(path),
-        }
-    }
-    fn lookup_path(&self, filename: &str) -> std::io::Result<bool> {
-        let directory_only = filename.ends_with(std::path::is_separator);
-        let path = if directory_only && std::path::Path::new(filename).parent().is_some() {
+    fn resolve<'a>(
+        &self,
+        filename: &'a str,
+        lookup: bool,
+    ) -> Result<alloc::borrow::Cow<'a, std::path::Path>> {
+        let filename = if lookup
+            && filename.ends_with(std::path::is_separator)
+            && std::path::Path::new(filename).parent().is_some()
+        {
             filename.trim_end_matches(std::path::is_separator)
         } else {
             filename
         };
-        match std::fs::metadata(self.resolve(path)) {
+        let path = std::path::Path::new(filename);
+        match &self.0 {
+            Some(base) if !filename.is_empty() && !path.is_absolute() => {
+                let denied = || Error::allocation_failed("File path allocation failed");
+                let len = base
+                    .as_os_str()
+                    .len()
+                    .checked_add(filename.len())
+                    .and_then(|n| n.checked_add(1))
+                    .ok_or_else(denied)?;
+                let mut joined = std::path::PathBuf::new();
+                joined.try_reserve(len).map_err(|_| denied())?;
+                joined.push(base);
+                joined.push(path);
+                Ok(alloc::borrow::Cow::Owned(joined))
+            }
+            _ => Ok(alloc::borrow::Cow::Borrowed(path)),
+        }
+    }
+    fn path_allocation(error: Error) -> FileError {
+        FileError {
+            kind: FileErrorKind::Filename,
+            message: error.message,
+        }
+    }
+    fn lookup_path(path: &std::path::Path, filename: &str) -> std::io::Result<bool> {
+        let directory_only = filename.ends_with(std::path::is_separator);
+        match std::fs::metadata(path) {
             Ok(info) => Ok(!directory_only || info.is_dir()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
             Err(e) => Err(e),
@@ -303,14 +357,14 @@ impl FileSystem for OsFileSystem {
 #[cfg(feature = "std")]
 impl DirectoryFiles {
     fn open_reserved(
-        &self,
+        path: &std::path::Path,
         filename: &str,
         options: FileOptions,
         mut slot: Box<FileSlot>,
     ) -> FileResult<Box<dyn FileHandle>> {
         if filename.ends_with(std::path::is_separator) {
             use std::io::ErrorKind;
-            let kind = if !self.lookup_path(filename).map_err(Self::path_error)? {
+            let kind = if !Self::lookup_path(path, filename).map_err(Self::path_error)? {
                 ErrorKind::NotFound
             } else if options.output && !options.no_create && !options.no_fail {
                 ErrorKind::AlreadyExists
@@ -331,11 +385,7 @@ impl DirectoryFiles {
                 }
             }
         }
-        slot.0 = Some(
-            flags
-                .open(self.resolve(filename))
-                .map_err(Self::path_error)?,
-        );
+        slot.0 = Some(flags.open(path).map_err(Self::path_error)?);
         Ok(slot)
     }
 }
@@ -346,24 +396,42 @@ impl FileSystem for DirectoryFiles {
             kind: FileErrorKind::Read,
             message: e.message,
         })?;
-        self.open_reserved(filename, options, slot)
+        let path = self
+            .resolve(filename, true)
+            .map_err(Self::path_allocation)?;
+        Self::open_reserved(&path, filename, options, slot)
     }
     fn exists(&self, filename: &str) -> FileResult<bool> {
-        match self.lookup_path(filename) {
+        let path = self
+            .resolve(filename, true)
+            .map_err(Self::path_allocation)?;
+        Self::exists_resolved(&path, filename)
+    }
+    fn delete(&self, filename: &str) -> FileResult<()> {
+        let path = self
+            .resolve(filename, false)
+            .map_err(Self::path_allocation)?;
+        self.delete_resolved(&path, filename)
+    }
+}
+#[cfg(feature = "std")]
+impl DirectoryFiles {
+    fn exists_resolved(path: &std::path::Path, filename: &str) -> FileResult<bool> {
+        match Self::lookup_path(path, filename) {
             Err(e) if e.kind() == std::io::ErrorKind::NotADirectory => Ok(false),
             result => result.map_err(os_error),
         }
     }
-    fn delete(&self, filename: &str) -> FileResult<()> {
-        let path = self.resolve(filename);
+    fn delete_resolved(&self, path: &std::path::Path, filename: &str) -> FileResult<()> {
         if filename.ends_with(std::path::is_separator) {
             #[cfg(unix)]
             return std::fs::remove_dir(path).map_err(|error| {
                 // rmdir can also report ENOTDIR for the final file or symlink.
                 if error.kind() == std::io::ErrorKind::NotADirectory
-                    && self
-                        .lookup_path(filename)
-                        .is_err_and(|e| e.kind() == std::io::ErrorKind::NotADirectory)
+                    && self.resolve(filename, true).is_ok_and(|resolved| {
+                        Self::lookup_path(&resolved, filename)
+                            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotADirectory)
+                    })
                 {
                     Self::path_error(error)
                 } else {
@@ -373,7 +441,7 @@ impl FileSystem for DirectoryFiles {
             #[cfg(not(unix))]
             return Err(os_error(std::io::ErrorKind::Unsupported.into()));
         }
-        let kind = std::fs::symlink_metadata(&path)
+        let kind = std::fs::symlink_metadata(path)
             .map_err(Self::path_error)?
             .file_type();
         #[cfg(windows)]
@@ -734,18 +802,21 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
                 args[0].clone(),
                 FileError {
                     kind: FileErrorKind::Filename,
-                    message: "Invalid filename".into(),
+                    message: Error::try_message(ErrorKind::Io, "Invalid filename").message,
                 },
             );
         }
         if name != "%file-open" {
             let fs = vm.files.filesystem.as_ref().ok_or_else(unavailable)?;
-            let result = if name == "file-exists?" {
-                fs.exists(&filename).map(Value::Boolean)
+            let exists = name == "file-exists?";
+            let prepared = if exists {
+                None
             } else {
-                fs.delete(&filename).map(|_| Value::Unspecified)
+                Some(Action::return_values([Value::Unspecified])?)
             };
+            let result = fs.query_for_vm(&filename, exists)?;
             return match result {
+                Ok(_) if !exists => Ok(prepared.expect("delete result reserved")),
                 Ok(v) => Action::return_values([v]),
                 Err(e) => failure(vm, name, args[0].clone(), e),
             };
@@ -973,6 +1044,44 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
 #[cfg(all(test, feature = "std"))]
 mod os_error_tests {
     use super::*;
+
+    #[test]
+    fn resolved_paths_respect_the_directory_and_trailing_separator() {
+        use std::path::Path;
+        let base = std::env::temp_dir();
+        let files = DirectoryFiles(Some(base.clone()));
+        for (name, lookup, expected) in [
+            ("", true, Path::new("").to_path_buf()),
+            ("nested/数据//", true, base.join("nested/数据")),
+            ("nested/数据//", false, base.join("nested/数据//")),
+            ("../a", true, base.join("../a")),
+        ] {
+            assert_eq!(
+                files.resolve(name, lookup).unwrap().as_os_str(),
+                expected.as_os_str()
+            );
+        }
+        let absolute = base.join("other");
+        assert_eq!(
+            files
+                .resolve(absolute.to_str().unwrap(), true)
+                .unwrap()
+                .as_os_str(),
+            absolute.as_os_str()
+        );
+        let plain = DirectoryFiles(None);
+        assert_eq!(plain.resolve("name", false).unwrap().as_os_str(), "name");
+    }
+
+    #[test]
+    fn os_diagnostic_keeps_category_and_raw_number() {
+        let cause = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let denied = os_error(cause);
+        assert!(matches!(denied.kind, FileErrorKind::Protection));
+        assert!(!denied.message.is_empty());
+        let system = os_error(std::io::Error::from_raw_os_error(2));
+        assert!(system.message.ends_with("(os error 2)"));
+    }
 
     #[test]
     fn read_only_filesystem_is_distinct_from_access_denied() {
