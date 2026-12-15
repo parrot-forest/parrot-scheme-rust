@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-15T10:08:57.465247+00:00",
-  "scope_change": "新增 T04-03.779 至 .781、T04-04.1324 和 T06-04.1734 至 .1740。刷新 .688、.1308 与 .1732。删除 0。",
-  "headline": "三种填充分片核对预算，保留原地写入，枚举恢复 24 次分配拒绝",
+  "updated": "2026-12-15T10:32:06.316023+00:00",
+  "scope_change": "完成 .781 计时，新增 .782 和 .1325，更新 .1323，无删除。",
+  "headline": "原地填充 360 次计时，提交前取消最长 171.867 微秒",
   "current_task_id": "T04-03",
-  "current_detail": "4096 个元素的预算检查从单片拆为 16 片，单片计费峰值从 4097 至 4099 降到 257 至 259，调度总计费增加 15。最后写入仍随长度增长。标准 4123、无默认 3444 项逐名通过，1380 个共享程序一致。保留两套配置各两项替换缓冲失败记录。原地方案通过内存、别名、取消与 GC 专项。单片计费不代表耗时上限。",
+  "current_detail": "三种容器、三种长度各测 20 轮提交和取消。262144 元素向量最终调用中位数 2.304 毫秒，最长 2.319 毫秒。GC 后减少 262408 字节，9 类错误记录全部拒绝。最终写入期间的取消另验。新 SDK 确定采用 DebugBindings，核对显式类型迁移、查询和有序遍历。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,46 @@
     }
   ],
   "batches": [
+    {
+      "id": "fill-timing-20261215-r01",
+      "title": "原地填充 360 次计时，提交前取消最长 171.867 微秒",
+      "detail": "三种容器、三种长度各测 20 轮提交和取消。262144 元素向量最终调用中位数 2.304 毫秒，最长 2.319 毫秒。GC 后减少 262408 字节，9 类错误记录全部拒绝。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03",
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/fill-timing-20261215-r01/report.json",
+      "sha256": "05056e7f0af4776a17c94987cea38ced1d492a96a9a8cf9ab6a9d609b2ca204c"
+    },
+    {
+      "id": "release-fill-preflight-20261215-r01-rollout",
+      "title": "原地填充版安装回滚 32 项通过，M7 三份固件通过，发行收据 13/19",
+      "detail": "464 项来源，Linux 两次独立构建摘要一致，时延检查 112 项，语言与 MCU 许可清单各 56 与 23 个包。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-fill-preflight-20261215-r01-rollout/report.json",
+      "sha256": "0f38bcafeb42fb49d1e502cb4db9ab87d91f91fae03b2f07191e5489f2195471"
+    },
+    {
+      "id": "standard-index-fill-preflight-20261215-r01",
+      "title": "原地填充版完成 4638 条迁移断言与两次 R6RS 索引导出",
+      "detail": "全部 1450 个方法的 4638 条断言通过。标准索引关联 748 个声明、493 项义务、1220 个测试和 4 个独立探针，共 8426 条关联。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/standard-index-fill-preflight-20261215-r01/report.json",
+      "sha256": "4fb81328ceb4b8f95e253a3c0d01c274947846686cf1b9d035ad4778d502751d"
+    },
     {
       "id": "workspace-fill-preflight-20261215-r01",
       "title": "三种填充分片核对预算，保留原地写入，枚举恢复 24 次分配拒绝",
@@ -149519,7 +149559,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-15T10:08:57.465247+00:00",
+    "verified_at": "2026-12-15T10:32:06.316023+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
