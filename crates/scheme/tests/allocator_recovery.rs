@@ -11347,7 +11347,7 @@ fn collection_snapshots_every_allocation_failure_can_recover_or_drop() {
         FAILED_BYTES.store(0, Ordering::Relaxed);
         LATER_DENIALS.store(0, Ordering::Relaxed);
     }
-    for (kind, scheduled) in [0, 1, 2, 3, 5, 6, 7]
+    for (kind, scheduled) in [0, 1, 2, 3, 5, 6, 7, 8, 9]
         .into_iter()
         .map(|kind| (kind, false))
         .chain([1, 2, 3, 5, 6].into_iter().map(|kind| (kind, true)))

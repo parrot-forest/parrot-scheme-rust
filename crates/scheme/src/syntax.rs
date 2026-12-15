@@ -955,68 +955,133 @@ fn tick(vm: &mut Vm, depth: usize) -> Result<()> {
     }
     vm.charge(1)
 }
+// Reserve the owner before converting any children. On a rejected publication
+// all still-open frames move together to the VM without a further allocation.
+#[derive(Default)]
+struct StripFrames(Vec<Vec<Value>>);
+impl StripFrames {
+    fn open(&mut self, items: Vec<Value>) -> Result<()> {
+        self.0
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Syntax conversion stack allocation failed"))?;
+        self.0.push(items);
+        Ok(())
+    }
+    fn top(&mut self) -> &mut Vec<Value> {
+        self.0.last_mut().expect("open syntax conversion frame")
+    }
+    fn vector(&mut self, vm: &mut Vm) -> Result<Value> {
+        let result = vm.heap.alloc_vector(self.top(), true)?;
+        self.0.pop();
+        Ok(result)
+    }
+    fn list(&mut self, vm: &mut Vm, mut tail: Value) -> Result<Value> {
+        while let Some(value) = self.top().pop() {
+            vm.charge_work(1)?;
+            tail = vm.heap.alloc(Object::Pair(value, tail, true))?;
+        }
+        self.0.pop();
+        Ok(tail)
+    }
+    fn convert(vm: &mut Vm, f: impl FnOnce(&mut Vm, &mut Self) -> Result<Value>) -> Result<Value> {
+        let mut frames = Self::default();
+        let result = f(vm, &mut frames);
+        if !frames.0.is_empty() {
+            vm.retire_construction(crate::vm::construction::ConstructionStorage::SyntaxFrames(
+                frames.0,
+            ));
+        }
+        result
+    }
+}
+
 fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut ActiveObjects) -> Result<Value> {
+    StripFrames::convert(vm, |vm, frames| strip_inner(vm, v, depth, active, frames))
+}
+#[cfg(test)]
+fn strip_datum(vm: &mut Vm, d: &Datum, depth: usize, active: &mut ActiveObjects) -> Result<Value> {
+    StripFrames::convert(vm, |vm, frames| {
+        strip_datum_inner(vm, d, depth, active, frames)
+    })
+}
+fn strip_inner(
+    vm: &mut Vm,
+    v: &Value,
+    depth: usize,
+    active: &mut ActiveObjects,
+    frames: &mut StripFrames,
+) -> Result<Value> {
     tick(vm, depth)?;
     match vm.heap.get_optional(v) {
         Some(Object::Syntax(s)) => {
             let syntax = s.clone();
-            strip_datum(vm, syntax.datum.as_ref(), depth, active)
+            strip_datum_inner(vm, syntax.datum.as_ref(), depth, active, frames)
         }
         Some(Object::Pair(..) | Object::PagedPair) => {
             let mut spine = Vec::new();
-            let mut items = Vec::new();
+            frames.open(Vec::new())?;
             let mut tail = v.clone();
             while let Some((car, cdr, _)) = vm.heap.pair_fields(&tail) {
                 let car = car.clone();
                 tick(vm, depth)?;
                 matching::reserve_next_slot(vm, &mut spine)?;
-                matching::reserve_next_slot(vm, &mut items)?;
+                matching::reserve_next_slot(vm, frames.top())?;
                 spine.push(enter(vm, active, &tail)?);
-                items.push(strip(vm, &car, depth + 1, active)?);
+                let item = strip_inner(vm, &car, depth + 1, active, frames)?;
+                frames.top().push(item);
                 tail = cdr;
             }
-            let tail = strip(vm, &tail, depth + 1, active)?;
+            let tail = strip_inner(vm, &tail, depth + 1, active, frames)?;
             for id in spine {
                 active.remove(&id);
             }
-            vm.list(&items, tail, true)
+            frames.list(vm, tail)
         }
         Some(Object::Vector(input, _)) => {
             let count = input.len();
-            let (id, mut items) = vector_workspace(vm, active, v, count)?;
+            let (id, items) = vector_workspace(vm, active, v, count)?;
+            frames.open(items)?;
             for index in 0..count {
                 let Object::Vector(input, _) = vm.heap.get(v)? else {
                     unreachable!()
                 };
                 let element = input[index].clone();
-                items.push(strip(vm, &element, depth + 1, active)?);
+                let item = strip_inner(vm, &element, depth + 1, active, frames)?;
+                frames.top().push(item);
             }
             active.remove(&id);
-            vm.heap.alloc(Object::Vector(items, true))
+            frames.vector(vm)
         }
         _ => Ok(v.clone()),
     }
 }
-fn strip_datum(vm: &mut Vm, d: &Datum, depth: usize, active: &mut ActiveObjects) -> Result<Value> {
+fn strip_datum_inner(
+    vm: &mut Vm,
+    d: &Datum,
+    depth: usize,
+    active: &mut ActiveObjects,
+    frames: &mut StripFrames,
+) -> Result<Value> {
     tick(vm, depth)?;
     match d {
-        Datum::Embedded(v) => strip(vm, v, depth + 1, active),
+        Datum::Embedded(v) => strip_inner(vm, v, depth + 1, active, frames),
         Datum::Identifier(id) => vm.import_symbol(&id.name),
         Datum::Symbol(name, _) => vm.import_symbol(name),
         Datum::List(children, _, _) | Datum::Vector(children, _) => {
-            let mut items = matching::workspace(vm, children.len())?;
+            frames.open(matching::workspace(vm, children.len())?)?;
             for child in children {
-                items.push(strip_datum(vm, child, depth + 1, active)?);
+                let item = strip_datum_inner(vm, child, depth + 1, active, frames)?;
+                frames.top().push(item);
             }
             if let Datum::List(_, tail, _) = d {
                 let tail = tail
                     .as_deref()
-                    .map(|d| strip_datum(vm, d, depth + 1, active))
+                    .map(|d| strip_datum_inner(vm, d, depth + 1, active, frames))
                     .transpose()?
                     .unwrap_or(Value::Nil);
-                vm.list(&items, tail, true)
+                frames.list(vm, tail)
             } else {
-                vm.heap.alloc(Object::Vector(items, true))
+                frames.vector(vm)
             }
         }
         Datum::Literal(value, _) | Datum::Constant(value) => vm.import(value, false, depth),

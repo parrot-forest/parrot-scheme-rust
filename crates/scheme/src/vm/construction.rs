@@ -3,6 +3,7 @@ use super::*;
 /// Values detached during construction. Each maintenance step releases at most 64 leaves.
 pub(crate) enum ConstructionStorage {
     Columns(Vec<Value>, Vec<Value>),
+    SyntaxFrames(Vec<Bundle>),
     Entries(Vec<(Value, Value, Value)>),
     Bindings(EnvBindings, Vec<Bundle>),
 }
@@ -11,6 +12,7 @@ impl ConstructionStorage {
         match self {
             Self::Columns(a, b) => a.len() + b.len() > 4,
             Self::Entries(entries) => entries.len() > 1,
+            Self::SyntaxFrames(frames) => !frames.is_empty(),
             Self::Bindings(bindings, groups) => {
                 bindings.len() > 4 || groups.len() > 4 || groups.iter().any(|v| v.len() > 1)
             }
@@ -18,6 +20,10 @@ impl ConstructionStorage {
     }
     pub(crate) fn advance(&mut self) -> bool {
         match self {
+            Self::SyntaxFrames(frames) => {
+                release_bundles(frames);
+                frames.is_empty()
+            }
             Self::Columns(a, b) => {
                 let take = a.len().min(64);
                 a.truncate(a.len() - take);

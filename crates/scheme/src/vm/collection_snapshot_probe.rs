@@ -68,6 +68,20 @@ impl CollectionSnapshotProbe {
                 vm.drain_execution_retirement(None)?;
                 ("%enum-create", vec![set, list])
             }
+            8 | 9 => {
+                let inner = if kind == 8 {
+                    vm.heap.alloc(crate::heap::Object::Vector(
+                        vec![symbol.clone(); width],
+                        false,
+                    ))?
+                } else {
+                    vm.list(&vec![symbol.clone(); width], Value::Nil, true)?
+                };
+                let mut items = vec![symbol; width];
+                items.push(inner);
+                let outer = vm.heap.alloc(crate::heap::Object::Vector(items, false))?;
+                ("syntax->datum", vec![outer])
+            }
             _ => unreachable!(),
         };
         vm.heap.prepare_vector_allocation_probe()?;
@@ -80,7 +94,9 @@ impl CollectionSnapshotProbe {
     }
 
     pub fn perform(&mut self) -> Result<()> {
-        if matches!(self.primitive, "make-enumeration" | "%enum-create") {
+        if self.primitive == "syntax->datum" {
+            crate::syntax::call_retained(&mut self.vm, self.primitive, &self.args)?;
+        } else if matches!(self.primitive, "make-enumeration" | "%enum-create") {
             crate::enumerations::call_retained(&mut self.vm, self.primitive, &self.args)?;
         } else {
             crate::hashtables::call_retained(&mut self.vm, self.primitive, &self.args)?;

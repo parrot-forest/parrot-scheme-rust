@@ -149,6 +149,8 @@ pub(crate) mod reset_retirement;
 pub(crate) mod retirement;
 pub(crate) mod root_trace;
 mod snapshot;
+#[cfg(test)]
+mod strip_retire_tests;
 use core::{num::NonZeroUsize, task::Poll};
 pub use debug::{DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger};
 
