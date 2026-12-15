@@ -78,11 +78,17 @@ fn list_and_equality_workspaces_obey_allocation_budget_and_recover() {
     let other = list(&mut vm);
     let vector = vm
         .heap
-        .alloc(Object::Vector(vec![Value::Boolean(true); 1000], true))
+        .alloc(Object::Vector(
+            vec![Value::Boolean(true); 1000].into(),
+            true,
+        ))
         .unwrap();
     let other_vector = vm
         .heap
-        .alloc(Object::Vector(vec![Value::Boolean(true); 1000], true))
+        .alloc(Object::Vector(
+            vec![Value::Boolean(true); 1000].into(),
+            true,
+        ))
         .unwrap();
     for name in ["elements", "equal-list", "equal-vector"] {
         let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
@@ -152,7 +158,10 @@ fn printer_cancels_list_vector_bytes_string_and_escaped_symbol_loops() {
     let list = list(&mut vm);
     let vector = vm
         .heap
-        .alloc(Object::Vector(vec![Value::Boolean(true); 1000], true))
+        .alloc(Object::Vector(
+            vec![Value::Boolean(true); 1000].into(),
+            true,
+        ))
         .unwrap();
     let bytes = vm
         .heap
@@ -197,7 +206,10 @@ fn string_vector_and_bytevector_conversion_mutation_and_comparison_cancel() {
         .unwrap();
     let vector = vm
         .heap
-        .alloc(Object::Vector(vec![Value::Boolean(true); 1000], true))
+        .alloc(Object::Vector(
+            vec![Value::Boolean(true); 1000].into(),
+            true,
+        ))
         .unwrap();
     let bytes = vm
         .heap

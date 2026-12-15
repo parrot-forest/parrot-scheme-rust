@@ -2362,6 +2362,9 @@ impl Vm {
                     "Evaluation cancelled",
                 ));
             }
+            if self.heap.advance_vector_fill() {
+                continue;
+            }
             if self.deferred_collection {
                 self.poll_vm_collection(Some(&cancellation))?;
                 continue;

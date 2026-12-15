@@ -141,7 +141,9 @@ impl Vm {
         // Validate before formatting so even an earlier unprintable leaf cannot mask a cycle.
         let mut path = ActivePath::default();
         let mut frames = Vec::new();
-        let mut pending = core::slice::from_ref(root).iter().cloned().chain(None);
+        let mut pending = crate::heap::VectorIter::from_slice(core::slice::from_ref(root))
+            .cloned()
+            .chain(None);
         let mut count = 0;
         let mut scan = crate::gc_work::RootScan::new(Some(&self.cancellation));
         loop {
@@ -168,7 +170,9 @@ impl Vm {
                         .heap
                         .pair_fields(&Value::Object(id))
                         .expect("pair fields");
-                    core::slice::from_ref(car).iter().cloned().chain(Some(cdr))
+                    crate::heap::VectorIter::from_slice(core::slice::from_ref(car))
+                        .cloned()
+                        .chain(Some(cdr))
                 }
                 Object::Vector(values, _) => values.iter().cloned().chain(None),
                 _ => continue,
@@ -496,7 +500,10 @@ mod tests {
         let mut vm = Vm::default();
         let value = vm
             .heap
-            .alloc(Object::Vector(vec![Value::Boolean(true); 8193], false))
+            .alloc(Object::Vector(
+                vec![Value::Boolean(true); 8193].into(),
+                false,
+            ))
             .unwrap();
         vm.cancellation = Cancellation::after_polls(4).0;
         assert_eq!(
@@ -537,7 +544,10 @@ mod tests {
         let mut vm = Vm::default();
         let mut value = Value::Nil;
         for _ in 0..16 {
-            value = vm.heap.alloc(Object::Vector(vec![value], true)).unwrap();
+            value = vm
+                .heap
+                .alloc(Object::Vector(vec![value].into(), true))
+                .unwrap();
         }
         let limits = crate::ResourceLimits {
             allocation_bytes: 128,
@@ -569,7 +579,9 @@ mod tests {
                     .unwrap()
             } else {
                 expected += 3;
-                vm.heap.alloc(Object::Vector(vec![value], true)).unwrap()
+                vm.heap
+                    .alloc(Object::Vector(vec![value].into(), true))
+                    .unwrap()
             };
         }
         assert_eq!(render(&vm, &value, false, true).unwrap().len(), expected);
@@ -673,7 +685,10 @@ mod tests {
         let mut vm = Vm::default();
         let mut value = Value::Boolean(false);
         for _ in 0..16384 {
-            value = vm.heap.alloc(Object::Vector(vec![value], true)).unwrap();
+            value = vm
+                .heap
+                .alloc(Object::Vector(vec![value].into(), true))
+                .unwrap();
         }
         std::thread::Builder::new()
             .stack_size(128 * 1024)

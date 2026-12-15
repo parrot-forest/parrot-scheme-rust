@@ -262,7 +262,7 @@ impl ContainerFill {
                 remaining,
             } => {
                 // Finish all fallible checks before changing any aliased payload.
-                // The final linear write is synchronous and uses the original buffer.
+                // Vectors publish a uniform value before retiring old symbols in pages.
                 let n = (*remaining).min(CHUNK);
                 for _ in 0..n {
                     vm.charge_work(1)?;
@@ -272,7 +272,7 @@ impl ContainerFill {
                     return Ok(None);
                 }
                 match fill {
-                    Mutation::Vector(value) => vm.heap.writable_vector(target)?.fill(value.clone()),
+                    Mutation::Vector(value) => vm.heap.commit_vector_fill(target, value.clone())?,
                     Mutation::String(value) => vm.heap.writable_chars(target)?.fill(*value),
                     Mutation::Bytevector(value) => vm.heap.writable_bytes(target)?.fill(*value),
                 }

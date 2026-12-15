@@ -142,7 +142,10 @@ mod publication_tests {
             let mut vm = Vm::default();
             let input = vm
                 .heap
-                .alloc(Object::Vector(vec![Value::Character('x'); length], true))
+                .alloc(Object::Vector(
+                    vec![Value::Character('x'); length].into(),
+                    true,
+                ))
                 .unwrap();
             vm.start("42").unwrap();
             let Action::Work(PendingWork::SequenceList(mut work)) =

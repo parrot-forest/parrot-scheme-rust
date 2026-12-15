@@ -1519,7 +1519,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<Action> {
             let items = vm.elements(&a[2])?;
             match kind {
                 0 => vm.list(&items, a[3].clone(), true)?,
-                1 if a[3] == Value::Nil => vm.heap.alloc(Object::Vector(items, true))?,
+                1 if a[3] == Value::Nil => vm.heap.alloc(Object::Vector(items.into(), true))?,
                 2 if a[3] == Value::Nil => {
                     let mut data = Vec::new();
                     for item in &items {

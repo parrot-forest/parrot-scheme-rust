@@ -330,7 +330,7 @@ mod capture_workspace_tests {
             let items = vec![Value::Nil; 128];
             let (input, pattern) = if vector {
                 (
-                    vm.heap.alloc(Object::Vector(items, true)).unwrap(),
+                    vm.heap.alloc(Object::Vector(items.into(), true)).unwrap(),
                     Pattern::Vector(Vec::new()),
                 )
             } else {
@@ -893,7 +893,7 @@ fn matches<'a>(
             let items = match vm.heap.get_optional(v) {
                 Some(Object::Vector(items, _)) => {
                     let mut copy = workspace(vm, items.len())?;
-                    copy.extend_from_slice(items);
+                    copy.extend(items.iter().cloned());
                     copy
                 }
                 Some(Object::Syntax(s)) => {
@@ -1200,7 +1200,7 @@ fn render(
             for (t, n) in items {
                 repeat(vm, t, *n, captures, &mut out, depth + 1)?;
             }
-            let value = vm.heap.alloc(Object::Vector(out, true))?;
+            let value = vm.heap.alloc(Object::Vector(out.into(), true))?;
             vm.heap.set_source(&value, source.as_ref())?;
             Ok(value)
         }

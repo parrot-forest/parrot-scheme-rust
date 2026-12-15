@@ -7,8 +7,8 @@ use crate::{
 
 // Grow only after validating the next element. A late syntax error must
 // not trigger a reservation for the entire unvisited suffix.
-fn output_items<T>(
-    input: &[T],
+fn output_items<'a, T: 'a>(
+    input: impl IntoIterator<Item = &'a T>,
     mut convert: impl FnMut(&T) -> Result<Datum>,
 ) -> Result<Vec<Datum>> {
     let mut result = Vec::new();
@@ -1173,7 +1173,10 @@ mod transformer_export_budget_tests {
             .unwrap();
         let shared = vm
             .heap
-            .alloc(Object::Vector(vec![leaf, Value::Boolean(false)], true))
+            .alloc(Object::Vector(
+                vec![leaf, Value::Boolean(false)].into(),
+                true,
+            ))
             .unwrap();
         let list = vm
             .list(&[shared.clone(), shared], Value::Nil, true)

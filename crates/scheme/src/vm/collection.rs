@@ -698,7 +698,7 @@ mod tests {
         let garbage = vm
             .heap
             .alloc(crate::heap::Object::Vector(
-                vec![Value::Unspecified; 2048],
+                vec![Value::Unspecified; 2048].into(),
                 true,
             ))
             .unwrap();

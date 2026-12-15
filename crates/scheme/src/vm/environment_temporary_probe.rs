@@ -22,14 +22,15 @@ impl EnvironmentTemporaryProbe {
         let text = vm.heap.alloc(Object::String(vec!['x'; 37], false))?;
         let wide = vm
             .heap
-            .alloc(Object::Vector(vec![text.clone(); width], false))?;
+            .alloc(Object::Vector(vec![text.clone(); width].into(), false))?;
         let source = match kind {
             0 => wide,
             1 => vm.list(&vec![text; width], Value::Nil, false)?,
             2 => vm.list(core::slice::from_ref(&wide), wide.clone(), false)?,
             _ => {
                 let inner = vm.list(core::slice::from_ref(&wide), wide.clone(), false)?;
-                vm.heap.alloc(Object::Vector(vec![inner; 3], false))?
+                vm.heap
+                    .alloc(Object::Vector(vec![inner; 3].into(), false))?
             }
         };
         Ok(Self {
@@ -77,19 +78,19 @@ mod tests {
             let width = 4096;
             let wide = vm
                 .heap
-                .alloc(Object::Vector(vec![text; width], false))
+                .alloc(Object::Vector(vec![text; width].into(), false))
                 .unwrap();
             let invalid = Value::Primitive("car");
             let source = match kind {
                 0 => vm
                     .heap
-                    .alloc(Object::Vector(vec![wide, invalid], false))
+                    .alloc(Object::Vector(vec![wide, invalid].into(), false))
                     .unwrap(),
                 1 => vm.list(&[wide], invalid, false).unwrap(),
                 2 => {
                     let bad = vm
                         .heap
-                        .alloc(Object::Vector(vec![wide, invalid], false))
+                        .alloc(Object::Vector(vec![wide, invalid].into(), false))
                         .unwrap();
                     vm.list(&[bad], Value::Nil, false).unwrap()
                 }
@@ -165,7 +166,7 @@ mod tests {
             let text = vm.heap.alloc(Object::String(vec!['x'; 37], false)).unwrap();
             let wide = vm
                 .heap
-                .alloc(Object::Vector(vec![text; 4096], false))
+                .alloc(Object::Vector(vec![text; 4096].into(), false))
                 .unwrap();
             let (procedure, args) = match kind {
                 0 => ("environment", vec![wide, Value::Primitive("car")]),
@@ -262,7 +263,9 @@ impl EnvironmentInputProbe {
         vm.drain_execution_retirement(None)?;
         let (arguments, specs) = if kind == 0 {
             let text = vm.heap.alloc(Object::String(vec!['x'; 37], false))?;
-            let wide = vm.heap.alloc(Object::Vector(vec![text; width], false))?;
+            let wide = vm
+                .heap
+                .alloc(Object::Vector(vec![text; width].into(), false))?;
             (Some(vec![wide, Value::Primitive("car")]), None)
         } else {
             (

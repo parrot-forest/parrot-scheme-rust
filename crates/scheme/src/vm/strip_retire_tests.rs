@@ -11,9 +11,9 @@ fn rejected(n: usize, nested: bool) {
     let make = || vec![Value::Symbol(marker.clone()); n];
     let mut data = make();
     if nested {
-        data.push(vm.heap.alloc(Object::Vector(make(), true)).unwrap());
+        data.push(vm.heap.alloc(Object::Vector(make().into(), true)).unwrap());
     }
-    let input = vm.heap.alloc(Object::Vector(data, false)).unwrap();
+    let input = vm.heap.alloc(Object::Vector(data.into(), false)).unwrap();
     let before = Arc::strong_count(&marker);
     let cap = vm.heap.set_test_object_limit(vm.heap.live);
     let err = crate::syntax::call_retained(&mut vm, "syntax->datum", core::slice::from_ref(&input))

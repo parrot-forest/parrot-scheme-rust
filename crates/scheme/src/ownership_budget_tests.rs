@@ -441,8 +441,8 @@ fn equal_nested_large_numbers_cannot_bypass_the_work_budget() {
     let a = vm.num(wide()).unwrap();
     let b = vm.num(wide()).unwrap();
     let args = vec![
-        vm.heap.alloc(Object::Vector(vec![a], true)).unwrap(),
-        vm.heap.alloc(Object::Vector(vec![b], true)).unwrap(),
+        vm.heap.alloc(Object::Vector(vec![a].into(), true)).unwrap(),
+        vm.heap.alloc(Object::Vector(vec![b].into(), true)).unwrap(),
     ];
     attach(&mut vm, 1 << 20, 16);
     let error = crate::primitives::call(&mut vm, "equal?", args)

@@ -457,7 +457,10 @@ mod conversion_storage_tests {
     fn stripping_a_vector_rejects_its_workspace_before_building_elements() {
         let mut vm = Vm::default();
         let items = vec![Value::Character('x'); 8];
-        let input = vm.heap.alloc(Object::Vector(items.clone(), false)).unwrap();
+        let input = vm
+            .heap
+            .alloc(Object::Vector(items.clone().into(), false))
+            .unwrap();
         let live = vm.heap.live;
         conversion_budget(
             &mut vm,

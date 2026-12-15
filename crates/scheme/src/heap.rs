@@ -5,6 +5,7 @@ mod continuation_cursor_probe;
 #[cfg(feature = "test-support")]
 pub use continuation_cursor_probe::ContinuationCursorProbe;
 mod pair_pages;
+mod vector_slots;
 use crate::env_bindings::EnvBindings;
 use crate::gc_work::{TraceSink, Worklist};
 use crate::vm::Continuation;
@@ -12,6 +13,7 @@ use crate::{Error, ErrorKind, Number, Result};
 use alloc::{string::String, vec::Vec};
 pub(crate) use collection::CollectionProgress;
 pub(crate) use pair_pages::PAGE_TAG;
+pub(crate) use vector_slots::{VectorIter, VectorSlots};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
@@ -45,7 +47,7 @@ pub(crate) enum Object {
     String(Vec<char>, bool),
     Pair(Value, Value, bool),
     PagedPair,
-    Vector(Vec<Value>, bool),
+    Vector(VectorSlots, bool),
     Bytevector(Vec<u8>, bool),
     Closure {
         function: usize,
@@ -108,7 +110,8 @@ impl Object {
             Self::Number(n) => n.bytes(),
             Self::String(s, _) => 16 + s.len().saturating_mul(4),
             Self::Bytevector(v, _) => 16 + v.len(),
-            Self::Vector(v, _) | Self::CaseClosure(v) => 16 + v.len().saturating_mul(8),
+            Self::Vector(v, _) => 16 + v.len().saturating_mul(8),
+            Self::CaseClosure(v) => 16 + v.len().saturating_mul(8),
             Self::Env { bindings, .. } => {
                 48 + bindings
                     .iter()
@@ -139,9 +142,8 @@ impl Object {
                 Self::Number(n) => n.bytes(),
                 Self::String(s, _) => s.capacity() * 4,
                 Self::Pair(_, _, _) | Self::PagedPair | Self::Closure { .. } => 0,
-                Self::Vector(v, _) | Self::CaseClosure(v) => {
-                    v.capacity() * core::mem::size_of::<Value>()
-                }
+                Self::Vector(v, _) => v.capacity() * core::mem::size_of::<Value>() + v.edit_bytes(),
+                Self::CaseClosure(v) => v.capacity() * core::mem::size_of::<Value>(),
                 Self::Bytevector(v, _) => v.capacity(),
                 Self::Env { bindings, .. } => {
                     bindings.iter().map(|(k, _)| Self::binding_bytes(k)).sum()
@@ -238,6 +240,7 @@ struct Slot {
     mark_epoch: u32,
 }
 pub(crate) struct Heap {
+    filling: Option<usize>,
     pub budget: Option<crate::resources::ResourceBudget>,
     slots: Vec<Slot>,
     pages: pair_pages::Pages,
@@ -256,6 +259,7 @@ impl Heap {
     pub fn new(max_objects: usize, max_bytes: usize) -> Self {
         Self {
             budget: None,
+            filling: None,
             slots: Vec::new(),
             pages: pair_pages::Pages::default(),
             free: Vec::new(),
@@ -362,13 +366,13 @@ impl Heap {
     }
 
     pub(crate) fn alloc_vector(&mut self, values: &mut Vec<Value>, mutable: bool) -> Result<Value> {
-        let mut object = Object::Vector(core::mem::take(values), mutable);
+        let mut object = Object::Vector(core::mem::take(values).into(), mutable);
         let result = self.alloc_retained(&mut object);
         if result.is_err() {
             let Object::Vector(retained, _) = object else {
                 unreachable!("rejected vector must remain owned by its caller");
             };
-            *values = retained;
+            *values = retained.into_buffer();
         }
         result
     }
@@ -529,15 +533,57 @@ impl Heap {
         index: usize,
         value: Value,
     ) -> Result<()> {
-        let values = self.writable_vector(target)?;
-        // Replacing one arena handle cannot change container storage or accounting.
-        *values
-            .get_mut(index)
-            .ok_or_else(|| Error::try_message(ErrorKind::Range, "Vector index out of bounds"))? =
-            value;
+        let available = self.max_bytes.saturating_sub(self.bytes);
+        let Value::Object(id) = target else {
+            return Err(Error::try_message(ErrorKind::Type, "Expected vector"));
+        };
+        let budget = self
+            .budget
+            .as_ref()
+            .filter(|_| self.filling == Some(*id))
+            .cloned();
+        let added = self
+            .mutable_slots(target)?
+            .set(index, value, available, budget.as_ref())?;
+        self.slots[*id].bytes += added;
+        self.bytes += added;
         Ok(())
     }
+    pub(crate) fn commit_vector_fill(&mut self, target: &Value, fill: Value) -> Result<()> {
+        let Value::Object(id) = target else {
+            return Err(Error::try_message(ErrorKind::Type, "Expected vector"));
+        };
+        let active = self.mutable_slots(target)?.begin(fill);
+        self.filling = active.then_some(*id);
+        Ok(())
+    }
+    pub(crate) fn advance_vector_fill(&mut self) -> bool {
+        let Some(id) = self.filling else {
+            return false;
+        };
+        // The logical value is unchanged, so an overlapping mark remains valid.
+        let slot = &mut self.slots[id];
+        let more = match slot.object.as_mut() {
+            Some(Object::Vector(values, _)) => {
+                let before = values.edit_bytes();
+                let more = values.advance();
+                let released = before - values.edit_bytes();
+                self.bytes -= released;
+                slot.bytes -= released;
+                more
+            }
+            _ => false,
+        };
+        if !more {
+            self.filling = None;
+        }
+        true
+    }
+    #[cfg(test)]
     pub(crate) fn writable_vector(&mut self, target: &Value) -> Result<&mut [Value]> {
+        Ok(self.mutable_slots(target)?.writable())
+    }
+    fn mutable_slots(&mut self, target: &Value) -> Result<&mut VectorSlots> {
         let Some(Object::Vector(values, mutable)) = self.object_for_update(target) else {
             return Err(Error::try_message(ErrorKind::Type, "Expected vector"));
         };
@@ -1533,7 +1579,7 @@ mod tests {
             let mut fields = vec![Value::Nil; 65536];
             fields[65535] = leaf.clone();
             let object = match kind {
-                0 => Object::Vector(fields, true),
+                0 => Object::Vector(fields.into(), true),
                 1 => Object::CaseClosure(fields),
                 2 => Object::Condition(fields),
                 _ => Object::Record(descriptor.clone(), fields),
@@ -1552,14 +1598,15 @@ mod tests {
     fn indexed_mark_cursors_terminate_wide_cycles_and_trace_deep_chains() {
         let mut heap = Heap::new(100_000, 64 << 20);
         let cycle = heap
-            .alloc(Object::Vector(vec![Value::Nil; 65536], true))
+            .alloc(Object::Vector(vec![Value::Nil; 65536].into(), true))
             .unwrap();
         let mut fields = vec![Value::Nil; 65536];
         fields[65535] = cycle.clone();
-        heap.replace(&cycle, Object::Vector(fields, true)).unwrap();
+        heap.replace(&cycle, Object::Vector(fields.into(), true))
+            .unwrap();
         let mut root = cycle;
         for _ in 0..20000 {
-            root = heap.alloc(Object::Vector(vec![root], true)).unwrap();
+            root = heap.alloc(Object::Vector(vec![root].into(), true)).unwrap();
         }
         heap.collect(vec![root]);
         assert_eq!(heap.live, 20001);

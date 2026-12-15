@@ -117,7 +117,7 @@ impl Snapshot {
                 };
                 let values = vm.heap.alloc_vector(values, true)?;
                 let pair = crate::vm::return_bundle([keys, values])?;
-                vm.heap.alloc(Object::Vector(pair, true))?
+                vm.heap.alloc(Object::Vector(pair.into(), true))?
             }
         };
         Ok(Some(result))

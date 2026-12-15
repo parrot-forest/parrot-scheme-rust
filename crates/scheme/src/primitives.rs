@@ -302,7 +302,7 @@ fn pair(vm: &Vm, v: &Value) -> Result<(Value, Value, bool)> {
         .map(|(car, cdr, mutable)| (car.clone(), cdr, mutable))
         .ok_or_else(|| err(ErrorKind::Type, "Expected pair"))
 }
-fn vector<'a>(vm: &'a Vm, v: &Value) -> Result<&'a [Value]> {
+fn vector<'a>(vm: &'a Vm, v: &Value) -> Result<&'a crate::heap::VectorSlots> {
     match vm.heap.get(v)? {
         Object::Vector(xs, _) => Ok(xs),
         _ => Err(err(ErrorKind::Type, "Expected vector")),

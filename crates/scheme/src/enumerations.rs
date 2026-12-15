@@ -39,7 +39,7 @@ fn set<'a>(vm: &'a Vm, value: &Value) -> Result<(Value, &'a [bool])> {
 }
 fn symbols<'a>(vm: &'a Vm, universe: &Value) -> Result<&'a [Value]> {
     match vm.heap.get(universe)? {
-        Object::Vector(names, _) => Ok(names),
+        Object::Vector(names, _) => Ok(names.materialized()),
         _ => Err(assertion("Invalid enumeration universe")),
     }
 }
@@ -238,7 +238,7 @@ mod tests {
     use alloc::{format, vec};
 
     fn fixture(vm: &mut Vm, names: Vec<Value>, members: Vec<bool>) -> Value {
-        let universe = vm.heap.alloc(Object::Vector(names, false)).unwrap();
+        let universe = vm.heap.alloc(Object::Vector(names.into(), false)).unwrap();
         vm.heap
             .alloc(Object::Enumeration { universe, members })
             .unwrap()

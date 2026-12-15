@@ -77,7 +77,7 @@ fn vector_comparison_charges_pushes_before_visiting_in_reverse_order() {
     let mut vm = Vm::default();
     let left = vm
         .heap
-        .alloc(Object::Vector(vec![Value::Boolean(true); 3], true))
+        .alloc(Object::Vector(vec![Value::Boolean(true); 3].into(), true))
         .unwrap();
     for (values, expected, work, allocation) in [
         ([true, true, true], true, 11, 352),
@@ -87,7 +87,11 @@ fn vector_comparison_charges_pushes_before_visiting_in_reverse_order() {
         let right = vm
             .heap
             .alloc(Object::Vector(
-                values.into_iter().map(Value::Boolean).collect(),
+                values
+                    .into_iter()
+                    .map(Value::Boolean)
+                    .collect::<alloc::vec::Vec<_>>()
+                    .into(),
                 true,
             ))
             .unwrap();

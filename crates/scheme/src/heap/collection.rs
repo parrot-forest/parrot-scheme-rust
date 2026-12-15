@@ -98,10 +98,8 @@ impl Retired {
             return syntax.advance(64, workspace_limit);
         }
         Ok(match &mut self.object {
-            Object::Vector(values, _)
-            | Object::CaseClosure(values)
-            | Object::Condition(values)
-            | Object::Record(_, values) => {
+            Object::Vector(values, _) => values.retire(),
+            Object::CaseClosure(values) | Object::Condition(values) | Object::Record(_, values) => {
                 for _ in 0..64 {
                     if values.pop().is_none() {
                         return Ok(true);
@@ -463,6 +461,10 @@ impl Collection {
                         };
                         if slot.object.is_some() && slot.mark_epoch != self.epoch {
                             let object = slot.object.take().unwrap();
+                            if heap.filling == Some(index) {
+                                // Retirement owns the bitmap and the slot charge until the final step.
+                                heap.filling = None;
+                            }
                             let host = matches!(object, Object::HostReference(_));
                             heap.retiring = Some(Retired::new(index, object));
                             index += 1;
@@ -575,10 +577,14 @@ impl Collection {
             }
             if let Some((id, start)) = self.children.pop() {
                 let next = match heap.slots[id].object.as_ref().unwrap() {
-                    Object::Vector(xs, _)
-                    | Object::CaseClosure(xs)
-                    | Object::Condition(xs)
-                    | Object::Record(_, xs) => {
+                    Object::Vector(xs, _) => {
+                        let end = start.saturating_add(32).min(xs.len());
+                        for i in start..end {
+                            self.roots.push(xs[i].clone());
+                        }
+                        (end < xs.len()).then_some(end)
+                    }
+                    Object::CaseClosure(xs) | Object::Condition(xs) | Object::Record(_, xs) => {
                         let end = start.saturating_add(32).min(xs.len());
                         self.roots.extend_from_slice(&xs[start..end]);
                         (end < xs.len()).then_some(end)
@@ -660,7 +666,7 @@ mod tests {
         let leaf = heap.alloc(Object::Eof).unwrap();
         let mut values = vec![Value::Nil; 8192];
         values[8191] = leaf.clone();
-        let root = heap.alloc(Object::Vector(values, true)).unwrap();
+        let root = heap.alloc(Object::Vector(values.into(), true)).unwrap();
         let garbage = heap.alloc(Object::Eof).unwrap();
         heap.begin_collection(vec![root.clone()].into(), Worklist::new(), 0, None)
             .unwrap();
@@ -724,7 +730,7 @@ mod tests {
                 .unwrap();
             let paged = heap.sequence_pair(Value::Nil, Value::Nil).unwrap();
             let vector = heap
-                .alloc(Object::Vector(vec![Value::Nil; 8192], true))
+                .alloc(Object::Vector(vec![Value::Nil; 8192].into(), true))
                 .unwrap();
             let env = heap
                 .alloc(Object::Env {
@@ -787,7 +793,7 @@ mod tests {
     fn cancellation_poisoning_preserves_heap_and_fresh_attempt_ignores_old_marks() {
         let mut heap = Heap::new(32, 4 << 20);
         let root = heap
-            .alloc(Object::Vector(vec![Value::Nil; 8192], true))
+            .alloc(Object::Vector(vec![Value::Nil; 8192].into(), true))
             .unwrap();
         let garbage = heap.alloc(Object::Eof).unwrap();
         heap.begin_collection(vec![root.clone()].into(), Worklist::new(), 0, None)
@@ -831,7 +837,7 @@ mod tests {
                     bindings,
                 }
             } else {
-                Object::Vector(vec![Value::Nil; 8192], true)
+                Object::Vector(vec![Value::Nil; 8192].into(), true)
             };
             let dead = heap.alloc(dead).unwrap();
             let Value::Object(id) = dead else {

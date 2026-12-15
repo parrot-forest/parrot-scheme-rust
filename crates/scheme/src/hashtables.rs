@@ -409,7 +409,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<V
                 )))?;
                 let length = vm.num(Number::integer(length as i64))?;
                 fields.extend([hash, equivalence, version, length]);
-                vm.heap.alloc(Object::Vector(fields, false))
+                vm.heap.alloc(Object::Vector(fields.into(), false))
             }
             "%table-field" => {
                 vm.charge_work(1)?;

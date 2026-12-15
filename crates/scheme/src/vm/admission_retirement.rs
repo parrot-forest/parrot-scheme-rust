@@ -350,7 +350,7 @@ mod tests {
         let mut p = AdmissionRetirementProbe::new(2).unwrap();
         let object =
             p.vm.heap
-                .alloc(crate::heap::Object::Vector(Vec::new(), false))
+                .alloc(crate::heap::Object::Vector(Vec::new().into(), false))
                 .unwrap();
         p.input = Some(Input::Bundle(vec![object.clone(); 4096]));
         p.vm.control.frames.clear();

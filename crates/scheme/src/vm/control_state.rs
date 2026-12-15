@@ -272,9 +272,9 @@ mod tests {
     fn table_tail_objects_survive_collection_then_retire_after_unpublication() {
         use crate::heap::Object;
         let mut vm = Vm::new(Default::default()).unwrap();
-        let a = vm.heap.alloc(Object::Vector(vec![], false)).unwrap();
-        let b = vm.heap.alloc(Object::Vector(vec![], false)).unwrap();
-        let c = vm.heap.alloc(Object::Vector(vec![], false)).unwrap();
+        let a = vm.heap.alloc(Object::Vector(vec![].into(), false)).unwrap();
+        let b = vm.heap.alloc(Object::Vector(vec![].into(), false)).unwrap();
+        let c = vm.heap.alloc(Object::Vector(vec![].into(), false)).unwrap();
         vm.control
             .library_initializers
             .insert(usize::MAX, a.clone());

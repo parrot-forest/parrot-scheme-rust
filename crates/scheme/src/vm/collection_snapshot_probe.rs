@@ -71,7 +71,7 @@ impl CollectionSnapshotProbe {
             8 | 9 => {
                 let inner = if kind == 8 {
                     vm.heap.alloc(crate::heap::Object::Vector(
-                        vec![symbol.clone(); width],
+                        vec![symbol.clone(); width].into(),
                         false,
                     ))?
                 } else {
@@ -79,7 +79,9 @@ impl CollectionSnapshotProbe {
                 };
                 let mut items = vec![symbol; width];
                 items.push(inner);
-                let outer = vm.heap.alloc(crate::heap::Object::Vector(items, false))?;
+                let outer = vm
+                    .heap
+                    .alloc(crate::heap::Object::Vector(items.into(), false))?;
                 ("syntax->datum", vec![outer])
             }
             _ => unreachable!(),

@@ -81,7 +81,7 @@ impl RecordTemporaryProbe {
                     true,
                 )?];
             }
-            let fields = vm.heap.alloc(Object::Vector(fields, true))?;
+            let fields = vm.heap.alloc(Object::Vector(fields.into(), true))?;
             (
                 "make-record-type-descriptor",
                 vec![

@@ -134,7 +134,7 @@ fn search_resumes_without_recharging_an_outer_slot_or_symbol_header() {
     let mut vm = Vm::default();
     let mut input = || {
         let names = vec![Value::Symbol("x".repeat(4097).as_str().into())];
-        let universe = vm.heap.alloc(Object::Vector(names, false)).unwrap();
+        let universe = vm.heap.alloc(Object::Vector(names.into(), false)).unwrap();
         vm.heap
             .alloc(Object::Enumeration {
                 universe,
