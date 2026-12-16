@@ -1,0 +1,305 @@
+{
+  "files": {
+    "crates/scheme/src/async_io.rs": "ec960864cfbf01b4fac321c1c39fe6b176ceb5d1a33af04d5b7ab3af20624069",
+    "crates/scheme/src/cancellation.rs": "4e3d494bcdadfa0e884e67bf67fd46aa08a49c9695d580de58c1db4c7d5f225c",
+    "crates/scheme/src/code_gc.rs": "4a7f8175ffabe6d837603f8a6643e465638ee1c6eab064ea2272944954847f27",
+    "crates/scheme/src/compilation_inspector.rs": "18359f065af71dac23bdba0b754305ed87aac40d7c1797bccbb608391069a347",
+    "crates/scheme/src/compiler/capture_copy_work.rs": "4360b9e5d477d6851f057c6d1d3e5b472d54de6312ca116c6be6781e7ec67d8d",
+    "crates/scheme/src/files.rs": "d4024ff9dd1677f466d019b89b395423822cea68c40ee70bbacccabfed98960b",
+    "crates/scheme/src/gc_work.rs": "5e7ee62847cd9b606c0706e66a5c11149a6c2f6c44ec9b72247be98deb0c67e1",
+    "crates/scheme/src/records.rs": "561f100dad998c4f98235811d97bb93d2c6dbd6a093a1f409d6998bc5c420437",
+    "crates/scheme/src/records/uid.rs": "86f328a7f1b88a0c2086c9aeccb86c0541e4133f7d34d17af1a9c04545d9e692",
+    "crates/scheme/src/references.rs": "af07358bfce273c7ad88457aa4a700ae642bf49495f8694b920b2ad515147351",
+    "crates/scheme/src/values.rs": "802e15d1444e6fdbf2f027777450bfe82a89ae14f201639f2b05da296e1e20d4",
+    "crates/scheme/src/vm/collection.rs": "d7a215f7c28058b2a16caa8253a9f0df115e5093419911a4f8167a2e708e03f3"
+  },
+  "decisions": [
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/async_io.rs",
+      "line": 293,
+      "callee": "std::boxed::Box::<RequiresAsyncDispatch>::new",
+      "reason": "零大小错误标记"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/cancellation.rs",
+      "line": 53,
+      "callee": "std::sync::Arc::<std::sync::atomic::AtomicBool>::new",
+      "reason": "兼容令牌接口"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/cancellation.rs",
+      "line": 57,
+      "callee": "triomphe::Arc::<CancellationState>::new",
+      "reason": "兼容令牌接口"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/cancellation.rs",
+      "line": 144,
+      "callee": "std::sync::Arc::<std::sync::atomic::AtomicBool>::new",
+      "reason": "兼容令牌接口"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compilation_inspector.rs",
+      "line": 214,
+      "callee": "std::boxed::Box::<OutputCancelled>::new",
+      "reason": "零大小错误标记"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compilation_inspector.rs",
+      "line": 215,
+      "callee": "std::boxed::Box::<OutputAllocationFailure>::new",
+      "reason": "零大小错误标记"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compilation_inspector.rs",
+      "line": 221,
+      "callee": "std::boxed::Box::<OutputAllocationFailure>::new",
+      "reason": "零大小错误标记"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 329,
+      "callee": "copy_work::reserve::<compiler::Compiler<'_>>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 335,
+      "callee": "copy_work::reserve::<vm::Vm>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 345,
+      "callee": "copy_work::reserve::<vm::Vm>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 348,
+      "callee": "copy_work::reserve::<vm::Vm>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 359,
+      "callee": "copy_work::reserve::<compiler::Compiler<'_>>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/files.rs",
+      "line": 263,
+      "callee": "FileSlot::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/files.rs",
+      "line": 383,
+      "callee": "FileSlot::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/gc_work.rs",
+      "line": 195,
+      "callee": "gc_work::Worklist::<T>::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/gc_work.rs",
+      "line": 208,
+      "callee": "gc_work::Worklist::<T>::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/records.rs",
+      "line": 255,
+      "callee": "uid::Registry::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/references.rs",
+      "line": 108,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/values.rs",
+      "line": 165,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/values.rs",
+      "line": 229,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/values.rs",
+      "line": 309,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "std",
+      "file": "crates/scheme/src/vm/collection.rs",
+      "line": 172,
+      "callee": "FreeCodeSlots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/cancellation.rs",
+      "line": 53,
+      "callee": "alloc::sync::Arc::<AtomicBool>::new",
+      "reason": "兼容令牌接口"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/cancellation.rs",
+      "line": 57,
+      "callee": "triomphe::Arc::<CancellationState>::new",
+      "reason": "兼容令牌接口"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/cancellation.rs",
+      "line": 144,
+      "callee": "alloc::sync::Arc::<AtomicBool>::new",
+      "reason": "兼容令牌接口"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compilation_inspector.rs",
+      "line": 214,
+      "callee": "alloc::boxed::Box::<OutputCancelled>::new",
+      "reason": "零大小错误标记"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compilation_inspector.rs",
+      "line": 215,
+      "callee": "alloc::boxed::Box::<OutputAllocationFailure>::new",
+      "reason": "零大小错误标记"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compilation_inspector.rs",
+      "line": 221,
+      "callee": "alloc::boxed::Box::<OutputAllocationFailure>::new",
+      "reason": "零大小错误标记"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 329,
+      "callee": "copy_work::reserve::<compiler::Compiler<'_>>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 335,
+      "callee": "copy_work::reserve::<vm::Vm>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 345,
+      "callee": "copy_work::reserve::<vm::Vm>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 348,
+      "callee": "copy_work::reserve::<vm::Vm>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/compiler/capture_copy_work.rs",
+      "line": 359,
+      "callee": "copy_work::reserve::<compiler::Compiler<'_>>",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/gc_work.rs",
+      "line": 195,
+      "callee": "gc_work::Worklist::<T>::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/gc_work.rs",
+      "line": 208,
+      "callee": "gc_work::Worklist::<T>::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/records.rs",
+      "line": 255,
+      "callee": "uid::Registry::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/references.rs",
+      "line": 108,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/values.rs",
+      "line": 165,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/values.rs",
+      "line": 229,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/values.rs",
+      "line": 309,
+      "callee": "values::Roots::reserve",
+      "reason": "已审查的可失败预留"
+    },
+    {
+      "profile": "nostd",
+      "file": "crates/scheme/src/vm/collection.rs",
+      "line": 172,
+      "callee": "FreeCodeSlots::reserve",
+      "reason": "已审查的可失败预留"
+    }
+  ]
+}
