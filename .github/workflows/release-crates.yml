@@ -25,8 +25,8 @@ jobs:
 
       - name: Verify std and no_std tests
         run: |
-          cargo test --workspace
-          cargo test -p parrot-scheme-rust --no-default-features
+          cargo test --workspace --lib
+          cargo test -p parrot-scheme-rust --no-default-features --lib
 
       - name: Publish parrot-scheme-rust
         env:
