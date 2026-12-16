@@ -18,6 +18,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -28,25 +29,63 @@ jobs:
           cargo test --workspace --lib
           cargo test -p parrot-scheme-rust --no-default-features --lib
 
-      - name: Publish parrot-scheme-rust
+      - name: Publish parrot-scheme-rust crates (idempotent + 429 auto-retry)
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            cargo publish -p parrot-scheme-rust --dry-run
-          else
-            cargo publish -p parrot-scheme-rust
-            sleep 30
-          fi
+          python3 - "${{ inputs.dry_run }}" <<'PY'
+          import email.utils, re, subprocess, sys, time, urllib.error, urllib.request
 
-      - name: Publish parrot-scheme-host-metadata and parrot-scheme-rust-cli
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            cargo package -p parrot-scheme-host-metadata --no-verify --list
-            cargo package -p parrot-scheme-rust-cli --no-verify --list
-          else
-            cargo publish -p parrot-scheme-host-metadata
-            cargo publish -p parrot-scheme-rust-cli
-          fi
+          dry_run = sys.argv[1] == "true"
+          crates = [
+              ("parrot-scheme-rust", "0.3.0"),
+              ("parrot-scheme-host-metadata", "0.3.0"),
+              ("parrot-scheme-rust-cli", "0.3.0"),
+          ]
+
+          def is_published(name, version):
+              req = urllib.request.Request(
+                  f"https://crates.io/api/v1/crates/{name}/{version}",
+                  headers={"User-Agent": "parrot-forest-release"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as r:
+                      return r.status == 200
+              except urllib.error.HTTPError:
+                  return False
+
+          for name, version in crates:
+              if dry_run:
+                  print(f"[DRY-RUN] packaging {name}", flush=True)
+                  subprocess.run(["cargo", "package", "-p", name, "--no-verify", "--list"], check=True)
+                  continue
+              if is_published(name, version):
+                  print(f"[SKIP] {name} v{version} is already live on crates.io", flush=True)
+                  continue
+              while True:
+                  print(f"[PUBLISH] {name} v{version}", flush=True)
+                  res = subprocess.run(
+                      ["cargo", "publish", "-p", name],
+                      capture_output=True,
+                      text=True,
+                  )
+                  sys.stdout.write(res.stdout)
+                  sys.stderr.write(res.stderr)
+                  sys.stdout.flush()
+                  sys.stderr.flush()
+                  combined = res.stdout + "\n" + res.stderr
+                  if res.returncode == 0 or "already exists on crates.io" in combined:
+                      print(f"[OK] {name} v{version} published!", flush=True)
+                      time.sleep(30)
+                      break
+                  if "429 Too Many Requests" in combined:
+                      m = re.search(r"try again after ([A-Za-z0-9, :]+GMT)", combined)
+                      wait_secs = 620
+                      if m:
+                          target = email.utils.parsedate_to_datetime(m.group(1)).timestamp()
+                          wait_secs = max(30, int(target - time.time()) + 15)
+                      print(f"[RATE-LIMIT 429] Waiting {wait_secs}s before retrying {name}...", flush=True)
+                      time.sleep(wait_secs)
+                      continue
+                  sys.exit(res.returncode)
+          PY
