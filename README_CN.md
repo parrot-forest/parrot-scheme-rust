@@ -53,6 +53,14 @@
 
 - **Rust 1.85+**（Edition 2024）
 
+### 引入依赖（`crates.io`）
+
+```sh
+cargo add parrot-scheme-rust
+# 嵌入式 no_std + alloc 环境：
+cargo add parrot-scheme-rust --no-default-features
+```
+
 ### 运行 CLI 与内置示例
 
 ```sh

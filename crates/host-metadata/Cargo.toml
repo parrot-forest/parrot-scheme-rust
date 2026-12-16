@@ -4,12 +4,17 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "导出 Parrot Scheme 原生库的只读 JSON 签名文档"
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+description = "Read-only JSON host library metadata exporter for parrot-scheme-rust (no_std + alloc)"
+keywords = ["scheme", "r6rs", "metadata", "no-std"]
+categories = ["compilers", "embedded", "no-std"]
 
 [features]
 default = ["std"]
 std = ["parrot-scheme-rust/std", "serde_json/std"]
 
 [dependencies]
-parrot-scheme-rust = { path = "../scheme", default-features = false }
+parrot-scheme-rust = { version = "0.3.0", path = "../scheme", default-features = false }
 serde_json = { version = "1.0.145", default-features = false, features = ["alloc"] }

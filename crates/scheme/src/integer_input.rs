@@ -1,3 +1,4 @@
+use crate::num_bigint_ext::BigUintExt;
 use crate::{Error, Result};
 use core::task::Poll;
 

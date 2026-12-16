@@ -1,4 +1,5 @@
 //! Fallible magnitude operations used for angle reduction and projection.
+use crate::num_bigint_ext::BigUintExt;
 use crate::{Cancellation, Error, Result};
 use alloc::collections::TryReserveError;
 use alloc::vec::Vec;

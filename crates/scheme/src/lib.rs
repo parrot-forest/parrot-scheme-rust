@@ -69,6 +69,7 @@ mod native;
 #[cfg(test)]
 mod native_domain_tests;
 mod native_work;
+mod num_bigint_ext;
 mod number;
 #[cfg(test)]
 mod number_resource_tests;

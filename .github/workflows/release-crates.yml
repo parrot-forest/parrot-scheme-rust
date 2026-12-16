@@ -1,0 +1,52 @@
+name: Publish Crates to crates.io
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run cargo publish --dry-run only'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify std and no_std tests
+        run: |
+          cargo test --workspace
+          cargo test -p parrot-scheme-rust --no-default-features
+
+      - name: Publish parrot-scheme-rust
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            cargo publish -p parrot-scheme-rust --dry-run
+          else
+            cargo publish -p parrot-scheme-rust
+            sleep 30
+          fi
+
+      - name: Publish parrot-scheme-host-metadata and parrot-scheme-rust-cli
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            cargo package -p parrot-scheme-host-metadata --no-verify --list
+            cargo package -p parrot-scheme-rust-cli --no-verify --list
+          else
+            cargo publish -p parrot-scheme-host-metadata
+            cargo publish -p parrot-scheme-rust-cli
+          fi

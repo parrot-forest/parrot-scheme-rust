@@ -1,5 +1,6 @@
 use crate::checked_magnitude::{allocation, sum};
 use crate::half_pi::{Precision, checked_bits, shift};
+use crate::num_bigint_ext::BigUintExt;
 use crate::{Cancellation, Error, ErrorKind, Number, Result, resources::ResourceBudget};
 use num_bigint::{BigInt, Sign};
 use num_rational::BigRational;

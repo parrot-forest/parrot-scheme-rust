@@ -1,3 +1,4 @@
+use crate::num_bigint_ext::{BigUintExt, MagnitudeDivision, MagnitudeGcd};
 use crate::{Cancellation, ErrorKind, Number, ResourceLimits, Vm, resources::ResourceBudget};
 use alloc::string::String;
 
@@ -322,7 +323,7 @@ fn fallible_division_reconstructs_dividend_at_word_boundaries() {
 #[test]
 fn magnitude_slices_reconstruct_word_and_multiword_quotients() {
     use core::task::Poll;
-    use num_bigint::{BigUint, MagnitudeDivision, MagnitudeGcd};
+    use num_bigint::BigUint;
     use num_traits::{One, Zero};
 
     let q = (BigUint::one() << 33001usize) + 7u32;

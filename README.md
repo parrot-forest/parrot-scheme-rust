@@ -53,6 +53,14 @@
 
 - **Rust 1.85+** (Edition 2024)
 
+### Add Dependency (`crates.io`)
+
+```sh
+cargo add parrot-scheme-rust
+# Or for no_std + alloc embedded targets:
+cargo add parrot-scheme-rust --no-default-features
+```
+
 ### Run CLI & Built-in Examples
 
 ```sh

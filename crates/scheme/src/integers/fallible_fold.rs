@@ -1,4 +1,5 @@
 //! Infinite two's-complement folds with a single fallible POD buffer.
+use crate::num_bigint_ext::BigUintExt;
 use crate::{Error, Result, Vm};
 use alloc::vec::Vec;
 use num_bigint::{BigInt, BigUint, Sign};

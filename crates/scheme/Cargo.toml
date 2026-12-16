@@ -4,7 +4,12 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "可嵌入、可分片调度的 Scheme 字节码虚拟机"
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+description = "Embeddable, slice-scheduled R6RS Scheme bytecode VM supporting no_std + alloc"
+keywords = ["scheme", "r6rs", "lisp", "vm", "no-std"]
+categories = ["compilers", "embedded", "no-std"]
 
 [features]
 default = ["std"]

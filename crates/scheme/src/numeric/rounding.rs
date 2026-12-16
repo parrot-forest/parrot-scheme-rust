@@ -3,7 +3,8 @@ use crate::primitives::Action;
 use crate::{Error, Number, Result, Vm};
 use core::cmp::Ordering;
 use core::task::Poll;
-use num_bigint::{BigInt, BigUint, MagnitudeDivision, Sign};
+use crate::num_bigint_ext::{BigUintExt, MagnitudeDivision};
+use num_bigint::{BigInt, BigUint, Sign};
 use num_rational::BigRational;
 use num_traits::Zero;
 

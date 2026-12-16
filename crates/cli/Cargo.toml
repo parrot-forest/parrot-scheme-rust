@@ -4,6 +4,12 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+description = "Command-line runner, REPL, and diagnostic probe for parrot-scheme-rust"
+keywords = ["scheme", "r6rs", "lisp", "cli", "repl"]
+categories = ["command-line-utilities", "compilers"]
 
 [[bin]]
 name = "parrot-scheme-rust"
@@ -14,7 +20,7 @@ name = "scheme-probe"
 path = "src/probe.rs"
 
 [dependencies]
-parrot-scheme-rust = { path = "../scheme" }
+parrot-scheme-rust = { version = "0.3.0", path = "../scheme" }
 serde = "=1.0.228"
 serde_json = { version = "=1.0.145", features = ["arbitrary_precision", "raw_value", "unbounded_depth"] }
 

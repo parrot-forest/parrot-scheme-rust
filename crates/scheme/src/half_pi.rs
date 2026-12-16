@@ -4,7 +4,8 @@ use crate::checked_magnitude::{allocation, sliced_product, sum};
 use crate::{Cancellation, Error, ErrorKind, Result, resources::ResourceBudget};
 use alloc::vec::Vec;
 use core::task::Poll;
-use num_bigint::{BigUint, MagnitudeDivision};
+use crate::num_bigint_ext::{BigUintExt, MagnitudeDivision};
+use num_bigint::BigUint;
 
 pub(super) struct Precision<'a> {
     pub budget: Option<&'a ResourceBudget>,

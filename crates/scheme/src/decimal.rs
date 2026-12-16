@@ -1,7 +1,8 @@
 use alloc::string::String;
 #[cfg(test)]
 use alloc::{format, string::ToString};
-use num_bigint::{BigInt, BigUint, MagnitudeDivision, Sign};
+use crate::num_bigint_ext::{BigUintExt, MagnitudeDivision};
+use num_bigint::{BigInt, BigUint, Sign};
 use num_rational::BigRational;
 use num_traits::ToPrimitive;
 use num_traits::Zero;

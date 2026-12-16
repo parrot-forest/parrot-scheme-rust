@@ -7,6 +7,8 @@ version = "0.3.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/parrot-forest/parrot-scheme-rust"
+homepage = "https://github.com/parrot-forest/parrot-scheme-rust"
 
 [workspace.dependencies]
 num-bigint = { version = "=0.4.8", default-features = false }
@@ -17,9 +19,6 @@ num-traits = { version = "=0.2.19", default-features = false }
 [profile.release]
 lto = "thin"
 codegen-units = 1
-
-[patch.crates-io]
-num-bigint = { path = "third_party/num-bigint-0.4.8" }
 
 [profile.embedded]
 inherits = "release"

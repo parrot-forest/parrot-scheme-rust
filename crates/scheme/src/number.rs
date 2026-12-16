@@ -2,7 +2,8 @@ use crate::{Error, ErrorKind, Result};
 use alloc::{borrow::Cow, boxed::Box, string::String};
 use core::cmp::Ordering;
 use core::task::Poll;
-use num_bigint::{BigInt, BigUint, MagnitudeDivision, MagnitudeGcd, Sign};
+use crate::num_bigint_ext::{BigUintExt, MagnitudeDivision, MagnitudeGcd};
+use num_bigint::{BigInt, BigUint, Sign};
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
