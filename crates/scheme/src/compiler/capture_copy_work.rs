@@ -241,12 +241,12 @@ fn reserve(c: &impl CopySource, root: CopyWork<'_>) -> Result<()> {
                 add(&mut pending, CopyWork::Datum(&rule.template))?;
             }
             CopyWork::Transformer(transformer) => {
-                for (name, value) in &transformer.definitions {
+                for (name, value) in transformer.definitions.iter() {
                     charge(c, 96, 1)?;
                     text(c, name)?;
                     binding(c, value)?;
                 }
-                for (name, reference) in &transformer.definition_references {
+                for (name, reference) in transformer.definition_references.iter() {
                     charge(c, 96, 1)?;
                     text(c, name)?;
                     definition(c, reference)?;

@@ -1,4 +1,4 @@
-"""在隔离副本中逐笔拒绝 syntax-case 名字存储申请。"""
+"""在隔离副本中逐笔拒绝 syntax-case 与 syntax-rules 名字存储申请。"""
 import argparse
 import hashlib
 import json
@@ -43,10 +43,25 @@ def instrument(tree):
     src = tree / "crates/scheme/src"
     with (src / "lib.rs").open("a") as lib:
         lib.write(MARKERS)
+    rules = src / "compiler/syntax_rules.rs"
+    for site, expr in enumerate([
+        "captures.insert_owned(name, Capture::One(input))",
+        "repeated.insert_owned(name, Vec::new())",
+        "captures.insert_owned(name, Capture::Many(items))",
+    ], 10):
+        edit_once(rules, expr + "?", f"crate::page_probe::at({site}, || {expr})?")
+    edit_once(rules, "crate::syntax::identifier_text(name)?",
+              "crate::page_probe::at(13, || crate::syntax::identifier_text(name))?", 7)
     edit_once(src / "name_table.rs", "self.try_set_with_hint(key, binding, 0, diagnostic)",
               """let site = match diagnostic {
                 "Cannot allocate syntax-case pattern dimensions" => 1,
                 "Cannot allocate syntax-case literal table" => 2,
+                "Cannot allocate syntax-rules pattern dimensions" => 4,
+                "Cannot allocate syntax-rules literal table" => 5,
+                "Cannot allocate syntax-rules definition" => 6,
+                "Cannot allocate syntax-rules definition reference" => 7,
+                "Cannot allocate syntax-rules introduction context" => 8,
+                "Cannot allocate syntax-rules introduction" => 9,
                 _ => 0,
               };
               crate::page_probe::at(site, || self.try_set_with_hint(key, binding, 0, diagnostic))""")
@@ -89,7 +104,9 @@ def exercise(tree, work, default):
         if not match or match[1] in rows or int(match[2]) < 1 or int(match[3]) != 2 * int(match[2]):
             raise ValueError(line)
         rows[match[1]] = int(match[3])
-    if set(rows) != {"dimensions", "literals", "keys"}:
+    if set(rows) != {"dimensions", "literals", "keys", "rule_dimensions", "rule_literals",
+                     "definitions", "references", "contexts", "introduced", "single_capture",
+                     "repeated_table", "many_capture", "rule_keys"}:
         raise ValueError("缺少入口")
     print(work.name, rows, flush=True)
     return dict(refusals=rows, binary=digest(exe), probe=digest(probe),

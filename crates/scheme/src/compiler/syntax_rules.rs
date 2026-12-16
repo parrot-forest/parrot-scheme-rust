@@ -1,6 +1,8 @@
+use super::OrderedBindings;
 use super::{Compiler, Datum, DefinitionReference, Identifier, IdentifierBinding};
+use crate::name_table::NameTable;
 use crate::{Error, ErrorKind, Result};
-use alloc::{boxed::Box, collections::BTreeMap, string::String, vec::Vec};
+use alloc::{boxed::Box, string::String, vec::Vec};
 
 #[path = "capture_copy_work.rs"]
 pub(super) mod copy_work;
@@ -50,25 +52,25 @@ enum Capture<'a> {
     Many(Vec<Capture<'a>>),
 }
 
-type Captures<'a> = BTreeMap<&'a str, Capture<'a>>;
+type Captures<'a> = OrderedBindings<&'a str, Capture<'a>>;
 struct TemplateState<'a> {
     rule: &'a Rule,
     captures: &'a Captures<'a>,
     path: Vec<usize>,
-    introduced: BTreeMap<String, String>,
+    introduced: NameTable<String>,
 }
 #[derive(Debug)]
 struct Rule {
     pattern: Pattern,
     template: Datum,
-    dimensions: BTreeMap<String, usize>,
+    dimensions: NameTable<usize>,
 }
 impl Rule {
     fn with_template(
         c: &Compiler<'_>,
         pattern: Pattern,
         template: &Datum,
-        dimensions: BTreeMap<String, usize>,
+        dimensions: NameTable<usize>,
     ) -> Result<Self> {
         copy_work::datum(c, template)?;
         Ok(Self {
@@ -85,8 +87,8 @@ pub(crate) struct Transformer {
     getter: Option<Rule>,
     setter: Option<Rule>,
     enumeration: Option<(Vec<String>, Option<String>)>,
-    definitions: BTreeMap<String, IdentifierBinding>,
-    definition_references: BTreeMap<String, DefinitionReference>,
+    definitions: NameTable<IdentifierBinding>,
+    definition_references: NameTable<DefinitionReference>,
     definition_context: triomphe::Arc<crate::syntax::Context>,
     ellipsis: Vec<String>,
     procedure: Option<(String, bool)>,
@@ -167,8 +169,8 @@ impl Compiler<'_> {
 fn pattern(
     c: &mut Compiler<'_>,
     datum: &Datum,
-    literals: &BTreeMap<String, Datum>,
-    dimensions: &mut BTreeMap<String, usize>,
+    literals: &NameTable<Datum>,
+    dimensions: &mut NameTable<usize>,
     depth: usize,
     nesting: usize,
     head: bool,
@@ -198,8 +200,12 @@ fn pattern(
         }
         copy_work::entry(c, name)?;
         copy_work::text(c, name)?;
-        dimensions.insert(name.into(), depth);
-        return Ok(Pattern::Variable(name.into()));
+        dimensions.try_set(
+            crate::syntax::identifier_text(name)?,
+            depth,
+            "Cannot allocate syntax-rules pattern dimensions",
+        )?;
+        return Ok(Pattern::Variable(crate::syntax::identifier_text(name)?));
     }
     match datum {
         Datum::List(xs, tail, _) => {
@@ -235,8 +241,8 @@ fn pattern(
 fn pattern_sequence(
     c: &mut Compiler<'_>,
     xs: &[Datum],
-    literals: &BTreeMap<String, Datum>,
-    dimensions: &mut BTreeMap<String, usize>,
+    literals: &NameTable<Datum>,
+    dimensions: &mut NameTable<usize>,
     depth: usize,
     nesting: usize,
     root: bool,
@@ -305,7 +311,7 @@ fn matches<'a>(
         Pattern::Any => Ok(true),
         Pattern::Variable(name) => {
             copy_work::entry(c, name)?;
-            captures.insert(name, Capture::One(input));
+            captures.insert_owned(name, Capture::One(input))?;
             Ok(true)
         }
         Pattern::Literal(binding) => {
@@ -384,38 +390,40 @@ fn sequence_match<'a>(
     };
     let mut names = Vec::new();
     variables(c, first, &mut names)?;
-    let mut repeated = BTreeMap::new();
+    let mut repeated = OrderedBindings::default();
     for &name in &names {
         copy_work::entry(c, name)?;
-        repeated.insert(name, Vec::new());
+        repeated.insert_owned(name, Vec::new())?;
     }
     for datum in &xs[..count] {
-        let mut item = Captures::new();
+        let mut item = Captures::default();
         if !matches(c, first, datum, &mut item)? {
             return Ok(false);
         }
-        for &name in &names {
-            let items = repeated.get_mut(name).unwrap();
+        if item.len() != repeated.len() {
+            return Err(syntax("Missing repetition capture"));
+        }
+        while let Some((name, capture)) = item.pop_first() {
+            let items = repeated
+                .get_mut(name)
+                .ok_or_else(|| syntax("Missing repetition capture"))?;
             copy_work::reserve_slots(c, items, 1)?;
-            items.push(
-                item.remove(name)
-                    .ok_or_else(|| syntax("Missing repetition capture"))?,
-            );
+            items.push(capture);
         }
     }
     if !sequence_match(c, suffix, tail, &xs[count..], rest, captures)? {
         return Ok(false);
     }
-    for (name, items) in repeated {
+    while let Some((name, items)) = repeated.pop_first() {
         copy_work::entry(c, name)?;
-        captures.insert(name, Capture::Many(items));
+        captures.insert_owned(name, Capture::Many(items))?;
     }
     Ok(true)
 }
 fn collect_identifiers(
     c: &Compiler<'_>,
     d: &Datum,
-    definitions: &mut BTreeMap<String, IdentifierBinding>,
+    definitions: &mut NameTable<IdentifierBinding>,
     ellipsis: &mut Vec<String>,
 ) -> Result<()> {
     copy_work::charge(c, 0, 1)?;
@@ -423,10 +431,11 @@ fn collect_identifiers(
         copy_work::charge(c, 0, name.len() as u64)?;
         if !definitions.contains_key(name) {
             copy_work::entry(c, name)?;
-            definitions.insert(
+            definitions.try_set(
                 crate::syntax::identifier_text(name)?,
                 c.owned_syntax_binding(d)?,
-            );
+                "Cannot allocate syntax-rules definition",
+            )?;
         }
         if c.keyword_ref(d) == Some("...") {
             let mut seen = false;
@@ -473,11 +482,11 @@ fn collect_identifiers(
 fn template_references(
     c: &Compiler<'_>,
     forms: &[Datum],
-) -> Result<BTreeMap<String, DefinitionReference>> {
+) -> Result<NameTable<DefinitionReference>> {
     fn visit(
         c: &Compiler<'_>,
         datum: &Datum,
-        out: &mut BTreeMap<String, DefinitionReference>,
+        out: &mut NameTable<DefinitionReference>,
     ) -> Result<()> {
         copy_work::charge(c, 0, 1)?;
         if let Some(key) = datum.as_symbol() {
@@ -485,7 +494,11 @@ fn template_references(
             if !out.contains_key(key) {
                 if let Some(reference) = c.definition_reference(datum)? {
                     copy_work::entry(c, key)?;
-                    out.insert(crate::syntax::identifier_text(key)?, reference);
+                    out.try_set(
+                        crate::syntax::identifier_text(key)?,
+                        reference,
+                        "Cannot allocate syntax-rules definition reference",
+                    )?;
                 }
             }
         }
@@ -507,7 +520,7 @@ fn template_references(
         }
         Ok(())
     }
-    let mut out = BTreeMap::new();
+    let mut out = NameTable::new();
     for form in forms {
         visit(c, form, &mut out)?;
     }
@@ -581,7 +594,7 @@ impl Transformer {
         if xs.len() < 2 {
             return Err(syntax("syntax-rules requires literal list"));
         }
-        let mut literals = BTreeMap::new();
+        let mut literals = NameTable::new();
         for literal in xs[1].proper()? {
             let name = literal
                 .as_symbol()
@@ -594,10 +607,14 @@ impl Transformer {
             if let Datum::Identifier(id) = &mut captured {
                 id.key = c.fresh_syntax_key()?;
             }
-            literals.insert(name.into(), captured);
+            literals.try_set(
+                crate::syntax::identifier_text(name)?,
+                captured,
+                "Cannot allocate syntax-rules literal table",
+            )?;
         }
         let mut rules = Vec::new();
-        let mut definitions = BTreeMap::new();
+        let mut definitions = NameTable::new();
         let mut ellipsis = Vec::new();
         for rule in &xs[2..] {
             let parts = rule.proper()?;
@@ -610,7 +627,7 @@ impl Transformer {
             if elements.first().and_then(Datum::as_symbol).is_none() {
                 return Err(syntax("Pattern head must be identifier"));
             }
-            let mut dimensions = BTreeMap::new();
+            let mut dimensions = NameTable::new();
             let pattern = pattern(c, &parts[0], &literals, &mut dimensions, 0, 0, true)?;
             collect_identifiers(c, &parts[1], &mut definitions, &mut ellipsis)?;
             copy_work::reserve_slots(c, &mut rules, 1)?;
@@ -634,7 +651,7 @@ impl Transformer {
         transformer.into_shared()
     }
     fn identifier(c: &mut Compiler<'_>, source: &Datum, xs: &[Datum]) -> Result<Self> {
-        let mut getter_dimensions = BTreeMap::new();
+        let mut getter_dimensions = NameTable::new();
         let mut getter_pattern = Pattern::Any;
         let (template, setter) = match xs.len() {
             2 => (&xs[1], None),
@@ -651,11 +668,11 @@ impl Transformer {
                 {
                     return Err(super::error("Invalid identifier-syntax assignment pattern"));
                 }
-                let mut dimensions = BTreeMap::new();
+                let mut dimensions = NameTable::new();
                 getter_pattern = pattern(
                     c,
                     &get[0],
-                    &BTreeMap::new(),
+                    &NameTable::new(),
                     &mut getter_dimensions,
                     0,
                     0,
@@ -664,7 +681,7 @@ impl Transformer {
                 let target = pattern(
                     c,
                     &assignment[1],
-                    &BTreeMap::new(),
+                    &NameTable::new(),
                     &mut dimensions,
                     0,
                     0,
@@ -673,7 +690,7 @@ impl Transformer {
                 let value = pattern(
                     c,
                     &assignment[2],
-                    &BTreeMap::new(),
+                    &NameTable::new(),
                     &mut dimensions,
                     0,
                     0,
@@ -693,7 +710,7 @@ impl Transformer {
             }
         };
         let getter = Rule::with_template(c, getter_pattern, template, getter_dimensions)?;
-        let mut definitions = BTreeMap::new();
+        let mut definitions = NameTable::new();
         let mut ellipsis = Vec::new();
         collect_identifiers(c, template, &mut definitions, &mut ellipsis)?;
         if let Some(set) = &setter {
@@ -724,7 +741,7 @@ impl Transformer {
         &self,
         c: &mut Compiler<'_>,
         d: &Datum,
-        dimensions: &BTreeMap<String, usize>,
+        dimensions: &NameTable<usize>,
         depth: usize,
         escaped: bool,
         nesting: usize,
@@ -903,7 +920,7 @@ impl Transformer {
         Err(syntax("No syntax-rules pattern matched"))
     }
     fn apply(&self, c: &mut Compiler<'_>, rule: &Rule, datum: &Datum) -> Result<Option<Datum>> {
-        let mut captures = Captures::new();
+        let mut captures = Captures::default();
         if matches(c, &rule.pattern, datum, &mut captures)? {
             Ok(Some(self.render(
                 c,
@@ -914,7 +931,7 @@ impl Transformer {
                     rule,
                     captures: &captures,
                     path: Vec::new(),
-                    introduced: BTreeMap::new(),
+                    introduced: NameTable::new(),
                 },
             )?))
         } else {
@@ -933,8 +950,8 @@ impl Transformer {
             getter: None,
             setter: None,
             enumeration: Some((names, runtime)),
-            definitions: BTreeMap::new(),
-            definition_references: BTreeMap::new(),
+            definitions: NameTable::new(),
+            definition_references: NameTable::new(),
             definition_context: crate::syntax::share(crate::syntax::Context::default())?,
             ellipsis: Vec::new(),
             procedure: None,
@@ -946,7 +963,7 @@ impl Transformer {
         slot: String,
         variable: bool,
     ) -> Result<Self> {
-        let mut definitions = BTreeMap::new();
+        let mut definitions = NameTable::new();
         let mut ellipsis = Vec::new();
         collect_identifiers(c, source, &mut definitions, &mut ellipsis)?;
         Ok(Self {
@@ -1029,9 +1046,9 @@ impl Transformer {
                 copy_work::charge(c, 2 * 96 + 5 * GENERATED_KEY_BYTES, 5 * GENERATED_KEY_BYTES)?;
                 let key = c.fresh_syntax_key()?;
                 // 同次规则应用的所有引入项共享首个标识符的分组。
-                let group = match state.introduced.first_key_value() {
-                    Some((_, first)) => c.introductions[first].1.clone(),
-                    None => key.clone(),
+                let group = match state.introduced.iter().next() {
+                    Some((_, first)) => Compiler::copy_mark_text(&c.introductions[first].1)?,
+                    None => Compiler::copy_mark_text(&key)?,
                 };
                 c.introductions.insert_owned(
                     Compiler::copy_mark_text(&key)?,
@@ -1040,13 +1057,18 @@ impl Transformer {
                         Compiler::copy_mark_text(&group)?,
                     ),
                 )?;
-                c.introduction_contexts
-                    .entry(group)
-                    .or_insert_with(|| self.definition_context.clone());
-                state.introduced.insert(
+                if !c.introduction_contexts.contains_key(&group) {
+                    c.introduction_contexts.try_set(
+                        group,
+                        self.definition_context.clone(),
+                        "Cannot allocate syntax-rules introduction context",
+                    )?;
+                }
+                state.introduced.try_set(
                     crate::syntax::identifier_text(name)?,
                     crate::syntax::identifier_text(&key)?,
-                );
+                    "Cannot allocate syntax-rules introduction",
+                )?;
                 key
             };
             return Ok(Datum::Identifier(crate::syntax::syntax_box(Identifier {
@@ -1181,7 +1203,7 @@ impl Transformer {
         &self,
         c: &Compiler<'_>,
         d: &'a Datum,
-        dimensions: &BTreeMap<String, usize>,
+        dimensions: &NameTable<usize>,
         level: usize,
         escaped: bool,
         out: &mut Vec<(&'a str, core::ops::Range<usize>)>,
@@ -1239,12 +1261,21 @@ mod export_walk_tests {
             let mut transformer = Transformer::enumeration(Vec::new(), None).unwrap();
             transformer
                 .definitions
-                .insert("child".into(), IdentifierBinding::Macro((id + 1) % count));
+                .try_set(
+                    "child".into(),
+                    IdentifierBinding::Macro((id + 1) % count),
+                    "child",
+                )
+                .unwrap();
             if id == 0 || id + 1 == count {
-                transformer.definitions.insert(
-                    "local".into(),
-                    IdentifierBinding::Runtime(alloc::format!("local-{id}")),
-                );
+                transformer
+                    .definitions
+                    .try_set(
+                        "local".into(),
+                        IdentifierBinding::Runtime(alloc::format!("local-{id}")),
+                        "local",
+                    )
+                    .unwrap();
             }
             nodes.push(Some(transformer.into_shared().unwrap()));
         }

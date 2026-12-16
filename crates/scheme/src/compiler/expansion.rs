@@ -1459,7 +1459,12 @@ mod transformer_export_budget_tests {
             .insert_owned("bound".into(), (name.clone(), "group".into()))
             .unwrap();
         c.introduction_contexts
-            .insert("group".into(), triomphe::Arc::new(Context::default()));
+            .try_set(
+                "group".into(),
+                triomphe::Arc::new(Context::default()),
+                "context",
+            )
+            .unwrap();
         let d = output_identifier("bound", &name);
         assert!(matches!(c.syntax_context_for(&d), Err(e) if e.kind == ErrorKind::Resource));
         c.expansion.budget = None;
@@ -1479,7 +1484,12 @@ mod transformer_export_budget_tests {
             .insert_owned("k".into(), ("k".into(), "g".into()))
             .unwrap();
         c.introduction_contexts
-            .insert("g".into(), triomphe::Arc::new(Context::default()));
+            .try_set(
+                "g".into(),
+                triomphe::Arc::new(Context::default()),
+                "context",
+            )
+            .unwrap();
         let budget = || {
             ResourceBudget::new(ResourceLimits {
                 allocation_bytes: 65536,

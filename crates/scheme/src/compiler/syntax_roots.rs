@@ -393,7 +393,7 @@ impl OwnedRoots {
 mod tests {
     use super::*;
     use crate::syntax::{Context as SyntaxContext, Wrapped};
-    use alloc::{collections::BTreeMap, vec};
+    use alloc::vec;
 
     fn wrapped(datum: Datum) -> Box<Wrapped> {
         Box::new(Wrapped {
@@ -458,7 +458,7 @@ mod tests {
         let rule = |pattern, template| Rule {
             pattern,
             template,
-            dimensions: BTreeMap::new(),
+            dimensions: crate::name_table::NameTable::new(),
         };
         let derived = Transformer {
             source: None,
@@ -475,8 +475,8 @@ mod tests {
             getter: Some(rule(RulePattern::Any, leaf(10))),
             setter: Some(rule(RulePattern::Literal(leaf(11)), leaf(12))),
             enumeration: None,
-            definitions: BTreeMap::new(),
-            definition_references: BTreeMap::new(),
+            definitions: crate::name_table::NameTable::new(),
+            definition_references: crate::name_table::NameTable::new(),
             definition_context: Arc::new(SyntaxContext::default()),
             ellipsis: vec![],
             procedure: None,

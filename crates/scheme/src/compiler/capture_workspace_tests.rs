@@ -24,7 +24,7 @@ fn refused(datum: Datum, allocation: u64, work: u64) {
     let mut expansion = expansion(allocation, work);
     let mut compiler = compiler(&limits, &mut expansion);
     let pattern = Pattern::Variable("x".into());
-    let mut captures = Captures::new();
+    let mut captures = Captures::default();
     assert!(matches(&mut compiler, &pattern, &datum, &mut captures,).unwrap());
     let Capture::One(Input::Datum(input)) = captures["x"] else {
         panic!("missing capture")
@@ -34,13 +34,13 @@ fn refused(datum: Datum, allocation: u64, work: u64) {
     let rule = Rule {
         pattern: Pattern::Any,
         template: Datum::symbol("x"),
-        dimensions: BTreeMap::new(),
+        dimensions: NameTable::new(),
     };
     let mut state = TemplateState {
         rule: &rule,
         captures: &captures,
         path: Vec::new(),
-        introduced: BTreeMap::new(),
+        introduced: NameTable::new(),
     };
     let error = transformer
         .render(&mut compiler, &rule.template, false, 0, &mut state)
@@ -117,12 +117,14 @@ fn repetition_keeps_existing_captures_in_place_with_a_small_budget() {
     let limits = Limits::default();
     let mut expansion = expansion(4096, 1_000_000);
     let mut compiler = compiler(&limits, &mut expansion);
-    let mut captures = Captures::new();
+    let mut captures = Captures::default();
     let datum = Datum::Literal(crate::Datum::String("a".repeat(65536)), None);
-    captures.insert(
-        "retained",
-        Capture::Many(vec![Capture::One(Input::Datum(&datum)); 128]),
-    );
+    captures
+        .insert_owned(
+            "retained",
+            Capture::Many(vec![Capture::One(Input::Datum(&datum)); 128]),
+        )
+        .unwrap();
     let matched = sequence_match(
         &mut compiler,
         &[(Pattern::Any, true)],
@@ -152,7 +154,7 @@ fn constant_pattern_scan_and_conversion_check_work_before_copy() {
     let text = "a".repeat(65536);
     let pattern = Pattern::Constant(crate::Datum::String(text.clone()));
     let datum = Datum::Literal(crate::Datum::String(text), None);
-    let error = matches(&mut compiler, &pattern, &datum, &mut Captures::new()).unwrap_err();
+    let error = matches(&mut compiler, &pattern, &datum, &mut Captures::default()).unwrap_err();
     assert_eq!(error.kind, ErrorKind::Resource);
 }
 
@@ -167,7 +169,7 @@ fn ordinary_variable_capture_preserves_value_and_source() {
         Some(crate::SourceSpan::synthetic("input", 0, 4, 1, 1)),
     );
     let pattern = Pattern::Variable("x".into());
-    let mut captures = Captures::new();
+    let mut captures = Captures::default();
     assert!(matches(&mut compiler, &pattern, &datum, &mut captures).unwrap());
     let Capture::One(Input::Datum(copy)) = &captures["x"] else {
         panic!("missing capture")
@@ -177,7 +179,7 @@ fn ordinary_variable_capture_preserves_value_and_source() {
     let Pattern::Variable(name) = &pattern else {
         unreachable!()
     };
-    let (key, _) = captures.get_key_value("x").unwrap();
+    let (key, _) = captures.entry_at(0).unwrap();
     assert!(core::ptr::eq(*key, name.as_str()));
 }
 
@@ -188,7 +190,7 @@ fn cancelled_capture_does_not_mutate_map_or_spend_allocation() {
     expansion.cancellation.cancel();
     let mut compiler = compiler(&limits, &mut expansion);
     let pattern = Pattern::Variable("x".into());
-    let mut captures = Captures::new();
+    let mut captures = Captures::default();
     let error = matches(
         &mut compiler,
         &pattern,
@@ -222,7 +224,7 @@ fn empty_repetition_still_charges_pattern_variable_scan() {
         None,
         &[],
         None,
-        &mut Captures::new(),
+        &mut Captures::default(),
     );
     assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
 }
@@ -234,7 +236,7 @@ fn repeated_template_variable_list_respects_storage_limit() {
     let mut c = compiler(&limits, &mut owner);
     let mut transformer = Transformer::enumeration(Vec::new(), None).unwrap();
     transformer.ellipsis.push("...".into());
-    let dims = BTreeMap::from([("x".into(), 1)]);
+    let dims = NameTable::from([("x".into(), 1)]);
     let element = Datum::Vector(vec![Datum::symbol("x"); 64], None);
     let template = Datum::List(vec![element, Datum::symbol("...")], None, None);
     assert_eq!(
@@ -255,13 +257,13 @@ fn nested_empty_vectors_charge_template_output_slots() {
     let rule = Rule {
         pattern: Pattern::Any,
         template: Datum::Vector(vec![], None),
-        dimensions: BTreeMap::new(),
+        dimensions: NameTable::new(),
     };
     let mut state = TemplateState {
         rule: &rule,
-        captures: &Captures::new(),
+        captures: &Captures::default(),
         path: Vec::new(),
-        introduced: BTreeMap::new(),
+        introduced: NameTable::new(),
     };
     let template = Datum::Vector(vec![Datum::Vector(vec![], None); 64], None);
     assert_eq!(
@@ -275,13 +277,16 @@ fn nested_empty_vectors_charge_template_output_slots() {
 
 fn rendering_fixture(template: Datum, binding: IdentifierBinding) -> (Transformer, Rule) {
     let mut transformer = Transformer::enumeration(Vec::new(), None).unwrap();
-    transformer.definitions.insert("k".into(), binding);
+    transformer
+        .definitions
+        .try_set("k".into(), binding, "binding")
+        .unwrap();
     (
         transformer,
         Rule {
             pattern: Pattern::Any,
             template,
-            dimensions: BTreeMap::new(),
+            dimensions: NameTable::new(),
         },
     )
 }
@@ -309,11 +314,14 @@ fn collected_identifier_retains_one_charged_binding_for_repeated_key() {
     id.binding = IdentifierBinding::Runtime("b".repeat(32768));
     let mut items = vec![Datum::symbol("k"); 257];
     items[0] = first;
-    let mut defs = BTreeMap::new();
+    let mut defs = NameTable::new();
     let mut dots = Vec::new();
     collect_identifiers(&c, &Datum::Vector(items, None), &mut defs, &mut dots).unwrap();
     assert_eq!(defs.len(), 1);
-    assert_eq!(defs["k"], IdentifierBinding::Runtime("b".repeat(32768)));
+    assert_eq!(
+        *defs.get("k").unwrap(),
+        IdentifierBinding::Runtime("b".repeat(32768))
+    );
     let usage = c.expansion.budget.as_ref().unwrap().usage();
     assert!(
         usage.allocation_bytes >= 32768 && usage.allocation_bytes < 65536,
@@ -332,7 +340,7 @@ fn collected_identifier_visits_nonidentifiers_and_dotted_tails() {
         Some(Box::new(Datum::symbol("tail"))),
         None,
     );
-    let mut defs = BTreeMap::new();
+    let mut defs = NameTable::new();
     collect_identifiers(&c, &tree, &mut defs, &mut Vec::new()).unwrap();
     assert!(defs.contains_key("tail"));
     assert!(c.expansion.budget.as_ref().unwrap().usage().work_units >= 1026);
@@ -348,7 +356,7 @@ fn collected_identifier_refuses_long_name_before_retaining_it() {
         unreachable!()
     };
     id.binding = IdentifierBinding::Runtime("b".repeat(32768));
-    let mut defs = BTreeMap::new();
+    let mut defs = NameTable::new();
     let err = collect_identifiers(&c, &datum, &mut defs, &mut Vec::new()).unwrap_err();
     assert_eq!(err.kind, ErrorKind::Resource);
     assert!(defs.is_empty());
@@ -365,7 +373,7 @@ fn collected_identifier_keeps_first_binding_and_later_ellipsis_binding() {
         unreachable!()
     };
     id.binding = IdentifierBinding::Syntax("...".into());
-    let mut defs = BTreeMap::new();
+    let mut defs = NameTable::new();
     let mut dots = Vec::new();
     collect_identifiers(
         &c,
@@ -374,7 +382,7 @@ fn collected_identifier_keeps_first_binding_and_later_ellipsis_binding() {
         &mut dots,
     )
     .unwrap();
-    assert_eq!(defs["k"], IdentifierBinding::Macro(0));
+    assert_eq!(*defs.get("k").unwrap(), IdentifierBinding::Macro(0));
     assert_eq!(dots, ["k"]);
 }
 
@@ -426,7 +434,7 @@ fn template_reference_table_charges_one_retained_origin_and_visits_duplicates() 
     forms[0] = origin;
     let refs = template_references(&c, &forms).unwrap();
     assert_eq!(refs.len(), 1);
-    assert_eq!(refs["k"].regions.len(), 2048);
+    assert_eq!(refs.get("k").unwrap().regions.len(), 2048);
     let usage = c.expansion.budget.as_ref().unwrap().usage();
     let payload = 4096 + 2048 * core::mem::size_of::<usize>() as u64;
     assert!(
@@ -448,8 +456,8 @@ fn template_reference_table_skips_missing_origin_and_keeps_first_valid_scope() {
         introduced_display("later".into()),
     ];
     let refs = template_references(&c, &forms).unwrap();
-    assert_eq!(refs["k"].key, "k");
-    assert_eq!(refs["k"].regions, [4]);
+    assert_eq!(refs.get("k").unwrap().key, "k");
+    assert_eq!(refs.get("k").unwrap().regions, [4]);
 }
 
 #[test]
@@ -506,13 +514,16 @@ fn template_identity_long_binding_has_copy_work() {
 #[test]
 fn template_identity_definition_scope_counts_owned_regions() {
     let (mut t, r) = rendering_fixture(Datum::symbol("k"), IdentifierBinding::Macro(0));
-    t.definition_references.insert(
-        "k".into(),
-        DefinitionReference {
-            key: "d".into(),
-            regions: vec![7; 4096],
-        },
-    );
+    t.definition_references
+        .try_set(
+            "k".into(),
+            DefinitionReference {
+                key: "d".into(),
+                regions: vec![7; 4096],
+            },
+            "reference",
+        )
+        .unwrap();
     rendering_refused(t, r, 1024, 1_000_000);
 }
 
@@ -605,7 +616,12 @@ fn template_identity_different_names_share_the_first_introduction_group() {
     );
     for name in ["a", "z"] {
         t.definitions
-            .insert(name.into(), IdentifierBinding::Runtime(name.into()));
+            .try_set(
+                name.into(),
+                IdentifierBinding::Runtime(name.into()),
+                "definition",
+            )
+            .unwrap();
     }
     let limits = Limits::default();
     let mut owner = expansion(1 << 20, 1_000_000);
@@ -751,11 +767,11 @@ fn scope_construction_flat_macro_match_preserves_steps_and_capture_order() {
     let width = 2048;
     let mut patterns: Vec<_> = (0..width).map(|_| (Pattern::Any, false)).collect();
     let mut data = vec![Datum::Boolean(true, None); width];
-    let mut captured = Captures::new();
+    let mut captured = Captures::default();
     assert!(sequence_match(&mut c, &patterns, None, &data, None, &mut captured).unwrap());
     assert_eq!(c.expansion_work, 2 * width + 1);
     drop(captured);
-    let mut captured = Captures::new();
+    let mut captured = Captures::default();
     patterns.push((Pattern::Variable("many".into()), true));
     patterns.push((Pattern::Constant(crate::Datum::Boolean(false)), false));
     data.extend([
@@ -1121,8 +1137,8 @@ fn rule_pattern_variable_reserves_both_owned_names_before_insertion() {
     let limits = Limits::default();
     let name = "x".repeat(8192);
     let input = Datum::symbol(&name);
-    let mut dimensions = BTreeMap::new();
-    let literals = BTreeMap::new();
+    let mut dimensions = NameTable::new();
+    let literals = NameTable::new();
     for (bytes, work) in [(12_288, 1 << 20), (1 << 20, 12_288)] {
         let mut owner = expansion(bytes, work);
         let mut c = compiler(&limits, &mut owner);
@@ -1158,13 +1174,13 @@ fn rule_pattern_literal_reserves_the_resolved_binding_before_copy() {
         unreachable!()
     };
     id.binding = IdentifierBinding::Runtime("r".repeat(32768));
-    let literals = BTreeMap::from([("lit".into(), literal)]);
+    let literals = NameTable::from([("lit".into(), literal)]);
     assert_eq!(
         pattern(
             &mut c,
             &Datum::symbol("lit"),
             &literals,
-            &mut BTreeMap::new(),
+            &mut NameTable::new(),
             0,
             0,
             false
@@ -1184,8 +1200,8 @@ fn rule_pattern_constant_reserves_payload_before_conversion() {
         pattern(
             &mut c,
             &large_wrapper_literal(),
-            &BTreeMap::new(),
-            &mut BTreeMap::new(),
+            &NameTable::new(),
+            &mut NameTable::new(),
             0,
             0,
             false
@@ -1209,8 +1225,8 @@ fn rule_pattern_sequence_reserves_vector_slots_and_boxed_tail() {
             pattern(
                 &mut c,
                 &value,
-                &BTreeMap::new(),
-                &mut BTreeMap::new(),
+                &NameTable::new(),
+                &mut NameTable::new(),
                 0,
                 0,
                 false
@@ -1329,5 +1345,56 @@ fn syntax_wrapper_cancelled_before_copy() {
             .usage()
             .allocation_bytes,
         0
+    );
+}
+
+#[test]
+fn syntax_rules_reverse_names_preserve_repeated_rows_across_pages() {
+    let mut vm = crate::Vm::default();
+    for width in [31, 32, 33, 65] {
+        let words = |prefix: &str| {
+            (0..width)
+                .rev()
+                .map(|n| alloc::format!("{prefix}{n:03}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let names = words("var");
+        let literals = words("lit");
+        let a = words("a");
+        let b = words("b");
+        let program = alloc::format!(
+            "(let-syntax ((pack (syntax-rules ({literals})
+            ((_ {literals} ({names}) ...) '(({names}) ...))
+            ((_ . ignored) #f))))
+            (pack {literals} ({a}) ({b})))"
+        );
+        assert_eq!(
+            vm.eval(&program).unwrap().values,
+            [alloc::format!("(({a}) ({b}))")]
+        );
+        vm.try_collect_garbage().unwrap();
+    }
+}
+
+#[test]
+fn syntax_rules_duplicate_in_late_page_keeps_old_bindings() {
+    let mut vm = crate::Vm::default();
+    vm.eval("(define saved 41)").unwrap();
+    let vars = (0..65)
+        .rev()
+        .map(|n| alloc::format!("v{n:03}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let program = alloc::format!("(let-syntax ((bad (syntax-rules () ((_ {vars} v064) #f)))) 1)");
+    let err = vm.eval(&program).unwrap_err();
+    assert_eq!(err.kind, ErrorKind::Syntax);
+    assert!(err.message.contains("Duplicate pattern variable"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval("(let-syntax ((m (syntax-rules () ((_ x ...) (+ x ...))))) (m saved 1))")
+            .unwrap()
+            .values,
+        ["42"]
     );
 }

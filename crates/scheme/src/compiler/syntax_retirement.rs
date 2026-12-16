@@ -377,7 +377,7 @@ impl Task {
             unreachable!()
         };
         {
-            if rule.dimensions.pop_first().is_some() {
+            if rule.dimensions.pop_last().is_some() {
                 return Step::PROGRESS;
             }
             if let Some(step) = datum_child(&mut rule.template) {
@@ -415,8 +415,8 @@ impl Task {
                     return Step::PROGRESS;
                 }
             }
-            if value.definitions.pop_first().is_some()
-                || value.definition_references.pop_first().is_some()
+            if value.definitions.pop_last().is_some()
+                || value.definition_references.pop_last().is_some()
                 || value.ellipsis.pop().is_some()
             {
                 return Step::PROGRESS;
@@ -1452,6 +1452,13 @@ fn fixture(
         collections::{BTreeMap, BTreeSet},
         vec,
     };
+    fn singleton<V>(value: V) -> crate::name_table::NameTable<V> {
+        let mut table = crate::name_table::NameTable::new();
+        table
+            .try_set("x".into(), value, "retirement fixture")
+            .unwrap();
+        table
+    }
     let leaf = || Datum::Embedded(Value::Symbol(symbol.clone().into()));
     let base_span = || crate::SourceSpan {
         name: crate::SourceName::from_static("syntax-retire"),
@@ -1499,7 +1506,7 @@ fn fixture(
             Some(Box::new(RulePattern::Any)),
         ),
         template: leaf(),
-        dimensions: BTreeMap::from([("x".into(), 0)]),
+        dimensions: singleton(0),
     };
     let context = Context {
         bindings: BTreeMap::from([("x".into(), IdentifierBinding::Runtime("x".into()))]),
@@ -1530,14 +1537,11 @@ fn fixture(
         getter: Some(rule()),
         setter: Some(rule()),
         enumeration: Some((vec!["a".into(), "b".into()], Some("enum".into()))),
-        definitions: BTreeMap::from([("x".into(), IdentifierBinding::Syntax("x".into()))]),
-        definition_references: BTreeMap::from([(
-            "x".into(),
-            DefinitionReference {
-                key: "x".into(),
-                regions: vec![1],
-            },
-        )]),
+        definitions: singleton(IdentifierBinding::Syntax("x".into())),
+        definition_references: singleton(DefinitionReference {
+            key: "x".into(),
+            regions: vec![1],
+        }),
         definition_context: Arc::new(Context::default()),
         ellipsis: vec!["...".into()],
         procedure: Some(("macro".into(), false)),

@@ -66,6 +66,16 @@ impl DecimalDigits {
         &mut self,
         poll: &mut impl FnMut() -> Result<()>,
     ) -> Result<Option<String>> {
+        if !self.divide(poll)? {
+            return Ok(None);
+        }
+        self.bytes.reverse();
+        Ok(Some(
+            String::from_utf8(core::mem::take(&mut self.bytes)).expect("decimal digits are ASCII"),
+        ))
+    }
+
+    fn divide(&mut self, poll: &mut impl FnMut() -> Result<()>) -> Result<bool> {
         // Long division by 10^9 can resume in the middle of a pass over the base-2^32 limbs.
         let mut remaining = 16_384;
         while self.cursor > 0 && remaining > 0 {
@@ -94,21 +104,20 @@ impl DecimalDigits {
             }
         }
         if self.cursor != 0 {
-            return Ok(None);
+            return Ok(false);
         }
-        if self.negative {
+        if core::mem::take(&mut self.negative) {
             self.bytes.push(b'-');
         }
-        self.bytes.reverse();
-        Ok(Some(
-            String::from_utf8(core::mem::take(&mut self.bytes)).expect("decimal digits are ASCII"),
-        ))
+        Ok(true)
     }
 }
 
 enum AfterDigits {
-    Finish,
-    Denominator(crate::heap::Value),
+    Exact {
+        source: crate::heap::Value,
+        component: usize,
+    },
     PrecisionFor(crate::heap::Value),
 }
 
@@ -119,20 +128,38 @@ pub(crate) struct DecimalText {
 }
 
 impl DecimalText {
-    pub(crate) fn new(
+    pub(crate) fn for_wide_exact(
         vm: &crate::Vm,
-        number: &num_rational::BigRational,
+        number: &crate::Number,
         source: &crate::heap::Value,
-    ) -> Result<Self> {
-        Ok(Self {
-            digits: DecimalDigits::new(number.numer(), &mut || vm.charge_work(0))?,
-            after: if number.is_integer() {
-                AfterDigits::Finish
-            } else {
-                AfterDigits::Denominator(source.clone())
+    ) -> Result<Option<Self>> {
+        let Some(parts) = radix::components(number) else {
+            return Ok(None);
+        };
+        if !parts.iter().flatten().any(|p| p.integer.bits() > 4096) {
+            return Ok(None);
+        }
+        // Reserve once, including signs, separators and the imaginary suffix.
+        let mut bound = usize::from(parts[2].is_some());
+        for part in parts.iter().flatten() {
+            let bits = usize::try_from(part.integer.bits()).map_err(|_| allocation())?;
+            let extra = 1
+                + usize::from(part.prefix.is_some())
+                + usize::from(part.integer.sign() == Sign::Minus);
+            bound = bound.checked_add(bits / 3 + extra).ok_or_else(allocation)?;
+        }
+        let mut result = Vec::new();
+        result.try_reserve_exact(bound).map_err(|_| allocation())?;
+        Ok(Some(Self {
+            digits: DecimalDigits::new(parts[0].as_ref().unwrap().integer, &mut || {
+                vm.charge_work(0)
+            })?,
+            after: AfterDigits::Exact {
+                source: source.clone(),
+                component: 0,
             },
-            result: Vec::new(),
-        })
+            result,
+        }))
     }
 
     pub(crate) fn precision(
@@ -149,37 +176,58 @@ impl DecimalText {
 
     pub(crate) fn root(&self) -> Option<&crate::heap::Value> {
         match &self.after {
-            AfterDigits::Denominator(source) | AfterDigits::PrecisionFor(source) => Some(source),
-            AfterDigits::Finish => None,
+            AfterDigits::Exact { source, .. } | AfterDigits::PrecisionFor(source) => Some(source),
         }
     }
 
     pub(crate) fn advance(&mut self, vm: &mut crate::Vm) -> Result<Option<crate::heap::Value>> {
-        let Some(text) = self.digits.advance(&mut || vm.charge_work(0))? else {
-            return Ok(None);
-        };
-        let after = core::mem::replace(&mut self.after, AfterDigits::Finish);
-        let text = if let AfterDigits::PrecisionFor(source) = &after {
-            vm.number_ref(source)?.write_body_checked(
-                10,
-                Some(crate::decimal::Precision::Wide(&text)),
-                &mut |work, allocation| crate::runtime_costs::reserve(vm, work, allocation),
-            )?
-        } else {
-            text
-        };
-        let separator = usize::from(matches!(after, AfterDigits::Denominator(_)));
-        self.result
-            .try_reserve_exact(text.len() + separator)
-            .map_err(|_| allocation())?;
-        self.result.extend(text.bytes().map(char::from));
-        if let AfterDigits::Denominator(source) = after {
-            self.result.push('/');
-            let crate::Number::Exact(number) = vm.number_ref(&source)? else {
-                unreachable!("immutable exact number")
-            };
-            self.digits = DecimalDigits::new(number.denom(), &mut || vm.charge_work(0))?;
-            return Ok(None);
+        vm.charge_work(0)?;
+        match &mut self.after {
+            AfterDigits::PrecisionFor(source) => {
+                let Some(text) = self.digits.advance(&mut || vm.charge_work(0))? else {
+                    return Ok(None);
+                };
+                let text = vm.number_ref(source)?.write_body_checked(
+                    10,
+                    Some(crate::decimal::Precision::Wide(&text)),
+                    &mut |work, allocation| crate::runtime_costs::reserve(vm, work, allocation),
+                )?;
+                self.result
+                    .try_reserve_exact(text.len())
+                    .map_err(|_| allocation())?;
+                self.result.extend(text.bytes().map(char::from));
+            }
+            AfterDigits::Exact { source, component } => {
+                if !self.digits.divide(&mut || vm.charge_work(0))? {
+                    return Ok(None);
+                }
+                // Division leaves least-significant digits first. Drain from the end in bounded slices.
+                for _ in 0..1024 {
+                    let Some(b) = self.digits.bytes.pop() else {
+                        break;
+                    };
+                    self.result.push(char::from(b));
+                }
+                if !self.digits.bytes.is_empty() {
+                    return Ok(None);
+                }
+                let parts =
+                    radix::components(vm.number_ref(source)?).expect("immutable exact number");
+                for (index, part) in parts.iter().enumerate().skip(*component + 1) {
+                    let Some(part) = part else {
+                        continue;
+                    };
+                    if let Some(prefix) = part.prefix {
+                        self.result.push(prefix);
+                    }
+                    *component = index;
+                    self.digits = DecimalDigits::new(part.integer, &mut || vm.charge_work(0))?;
+                    return Ok(None);
+                }
+                if parts[2].is_some() {
+                    self.result.push('i');
+                }
+            }
         }
         vm.heap
             .alloc(crate::heap::Object::String(
@@ -273,10 +321,30 @@ mod tests {
     use num_traits::One;
 
     #[test]
+    fn wide_complex_decimal_yields_for_both_components_and_resumes_after_cancel() {
+        let n = (BigInt::one() << 12000usize) + 1u8;
+        let d = BigInt::one() << 11000usize;
+        let a = n.to_str_radix(16);
+        let b = d.to_str_radix(16);
+        for (input, expected) in [
+            (alloc::format!("#x0+{a}i"), alloc::format!("0+{n}i")),
+            (alloc::format!("#x-{a}-1/3i"), alloc::format!("-{n}-1/3i")),
+            (alloc::format!("#x1/{b}+2i"), alloc::format!("1/{d}+2i")),
+            (
+                alloc::format!("#x-1/3-1/{b}i"),
+                alloc::format!("-1/3-1/{d}i"),
+            ),
+            (
+                alloc::format!("#x{a}/{b}+{a}/{b}i"),
+                alloc::format!("{n}/{d}+{n}/{d}i"),
+            ),
+        ] {
+            resumable_decimal(&input, &expected);
+        }
+    }
+
+    #[test]
     fn wide_decimal_format_resumes_across_collection_and_recovers_after_cancel() {
-        use crate::{ErrorKind, RunState, Vm};
-        let mut vm = Vm::default();
-        vm.eval("(define answer 'untouched)").unwrap();
         let numerator = -((BigInt::one() << 12000usize) + 1u8);
         let denominator = BigInt::one() << 11000usize;
         for (input, expected) in [
@@ -297,51 +365,57 @@ mod tests {
                 alloc::format!("{numerator}/{denominator}"),
             ),
         ] {
-            vm.eval("(set! answer 'untouched)").unwrap();
-            // Multiplication constructs a temporary numeric object outside the constant pool.
-            let program = alloc::format!("(set! answer (number->string (* 1 {input})))");
-            vm.start(&program).unwrap();
-            for _ in 0..60 {
-                if vm
-                    .native_work
-                    .as_ref()
-                    .is_some_and(|work| work.name() == "number->string")
-                {
-                    break;
-                }
-                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
-            }
-            assert!(
-                vm.native_work
-                    .as_ref()
-                    .is_some_and(|work| work.name() == "number->string")
-            );
-            vm.try_collect_garbage().unwrap();
-            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
-            vm.cancel();
-            assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
-            assert_eq!(vm.eval("answer").unwrap().values, ["untouched"]);
-            vm.start(&program).unwrap();
-            let mut slices = 0;
-            loop {
-                if vm
-                    .native_work
-                    .as_ref()
-                    .is_some_and(|work| work.name() == "number->string")
-                {
-                    slices += 1;
-                    vm.try_collect_garbage().unwrap();
-                }
-                if let RunState::Complete(_) = vm.run_slice(1).unwrap() {
-                    break;
-                }
-            }
-            assert!(slices > 1);
-            assert_eq!(
-                vm.eval("answer").unwrap().values,
-                [alloc::format!("\"{expected}\"")]
-            );
+            resumable_decimal(&input, &expected);
         }
+    }
+
+    fn resumable_decimal(input: &str, expected: &str) {
+        use crate::{ErrorKind, RunState, Vm};
+        let mut vm = Vm::default();
+        vm.eval("(define answer 'untouched)").unwrap();
+        // Multiplication constructs a temporary numeric object outside the constant pool.
+        let program = alloc::format!("(set! answer (number->string (* 1 {input})))");
+        vm.start(&program).unwrap();
+        for _ in 0..60 {
+            if vm
+                .native_work
+                .as_ref()
+                .is_some_and(|work| work.name() == "number->string")
+            {
+                break;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        assert!(
+            vm.native_work
+                .as_ref()
+                .is_some_and(|work| work.name() == "number->string")
+        );
+        vm.try_collect_garbage().unwrap();
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        vm.cancel();
+        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        assert_eq!(vm.eval("answer").unwrap().values, ["untouched"]);
+        vm.start(&program).unwrap();
+        let mut slices = 0;
+        loop {
+            if vm
+                .native_work
+                .as_ref()
+                .is_some_and(|work| work.name() == "number->string")
+            {
+                slices += 1;
+                vm.try_collect_garbage().unwrap();
+            }
+            if let RunState::Complete(_) = vm.run_slice(1).unwrap() {
+                break;
+            }
+        }
+        assert!(slices > 1);
+        assert_eq!(
+            vm.eval("answer").unwrap().values,
+            [alloc::format!("\"{expected}\"")]
+        );
     }
 
     #[test]

@@ -609,13 +609,10 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
                 _ => None,
             };
             if radix == 10 && vm.is_running() {
-                if let Number::Exact(number) = n {
-                    if number.numer().bits().max(number.denom().bits()) > 4096 {
-                        let work = crate::number_text::DecimalText::new(vm, number, &a[0])?;
-                        return Ok(Action::Work(crate::native_work::PendingWork::DecimalText(
-                            work,
-                        )));
-                    }
+                if let Some(work) = crate::number_text::DecimalText::for_wide_exact(vm, n, &a[0])? {
+                    return Ok(Action::Work(crate::native_work::PendingWork::DecimalText(
+                        work,
+                    )));
                 }
             }
             if radix != 10 && vm.is_running() {

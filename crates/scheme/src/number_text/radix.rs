@@ -13,12 +13,12 @@ pub(crate) struct RadixText {
     output: Vec<char>,
 }
 
-struct Component<'a> {
-    prefix: Option<char>,
-    integer: &'a BigInt,
+pub(super) struct Component<'a> {
+    pub(super) prefix: Option<char>,
+    pub(super) integer: &'a BigInt,
 }
 
-fn components(number: &Number) -> Option<[Option<Component<'_>>; 4]> {
+pub(super) fn components(number: &Number) -> Option<[Option<Component<'_>>; 4]> {
     let (real, imaginary) = match number {
         Number::Exact(real) => (real, None),
         Number::Complex(pair) => match (&pair.0, &pair.1) {

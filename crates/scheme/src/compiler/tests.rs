@@ -17,7 +17,7 @@ pub(super) fn compiler<'a>(limits: &'a Limits, expansion: &'a mut Expansion) -> 
         nesting: 0,
         identifiers: OrderedBindings::default(),
         introductions: OrderedBindings::default(),
-        introduction_contexts: BTreeMap::new(),
+        introduction_contexts: crate::name_table::NameTable::new(),
         fresh: 0,
         expansion_work: 0,
         macro_expansions: 0,
