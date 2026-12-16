@@ -4578,6 +4578,10 @@ impl Compiler<'_> {
                     Some("let-syntax" | "letrec-syntax") => {
                         self.local_syntax(f, args, keyword == Some("letrec-syntax"), tail, depth)
                     }
+                    Some("define") => self.compile_definition(f, args, depth, definition),
+                    Some("and" | "or") => {
+                        self.compile_short_circuit(f, args, tail, depth, keyword == Some("and"))
+                    }
                     _ => self.compile_other(f, xs, tail, depth, definition),
                 }
             }
@@ -4706,6 +4710,60 @@ impl Compiler<'_> {
         }
         Ok(())
     }
+    fn compile_definition(
+        &mut self,
+        f: usize,
+        args: &[Datum],
+        depth: usize,
+        definition: bool,
+    ) -> Result<()> {
+        if !definition {
+            return Err(error("Definition outside a body definition context"));
+        }
+        let (name, rhs) = self.definition(args)?;
+        self.expr(f, &rhs, false, depth + 1)?;
+        self.emit(f, self.definition_op(&name)?)?;
+        Ok(())
+    }
+
+    fn compile_short_circuit(
+        &mut self,
+        f: usize,
+        args: &[Datum],
+        tail: bool,
+        depth: usize,
+        and: bool,
+    ) -> Result<()> {
+        if args.is_empty() {
+            self.emit(f, Op::Constant(RuntimeDatum::Boolean(and)))?;
+        } else {
+            let mut ends = Vec::new();
+            ends.try_reserve_exact(args.len())
+                .map_err(|_| Error::allocation_failed("Cannot allocate short-circuit jumps"))?;
+            for (i, x) in args.iter().enumerate() {
+                self.expr(f, x, tail && i + 1 == args.len(), depth + 1)?;
+                if i + 1 < args.len() {
+                    // Keep the tested value for the short-circuit result.
+                    self.emit(f, Op::Dup)?;
+                    let jf = self.emit(f, Op::JumpFalse(0))?;
+                    if and {
+                        self.emit(f, Op::Pop)?;
+                        ends.push(jf);
+                    } else {
+                        let done = self.emit(f, Op::Jump(0))?;
+                        ends.push(done);
+                        self.patch(f, jf, self.functions[f].code.len())?;
+                        self.emit(f, Op::Pop)?;
+                    }
+                }
+            }
+            for at in ends {
+                self.patch(f, at, self.functions[f].code.len())?;
+            }
+        }
+        Ok(())
+    }
+
     fn compile_other(
         &mut self,
         f: usize,
@@ -4866,14 +4924,6 @@ impl Compiler<'_> {
                 self.expr(f, &failure, tail, depth + 1)?;
                 self.patch(f, done, self.functions[f].code.len())?;
             }
-            Some("define") => {
-                if !definition {
-                    return Err(error("Definition outside a body definition context"));
-                }
-                let (name, rhs) = self.definition(args)?;
-                self.expr(f, &rhs, false, depth + 1)?;
-                self.emit(f, self.definition_op(&name)?)?;
-            }
             Some("set!") => {
                 if args.len() != 2 {
                     return Err(error("set! requires identifier and value"));
@@ -4936,37 +4986,6 @@ impl Compiler<'_> {
                     self.expr(f, &list(lambda), false, depth + 1)?;
                 }
                 self.emit(f, Op::CaseLambda(args.len()))?;
-            }
-            Some("and" | "or") => {
-                let and = keyword == Some("and");
-                if args.is_empty() {
-                    self.emit(f, Op::Constant(RuntimeDatum::Boolean(and)))?;
-                } else {
-                    let mut ends = Vec::new();
-                    ends.try_reserve_exact(args.len()).map_err(|_| {
-                        Error::allocation_failed("Cannot allocate short-circuit jumps")
-                    })?;
-                    for (i, x) in args.iter().enumerate() {
-                        self.expr(f, x, tail && i + 1 == args.len(), depth + 1)?;
-                        if i + 1 < args.len() {
-                            // Keep the tested value for the short-circuit result.
-                            self.emit(f, Op::Dup)?;
-                            let jf = self.emit(f, Op::JumpFalse(0))?;
-                            if and {
-                                self.emit(f, Op::Pop)?;
-                                ends.push(jf);
-                            } else {
-                                let done = self.emit(f, Op::Jump(0))?;
-                                ends.push(done);
-                                self.patch(f, jf, self.functions[f].code.len())?;
-                                self.emit(f, Op::Pop)?;
-                            }
-                        }
-                    }
-                    for at in ends {
-                        self.patch(f, at, self.functions[f].code.len())?;
-                    }
-                }
             }
             Some("import") => {
                 if f != 0 || !definition {

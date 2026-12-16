@@ -217,7 +217,10 @@ impl Submission<'_> {
 
     /// 读完剩余输入，同步编译并启动 VM。随后由宿主调用 Vm::run_slice 执行。
     pub fn start(self) -> Result<()> {
-        crate::arithmetic_slice::finish(self.start_cooperatively(NonZeroUsize::MAX))
+        // Pass a pinned reference so the synchronous driver does not take
+        // another stack-sized copy of the compiler future during bootstrap.
+        let submission = core::pin::pin!(self.start_cooperatively(NonZeroUsize::MAX));
+        crate::arithmetic_slice::finish(submission)
     }
 
     /// 在驱动 future 的线程读取源码并启动 VM。每批读取步骤和编译输入遍历
@@ -1354,12 +1357,12 @@ impl Vm {
         )
     }
 
-    pub(crate) fn build_with_conditions(
+    // Drop the constructor's temporaries before the compiler loads the library.
+    #[inline(never)]
+    fn assemble(
         limits: Limits,
-        libraries: crate::LibrarySet,
         native_domain: Option<crate::NativeExecutionDomain>,
         native_eol: crate::codecs::Eol,
-        initialize: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<Self> {
         crate::native::check_entry()?;
         if let Some(domain) = &native_domain {
@@ -1415,7 +1418,7 @@ impl Vm {
             bindings,
         })?;
         let cancellation = crate::Cancellation::try_new()?;
-        let mut vm = Self {
+        Ok(Self {
             control,
             collection: None,
             collection_dirty: false,
@@ -1507,9 +1510,22 @@ impl Vm {
             expansion_retired: false,
             activation: 0,
             activation_serial: 0,
+        })
+    }
+
+    pub(crate) fn build_with_conditions(
+        limits: Limits,
+        libraries: crate::LibrarySet,
+        native_domain: Option<crate::NativeExecutionDomain>,
+        native_eol: crate::codecs::Eol,
+        initialize: impl FnOnce(&mut Self) -> Result<()>,
+    ) -> Result<Self> {
+        let mut result = Self::assemble(limits, native_domain, native_eol);
+        let Ok(vm) = &mut result else {
+            return result;
         };
-        initialize(&mut vm)?;
-        crate::codecs::initialize(&mut vm)?;
+        initialize(vm)?;
+        crate::codecs::initialize(vm)?;
         let old_source = vm.limits.source_bytes;
         let old_instructions = vm.limits.instructions;
         let old_depth = vm.limits.syntax_depth;
@@ -1609,7 +1625,7 @@ impl Vm {
         vm.bootstrapping = false;
         vm.realm.library_set = libraries.clone();
         vm.expansion.library_set = libraries;
-        Ok(vm)
+        result
     }
     pub fn register<F>(&mut self, name: &str, callback: F) -> Result<()>
     where
