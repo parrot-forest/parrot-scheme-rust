@@ -1,5 +1,6 @@
 use super::syntax_rules::copy_work;
 use super::*;
+use crate::name_table::NameTable;
 use crate::syntax::{Pattern, Plan, Template, Wrapped};
 
 #[derive(Debug)]
@@ -203,8 +204,8 @@ impl Compiler<'_> {
     fn pattern(
         &mut self,
         d: &Datum,
-        literals: &BTreeMap<String, Wrapped>,
-        dimensions: &mut BTreeMap<String, usize>,
+        literals: &NameTable<Wrapped>,
+        dimensions: &mut NameTable<usize>,
         level: usize,
         nesting: usize,
     ) -> Result<Pattern> {
@@ -232,8 +233,13 @@ impl Compiler<'_> {
             }
             copy_work::entry(self, name)?;
             copy_work::text(self, name)?;
-            dimensions.insert(name.into(), level);
-            return Ok(Pattern::Variable(name.into()));
+            let variable = crate::syntax::identifier_text(name)?;
+            dimensions.try_set(
+                crate::syntax::identifier_text(name)?,
+                level,
+                "Cannot allocate syntax-case pattern dimensions",
+            )?;
+            return Ok(Pattern::Variable(variable));
         }
         Ok(match d {
             Datum::List(items, tail, _) => Pattern::List(
@@ -260,8 +266,8 @@ impl Compiler<'_> {
     fn pattern_sequence(
         &mut self,
         items: &[Datum],
-        literals: &BTreeMap<String, Wrapped>,
-        dimensions: &mut BTreeMap<String, usize>,
+        literals: &NameTable<Wrapped>,
+        dimensions: &mut NameTable<usize>,
         level: usize,
         nesting: usize,
     ) -> Result<Vec<(Pattern, bool)>> {
@@ -297,7 +303,7 @@ impl Compiler<'_> {
         if args.len() < 2 {
             return Err(invalid("syntax-case requires input and literals"));
         }
-        let mut literals = BTreeMap::new();
+        let mut literals = NameTable::new();
         let literal_list = args[1]
             .proper()
             .map_err(|_| invalid("Expected syntax literal list"))?;
@@ -314,13 +320,14 @@ impl Compiler<'_> {
                 }
                 copy_work::entry(self, name)?;
                 copy_work::datum(self, d)?;
-                literals.insert(
-                    name.into(),
+                literals.try_set(
+                    crate::syntax::identifier_text(name)?,
                     Wrapped {
                         datum: crate::syntax::share(self.syntax_datum(d, 0)?)?,
                         context: context.clone(),
                     },
-                );
+                    "Cannot allocate syntax-case literal table",
+                )?;
             }
         }
         self.reserve_wrapper_nodes(6)?;
@@ -345,7 +352,7 @@ impl Compiler<'_> {
                     "syntax-case clause requires pattern, optional fender, and result",
                 ));
             }
-            let mut dimensions = BTreeMap::new();
+            let mut dimensions = NameTable::new();
             let pattern = self.pattern(&parts[0], &literals, &mut dimensions, 0, 0)?;
             // 每个捕获变量生成一个运行时绑定以及一个同名的模式表项。
             let mut variables = Vec::new();
@@ -355,7 +362,7 @@ impl Compiler<'_> {
             copy_work::reserve_slots(self, &mut plan_names, variables.len())?;
             for (name, _) in &variables {
                 copy_work::text(self, name)?;
-                plan_names.push(name.clone());
+                plan_names.push(crate::syntax::identifier_text(name)?);
             }
             // 生成的 let、lambda、if、匹配调用及其列表槽位。分支结果、守卫和名字另计。
             self.reserve_wrapper_nodes(32)?;
@@ -641,5 +648,54 @@ impl Compiler<'_> {
         } else {
             Template::List(out, tail, d.source().cloned())
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{ErrorKind, Vm};
+    use alloc::{format, vec::Vec};
+
+    #[test]
+    fn syntax_case_reverse_order_literals_and_dimensions_cross_pages() {
+        let mut vm = Vm::default();
+        for width in [31, 32, 33, 65] {
+            let words = |prefix: &str| {
+                (0..width)
+                    .rev()
+                    .map(|i| format!("{prefix}{i:03}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            };
+            let literals = words("lit");
+            let names = words("var");
+            let values = words("item");
+            let program = format!(
+                "(syntax-case #'({literals} {values}) ({literals})
+                  (({literals} {names}) (syntax->datum #'({names})))
+                  (_ #f))"
+            );
+            assert_eq!(vm.eval(&program).unwrap().values, [format!("({values})")]);
+        }
+    }
+
+    #[test]
+    fn syntax_case_duplicate_after_page_split_recovers() {
+        let mut vm = Vm::default();
+        let pattern = (0..65)
+            .rev()
+            .map(|i| format!("v{i}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let program = format!("(syntax-case #'() () (({pattern} v64) #f))");
+        let err = vm.eval(&program).unwrap_err();
+        assert_eq!(err.kind, ErrorKind::Syntax);
+        assert!(err.message.contains("Duplicate pattern variable"));
+        assert_eq!(
+            vm.eval("(syntax-case #'(42) () ((x) (syntax->datum #'x)))")
+                .unwrap()
+                .values,
+            ["42"]
+        );
     }
 }
