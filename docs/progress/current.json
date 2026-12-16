@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-16T00:37:04.319155+00:00",
-  "scope_change": "完成 .1377，新增并完成 .1380，启动 .1798，更新 .1788、.1794 和 .1797。删除 0 项。",
-  "headline": "启动栈版独立 SDK 完成 7611 项回归和 383 次复测",
+  "updated": "2026-12-16T00:46:37.209123+00:00",
+  "scope_change": "完成 .1797，更新 .1794、.1798。新增 0 项，删除 0 项。",
+  "headline": "启动栈版四份归档同源核验通过，19 份报告已固定",
   "current_task_id": "T06-04",
-  "current_detail": "离线重建字节一致，83687 条分配调用逐条核对，188 次常规拒绝、15 次取消、180 次长路径拒绝通过。独立宿主重复 64 次栈观测均与工作区一致，另有 8 次深层记录拒绝恢复。Linux 长路径版 5856 秒、39681 轮，记录构造器版 2770 秒、19506 轮，启动栈版 121 秒、854 轮。",
+  "current_detail": "Linux CLI 1400 项、SDK 7611 项、安装回滚 32 项、ARM64 8051 项、RK3576 仿真 1380 项、Cortex-M7 仿真 14、1 和 1407 项通过。保存点 20261216T004521Z-c7627e41，校验清单 SHA-256 为 159fef44910cb7de8048faac26e9611ec6f36f333d077f71f598375fa90685c7。记录构造器版 3343 秒、24046 轮，启动栈版 694 秒、5415 轮，分别等待两小时终态。",
   "boundary": "54 项已验证、3 项进行中、4 项外部阻塞。全域 OOM、最新制品适用性、真机及生产签名尚未完成。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "release-bootstrap-stack-20261216-r07-delivery",
+      "title": "启动栈版四份归档同源核验通过，19 份报告已固定",
+      "detail": "Linux CLI 1400 项、SDK 7611 项、安装回滚 32 项、ARM64 8051 项、RK3576 仿真 1380 项、Cortex-M7 仿真 14、1 和 1407 项通过。保存点 20261216T004521Z-c7627e41，校验清单 SHA-256 为 159fef44910cb7de8048faac26e9611ec6f36f333d077f71f598375fa90685c7。",
+      "repository": "main",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "report": "docs/progress/evidence/release-bootstrap-stack-20261216-r07-delivery/report.json",
+      "sha256": "d7bd59c21bdc5f5802cd95ec329430c251a09fe38dc87c3f9b28fcc83c83efc0"
+    },
     {
       "id": "bootstrap-stack-20261216-r07-sdk-review",
       "title": "启动栈版独立 SDK 完成 7611 项回归和 383 次复测",
@@ -150802,7 +150815,7 @@
     "历史固定批次：当前合批cancellation-signal-20261213-workspace：409项来源、std3713/no_std3065全部通过，11份修改已接入正式根；仍需Arc表示转换审查、最终制品和SDK长稳，设备/签名保留外部阻塞。"
   ],
   "code_layout": {
-    "verified_at": "2026-12-16T00:37:04.319155+00:00",
+    "verified_at": "2026-12-16T00:46:37.209123+00:00",
     "entries": [
       {
         "name": "权威交付代码目录：parrot-scheme-rust",
