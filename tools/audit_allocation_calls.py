@@ -17,6 +17,22 @@ ROOT = Path(__file__).resolve().parents[1]
 SPAN = re.compile(r'// scope \d+ at (crates/scheme/src/[^:]+):(\d+):(\d+): (\d+):(\d+)$')
 
 
+def method_name(callee):
+    # The final type argument can itself contain qualified paths and fn() -> T.
+    if callee.endswith('>'):
+        depth = 0
+        for i in range(len(callee) - 1, -1, -1):
+            if callee[i] == '>' and (i == 0 or callee[i - 1] != '-'):
+                depth += 1
+            elif callee[i] == '<':
+                depth -= 1
+                if depth == 0:
+                    if callee[:i].endswith('::'):
+                        callee = callee[:i-2]
+                    break
+    return callee.rsplit('::', 1)[-1]
+
+
 def category(callee):
     # 按完整路径识别语义不同的同名入口。保留索引行，方便继续审查其间接调用。
     if callee == 'vm::Vm::collect':
@@ -26,7 +42,7 @@ def category(callee):
     # Calls through combinators can carry a constructor as a function item.
     if re.search(r'\bBox\b.*?::new\}', callee):
         return '间接装箱'
-    member = re.sub(r'::<.*', '', callee.rsplit('>::', 1)[-1]).rsplit('::', 1)[-1]
+    member = method_name(callee)
     if re.search(r'::(?:try_reserve(?:_exact)?|try_new)(?:::<.*>)?$', callee):
         return '可失败预留或构造'
     if re.search(r'\b(?:Box|Rc|Arc)::<.*>::new$', callee):
