@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "scope": "宿主源码方法增删、三个设备专用方法体与交接包的静态核对；当前候选的远端 AST、JUnit、Rust 运行尚待执行",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "5dc08a712b4f7dd289489fbd4f01b079521cf26e1d83ca8e56be40809a227524",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

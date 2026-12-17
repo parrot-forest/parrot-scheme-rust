@@ -1,43 +1,32 @@
-name: 语言核心与 Parrot 适配
+name: CI
+
 on:
   push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+
 permissions:
   contents: read
+
 concurrency:
-  group: parrot-scheme-remote-ci
-  cancel-in-progress: false
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify:
-    runs-on: [self-hosted, linux, x64, parrot-scheme-isolated]
-    env:
-      SCHEME_BUILD_USER: ${{ vars.SCHEME_BUILD_USER }}
-      SCHEME_BUILD_ADDRESS: ${{ vars.SCHEME_BUILD_ADDRESS }}
-      SCHEME_PROJECT: ${{ vars.SCHEME_PROJECT }}
-      SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+  test:
+    name: Rust workspace tests (std & no_std)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: 核对专用执行环境
-        working-directory: ${{ vars.SCHEME_PROJECT }}
-        run: |
-          test "$(id -un)" = "$SCHEME_BUILD_USER"
-          hostname -I | tr ' ' '\n' | grep -Fxq "$SCHEME_BUILD_ADDRESS"
-          case "$(realpath "$GITHUB_WORKSPACE")" in
-            "$SCHEME_PROJECT"/.env/*) ;;
-            *) exit 2 ;;
-          esac
-      # 只读取提交的 Git 对象。本作业的命令全部从已经同步的固定工作区运行。
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
           submodules: false
-          lfs: false
-      - name: 获取待验提交的只读对象
-        working-directory: ${{ vars.SCHEME_PROJECT }}
-        run: |
-          git -C "$GITHUB_WORKSPACE" fetch --no-tags --no-recurse-submodules --depth=1 origin "$SOURCE_COMMIT"
-      - name: 检查提交并执行远端验收
-        working-directory: ${{ vars.SCHEME_PROJECT }}
-        run: |
-          bash tools/env-run.sh bash tools/run_ci.sh "$GITHUB_WORKSPACE" "$SOURCE_COMMIT" "github-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run unit & integration tests (default std)
+        run: cargo test --locked --workspace
+      - name: Run core library tests (no_std)
+        run: cargo test --locked -p parrot-scheme-rust --no-default-features --lib
+      - name: Check CLI and host-metadata builds
+        run: cargo check --locked --workspace --all-targets

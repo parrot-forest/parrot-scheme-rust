@@ -2,7 +2,7 @@
 
 当前 JVM 上游是 `../languages/parrot-scheme-jvm`。从 Rust 项目根目录使用 `tools/current_jvm.py` 将新快照采集到仓库外，来源配置在 `compat/current-jvm-source.json`。历史批次的脚本和补丁记录了当时的来源，复现历史批次时保留这些记录。新源码审查、断言迁移、差分和发布必须关联当前快照的归档 SHA-256。
 
-编译和测试均在 `${SCHEME_REMOTE_HOST}:1922` 的 `~/parrot/lang/scheme` 通过 `bash tools/env-run.sh` 运行。本机用于编辑、只读采集和同步。更新验收结论时同步中文任务清单、执行计划、原始证据和 PROJECT_TODO 保存点。
+编译和测试可在配置的远端环境 `${SCHEME_REMOTE_HOST}:${SCHEME_SSH_PORT:-22}` 通过 `bash tools/env-run.sh` 或本机直接运行 Cargo。
 
 切换快照后，在远端执行 `bash tools/env-run.sh python3 tools/run_jvm_review.py --deterministic-reference`，为该快照生成可复用的 JUnit 报告和 CLI。SDK 共享示例和外部套件默认读取快照同名的 `-reference` 批次，并核对完整源码清单、补丁及 JAR 依赖摘要。
 

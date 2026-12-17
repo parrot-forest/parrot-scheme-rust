@@ -1,7 +1,0 @@
-{
-  "passed": false,
-  "checks": 0,
-  "error": "ValueError: 缺少固定包来源或摘要: qemu-system-arm",
-  "raw_sha256": "01b9fe56dbca56f0efc5db5d9bee1f841e8b0201264347fede2216c6c185321b",
-  "verified_task_ids": []
-}

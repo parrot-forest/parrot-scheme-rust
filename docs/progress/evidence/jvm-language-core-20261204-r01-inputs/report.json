@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "scope": "限于冻结来源比对、测试入口存在与源码增量还原。当前候选尚未在远端编译或执行。",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "a86e4684562c10fe1dcd0439f21b3f41313abba8bc0a91ec1db96d0dba371af1",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

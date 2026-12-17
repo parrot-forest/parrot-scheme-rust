@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "scope": "静态独立还原对照，未执行项目测试",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "36826320d17eb08f16a1ef3bf95aa3611d0385ca03c78a3881d06f05ffbba845",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

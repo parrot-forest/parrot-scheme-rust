@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "scope": "五份修订的静态断言复核与候选归档还原；本批远端编译测试为零",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "fd71003f5babfa18575ebd73b559f3d7b3304640c1b743bda21fe229831548f3",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

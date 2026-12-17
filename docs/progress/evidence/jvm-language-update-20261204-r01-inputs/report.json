@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "scope": "仅限冻结文件、增删与 Rust 候选还原的静态核对。JUnit 方法变化按源码核对，最终按 Javac AST 与两份 JUnit 原件验收。",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "ca23afa76d4174cae84a80d1aa84554b57de909e6cc890e39ffdfdde0045dd5d",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

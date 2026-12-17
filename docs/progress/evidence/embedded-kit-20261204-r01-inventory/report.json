@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "kind": "历史目标包逐文件与运行原件审查",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "4d267225eeadc7728f8fc6acb0edf680c9a5640a2123d1d578e4934d7389de29",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

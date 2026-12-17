@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "kind": "故障探针输入静态核对",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "1b2083cac48bc60caad65b839fae57701539279bddcb122edf43e9d1e4295458",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

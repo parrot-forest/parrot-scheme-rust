@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "scope": "宽字段与可失败整数复制的源码及用例归档核定",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "5e7d2a7e1add1923cd9568b32f962cfb49906edc390849aebeed15df48c9ce89",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

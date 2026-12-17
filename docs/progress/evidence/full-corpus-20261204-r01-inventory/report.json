@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "kind": "静态语料清点",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "0a2a64a8ce9ef625be4a0c32e9eabcb39d62cc1b85292961260a854878d48d53",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

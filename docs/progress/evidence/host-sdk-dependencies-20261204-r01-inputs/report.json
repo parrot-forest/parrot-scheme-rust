@@ -1,9 +1,0 @@
-{
-  "success": true,
-  "scope": "宿主来源与迁移历史原件静态核对，本批未执行远端测试",
-  "verified_task_ids": [],
-  "provenance": {
-    "source_report_sha256": "531b19aeca226b59793855ce6c43220ffe0f80215dfff16cb4d31e5cce510066",
-    "type": "公开摘要；运行原件由验收环境保存"
-  }
-}

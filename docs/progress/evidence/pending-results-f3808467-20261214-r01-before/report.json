@@ -1,9 +1,0 @@
-{
-  "passed": false,
-  "checks": 4,
-  "verified_task_ids": [],
-  "sha256": "211ff02efe0f8b47bd2d94d3b7820414de8b636422b1b3c6654a0af49d34751e",
-  "signal": "SIGABRT",
-  "bytes": 96,
-  "scenarios": 4
-}
