@@ -87,7 +87,7 @@ fn error_snapshot_releases_roots_and_host_causes_recursively() {
     let mut vm = Vm::default();
     let kind = HostType::new("test.resource").unwrap();
     let root = vm
-        .import_reference(kind.wrap(Resource(dropped.clone()))?)
+        .import_reference(kind.wrap(Resource(dropped.clone())).unwrap())
         .unwrap();
     let mut error = Error::host(RootCause {
         _root: root.clone(),
@@ -126,7 +126,7 @@ async fn held_failure_reply_does_not_keep_the_actor_heap_alive() {
                 "make-object".into(),
                 NativeFunction::new(0, 0, move |context, _| {
                     Ok(vec![
-                        context.import_reference(kind.wrap(Resource(counter.clone())))?,
+                        context.import_reference(kind.wrap(Resource(counter.clone()))?)?,
                     ])
                 })
                 .unwrap(),
