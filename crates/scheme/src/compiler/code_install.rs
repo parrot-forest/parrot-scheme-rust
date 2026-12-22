@@ -65,6 +65,7 @@ impl Function {
                     .as_deref()
                     .map(|name| copy_text(vm, name))
                     .transpose()?,
+                param_slots: f.param_slots.clone(),
                 locations: copy_slice(vm, &f.locations)?,
                 lexical_depths: copy_slice(vm, &f.lexical_depths)?,
                 locals,

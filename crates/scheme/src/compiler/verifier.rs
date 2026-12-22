@@ -146,6 +146,7 @@ pub(super) async fn verify_sliced(
     cancellation: &Cancellation,
     budget: Option<&ResourceBudget>,
     steps: NonZeroUsize,
+    policy: Option<&crate::EngineSecurityPolicy>,
 ) -> Result<()> {
     cancellation.check()?;
     let mut slice = CompileSlice::new(steps);
@@ -153,6 +154,9 @@ pub(super) async fn verify_sliced(
     for function in functions {
         slice.step(cancellation).await?;
         cancellation.check()?;
+        if let Some(policy) = policy {
+            crate::security::verify_function_policy(function, policy)?;
+        }
         let fail = |ip: usize, message: &str| {
             let opcode = function
                 .code
@@ -246,13 +250,18 @@ pub(super) async fn verify_sliced(
             let (required, produced, terminal) = match &function.code[ip] {
                 Op::Constant(_)
                 | Op::Load(_)
+                | Op::LoadLocal(_, _)
                 | Op::Standard(_)
                 | Op::Builtin(_)
                 | Op::NativeHost(_)
                 | Op::SyntaxPlan(_)
                 | Op::Closure(_) => (0, 1, false),
                 Op::Declare(_) | Op::InvokeLibrary { .. } | Op::Jump(_) => (0, 0, false),
-                Op::Define(_) | Op::Initialize(_) | Op::Set(_) | Op::CaseMatch(_) => (1, 1, false),
+                Op::Define(_)
+                | Op::Initialize(_)
+                | Op::Set(_)
+                | Op::SetLocal(_, _)
+                | Op::CaseMatch(_) => (1, 1, false),
                 Op::Pop | Op::JumpFalse(_) => (1, 0, false),
                 Op::Dup => (1, 2, false),
                 Op::Swap => (2, 2, false),
@@ -291,11 +300,16 @@ pub(super) async fn verify_sliced(
                 Op::Closure(_) => stack = flow.push(Kind::Closure, stack)?,
                 Op::Constant(_)
                 | Op::Load(_)
+                | Op::LoadLocal(_, _)
                 | Op::Standard(_)
                 | Op::Builtin(_)
                 | Op::NativeHost(_)
                 | Op::SyntaxPlan(_) => stack = flow.push(Kind::Single, stack)?,
-                Op::Define(_) | Op::Initialize(_) | Op::Set(_) | Op::CaseMatch(_) => {
+                Op::Define(_)
+                | Op::Initialize(_)
+                | Op::Set(_)
+                | Op::SetLocal(_, _)
+                | Op::CaseMatch(_) => {
                     stack = flow.push(Kind::Single, flow.nodes[stack].tail)?
                 }
                 Op::Pop | Op::JumpFalse(_) => stack = flow.nodes[stack].tail,
@@ -357,6 +371,7 @@ mod tests {
             cancellation,
             budget,
             NonZeroUsize::MAX,
+            None,
         ))
     }
 
@@ -385,7 +400,13 @@ mod tests {
         let budget = ResourceBudget::new(Default::default()).unwrap();
         let mut cx = Context::from_waker(Waker::noop());
         let width = NonZeroUsize::new(16).unwrap();
-        let mut future = pin!(verify_sliced(&functions, &token, Some(&budget), width));
+        let mut future = pin!(verify_sliced(
+            &functions,
+            &token,
+            Some(&budget),
+            width,
+            None
+        ));
         let mut yields = 0;
         loop {
             match future.as_mut().poll(&mut cx) {
@@ -399,7 +420,13 @@ mod tests {
         assert!(yields > 100);
         assert_eq!(budget.usage(), reference.usage());
         let interrupted = ResourceBudget::new(Default::default()).unwrap();
-        let mut future = pin!(verify_sliced(&functions, &token, Some(&interrupted), width));
+        let mut future = pin!(verify_sliced(
+            &functions,
+            &token,
+            Some(&interrupted),
+            width,
+            None
+        ));
         while interrupted.usage().work_units <= functions[0].code.len() as u64 {
             assert!(future.as_mut().poll(&mut cx).is_pending());
         }
@@ -440,7 +467,8 @@ mod tests {
             &functions,
             &token,
             Some(&budget),
-            NonZeroUsize::new(16).unwrap()
+            NonZeroUsize::new(16).unwrap(),
+            None,
         ));
         let mut previous = 0;
         loop {

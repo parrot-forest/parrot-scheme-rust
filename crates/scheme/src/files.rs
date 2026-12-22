@@ -616,6 +616,17 @@ impl Default for Session {
     }
 }
 impl Session {
+    /// 零分配空文件会话（禁用文件系统或 `no_std` 共享模板 VM 使用）。
+    pub(crate) fn empty() -> Self {
+        Self {
+            filesystem: None,
+            handles: VecDeque::new(),
+            opening: None,
+            serial: 0,
+            root_cursor: None,
+        }
+    }
+
     #[cfg(feature = "std")]
     pub(crate) fn try_default() -> Result<Self> {
         let filesystem = OsFileSystem::try_arc(DirectoryFiles(None))
@@ -912,6 +923,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         {
             return Err(assertion("Invalid current port"));
         }
+        crate::ports::ensure_ports(vm)?;
         vm.invalidate_vm_collection();
         if index == 0 && vm.current_ports[index] != args[1] {
             vm.interaction_input = None;

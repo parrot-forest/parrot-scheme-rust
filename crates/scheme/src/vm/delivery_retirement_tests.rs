@@ -172,8 +172,8 @@ fn delivery_retirement_quota_failure_keeps_pending_delivery_and_old_dynamic_owne
     assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
     assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Resource);
     assert_eq!(Arc::strong_count(&marker), 1025);
-    assert!(vm.control.retired_reset[0].is_some());
-    assert!(vm.control.retired_execution[0].is_some());
+    assert!(vm.control.retirement().unwrap().retired_reset[0].is_some());
+    assert!(vm.control.retirement().unwrap().retired_execution[0].is_some());
     vm.heap
         .replace(&fill, Object::Bytevector(vec![], true))
         .unwrap();

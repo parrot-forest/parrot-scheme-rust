@@ -201,7 +201,8 @@ impl Vm {
     fn retire_function_step(&mut self, remaining: &mut usize) -> Result<bool> {
         let retired = self
             .retiring_function
-            .as_mut()
+            .as_deref_mut()
+            .and_then(Option::as_mut)
             .expect("detached function owner");
         let before = retired.workspace_bytes();
         let limit = self.heap.retirement_workspace_limit(before);
@@ -347,6 +348,14 @@ impl Vm {
         // callers normally pass the exact length; no missing slot is invented.
         live.truncate(self.functions.len());
         self.free_functions.prepare(self.functions.len())?;
+        if self.retiring_function.is_none() {
+            let slot =
+                <alloc::boxed::Box<_> as fallible_collections::FallibleBox<_>>::try_new(None)
+                    .map_err(|_| {
+                        Error::allocation_failed("Code sweep retirement slot allocation failed")
+                    })?;
+            self.retiring_function = Some(slot);
+        }
         self.code_sweep = Some(CodeSweep {
             next: live.len(),
             live,
@@ -383,11 +392,15 @@ impl Vm {
                 // Finish an object detached by a previous collection before
                 // consuming this attempt's mark table. It is never dropped on
                 // cancellation, restart or code-slot reuse.
-                if self.retiring_function.is_some() {
+                if self.retiring_function.as_deref().is_some_and(Option::is_some) {
                     if self.retire_function_step(&mut remaining)? {
-                        self.retiring_function = None;
+                        *self.retiring_function.as_deref_mut().unwrap() = None;
                     }
-                    return Ok(if self.retiring_function.is_none() && sweep.next == 0 {
+                    let none_retiring = self
+                        .retiring_function
+                        .as_deref()
+                        .is_none_or(Option::is_none);
+                    return Ok(if none_retiring && sweep.next == 0 {
                         CodeSweepProgress::Complete
                     } else {
                         CodeSweepProgress::Pending
@@ -399,11 +412,11 @@ impl Vm {
                 sweep.block_start = Some((sweep.next - 1) / 64 * 64);
             }
             loop {
-                if self.retiring_function.is_some() {
+                if self.retiring_function.as_deref().is_some_and(Option::is_some) {
                     if !self.retire_function_step(&mut remaining)? {
                         return Ok(CodeSweepProgress::Pending);
                     }
-                    self.retiring_function = None;
+                    *self.retiring_function.as_deref_mut().unwrap() = None;
                 }
                 if Some(sweep.next) == sweep.block_start {
                     sweep.block_start = None;
@@ -428,7 +441,11 @@ impl Vm {
                     continue;
                 };
                 self.installed_instructions -= function.code.len();
-                self.retiring_function = Some(RetiredFunction::from(function));
+                *self
+                    .retiring_function
+                    .as_deref_mut()
+                    .expect("code sweep retirement slot pre-allocated") =
+                    Some(RetiredFunction::from(function));
             }
         })();
         if result.is_err() || matches!(result, Ok(CodeSweepProgress::Invalidated)) {
@@ -536,9 +553,13 @@ mod tests {
         let mut remaining = 4096 + 513 + 257 + 259 - 64;
         while vm.code_sweep.is_some() {
             let status = vm.advance_code_sweep(None).unwrap();
-            let now = vm.retiring_function.as_ref().map_or(0, |r| {
-                r.code.len() + r.locations.len() + r.params.len() + r.locals.len()
-            });
+            let now = vm
+                .retiring_function
+                .as_deref()
+                .and_then(Option::as_ref)
+                .map_or(0, |r| {
+                    r.code.len() + r.locations.len() + r.params.len() + r.locals.len()
+                });
             assert!(remaining - now <= 64);
             remaining = now;
             assert!(matches!(
@@ -660,7 +681,7 @@ mod tests {
         vm.sweep_code(vec![true; vm.functions.len()], None).unwrap();
         assert_eq!(Arc::strong_count(&marker), 1);
         assert_eq!(vm.functions[slot].code.len(), 1);
-        assert!(vm.retiring_function.is_none());
+        assert!(vm.retiring_function.as_deref().is_none_or(Option::is_none));
     }
 
     #[test]
@@ -816,7 +837,7 @@ mod tests {
             vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
-        let pending = vm.retiring_function.as_ref().unwrap();
+        let pending = vm.retiring_function.as_deref().and_then(Option::as_ref).unwrap();
         assert_eq!(pending.code.len(), 21);
         assert_eq!(identity.strong_count(), before + 25);
         live.truncate(vm.functions.len());
@@ -875,7 +896,7 @@ mod tests {
             vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
-        let pending = vm.retiring_function.as_ref().unwrap();
+        let pending = vm.retiring_function.as_deref().and_then(Option::as_ref).unwrap();
         assert_eq!(
             (
                 pending.locations.len(),
@@ -889,7 +910,7 @@ mod tests {
             vm.sweep_code(live.clone(), Some(&token)).unwrap_err().kind,
             ErrorKind::Cancelled
         );
-        let pending = vm.retiring_function.as_ref().unwrap();
+        let pending = vm.retiring_function.as_deref().and_then(Option::as_ref).unwrap();
         assert_eq!((pending.params.len(), pending.locals.len()), (0, 192));
         vm.sweep_code(live.clone(), None).unwrap();
         assert_eq!(identity.strong_count(), baseline);
@@ -1895,7 +1916,12 @@ mod source_retirement_tests {
             vm.advance_code_sweep(None).unwrap_err().kind,
             ErrorKind::Resource
         );
-        let charged = vm.retiring_function.as_ref().unwrap().workspace_bytes();
+        let charged = vm
+            .retiring_function
+            .as_deref()
+            .and_then(Option::as_ref)
+            .unwrap()
+            .workspace_bytes();
         assert!(charged > 0 && charged <= 1024);
         assert_eq!(vm.heap.bytes, charged);
         let references = revision.strong_count();
@@ -1915,7 +1941,7 @@ mod source_retirement_tests {
         vm.sweep_code(vec![true; vm.functions.len()], None).unwrap();
         assert_eq!(revision.strong_count(), 1);
         assert_eq!(vm.heap.bytes, base_bytes);
-        assert!(vm.retiring_function.is_none());
+        assert!(vm.retiring_function.as_deref().is_none_or(Option::is_none));
         assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
     }
 }

@@ -183,6 +183,11 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &[Value]) -> Result<A
         vm.retire_evaluation_input(pending);
         return outcome;
     }
+    if !vm.security.allow_dynamic_eval {
+        return Err(crate::security::security_error(
+            "security:eval-denied: dynamic eval/environment is disabled by security policy",
+        ));
+    }
     let count = if name == "eval" { 2 } else { 1 };
     if args.len() != count {
         return Err(Error::try_message(

@@ -745,7 +745,7 @@ impl Instructions {
             .expect("fixture instruction storage")
     }
 
-    fn try_as_mut_slice(&mut self, cancellation: &crate::Cancellation) -> Result<&mut [Op]> {
+    pub(crate) fn try_as_mut_slice(&mut self, cancellation: &crate::Cancellation) -> Result<&mut [Op]> {
         if self.0.is_none() {
             return Ok(&mut []);
         }
@@ -876,11 +876,13 @@ pub(crate) enum Op {
         function: Option<usize>,
     },
     Load(String),
+    LoadLocal(u16, u16),
     Standard(String),
     Declare(String),
     Define(String),
     Initialize(String),
     Set(String),
+    SetLocal(u16, u16),
     Pop,
     Dup,
     Swap,
@@ -913,11 +915,13 @@ impl Op {
                 function: *function,
             },
             Self::Load(name) => Self::Load(crate::syntax::identifier_text(name)?),
+            Self::LoadLocal(depth, slot) => Self::LoadLocal(*depth, *slot),
             Self::Standard(name) => Self::Standard(crate::syntax::identifier_text(name)?),
             Self::Declare(name) => Self::Declare(crate::syntax::identifier_text(name)?),
             Self::Define(name) => Self::Define(crate::syntax::identifier_text(name)?),
             Self::Initialize(name) => Self::Initialize(crate::syntax::identifier_text(name)?),
             Self::Set(name) => Self::Set(crate::syntax::identifier_text(name)?),
+            Self::SetLocal(depth, slot) => Self::SetLocal(*depth, *slot),
             Self::Pop => Self::Pop,
             Self::Dup => Self::Dup,
             Self::Swap => Self::Swap,
@@ -961,6 +965,9 @@ pub(crate) struct Function {
     pub name: String,
     pub params: Vec<String>,
     pub rest: Option<String>,
+    /// Populated by the lexical-slot pass when this function allocates a pure
+    /// fixed-slot `Object::LexicalEnv` frame (zero per-call AVL/String alloc).
+    pub param_slots: Option<triomphe::Arc<Vec<String>>>,
     pub code: Instructions,
     pub locations: Vec<Option<crate::SourceSpan>>,
     pub lexical_depths: Vec<Option<usize>>,
@@ -976,8 +983,30 @@ pub(crate) struct Program {
     pub initializers: BTreeMap<usize, usize>,
     cancellation: crate::Cancellation,
     verification_budget: Option<crate::resources::ResourceBudget>,
+    security: triomphe::Arc<crate::EngineSecurityPolicy>,
 }
 impl Program {
+    pub(crate) fn from_compiled(
+        functions: Vec<Function>,
+        instructions: usize,
+        realm: Realm,
+        initializers: BTreeMap<usize, usize>,
+        cancellation: crate::Cancellation,
+        verification_budget: Option<crate::resources::ResourceBudget>,
+        security: triomphe::Arc<crate::EngineSecurityPolicy>,
+    ) -> Self {
+        Self {
+            functions,
+            instructions,
+            realm,
+            imports: None,
+            initializers,
+            cancellation,
+            verification_budget,
+            security,
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn verify(&self) -> Result<()> {
         crate::arithmetic_slice::finish(self.verify_sliced(core::num::NonZeroUsize::MAX))
@@ -989,6 +1018,7 @@ impl Program {
             &self.cancellation,
             self.verification_budget.as_ref(),
             steps,
+            Some(&self.security),
         )
         .await
     }
@@ -1625,6 +1655,7 @@ async fn compile_with_imports_sliced(
         c.realm.interaction = Some(next.publish(c.expansion)?);
     }
     c.realm.macros = c.macros;
+    optimize_lexical_slots(&mut c.functions, &c.expansion.cancellation)?;
     let program = Program {
         functions: c.functions,
         instructions: c.count,
@@ -1633,9 +1664,159 @@ async fn compile_with_imports_sliced(
         initializers: c.initializers,
         cancellation: c.expansion.cancellation.clone(),
         verification_budget: c.expansion.budget.clone(),
+        security: c.expansion.security.clone(),
     };
     program.verify_sliced(steps).await?;
     Ok(program)
+}
+
+/// P3-4 Lexical slot addressing pass: converts statically-resolved lexical
+/// parameter reads/writes into O(1) `Op::LoadLocal(depth, slot)` and
+/// `Op::SetLocal(depth, slot)` targeting contiguous `Object::LexicalEnv` frames.
+fn optimize_lexical_slots(
+    functions: &mut [Function],
+    cancellation: &crate::Cancellation,
+) -> Result<()> {
+    let n = functions.len();
+    if n <= 1 {
+        return Ok(());
+    }
+    let mut blocked = Vec::new();
+    blocked
+        .try_reserve_exact(n)
+        .map_err(|_| Error::allocation_failed("Lexical pass allocation failed"))?;
+    blocked.resize(n, false);
+    blocked[0] = true;
+    // Track single lexical parent for each closure function.
+    // None = unknown, Some(Some(p)) = unique parent p, Some(None) = ambiguous.
+    let mut parent_of: Vec<Option<Option<usize>>> = Vec::new();
+    parent_of
+        .try_reserve_exact(n)
+        .map_err(|_| Error::allocation_failed("Lexical pass allocation failed"))?;
+    parent_of.resize(n, None);
+    for (fid, func) in functions.iter().enumerate() {
+        cancellation.check()?;
+        for op in func.code.iter() {
+            match op {
+                Op::Declare(_) | Op::Define(_) | Op::Initialize(_) => {
+                    blocked[fid] = true;
+                }
+                Op::InvokeLibrary { function, .. } => {
+                    blocked[fid] = true;
+                    if let Some(target) = function
+                        && *target < n
+                    {
+                        blocked[*target] = true;
+                        parent_of[*target] = Some(None);
+                    }
+                }
+                Op::BindValues { function: target, .. } => {
+                    if *target < n {
+                        blocked[*target] = true;
+                        parent_of[*target] = Some(None);
+                    }
+                }
+                Op::Closure(target) => {
+                    if *target < n {
+                        parent_of[*target] = match parent_of[*target] {
+                            None => Some(Some(fid)),
+                            Some(Some(prev)) if prev == fid => Some(Some(fid)),
+                            _ => Some(None),
+                        };
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // Populate `param_slots` for every pure lexical-parameter function.
+    for (fid, func) in functions.iter_mut().enumerate() {
+        cancellation.check()?;
+        if blocked[fid] {
+            continue;
+        }
+        let total = func.params.len() + usize::from(func.rest.is_some());
+        if total == 0 || total > u16::MAX as usize {
+            continue;
+        }
+        let mut names = Vec::new();
+        names
+            .try_reserve_exact(total)
+            .map_err(|_| Error::allocation_failed("Lexical slot table allocation failed"))?;
+        let mut duplicate = false;
+        for p in func.params.iter().chain(func.rest.iter()) {
+            if names.iter().any(|existing: &String| existing == p) {
+                duplicate = true;
+                break;
+            }
+            names.push(crate::syntax::identifier_text(p)?);
+        }
+        if !duplicate {
+            func.param_slots = Some(
+                triomphe::Arc::try_new(names)
+                    .map_err(|_| Error::allocation_failed("Lexical slot Arc allocation failed"))?,
+            );
+        }
+    }
+
+    // Collect read-only snapshot of slot tables so we can rewrite ops safely.
+    let mut slot_tables: Vec<Option<triomphe::Arc<Vec<String>>>> = Vec::new();
+    slot_tables
+        .try_reserve_exact(n)
+        .map_err(|_| Error::allocation_failed("Lexical pass allocation failed"))?;
+    for f in functions.iter() {
+        slot_tables.push(f.param_slots.clone());
+    }
+
+    let resolve = |start_fid: usize, name: &str| -> Option<(u16, u16)> {
+        if name.starts_with("\0library:") {
+            return None;
+        }
+        let mut cur = start_fid;
+        let mut depth: u16 = 0;
+        loop {
+            let slots = slot_tables[cur].as_ref()?;
+            if let Some(pos) = slots.iter().position(|s| s == name) {
+                return Some((depth, pos as u16));
+            }
+            let Some(Some(parent)) = parent_of[cur] else {
+                return None;
+            };
+            depth = depth.checked_add(1)?;
+            cur = parent;
+        }
+    };
+
+    for (fid, func) in functions.iter_mut().enumerate() {
+        if slot_tables[fid].is_none() {
+            continue;
+        }
+        cancellation.check()?;
+        let has_rewrite = func.code.iter().any(|op| match op {
+            Op::Load(name) | Op::Set(name) => resolve(fid, name).is_some(),
+            _ => false,
+        });
+        if !has_rewrite {
+            continue;
+        }
+        for op in func.code.try_as_mut_slice(cancellation)? {
+            match op {
+                Op::Load(name) => {
+                    if let Some((depth, slot)) = resolve(fid, name) {
+                        *op = Op::LoadLocal(depth, slot);
+                    }
+                }
+                Op::Set(name) => {
+                    if let Some((depth, slot)) = resolve(fid, name) {
+                        *op = Op::SetLocal(depth, slot);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    Ok(())
 }
 impl Compiler<'_> {
     fn ensure_binding_region(&mut self) -> Result<()> {

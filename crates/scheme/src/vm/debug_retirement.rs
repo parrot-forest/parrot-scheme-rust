@@ -49,27 +49,26 @@ impl Vm {
             return;
         }
         let depth = self.control.activations.len();
-        assert!(
-            self.control.retired_debug[depth].is_none(),
-            "debug retirement admission was not drained"
-        );
         let snapshot = self.debugger.failure.take();
         let indices = core::mem::take(&mut self.control.debug_failure_frames);
-        self.control.retired_debug[depth] = Some(RetiredDebug { snapshot, indices });
+        let slot = &mut self.control.retirement_mut().retired_debug[depth];
+        assert!(
+            slot.is_none(),
+            "debug retirement admission was not drained"
+        );
+        *slot = Some(RetiredDebug { snapshot, indices });
     }
     pub(super) fn has_debug_retirement(&self) -> bool {
-        self.control.retired_debug.iter().any(Option::is_some)
+        self.control
+            .retirement()
+            .is_some_and(|r| r.retired_debug.iter().any(Option::is_some))
     }
     pub(super) fn advance_debug_retirement(&mut self) {
-        if let Some(slot) = self
-            .control
-            .retired_debug
-            .iter_mut()
-            .find(|slot| slot.is_some())
+        if let Some(r) = self.control.retirement.as_deref_mut()
+            && let Some(slot) = r.retired_debug.iter_mut().find(|slot| slot.is_some())
+            && slot.as_mut().unwrap().advance()
         {
-            if slot.as_mut().unwrap().advance() {
-                *slot = None;
-            }
+            *slot = None;
         }
     }
 }

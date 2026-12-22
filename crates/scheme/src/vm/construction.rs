@@ -111,12 +111,34 @@ impl Vm {
         parent: Value,
         args: &[Value],
     ) -> Result<Value> {
-        let f = &self.functions[function];
+        let f = self.function(function);
         if args.len() < f.params.len() || (f.rest.is_none() && args.len() != f.params.len()) {
             return Err(Error::try_message(
                 ErrorKind::Arity,
                 "Procedure argument count mismatch",
             ));
+        }
+        if let Some(names) = f.param_slots.clone() {
+            let required = f.params.len();
+            let has_rest = f.rest.is_some();
+            let slot_count = names.len();
+            self.check_allocation(slot_count, core::mem::size_of::<Option<Value>>())?;
+            let mut slots = Vec::new();
+            slots
+                .try_reserve_exact(slot_count)
+                .map_err(|_| Error::allocation_failed("Lexical frame allocation failed"))?;
+            for value in &args[..required] {
+                slots.push(Some(value.clone()));
+            }
+            if has_rest {
+                let value = self.list(&args[required..], Value::Nil, true)?;
+                slots.push(Some(value));
+            }
+            return self.heap.alloc(Object::LexicalEnv {
+                parent,
+                slots,
+                names,
+            });
         }
         self.heap
             .check_environment(f.params.iter().chain(&f.rest), |work| {
@@ -124,7 +146,7 @@ impl Vm {
             })?;
         let mut bindings = EnvBindings::default();
         let result = (|| {
-            let f = &self.functions[function];
+            let f = self.function(function);
             for (name, value) in f.params.iter().zip(args) {
                 bindings.insert_owned(copy_formal(name)?, Some(value.clone()))?;
             }

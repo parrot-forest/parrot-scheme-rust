@@ -32,6 +32,12 @@ impl VectorSlots {
     pub(crate) fn len(&self) -> usize {
         self.raw.len()
     }
+    pub(crate) fn remap_values(&mut self, mut f: impl FnMut(&mut Value)) {
+        for item in &mut self.raw {
+            f(item);
+        }
+        f(&mut self.fill);
+    }
     pub(crate) fn is_empty(&self) -> bool {
         self.raw.is_empty()
     }

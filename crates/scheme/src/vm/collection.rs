@@ -172,14 +172,17 @@ impl Vm {
             self.free_functions.reserve(self.functions.len())?;
             self.collection_dirty = false;
             self.code_sweep_dirty = false;
-            self.collection = Some(Plan {
+            let plan =
+                <alloc::boxed::Box<_> as fallible_collections::FallibleBox<_>>::try_new(Plan {
                 phase: Phase::FreeSlots,
                 roots: Worklist::new(),
                 code: Worklist::new(),
                 fixed: 0,
                 native: 0,
                 host,
-            });
+            })
+            .map_err(|_| Error::allocation_failed("VM collection plan allocation failed"))?;
+            self.collection = Some(plan);
             Ok(())
         })();
         if result.is_err() {

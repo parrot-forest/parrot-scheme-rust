@@ -99,18 +99,17 @@ impl Drop for RetiredExecution {
 
 impl Vm {
     pub(super) fn has_execution_retirement(&self) -> bool {
-        self.control.retired_execution.iter().any(Option::is_some)
-            || self.has_native_retirement()
-            || self.has_debug_retirement()
-            || self.has_reset_retirement()
-            || self.has_admission_retirement()
+        !self.control.import_buffers.is_empty()
+            || self.control.retirement().is_some_and(|r| !r.is_empty())
     }
     pub(super) fn has_native_retirement(&self) -> bool {
-        self.control.retired_native.iter().any(Option::is_some)
+        self.control
+            .retirement()
+            .is_some_and(|r| r.retired_native.iter().any(Option::is_some))
     }
     pub(super) fn retire_completed_native(&mut self, work: crate::native_work::PendingWork) {
         let depth = self.control.activations.len();
-        let slot = &mut self.control.retired_native[depth];
+        let slot = &mut self.control.retirement_mut().retired_native[depth];
         assert!(
             slot.is_none(),
             "native retirement admission was not drained"
@@ -118,10 +117,11 @@ impl Vm {
         *slot = Some(work);
     }
     pub(super) fn advance_native_retirement(&mut self) {
-        if let Some(slot) = self.control.retired_native.iter_mut().find(|s| s.is_some()) {
-            if slot.as_mut().unwrap().retire_slice(64) {
-                *slot = None;
-            }
+        if let Some(r) = self.control.retirement.as_deref_mut()
+            && let Some(slot) = r.retired_native.iter_mut().find(|s| s.is_some())
+            && slot.as_mut().unwrap().retire_slice(64)
+        {
+            *slot = None;
         }
     }
     pub(super) fn retire_error_execution(&mut self, mut retired: RetiredExecution) {
@@ -129,7 +129,9 @@ impl Vm {
         // Each same-depth admission drains older retirement first. Maintenance
         // failure while unwinding can only occupy a previously unused outer slot.
         assert!(
-            self.control.retired_execution[depth].is_none(),
+            self.control
+                .retirement()
+                .is_none_or(|r| r.retired_execution[depth].is_none()),
             "execution retirement slot still occupied"
         );
         self.discard_vm_collection();
@@ -137,7 +139,7 @@ impl Vm {
         retired.native = self.native_work.take();
         retired.capture(&mut self.control);
         self.operand_values = 0;
-        self.control.retired_execution[depth] = Some(retired);
+        self.control.retirement_mut().retired_execution[depth] = Some(retired);
     }
     /// Returns true when all execution payloads are gone. It never traces or
     /// dereferences the retired Values; the heap collector runs afterwards.
@@ -150,38 +152,62 @@ impl Vm {
         }
         if self.has_debug_retirement() {
             self.advance_debug_retirement();
-            return Ok(!self.has_execution_retirement());
+            let done = !self.has_execution_retirement();
+            if done && self.shared.is_some() {
+                self.control.release_empty_retirement();
+            }
+            return Ok(done);
         }
         if self.has_native_retirement() {
             self.advance_native_retirement();
-            return Ok(!self.has_execution_retirement());
+            let done = !self.has_execution_retirement();
+            if done && self.shared.is_some() {
+                self.control.release_empty_retirement();
+            }
+            return Ok(done);
         }
         if self.has_reset_retirement() {
             self.advance_reset_retirement(token)?;
-            return Ok(!self.has_execution_retirement());
+            let done = !self.has_execution_retirement();
+            if done && self.shared.is_some() {
+                self.control.release_empty_retirement();
+            }
+            return Ok(done);
         }
         if self.has_admission_retirement() {
             self.advance_admission_retirement(token)?;
-            return Ok(!self.has_execution_retirement());
+            let done = !self.has_execution_retirement();
+            if done && self.shared.is_some() {
+                self.control.release_empty_retirement();
+            }
+            return Ok(done);
         }
         let Some(index) = self
             .control
-            .retired_execution
-            .iter()
-            .position(Option::is_some)
+            .retirement()
+            .and_then(|r| r.retired_execution.iter().position(Option::is_some))
         else {
+            if self.shared.is_some() {
+                self.control.release_empty_retirement();
+            }
             return Ok(true);
         };
-        let retired = self.control.retired_execution[index].as_mut().unwrap();
+        let retired = self.control.retirement_mut().retired_execution[index]
+            .as_mut()
+            .unwrap();
         let before = retired.workspace_bytes();
         let limit = self.heap.retirement_workspace_limit(before);
         let result = retired.advance(limit);
         self.heap
             .update_retirement_workspace(before, retired.workspace_bytes());
         if result? {
-            self.control.retired_execution[index] = None;
+            self.control.retirement_mut().retired_execution[index] = None;
         }
-        Ok(!self.has_execution_retirement())
+        let done = !self.has_execution_retirement();
+        if done && self.shared.is_some() {
+            self.control.release_empty_retirement();
+        }
+        Ok(done)
     }
     pub(super) fn drain_execution_retirement(
         &mut self,
@@ -380,8 +406,8 @@ mod contracts {
             assert!(vm.running && vm.control.activations.is_empty());
             assert_eq!(vm.control.frames.as_ptr(), frames);
             assert_eq!(vm.control.dynamic.len(), 128);
-            assert!(vm.control.retired_execution[1].is_some());
-            assert!(vm.control.retired_execution[0].is_none());
+            assert!(vm.control.retirement().unwrap().retired_execution[1].is_some());
+            assert!(vm.control.retirement().unwrap().retired_execution[0].is_none());
             assert_eq!(Arc::strong_count(&symbol), 513);
         }
         // A maintenance refusal in the restored outer execution must occupy a
@@ -396,7 +422,8 @@ mod contracts {
         };
         assert_eq!(failure.kind, ErrorKind::Resource);
         assert!(
-            vm.control.retired_execution[0].is_some() && vm.control.retired_execution[1].is_some()
+            vm.control.retirement().unwrap().retired_execution[0].is_some()
+                && vm.control.retirement().unwrap().retired_execution[1].is_some()
         );
         assert_eq!(Arc::strong_count(&symbol), 513);
         assert!(!vm.running);
@@ -427,7 +454,7 @@ mod contracts {
             );
             assert!(vm.running && vm.control.activations.is_empty());
             assert_eq!(vm.control.frames.as_ptr(), ptr);
-            assert!(vm.control.retired_execution[1].is_some());
+            assert!(vm.control.retirement().unwrap().retired_execution[1].is_some());
         }
         unfill(&mut vm, &bytes);
         let mut complete = false;
@@ -554,14 +581,14 @@ mod native_retirement_tests {
             assert_eq!(error.kind, ErrorKind::Assertion);
             assert!(vm.is_running() && vm.control.activations.is_empty());
             assert_eq!(vm.control.frames.as_ptr(), frames);
-            assert!(vm.control.retired_native[1].is_some());
+            assert!(vm.control.retirement().unwrap().retired_native[1].is_some());
             assert_eq!(Arc::strong_count(&symbol), 4097);
         }
         vm.cancel();
         assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
-        assert!(vm.control.retired_execution[0].is_some());
-        assert!(vm.control.retired_execution[1].is_some());
-        assert!(vm.control.retired_native[1].is_some());
+        assert!(vm.control.retirement().unwrap().retired_execution[0].is_some());
+        assert!(vm.control.retirement().unwrap().retired_execution[1].is_some());
+        assert!(vm.control.retirement().unwrap().retired_native[1].is_some());
         maintain(&mut vm);
         assert_eq!(Arc::strong_count(&symbol), 1);
         assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
@@ -666,9 +693,9 @@ mod native_retirement_tests {
         );
         vm.cancel();
         assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
-        assert!(vm.control.retired_native[0].is_some());
+        assert!(vm.control.retirement().unwrap().retired_native[0].is_some());
         assert!(matches!(
-            &vm.control.retired_execution[0].as_ref().unwrap().pending,
+            &vm.control.retirement().unwrap().retired_execution[0].as_ref().unwrap().pending,
             Some((Value::Primitive("string"), args)) if args.len() == 4096
         ));
         maintain(&mut vm);

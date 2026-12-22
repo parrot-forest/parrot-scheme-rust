@@ -551,11 +551,13 @@ impl Task {
             | Op::Builtin(_)
             | Op::InvokeLibrary { .. }
             | Op::Load(_)
+            | Op::LoadLocal(_, _)
             | Op::Standard(_)
             | Op::Declare(_)
             | Op::Define(_)
             | Op::Initialize(_)
             | Op::Set(_)
+            | Op::SetLocal(_, _)
             | Op::Pop
             | Op::Dup
             | Op::Swap

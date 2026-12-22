@@ -480,6 +480,15 @@ pub(crate) fn reset(vm: &mut Vm) -> Result<()> {
     vm.interaction_input = None;
     Ok(())
 }
+
+/// 惰性初始化当前/标准端口：未执行端口 I/O 的共享模式 VM 可完全避免 6 个端口对象分配。
+#[inline]
+pub(crate) fn ensure_ports(vm: &mut Vm) -> Result<()> {
+    if vm.current_ports.is_empty() {
+        reset(vm)?;
+    }
+    Ok(())
+}
 /// An already delivered command prefix survives fallible buffer/port work.
 /// A changed port or revision means another reader took ownership of the stream.
 pub(crate) struct InteractionInput {
@@ -1312,7 +1321,13 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: &[Value]) -> Result<Action> {
     ret(value)
 }
 pub(crate) fn write_text(vm: &mut Vm, value: Option<Value>, text: &str) -> Result<Action> {
-    let value = value.unwrap_or_else(|| vm.current_ports[1].clone());
+    let value = match value {
+        Some(port) => port,
+        None => {
+            ensure_ports(vm)?;
+            vm.current_ports[1].clone()
+        }
+    };
     let data = output_units(vm, text.chars().count(), text.chars().map(u32::from))?;
     write_data(vm, &value, &data, true)
 }
@@ -1706,6 +1721,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
             return if name.starts_with("standard-") {
                 ret(standard(vm, index)?)
             } else {
+                ensure_ports(vm)?;
                 ret(vm.current_ports[index].clone())
             };
         }
@@ -1752,7 +1768,13 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, a: &mut Bundle) -> Result<A
     let optional = matches!(name, "read" | "read-char" | "peek-char");
     let value = if optional {
         arity(a, 0, 1)?;
-        a.first().unwrap_or(&vm.current_ports[0]).clone()
+        match a.first() {
+            Some(port) => port.clone(),
+            None => {
+                ensure_ports(vm)?;
+                vm.current_ports[0].clone()
+            }
+        }
     } else {
         arity(a, 1, usize::MAX)?;
         a[0].clone()

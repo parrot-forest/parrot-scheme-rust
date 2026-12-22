@@ -255,6 +255,11 @@ impl Realm {
             let form = &node.value;
             let xs = match form {
                 RuntimeDatum::List(xs, None) if matches!(xs.first(), Some(RuntimeDatum::Symbol(s)) if s == "library") => {
+                    if !expansion.security.allow_user_libraries {
+                        return Err(crate::security::security_error(
+                            "security:library-denied: user libraries are disabled by security policy",
+                        ));
+                    }
                     xs
                 }
                 _ => {
@@ -485,10 +490,52 @@ impl Compiler<'_> {
         work: &libraries::ResolutionWork,
     ) -> Result<(Imports, Option<usize>)> {
         let (library_name, version) = parts(reference)?;
+        let policy = &self.expansion.security;
+        if policy.mode == crate::SecurityMode::DataOnly {
+            return Err(crate::security::security_error(
+                "security:profile-denied: library imports forbidden in L0 DATA_ONLY mode",
+            ));
+        }
         if library_name.first().copied() == Some("rnrs") {
-            return Ok((
-                libraries::standard_imports(&library_name, version, &self.realm.library_set)?,
-                None,
+            if library_name.len() == 1 && !policy.allow_rnrs_umbrella {
+                return Err(crate::security::security_error(
+                    "security:library-denied: composite (rnrs) umbrella library is forbidden by security policy",
+                ));
+            }
+            let effective_set = if policy.is_trusted() {
+                &self.realm.library_set
+            } else {
+                &policy.allowed_libraries
+            };
+            let mut resolved =
+                libraries::standard_imports(&library_name, version, effective_set).map_err(|e| {
+                    if !policy.is_trusted() && e.kind == ErrorKind::Library {
+                        crate::security::security_error(
+                            "security:library-denied: standard library is forbidden by security policy",
+                        )
+                    } else {
+                        e
+                    }
+                })?;
+            if !policy.denied_bindings.is_empty() {
+                let mut filtered = Imports::new();
+                for (name, binding) in resolved {
+                    if !policy.is_binding_denied(&name)
+                        && !policy.is_binding_denied(&binding.canonical)
+                    {
+                        libraries::insert(&mut filtered, name, binding)?;
+                    }
+                }
+                resolved = filtered;
+            }
+            return Ok((resolved, None));
+        }
+        if matches!(
+            policy.mode,
+            crate::SecurityMode::RestrictedExpr | crate::SecurityMode::RestrictedPure
+        ) {
+            return Err(crate::security::security_error(
+                "security:library-denied: non-standard libraries are forbidden in L1 mode",
             ));
         }
         let index = self

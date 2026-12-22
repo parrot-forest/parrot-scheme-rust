@@ -40,6 +40,7 @@ pub(crate) struct Expansion {
     pub native_functions: crate::native::Registrations,
     pub host_io: Option<crate::host_io::HostStreams>,
     pub inspector: Option<triomphe::Arc<crate::compilation_inspector::Collector>>,
+    pub security: triomphe::Arc<crate::EngineSecurityPolicy>,
 }
 
 fn append_capture(
@@ -97,16 +98,19 @@ impl Expansion {
             native_functions: Default::default(),
             host_io: None,
             inspector: None,
+            security: crate::security::trusted_host_shared(),
         }
     }
     /// 动态 eval 编译期间原 VM 仍可执行变换器。
     pub(crate) fn take_for_compilation(&mut self) -> Self {
         let native_eol = self.native_eol;
         let cancellation = self.cancellation.clone();
+        let security = self.security.clone();
         core::mem::replace(
             self,
             Self {
                 native_eol,
+                security,
                 ..Self::with_token(cancellation)
             },
         )
@@ -590,7 +594,13 @@ impl Compiler<'_> {
             }
             self.executor = Some(vm);
         }
+        if !self.expansion.security.allow_procedural_macros {
+            return Err(crate::security::security_error(
+                "security:macro-denied: procedural macros are disabled by security policy",
+            ));
+        }
         {
+            let trusted_macro_host = self.expansion.security.is_trusted();
             let mut vm = match self.expansion.vm.take() {
                 Some(vm) if !vm.expansion_retired => vm,
                 _ => {
@@ -600,7 +610,13 @@ impl Compiler<'_> {
                         self.expansion.native_domain.clone(),
                         self.expansion.native_eol,
                     )?;
-                    vm.set_filesystem_handle(self.expansion.filesystem.clone())?;
+                    if trusted_macro_host {
+                        vm.set_filesystem_handle(self.expansion.filesystem.clone())?;
+                    } else {
+                        vm.set_filesystem_handle(None)?;
+                    }
+                    vm.security = self.expansion.security.clone();
+                    vm.expansion.security = self.expansion.security.clone();
                     vm.host_finished = false;
                     <Box<_> as fallible_collections::FallibleBox<_>>::try_new(vm)
                         .map_err(|_| Error::allocation_failed("Expansion VM allocation failed"))?
@@ -608,10 +624,16 @@ impl Compiler<'_> {
             };
             vm.cancellation = self.expansion.cancellation.clone();
             vm.attach_budget(self.expansion.budget.clone());
-            vm.native_functions = self.expansion.native_functions.clone();
+            if trusted_macro_host {
+                vm.native_functions = self.expansion.native_functions.clone();
+                vm.replace_host_streams(self.expansion.host_io.clone());
+            } else {
+                vm.native_functions = Default::default();
+                vm.replace_host_streams(None);
+                vm.set_filesystem_handle(None)?;
+            }
             vm.native_domain = self.expansion.native_domain.clone();
             vm.expansion.native_domain = vm.native_domain.clone();
-            vm.replace_host_streams(self.expansion.host_io.clone());
             vm.expansion.inspector = self.expansion.inspector.clone();
             fn owner<'a>(vm: &'a mut Vm, slot: &str) -> Option<&'a mut Vm> {
                 if vm.lookup(&vm.global, slot).is_ok() {

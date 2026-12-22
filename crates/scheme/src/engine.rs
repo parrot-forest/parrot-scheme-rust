@@ -17,6 +17,9 @@ pub struct EngineConfig {
     pub host_io: Option<Arc<dyn HostIo>>,
     pub filesystem: Option<FileSystemHandle>,
     pub clock: Option<Arc<dyn Clock>>,
+    pub security: crate::EngineSecurityPolicy,
+    /// 可选跨 VM 只读共享模板；提供后 `Engine` 零 bootstrap 启动新纤程。
+    pub template: Option<triomphe::Arc<crate::VmTemplate>>,
 }
 impl Default for EngineConfig {
     fn default() -> Self {
@@ -34,6 +37,8 @@ impl Default for EngineConfig {
             #[cfg(not(feature = "std"))]
             filesystem: None,
             clock: None,
+            security: crate::EngineSecurityPolicy::trusted_host(),
+            template: None,
         }
     }
 }
@@ -52,7 +57,40 @@ impl EngineConfig {
             #[cfg(not(feature = "std"))]
             filesystem: None,
             clock: None,
+            security: crate::EngineSecurityPolicy::trusted_host(),
+            template: None,
         })
+    }
+
+    /// 构造无默认文件系统的受控安全沙箱配置（L0–L2 推荐入口）。
+    pub fn sandbox(policy: crate::EngineSecurityPolicy) -> Self {
+        Self {
+            limits: policy.apply_to_limits(&Limits::default()),
+            library_sources: Vec::new(),
+            named_library_sources: Vec::new(),
+            native_libraries: Vec::new(),
+            host_io: None,
+            filesystem: None,
+            clock: None,
+            security: policy,
+            template: None,
+        }
+    }
+
+    /// 构造基于不可变 `VmTemplate` 的高性能共享模式引擎配置。
+    pub fn with_template(template: triomphe::Arc<crate::VmTemplate>) -> Self {
+        let policy = template.security_policy().clone();
+        Self {
+            limits: policy.apply_to_limits(&Limits::default()),
+            library_sources: Vec::new(),
+            named_library_sources: Vec::new(),
+            native_libraries: Vec::new(),
+            host_io: None,
+            filesystem: None,
+            clock: None,
+            security: policy,
+            template: Some(template),
+        }
     }
 
     /// 使用宿主指定的文件目录，覆盖当前配置中的文件系统后端。
@@ -82,14 +120,30 @@ impl EngineConfig {
             .map_or(crate::HOST_LINE_SEPARATOR, |host| host.line_separator());
         let limits = Limits {
             instructions,
-            ..self.limits.clone()
+            ..self.security.apply_to_limits(&self.limits)
         };
-        let mut vm = Vm::with_host_line_separator(limits, libraries, None, separator)?;
-        vm.set_host_io(self.host_io.clone())?;
-        vm.set_filesystem_handle(self.filesystem.clone())?;
+        let mut vm = if let Some(template) = &self.template {
+            Vm::from_template(template, limits)?
+        } else {
+            let effective_libraries = if self.security.is_trusted() {
+                libraries
+            } else {
+                self.security.allowed_libraries.clone()
+            };
+            Vm::with_host_line_separator(limits, effective_libraries, None, separator)?
+        };
+        if self.security.allow_host_io {
+            vm.set_host_io(self.host_io.clone())?;
+        }
+        if self.security.allow_filesystem {
+            vm.set_filesystem_handle(self.filesystem.clone())?;
+        } else {
+            vm.set_filesystem_handle(None)?;
+        }
         if let Some(clock) = &self.clock {
             vm.set_clock(clock.clone())?;
         }
+        vm.apply_security_policy(self.security.clone())?;
         Ok(vm)
     }
 

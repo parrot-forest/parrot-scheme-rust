@@ -42,8 +42,9 @@
 | `crates/scheme` (`parrot-scheme-rust`) | Core R6RS bytecode VM (`no_std + alloc` / `std`), tracing GC, library profiles, and embedding API |
 | `crates/host-metadata` (`parrot-scheme-host-metadata`) | Exports read-only JSON metadata documents for registered `NativeLibrary` APIs (`no_std + alloc`) |
 | `crates/cli` (`parrot-scheme-rust-cli`) | Command-line runner (`parrot-scheme-rust`), REPL, and diagnostic probe (`scheme-probe`) |
-| `adapters/parrot` | Isolated-dependency Parrot Actor adapter (see [docs/PARROT-LICENSE.md](docs/PARROT-LICENSE.md)) |
-| `examples/` | Shared Scheme programs and Cortex-M QEMU emulation example (`examples/mcu-qemu/`) |
+| `examples/` | Shared Scheme programs, Rust embedding/security examples, and Cortex-M QEMU emulation (`examples/mcu-qemu/`) |
+
+> **Parrot Actor Integration**: The legacy `adapters/parrot` crate has been removed and unified into `parrot/interop/scheme` (`parrot-scheme`) in the Parrot repository (see [docs/actor-guide/README.md](docs/actor-guide/README.md)).
 
 ---
 

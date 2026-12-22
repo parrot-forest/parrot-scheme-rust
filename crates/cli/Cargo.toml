@@ -20,7 +20,7 @@ name = "scheme-probe"
 path = "src/probe.rs"
 
 [dependencies]
-parrot-scheme-rust = { version = "0.3.0", path = "../scheme" }
+parrot-scheme-rust = { version = "0.4.0", path = "../scheme" }
 serde = "=1.0.228"
 serde_json = { version = "=1.0.145", features = ["arbitrary_precision", "raw_value", "unbounded_depth"] }
 

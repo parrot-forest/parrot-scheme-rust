@@ -163,8 +163,8 @@ fn reset_retirement_error_during_maintenance_keeps_separate_owners() {
     // First maintenance unit accepts the group, next one needs a work link.
     assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
     assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Resource);
-    assert!(vm.control.retired_reset[0].is_some());
-    assert!(vm.control.retired_execution[0].is_some());
+    assert!(vm.control.retirement().unwrap().retired_reset[0].is_some());
+    assert!(vm.control.retirement().unwrap().retired_execution[0].is_some());
     assert_eq!(Arc::strong_count(&old), 4097);
     assert_eq!(Arc::strong_count(&live), 1025);
     vm.heap

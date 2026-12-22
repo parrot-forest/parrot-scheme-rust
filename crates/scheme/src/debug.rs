@@ -477,7 +477,7 @@ impl Vm {
                 trace.truncated = true;
                 break;
             }
-            let Some(code) = self.functions.get(*function) else {
+            let Some(code) = self.function_optional(*function) else {
                 continue;
             };
             use crate::compiler::TraceScope;
@@ -510,14 +510,12 @@ impl Vm {
         failure.calls = Some(trace);
     }
     fn debug_source(&self, function: usize, pc: usize) -> crate::SourceSpan {
-        self.functions
-            .get(function)
+        self.function_optional(function)
             .and_then(|f| f.locations.get(pc))
             .cloned()
             .flatten()
             .or_else(|| {
-                self.functions
-                    .get(function)
+                self.function_optional(function)
                     .and_then(|f| f.locations.iter().flatten().next().cloned())
             })
             .unwrap_or_else(|| {
@@ -534,7 +532,7 @@ impl Vm {
             Value::Primitive(name) => snapshot_text(name),
             _ => match self.heap.get_optional(value) {
                 Some(Object::Closure { function, .. }) => {
-                    let name = &self.functions[*function].name;
+                    let name = &self.function(*function).name;
                     snapshot_text(if name.is_empty() { "lambda" } else { name })
                 }
                 _ => rendering::preview(self, value),
@@ -555,7 +553,7 @@ impl Vm {
                 else {
                     return None;
                 };
-                let Op::Call(count, tail) = self.functions[*function].code.get(*ip)? else {
+                let Op::Call(count, tail) = self.function(*function).code.get(*ip)? else {
                     return None;
                 };
                 let first = stack.len().checked_sub(count + 1)?;
@@ -585,8 +583,7 @@ impl Vm {
             self.debug_procedure(procedure)
         } else {
             snapshot_text(
-                self.functions
-                    .get(function)
+                self.function_optional(function)
                     .map(|f| f.name.as_str())
                     .filter(|n| !n.is_empty())
                     .unwrap_or("<top-level>"),
@@ -597,8 +594,7 @@ impl Vm {
         if self.native_work.is_some() || scheduled.is_some() {
             operation.append(format_args!("CALL {}", event.procedure))?;
         } else if let Some(op) = self
-            .functions
-            .get(function)
+            .function_optional(function)
             .and_then(|f| f.code.get(event.pc))
         {
             operation.opcode(format_args!("{op:?}"))?;
@@ -697,26 +693,51 @@ impl Vm {
             if env == self.global {
                 break;
             }
-            let Ok(Object::Env { parent, bindings }) = self.heap.get(&env) else {
-                break;
-            };
-            let mut locals = DebugBindings::new();
-            for (slot, (name, value)) in bindings.iter().enumerate() {
-                if slot >= 128 || *captured >= 2048 {
-                    *truncated = true;
-                    break;
+            match self.heap.get(&env) {
+                Ok(Object::Env { parent, bindings }) => {
+                    let mut locals = DebugBindings::new();
+                    for (slot, (name, value)) in bindings.iter().enumerate() {
+                        if slot >= 128 || *captured >= 2048 {
+                            *truncated = true;
+                            break;
+                        }
+                        *captured += 1;
+                        locals
+                            .try_insert(
+                                snapshot_text(self.debug_local_name(name))?,
+                                self.snapshot_binding_preview(value.as_ref())?,
+                            )
+                            .ok()?;
+                    }
+                    result.try_reserve(1).ok()?;
+                    result.push(locals);
+                    current = parent.clone();
                 }
-                *captured += 1;
-                locals
-                    .try_insert(
-                        snapshot_text(self.debug_local_name(name))?,
-                        self.snapshot_binding_preview(value.as_ref())?,
-                    )
-                    .ok()?;
+                Ok(Object::LexicalEnv {
+                    parent,
+                    slots,
+                    names,
+                }) => {
+                    let mut locals = DebugBindings::new();
+                    for (slot, (name, value)) in names.iter().zip(slots.iter()).enumerate() {
+                        if slot >= 128 || *captured >= 2048 {
+                            *truncated = true;
+                            break;
+                        }
+                        *captured += 1;
+                        locals
+                            .try_insert(
+                                snapshot_text(self.debug_local_name(name))?,
+                                self.snapshot_binding_preview(value.as_ref())?,
+                            )
+                            .ok()?;
+                    }
+                    result.try_reserve(1).ok()?;
+                    result.push(locals);
+                    current = Some(parent.clone());
+                }
+                _ => break,
             }
-            result.try_reserve(1).ok()?;
-            result.push(locals);
-            current = parent.clone();
         }
         if current.as_ref().is_some_and(|env| env != &self.global) {
             *truncated = true;
@@ -780,10 +801,10 @@ impl Vm {
                 frames.push(DebugFrame {
                     index: frames.len(),
                     pc,
-                    procedure: snapshot_text(if self.functions[*function].name.is_empty() {
+                    procedure: snapshot_text(if self.function(*function).name.is_empty() {
                         "<top-level>"
                     } else {
-                        &self.functions[*function].name
+                        &self.function(*function).name
                     })?,
                     source: if frames.is_empty() {
                         failure
@@ -1034,18 +1055,37 @@ impl Vm {
                     .map(|(_, env)| env)
             })
             .unwrap_or(&self.global);
-        while let Ok(Object::Env { parent, bindings }) = self.heap.get(environment) {
-            for (slot, value) in bindings.iter() {
-                if slot == name || self.debug_local_name(slot) == name {
-                    return value.clone().ok_or_else(|| {
-                        Error::try_message(ErrorKind::Uninitialized, "Uninitialized binding")
-                    });
+        loop {
+            match self.heap.get(environment) {
+                Ok(Object::Env { parent, bindings }) => {
+                    for (slot, value) in bindings.iter() {
+                        if slot == name || self.debug_local_name(slot) == name {
+                            return value.clone().ok_or_else(|| {
+                                Error::try_message(ErrorKind::Uninitialized, "Uninitialized binding")
+                            });
+                        }
+                    }
+                    let Some(parent) = parent else {
+                        break;
+                    };
+                    environment = parent;
                 }
+                Ok(Object::LexicalEnv {
+                    parent,
+                    slots,
+                    names,
+                }) => {
+                    for (slot, value) in names.iter().zip(slots.iter()) {
+                        if slot == name || self.debug_local_name(slot) == name {
+                            return value.clone().ok_or_else(|| {
+                                Error::try_message(ErrorKind::Uninitialized, "Uninitialized binding")
+                            });
+                        }
+                    }
+                    environment = parent;
+                }
+                _ => break,
             }
-            let Some(parent) = parent else {
-                break;
-            };
-            environment = parent;
         }
         for (local, binding) in self.realm.interaction_imports() {
             if local == name {
@@ -1075,7 +1115,7 @@ impl Vm {
         let Some(Object::Closure { function, env }) = self.heap.get_optional(value) else {
             return Ok(String::new());
         };
-        let function = &self.functions[*function];
+        let function = self.function(*function);
         let parameters = self.debug_parameters(&function.params)?;
         let rest = function
             .rest
@@ -1093,23 +1133,44 @@ impl Vm {
             if current == &self.global {
                 break;
             }
-            let Some(Object::Env { parent, bindings }) = self.heap.get_optional(current) else {
-                break;
-            };
-            // 与快照的有序表一致，按显示名排序，重名时最后一个绑定生效。
             scope.clear();
-            for (slot, binding) in bindings.iter().take(128) {
-                let name = self.debug_local_name(slot);
-                match scope.binary_search_by(|(key, _)| key.cmp(&name)) {
-                    Ok(i) => scope[i].1 = binding,
-                    Err(i) => {
-                        scope.try_reserve(1).map_err(|_| {
-                            Error::allocation_failed("Cannot allocate captured scope")
-                        })?;
-                        scope.insert(i, (name, binding));
+            let next_parent = match self.heap.get_optional(current) {
+                Some(Object::Env { parent, bindings }) => {
+                    for (slot, binding) in bindings.iter().take(128) {
+                        let name = self.debug_local_name(slot);
+                        match scope.binary_search_by(|(key, _)| key.cmp(&name)) {
+                            Ok(i) => scope[i].1 = binding,
+                            Err(i) => {
+                                scope.try_reserve(1).map_err(|_| {
+                                    Error::allocation_failed("Cannot allocate captured scope")
+                                })?;
+                                scope.insert(i, (name, binding));
+                            }
+                        }
                     }
+                    parent.as_ref()
                 }
-            }
+                Some(Object::LexicalEnv {
+                    parent,
+                    slots,
+                    names,
+                }) => {
+                    for (slot, binding) in names.iter().zip(slots.iter()).take(128) {
+                        let name = self.debug_local_name(slot);
+                        match scope.binary_search_by(|(key, _)| key.cmp(&name)) {
+                            Ok(i) => scope[i].1 = binding,
+                            Err(i) => {
+                                scope.try_reserve(1).map_err(|_| {
+                                    Error::allocation_failed("Cannot allocate captured scope")
+                                })?;
+                                scope.insert(i, (name, binding));
+                            }
+                        }
+                    }
+                    Some(parent)
+                }
+                _ => break,
+            };
             text.append(format_args!("captured-scope={depth}\n"))?;
             for &(name, binding) in scope.iter().take(32) {
                 let value = self
@@ -1121,7 +1182,7 @@ impl Vm {
                 text.append(format_args!("...\n"))?;
                 break;
             }
-            let Some(parent) = parent else {
+            let Some(parent) = next_parent else {
                 break;
             };
             current = parent;
@@ -1170,7 +1231,7 @@ impl Vm {
         let selected = selected
             .or(self.control.last_code)
             .ok_or_else(|| Error::try_message(ErrorKind::State, "No compiled code"))?;
-        let function = &self.functions[selected];
+        let function = self.function(selected);
         let parameters = self.debug_parameters(&function.params)?;
         let mut rows = Vec::new();
         rows.try_reserve_exact(1 + function.code.len().min(4096))

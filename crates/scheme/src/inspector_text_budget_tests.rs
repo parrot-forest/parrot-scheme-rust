@@ -74,7 +74,7 @@ fn text_budget_success_keeps_utf16_and_incremental_utf8_contracts() {
     assert!(collector.append(&mut output, "a\u{1f600}").unwrap());
     assert_eq!(output.text, "a\u{1f600}");
     assert_eq!(output.units, 3);
-    for bytes in [&[0xf0, 0x9f][..], &[0x98, 0x80][..], &[b'a'][..]] {
+    for bytes in [&[0xf0, 0x9f][..], &[0x98, 0x80][..], &b"a"[..]] {
         collector.write(HostStream::Output, bytes).unwrap();
     }
     let state = collector.state.lock();

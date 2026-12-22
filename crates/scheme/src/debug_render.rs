@@ -273,7 +273,11 @@ impl Preview<'_> {
                     | Object::Native(_),
                 ) => "#<procedure>",
                 Some(Object::Hashtable(_)) => "#<hashtable>",
-                Some(Object::EvaluationEnvironment(_) | Object::Env { .. }) => "#<environment>",
+                Some(
+                    Object::EvaluationEnvironment(_)
+                    | Object::Env { .. }
+                    | Object::LexicalEnv { .. },
+                ) => "#<environment>",
                 Some(Object::Port(_)) => "#<port>",
                 Some(Object::RecordType(_)) => "#<record-type>",
                 Some(Object::Record(..)) => "#<record>",

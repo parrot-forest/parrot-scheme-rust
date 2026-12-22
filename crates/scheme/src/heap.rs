@@ -15,6 +15,25 @@ pub(crate) use collection::CollectionProgress;
 pub(crate) use pair_pages::PAGE_TAG;
 pub(crate) use vector_slots::{VectorIter, VectorSlots};
 
+/// 标记位于不可变跨 VM 共享只读堆中的对象槽（与 `PAGE_TAG` 最高位互斥，不改变 `Value` 尺寸）。
+pub(crate) const SHARED_TAG: usize = 1 << (usize::BITS - 2);
+/// 标记位于不可变跨 VM 共享只读函数表中的函数索引。
+pub(crate) const SHARED_FN_TAG: usize = 1 << (usize::BITS - 1);
+/// 标记位于零拷贝直连 `CompiledProgram` 中的只读函数索引。
+pub(crate) const COMPILED_FN_TAG: usize = 1 << (usize::BITS - 2);
+
+pub(crate) fn is_shared_object(value: &Value) -> bool {
+    matches!(value, Value::Object(id) if (*id & SHARED_TAG) != 0)
+}
+
+pub(crate) fn is_shared_function(id: usize) -> bool {
+    (id & (SHARED_FN_TAG | COMPILED_FN_TAG)) != 0
+}
+
+pub(crate) struct SharedHeap {
+    pub(crate) objects: alloc::boxed::Box<[Object]>,
+}
+
 /// Retain the encoding buffer of a long runtime symbol. Literal and short
 /// names still share their bytes in one allocation.
 #[derive(Clone, Debug)]
@@ -125,6 +144,13 @@ pub(crate) enum Object {
         parent: Option<Value>,
         bindings: EnvBindings,
     },
+    /// Contiguous lexical parameter frame for O(1) `(depth, slot)` access with
+    /// zero per-call `String` cloning or AVL node allocation.
+    LexicalEnv {
+        parent: Value,
+        slots: Vec<Option<Value>>,
+        names: triomphe::Arc<Vec<String>>,
+    },
     Continuation(triomphe::Arc<Continuation>),
     RecordType(crate::records::RecordType),
     Record(Value, Vec<Value>),
@@ -185,6 +211,7 @@ impl Object {
                     .map(|(name, _)| Self::binding_logical_bytes(name))
                     .sum::<usize>()
             }
+            Self::LexicalEnv { slots, .. } => 48 + slots.len().saturating_mul(8),
             Self::Record(_, values) | Self::Condition(values) => {
                 16 + values.len().saturating_mul(8)
             }
@@ -214,6 +241,9 @@ impl Object {
                 Self::Bytevector(v, _) => v.capacity(),
                 Self::Env { bindings, .. } => {
                     bindings.iter().map(|(k, _)| Self::binding_bytes(k)).sum()
+                }
+                Self::LexicalEnv { slots, .. } => {
+                    slots.len().saturating_mul(core::mem::size_of::<Option<Value>>())
                 }
                 Self::Continuation(continuation) => {
                     continuation.bytes()
@@ -258,6 +288,9 @@ impl Object {
             Self::Closure { env, .. } => out.push(env.clone()),
             Self::Env { parent, .. } => {
                 out.extend(parent.iter().cloned());
+            }
+            Self::LexicalEnv { parent, .. } => {
+                out.push(parent.clone());
             }
             Self::Continuation(continuation) => {
                 continuation.roots(out, &mut crate::gc_work::RootScan::new(cancellation))?
@@ -310,6 +343,7 @@ pub(crate) struct Heap {
     filling: Option<usize>,
     scalar_fill: Option<(usize, usize)>,
     pub budget: Option<crate::resources::ResourceBudget>,
+    pub(crate) shared: Option<triomphe::Arc<SharedHeap>>,
     slots: Vec<Slot>,
     pages: pair_pages::Pages,
     free: Vec<usize>,
@@ -317,9 +351,9 @@ pub(crate) struct Heap {
     pub bytes: usize,
     pub collections: usize,
     mark_epoch: u32,
-    collection: Option<collection::Collection>,
+    collection: Option<alloc::boxed::Box<collection::Collection>>,
     collection_dirty: bool,
-    retiring: Option<collection::Retired>,
+    retiring: Option<alloc::boxed::Box<Option<collection::Retired>>>,
     max_objects: usize,
     max_bytes: usize,
 }
@@ -327,6 +361,7 @@ impl Heap {
     pub fn new(max_objects: usize, max_bytes: usize) -> Self {
         Self {
             budget: None,
+            shared: None,
             filling: None,
             scalar_fill: None,
             slots: Vec::new(),
@@ -434,6 +469,34 @@ impl Heap {
         Ok(Value::Object(id))
     }
 
+    /// Exact-capacity initial allocation used by `Vm::from_template` so an idle
+    /// shared VM reserves 1 slot (~280 B) instead of `Vec::push`'s default 4 (~1.1 KiB).
+    pub(crate) fn alloc_single_initial(&mut self, object: Object) -> Result<Value> {
+        debug_assert!(self.slots.is_empty() && self.free.is_empty());
+        let bytes = object.bytes();
+        let logical_bytes = object.logical_bytes();
+        self.check_new_object(bytes, logical_bytes)?;
+        self.slots
+            .try_reserve_exact(1)
+            .map_err(|_| Error::allocation_failed("Managed heap slot allocation failed"))?;
+        self.free
+            .try_reserve_exact(1)
+            .map_err(|_| Error::allocation_failed("Managed heap slot bookkeeping allocation failed"))?;
+        if let Some(budget) = &self.budget {
+            budget.allocate(logical_bytes as u64)?;
+        }
+        self.slots.push(Slot {
+            object: Some(object),
+            source: None,
+            bytes,
+            logical_bytes,
+            mark_epoch: 0,
+        });
+        self.live = 1;
+        self.bytes = bytes;
+        Ok(Value::Object(0))
+    }
+
     pub(crate) fn alloc_vector(&mut self, values: &mut Vec<Value>, mutable: bool) -> Result<Value> {
         let mut object = Object::Vector(core::mem::take(values).into(), mutable);
         let result = self.alloc_retained(&mut object);
@@ -461,6 +524,10 @@ impl Heap {
         core::mem::replace(&mut self.max_objects, limit)
     }
 
+    pub(crate) fn extract_slot(&mut self, id: usize) -> Option<Object> {
+        self.slots.get_mut(id)?.object.take()
+    }
+
     pub fn get(&self, value: &Value) -> Result<&Object> {
         self.get_optional(value)
             .ok_or_else(|| Error::try_message(ErrorKind::Type, "Unexpected value type"))
@@ -469,6 +536,12 @@ impl Heap {
         if let Value::Object(id) = value {
             if id & PAGE_TAG != 0 {
                 return self.pages.exists(*id).then_some(&Object::PagedPair);
+            }
+            if id & SHARED_TAG != 0 {
+                return self
+                    .shared
+                    .as_deref()
+                    .and_then(|s| s.objects.get(id & !SHARED_TAG));
             }
             return self.slots.get(*id).and_then(|s| s.object.as_ref());
         }
@@ -481,6 +554,9 @@ impl Heap {
         if id & PAGE_TAG != 0 {
             return self.pages.source(*id);
         }
+        if id & SHARED_TAG != 0 {
+            return None;
+        }
         self.slots.get(*id)?.source.as_deref()
     }
     fn object_for_update(&mut self, target: &Value) -> Option<&mut Object> {
@@ -488,6 +564,9 @@ impl Heap {
         let Value::Object(id) = target else {
             return None;
         };
+        if id & (PAGE_TAG | SHARED_TAG) != 0 {
+            return None;
+        }
         self.slots.get_mut(*id)?.object.as_mut()
     }
     pub(crate) fn set_string_character(
@@ -744,36 +823,146 @@ impl Heap {
         let Value::Object(id) = env else {
             return Err(Error::try_message(ErrorKind::State, "Expected environment"));
         };
+        if *id & SHARED_TAG != 0 {
+            return Err(Error::try_message(
+                ErrorKind::Assertion,
+                "Cannot mutate shared read-only environment",
+            ));
+        }
         let slot = self
             .slots
             .get_mut(*id)
             .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid heap reference"))?;
-        let Some(Object::Env { bindings, .. }) = &mut slot.object else {
+        match &mut slot.object {
+            Some(Object::LexicalEnv { slots, names, .. }) => {
+                if let Some(idx) = names.iter().position(|n| n == name) {
+                    slots[idx] = value;
+                    return Ok(());
+                }
+                Err(Error::try_message(ErrorKind::State, "Unknown lexical binding"))
+            }
+            Some(Object::Env { bindings, .. }) => {
+                if let Some(binding) = bindings.get_mut(name) {
+                    *binding = value;
+                    return Ok(());
+                }
+                let growth = Object::binding_bytes(name);
+                let logical = Object::binding_logical_bytes(name);
+                if growth > self.max_bytes.saturating_sub(self.bytes) {
+                    return Err(Error::try_message(
+                        ErrorKind::Resource,
+                        "Managed heap byte limit exceeded",
+                    ));
+                }
+                if let Some(budget) = &self.budget {
+                    budget.check_allocation(logical as u64)?;
+                }
+                let entry = EnvBindings::prepare(name, value)?;
+                if let Some(budget) = &self.budget {
+                    budget.allocate(logical as u64)?;
+                }
+                bindings.publish(entry);
+                slot.logical_bytes += logical;
+                slot.bytes += growth;
+                self.bytes += growth;
+                Ok(())
+            }
+            _ => Err(Error::try_message(ErrorKind::State, "Expected environment")),
+        }
+    }
+
+    #[inline]
+    pub(crate) fn get_lexical_slot(&self, env: &Value, depth: u16, slot_idx: u16) -> Result<Value> {
+        let mut cur = env;
+        for _ in 0..depth {
+            cur = match self.get(cur)? {
+                Object::LexicalEnv { parent, .. } => parent,
+                Object::Env {
+                    parent: Some(parent),
+                    ..
+                } => parent,
+                _ => {
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Expected enclosing lexical environment",
+                    ));
+                }
+            };
+        }
+        let Object::LexicalEnv { slots, .. } = self.get(cur)? else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Expected lexical slot environment",
+            ));
+        };
+        let Some(entry) = slots.get(slot_idx as usize) else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Lexical slot index out of bounds",
+            ));
+        };
+        entry.clone().ok_or_else(|| {
+            Error::try_message(ErrorKind::Uninitialized, "Uninitialized lexical binding")
+        })
+    }
+
+    #[inline]
+    pub(crate) fn set_lexical_slot(
+        &mut self,
+        env: &Value,
+        depth: u16,
+        slot_idx: u16,
+        value: Value,
+    ) -> Result<()> {
+        self.collection_dirty = true;
+        let mut cur = env.clone();
+        for _ in 0..depth {
+            cur = match self.get(&cur)? {
+                Object::LexicalEnv { parent, .. } => parent.clone(),
+                Object::Env {
+                    parent: Some(parent),
+                    ..
+                } => parent.clone(),
+                _ => {
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Expected enclosing lexical environment",
+                    ));
+                }
+            };
+        }
+        let Value::Object(id) = cur else {
             return Err(Error::try_message(ErrorKind::State, "Expected environment"));
         };
-        if let Some(binding) = bindings.get_mut(name) {
-            *binding = value;
-            return Ok(());
-        }
-        let growth = Object::binding_bytes(name);
-        let logical = Object::binding_logical_bytes(name);
-        if growth > self.max_bytes.saturating_sub(self.bytes) {
+        if (id & SHARED_TAG) != 0 {
             return Err(Error::try_message(
-                ErrorKind::Resource,
-                "Managed heap byte limit exceeded",
+                ErrorKind::State,
+                "Cannot mutate shared read-only environment",
             ));
         }
-        if let Some(budget) = &self.budget {
-            budget.check_allocation(logical as u64)?;
+        let slot = self
+            .slots
+            .get_mut(id)
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid heap reference"))?;
+        let Some(Object::LexicalEnv { slots, .. }) = &mut slot.object else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Expected lexical slot environment",
+            ));
+        };
+        let Some(entry) = slots.get_mut(slot_idx as usize) else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Lexical slot index out of bounds",
+            ));
+        };
+        if entry.is_none() {
+            return Err(Error::try_message(
+                ErrorKind::Uninitialized,
+                "Binding used before initialization",
+            ));
         }
-        let entry = EnvBindings::prepare(name, value)?;
-        if let Some(budget) = &self.budget {
-            budget.allocate(logical as u64)?;
-        }
-        bindings.publish(entry);
-        slot.logical_bytes += logical;
-        slot.bytes += growth;
-        self.bytes += growth;
+        *entry = Some(value);
         Ok(())
     }
 

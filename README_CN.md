@@ -42,8 +42,9 @@
 | `crates/scheme` (`parrot-scheme-rust`) | R6RS 字节码 VM 核心（`no_std + alloc` / `std`）、GC、库系统与嵌入 API |
 | `crates/host-metadata` (`parrot-scheme-host-metadata`) | 导出已注册 `NativeLibrary` 签名的只读 JSON 元数据（支持 `no_std + alloc`） |
 | `crates/cli` (`parrot-scheme-rust-cli`) | 命令行脚本运行器（`parrot-scheme-rust`）、REPL 与调试探针（`scheme-probe`） |
-| `adapters/parrot` | 独立依赖图的 Parrot Actor 适配器（详见[许可边界](docs/PARROT-LICENSE.md)） |
-| `examples/` | 共享 Scheme 示例与 Cortex-M QEMU 仿真样例（`examples/mcu-qemu/`） |
+| `examples/` | 共享 Scheme 示例、Rust 嵌入/安全示例与 Cortex-M QEMU 仿真样例（`examples/mcu-qemu/`） |
+
+> **Parrot Actor 集成**：历史独立目录 `adapters/parrot` 已移除并统一收口至 Parrot 仓库的 `parrot/interop/scheme`（`parrot-scheme`），详见 [docs/actor-guide/README.md](docs/actor-guide/README.md)。
 
 ---
 

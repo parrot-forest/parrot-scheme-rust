@@ -628,7 +628,7 @@ type Host = Box<dyn FnMut(&[Datum]) -> Result<Datum> + Send>;
 /// 一个 VM 由一个线程/Actor 独占；通过 run_slice 主动让出调度。
 pub struct Vm {
     pub(crate) control: control_state::Storage,
-    collection: Option<collection::Plan>,
+    collection: Option<Box<collection::Plan>>,
     collection_dirty: bool,
     deferred_collection: bool,
     finishing: bool,
@@ -686,13 +686,16 @@ pub struct Vm {
     pub(crate) expansion: compiler::Expansion,
     library_states: control_state::SparseTable<bool>,
     pub(crate) limits: Limits,
+    pub(crate) security: triomphe::Arc<crate::EngineSecurityPolicy>,
+    pub(crate) shared: Option<triomphe::Arc<crate::template::SharedImage>>,
+    pub(crate) compiled_code: Option<triomphe::Arc<[Function]>>,
     pub(crate) heap: Heap,
     pub(crate) global: Value,
-    standard: Value,
-    functions: Vec<Function>,
+    pub(crate) standard: Value,
+    pub(crate) functions: Vec<Function>,
     installed_instructions: usize,
     free_functions: code_gc::FreeCodeSlots,
-    retiring_function: Option<code_gc::RetiredFunction>,
+    retiring_function: Option<Box<Option<code_gc::RetiredFunction>>>,
     code_sweep: Option<code_gc::CodeSweep>,
     code_sweep_dirty: bool,
     code_epoch: usize,
@@ -721,6 +724,40 @@ impl Default for Vm {
     }
 }
 impl Vm {
+    #[inline]
+    pub(crate) fn function(&self, id: usize) -> &Function {
+        if id & crate::heap::SHARED_FN_TAG != 0 {
+            let idx = id & !crate::heap::SHARED_FN_TAG;
+            &self
+                .shared
+                .as_deref()
+                .expect("shared function referenced without SharedImage")
+                .functions[idx]
+        } else if id & crate::heap::COMPILED_FN_TAG != 0 {
+            let idx = id & !crate::heap::COMPILED_FN_TAG;
+            &self
+                .compiled_code
+                .as_deref()
+                .expect("compiled function referenced without CompiledProgram")
+                [idx]
+        } else {
+            &self.functions[id]
+        }
+    }
+
+    #[inline]
+    pub(crate) fn function_optional(&self, id: usize) -> Option<&Function> {
+        if id & crate::heap::SHARED_FN_TAG != 0 {
+            let idx = id & !crate::heap::SHARED_FN_TAG;
+            self.shared.as_deref().and_then(|s| s.functions.get(idx))
+        } else if id & crate::heap::COMPILED_FN_TAG != 0 {
+            let idx = id & !crate::heap::COMPILED_FN_TAG;
+            self.compiled_code.as_deref().and_then(|c| c.get(idx))
+        } else {
+            self.functions.get(id)
+        }
+    }
+
     pub fn resources(&self) -> crate::ResourceUsage {
         self.heap
             .budget
@@ -1112,7 +1149,7 @@ impl Vm {
                             "Invalid library initializer",
                         ));
                     };
-                    &self.functions[*function]
+                    self.function(*function)
                 } else {
                     continue;
                 };
@@ -1321,6 +1358,38 @@ impl Vm {
     ) -> Result<Self> {
         Self::build(limits, libraries, Some(domain), Default::default())
     }
+    /// 按安全策略（L0–L3）构造独立 VM，自动应用库裁剪、资源上限与文件系统隔离。
+    pub fn with_policy(limits: Limits, policy: crate::EngineSecurityPolicy) -> Result<Self> {
+        let libraries = policy.allowed_libraries.clone();
+        // Bootstrap runs trusted stdlib source; apply tight policy limits immediately after bootstrap.
+        let mut vm = Self::build(limits.clone(), libraries, None, Default::default())?;
+        vm.limits = limits;
+        vm.apply_security_policy(policy)?;
+        Ok(vm)
+    }
+
+    pub fn security_policy(&self) -> &crate::EngineSecurityPolicy {
+        &self.security
+    }
+
+    pub fn apply_security_policy(
+        &mut self,
+        policy: crate::EngineSecurityPolicy,
+    ) -> Result<()> {
+        if !policy.allow_filesystem {
+            self.set_filesystem_handle(None)?;
+        }
+        if !policy.allow_host_io {
+            self.replace_host_streams(None);
+        }
+        self.limits = policy.apply_to_limits(&self.limits);
+        let policy = triomphe::Arc::try_new(policy)
+            .map_err(|_| Error::allocation_failed("Security policy allocation failed"))?;
+        self.expansion.security = policy.clone();
+        self.security = policy;
+        Ok(())
+    }
+
     /// 创建使用指定宿主行尾的 VM。空字符串和未知行尾采用 LF。
     pub fn with_host_line_separator(
         limits: Limits,
@@ -1482,6 +1551,9 @@ impl Vm {
             },
             library_states: control_state::SparseTable::default(),
             limits,
+            security: crate::security::trusted_host_shared(),
+            shared: None,
+            compiled_code: None,
             heap,
             standard: global.clone(),
             global,
@@ -1511,6 +1583,184 @@ impl Vm {
             activation: 0,
             activation_serial: 0,
         })
+    }
+
+    pub(crate) fn assemble_from_shared(
+        image: triomphe::Arc<crate::template::SharedImage>,
+        limits: Limits,
+        native_domain: Option<crate::NativeExecutionDomain>,
+    ) -> Result<Self> {
+        let mut heap = Heap::new(limits.heap_objects, limits.heap_bytes);
+        heap.shared = Some(image.heap.clone());
+        let global = heap.alloc_single_initial(Object::Env {
+            parent: Some(image.user_root_env.clone()),
+            bindings: EnvBindings::default(),
+        })?;
+        let control = control_state::Storage::new_lazy()?;
+        let cancellation = crate::Cancellation::try_new()?;
+        let files = if image.policy.allow_filesystem {
+            crate::files::Session::try_default()?
+        } else {
+            crate::files::Session::empty()
+        };
+        let mut expansion = compiler::Expansion::with_token(cancellation.clone());
+        expansion.native_domain = native_domain.clone();
+        expansion.native_eol = image.native_eol;
+        expansion.library_set = image.libraries.clone();
+        expansion.security = image.policy.clone();
+        if image.policy.allows_native_host() {
+            expansion.native_functions = image.native_functions.clone();
+        }
+        Ok(Self {
+            control,
+            collection: None,
+            collection_dirty: false,
+            deferred_collection: false,
+            finishing: false,
+            native_domain,
+            expansion_binding_uses: None,
+            bootstrapping: false,
+            raised_span: None,
+            last_span: None,
+            debugger: Debugger::default(),
+            interactive: false,
+            source: None,
+            #[cfg(feature = "std")]
+            host_wait: None,
+            #[cfg(feature = "std")]
+            owned_channels: None,
+            #[cfg(feature = "std")]
+            owned_requested: None,
+            #[cfg(feature = "std")]
+            owned_operation: None,
+            #[cfg(feature = "std")]
+            clock: crate::pending::ClockHandle::system(),
+            #[cfg(feature = "std")]
+            operation_serial: 0,
+            #[cfg(feature = "std")]
+            operation_identity: crate::pending::Identity::new()?,
+            #[cfg(feature = "std")]
+            cleanup_failures: Vec::new(),
+            #[cfg(feature = "std")]
+            cleanup_failure_count: 0,
+            host_io: None,
+            host_input: crate::host_io::HostInput::default(),
+            interaction_input: None,
+            capture_bytes: Default::default(),
+            error_output: String::new(),
+            library_locations: Vec::new(),
+            library_source_shapes: Vec::new(),
+            charged_library_sources: 0,
+            host_output_bytes: 0,
+            host_finished: false,
+            last_expansion_cost: 0,
+            cancellation,
+            external_cancellation: false,
+            native_libraries: image.native_libraries.clone(),
+            native_functions: image.native_functions.clone(),
+            roots: crate::values::Roots::try_new()?,
+            files,
+            codecs: image.codecs.clone(),
+            native_transcoder: image.native_transcoder.clone(),
+            eof: image.eof.clone(),
+            current_ports: Vec::new(),
+            standard_ports: Vec::new(),
+            command_line: crate::programs::named_arguments("embedded.ss")?,
+            realm: image.realm.clone(),
+            expansion,
+            library_states: control_state::SparseTable::default(),
+            limits,
+            security: image.policy.clone(),
+            standard: image.standard_env.clone(),
+            shared: Some(image),
+            compiled_code: None,
+            heap,
+            global,
+            functions: Vec::new(),
+            installed_instructions: 0,
+            free_functions: code_gc::FreeCodeSlots::default(),
+            retiring_function: None,
+            code_sweep: None,
+            code_sweep_dirty: false,
+            code_epoch: 0,
+            hosts: Vec::new(),
+            output: String::new(),
+            native_work: None,
+            exit_status: None,
+            running: false,
+            cancelled: false,
+            stats: Statistics::default(),
+            since_gc: 0,
+            operand_values: 0,
+            spare_operands: [const { Bundle::new() }; 8],
+            spare_operand_count: 0,
+            gc_objects: 0,
+            gc_bytes: 0,
+            syntax_temporary: 0,
+            dynamic_id: 0,
+            expansion_retired: false,
+            activation: 0,
+            activation_serial: 0,
+        })
+    }
+
+    pub(crate) fn start_prebuilt_program(&mut self, program: compiler::Program) -> Result<()> {
+        let base = self.retain_program(program, true)?;
+        if !self.interactive && !self.current_ports.is_empty() {
+            self.current_ports.clear();
+            self.standard_ports.clear();
+            self.interaction_input = None;
+        }
+        self.start_frames(Frame::Code {
+            function: base,
+            ip: 0,
+            env: self.global.clone(),
+            stack: Vec::new(),
+        })?;
+        self.retire_reset_control_values();
+        self.exit_status = None;
+        if self.interactive {
+            self.debugger.advance_submission(self.stats.instructions)?;
+            self.debugger.max_frames = self.debugger.max_frames.max(self.stats.max_frames);
+        }
+        self.stats = Statistics::default();
+        self.retire_debug_failure();
+        self.debugger.submitted();
+        self.running = true;
+        Ok(())
+    }
+
+    /// 零拷贝直连执行只读共享 `CompiledProgram`（免克隆函数表、免重定位扫描、惰性端口）。
+    pub(crate) fn start_direct_compiled(
+        &mut self,
+        functions: triomphe::Arc<[Function]>,
+    ) -> Result<()> {
+        if functions.is_empty() {
+            return Err(Error::try_message(ErrorKind::State, "Empty compiled program"));
+        }
+        self.compiled_code = Some(functions);
+        if !self.interactive && !self.current_ports.is_empty() {
+            self.current_ports.clear();
+            self.standard_ports.clear();
+            self.interaction_input = None;
+        }
+        self.start_frames(Frame::Code {
+            function: crate::heap::COMPILED_FN_TAG,
+            ip: 0,
+            env: self.global.clone(),
+            stack: Vec::new(),
+        })?;
+        self.retire_reset_control_values();
+        self.exit_status = None;
+        if self.interactive {
+            self.debugger.advance_submission(self.stats.instructions)?;
+            self.debugger.max_frames = self.debugger.max_frames.max(self.stats.max_frames);
+        }
+        self.stats = Statistics::default();
+        self.retire_debug_failure();
+        self.debugger.submitted();
+        self.running = true;
+        Ok(())
     }
 
     pub(crate) fn build_with_conditions(
@@ -1869,6 +2119,11 @@ impl Vm {
     }
     pub(crate) fn check_submission(&self) -> Result<()> {
         self.check_native_entry()?;
+        if self.security.mode == crate::SecurityMode::DataOnly {
+            return Err(crate::security::security_error(
+                "security:profile-denied: evaluation is forbidden in L0 DATA_ONLY mode",
+            ));
+        }
         if self.running {
             return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
@@ -1925,11 +2180,24 @@ impl Vm {
         let expansion = &mut self.expansion;
         expansion.locations = locations;
         expansion.used = 0;
-        expansion.filesystem = self.files.filesystem.clone();
+        expansion.security = self.security.clone();
+        expansion.filesystem = if self.security.allow_filesystem {
+            self.files.filesystem.clone()
+        } else {
+            None
+        };
         expansion.cancellation = self.cancellation.clone();
-        expansion.native_functions = self.native_functions.clone();
+        expansion.native_functions = if self.security.allows_native_host() {
+            self.native_functions.clone()
+        } else {
+            Default::default()
+        };
         expansion.native_domain = self.native_domain.clone();
-        expansion.host_io = self.host_io.clone();
+        expansion.host_io = if self.security.allow_host_io {
+            self.host_io.clone()
+        } else {
+            None
+        };
         expansion.budget = self.heap.budget.clone();
         debug_assert!(self.output.is_empty() && self.error_output.is_empty());
         let mut capture = CompilationCapture {
@@ -2085,6 +2353,11 @@ impl Vm {
         self.add_library_source_named("library.ss", source)
     }
     pub fn add_library_source_named(&mut self, name: &str, source: &str) -> Result<()> {
+        if !self.security.allow_user_libraries {
+            return Err(crate::security::security_error(
+                "security:library-denied: user libraries are disabled by security policy",
+            ));
+        }
         if self.running {
             return Err(Error::try_message(
                 ErrorKind::State,
@@ -2144,6 +2417,22 @@ impl Vm {
     }
     pub fn is_running(&self) -> bool {
         self.running
+    }
+
+    /// Zero-allocation check whether `name` is bound to a callable procedure in
+    /// the VM's top-level environment (avoids compiling a probe expression per actor).
+    pub fn is_global_procedure(&self, name: &str) -> bool {
+        let Ok(value) = self.lookup(&self.global, name) else {
+            return false;
+        };
+        match value {
+            Value::Primitive(_) | Value::Host(_) | Value::NativeHost(_) => true,
+            Value::Object(_) => matches!(
+                self.heap.get(&value),
+                Ok(Object::Closure { .. } | Object::CaseClosure(_) | Object::Native(_))
+            ),
+            _ => false,
+        }
     }
     pub fn statistics(&self) -> &Statistics {
         &self.stats
@@ -2500,11 +2789,12 @@ impl Vm {
                         | ErrorKind::Uncaught
                         | ErrorKind::State
                         | ErrorKind::Fatal
-                ) || !self
-                    .control
-                    .dynamic
-                    .iter()
-                    .any(|c| matches!(c.kind, DynamicKind::Handler(_)))
+                ) || crate::security::is_security_error(&error)
+                    || !self
+                        .control
+                        .dynamic
+                        .iter()
+                        .any(|c| matches!(c.kind, DynamicKind::Handler(_)))
                 {
                     return Err(error);
                 }
@@ -2591,6 +2881,17 @@ impl Vm {
     fn finish(&mut self) -> Result<RunState> {
         self.discard_vm_collection();
         self.finishing = false;
+        if self.security.require_pure_data_result {
+            let max_depth = self.security.max_result_depth;
+            let max_nodes = self.security.max_result_nodes;
+            let max_bytes = self.security.max_result_bytes;
+            let results: Vec<Value> = self.control.result.as_ref().unwrap().clone();
+            for value in &results {
+                crate::security::verify_value_pure_data(
+                    self, value, max_depth, max_nodes, max_bytes,
+                )?;
+            }
+        }
         let mut values = Vec::new();
         let mut print_failures: Option<Box<Vec<(usize, Error)>>> = None;
         for value in self.control.result.as_ref().unwrap() {
@@ -3209,24 +3510,22 @@ impl Vm {
             Some(Frame::Code {
                 function, ip, env, ..
             }) => {
-                let code = self.functions[*function].code.clone();
+                let func_id = *function;
                 let pc = *ip;
+                *ip += 1;
+                let env_cloned = env.clone();
+                let func = self.function(func_id);
+                let code = func.code.clone();
                 if pc >= code.len() {
                     return Err(Error::try_message(
                         ErrorKind::State,
                         "Invalid instruction pointer",
                     ));
                 }
-                if let Some(span) = self.functions[*function]
-                    .locations
-                    .get(*ip)
-                    .cloned()
-                    .flatten()
-                {
+                if let Some(span) = func.locations.get(pc).cloned().flatten() {
                     self.last_span = Some(span);
                 }
-                *ip += 1;
-                (code, pc, env.clone())
+                (code, pc, env_cloned)
             }
             _ => return Err(Error::try_message(ErrorKind::State, "Missing frame")),
         };
@@ -3271,6 +3570,10 @@ impl Vm {
                     },
                     name,
                 )?;
+                self.push(value)?;
+            }
+            Op::LoadLocal(depth, slot) => {
+                let value = self.heap.get_lexical_slot(&env, *depth, *slot)?;
                 self.push(value)?;
             }
             Op::Standard(name) => {
@@ -3325,8 +3628,25 @@ impl Vm {
                     &env
                 };
                 let owner = self.assignment_environment(target, name)?;
+                if !self.security.allow_top_level_mutation
+                    && (owner == self.global || crate::heap::is_shared_object(&owner))
+                {
+                    return Err(crate::security::security_error(
+                        "security:mutation-denied: top-level set! is forbidden by security policy",
+                    ));
+                }
+                let owner = if crate::heap::is_shared_object(&owner) {
+                    self.global.clone()
+                } else {
+                    owner
+                };
                 let value = self.pop()?;
                 self.heap.set_binding(&owner, name, Some(value))?;
+                self.push(Value::Unspecified)?;
+            }
+            Op::SetLocal(depth, slot) => {
+                let value = self.pop()?;
+                self.heap.set_lexical_slot(&env, *depth, *slot, value)?;
                 self.push(Value::Unspecified)?;
             }
             Op::Pop => {
@@ -3472,6 +3792,11 @@ impl Vm {
                         self.defer_invocation(producer, Vec::new())
                     }
                     primitives::Action::Capture(p) => {
+                        if !self.security.allow_call_cc {
+                            return Err(crate::security::security_error(
+                                "security:call-cc-denied: call/cc is disabled by security policy",
+                            ));
+                        }
                         let bytes = Continuation::snapshot_bytes(
                             &self.control.frames,
                             &self.control.dynamic,
@@ -3489,6 +3814,11 @@ impl Vm {
                         self.defer_invocation(p, return_bundle([k])?)
                     }
                     primitives::Action::Wind(before, thunk, after) => {
+                        if !self.security.allow_call_cc {
+                            return Err(crate::security::security_error(
+                                "security:dynamic-wind-denied: dynamic-wind is disabled by security policy",
+                            ));
+                        }
                         let handlers = self.handlers()?;
                         let context = self.context(DynamicKind::Wind {
                             before: before.clone(),
@@ -3513,6 +3843,11 @@ impl Vm {
                     #[cfg(feature = "std")]
                     primitives::Action::Suspend => Ok(()),
                     primitives::Action::Exit(code) => {
+                        if !self.security.allow_exit {
+                            return Err(crate::security::security_error(
+                                "security:exit-denied: exit is disabled by security policy",
+                            ));
+                        }
                         let result = return_bundle([Value::Unspecified])?;
                         self.clear_frames();
                         self.retire_reset_control_values();
@@ -3589,24 +3924,43 @@ impl Vm {
     pub(crate) fn lookup(&self, env: &Value, name: &str) -> Result<Value> {
         let mut env = env.clone();
         loop {
-            let Object::Env { parent, bindings } = self.heap.get(&env)? else {
-                return Err(Error::try_message(ErrorKind::State, "Expected environment"));
-            };
-            if let Some(value) = bindings.get(name) {
-                return value.clone().ok_or_else(|| {
-                    Error::try_formatted_message(
-                        ErrorKind::Uninitialized,
-                        format_args!("Uninitialized binding: {name}"),
-                    )
-                });
-            }
-            if let Some(p) = parent {
-                env = p.clone();
-            } else {
-                return Err(Error::try_formatted_message(
-                    ErrorKind::Unbound,
-                    format_args!("Unbound identifier: {name}"),
-                ));
+            match self.heap.get(&env)? {
+                Object::Env { parent, bindings } => {
+                    if let Some(value) = bindings.get(name) {
+                        return value.clone().ok_or_else(|| {
+                            Error::try_formatted_message(
+                                ErrorKind::Uninitialized,
+                                format_args!("Uninitialized binding: {name}"),
+                            )
+                        });
+                    }
+                    if let Some(p) = parent {
+                        env = p.clone();
+                    } else {
+                        return Err(Error::try_formatted_message(
+                            ErrorKind::Unbound,
+                            format_args!("Unbound identifier: {name}"),
+                        ));
+                    }
+                }
+                Object::LexicalEnv {
+                    parent,
+                    slots,
+                    names,
+                } => {
+                    if let Some(idx) = names.iter().position(|n| n == name) {
+                        return slots[idx].clone().ok_or_else(|| {
+                            Error::try_formatted_message(
+                                ErrorKind::Uninitialized,
+                                format_args!("Uninitialized binding: {name}"),
+                            )
+                        });
+                    }
+                    env = parent.clone();
+                }
+                _ => {
+                    return Err(Error::try_message(ErrorKind::State, "Expected environment"));
+                }
             }
         }
     }
@@ -3620,7 +3974,8 @@ impl Vm {
         let unnamed = if name_closure && matches!(value, Value::Object(_)) {
             match self.heap.get(&value) {
                 Ok(Object::Closure { function, .. })
-                    if self.functions[*function].name.is_empty() =>
+                    if !crate::heap::is_shared_function(*function)
+                        && self.function(*function).name.is_empty() =>
                 {
                     Some(*function)
                 }
@@ -3645,25 +4000,45 @@ impl Vm {
     fn assignment_environment(&self, env: &Value, name: &str) -> Result<Value> {
         let mut env = env.clone();
         loop {
-            let Object::Env { parent, bindings } = self.heap.get(&env)? else {
-                return Err(Error::try_message(ErrorKind::State, "Expected environment"));
-            };
-            if let Some(slot) = bindings.get(name) {
-                if slot.is_none() {
-                    return Err(Error::try_message(
-                        ErrorKind::Uninitialized,
-                        "Binding used before initialization",
-                    ));
+            match self.heap.get(&env)? {
+                Object::Env { parent, bindings } => {
+                    if let Some(slot) = bindings.get(name) {
+                        if slot.is_none() {
+                            return Err(Error::try_message(
+                                ErrorKind::Uninitialized,
+                                "Binding used before initialization",
+                            ));
+                        }
+                        return Ok(env);
+                    }
+                    if let Some(p) = parent {
+                        env = p.clone();
+                    } else {
+                        return Err(Error::try_formatted_message(
+                            ErrorKind::Unbound,
+                            format_args!("Unbound identifier: {name}"),
+                        ));
+                    }
                 }
-                return Ok(env);
-            }
-            if let Some(p) = parent {
-                env = p.clone();
-            } else {
-                return Err(Error::try_formatted_message(
-                    ErrorKind::Unbound,
-                    format_args!("Unbound identifier: {name}"),
-                ));
+                Object::LexicalEnv {
+                    parent,
+                    slots,
+                    names,
+                } => {
+                    if let Some(idx) = names.iter().position(|n| n == name) {
+                        if slots[idx].is_none() {
+                            return Err(Error::try_message(
+                                ErrorKind::Uninitialized,
+                                "Binding used before initialization",
+                            ));
+                        }
+                        return Ok(env);
+                    }
+                    env = parent.clone();
+                }
+                _ => {
+                    return Err(Error::try_message(ErrorKind::State, "Expected environment"));
+                }
             }
         }
     }
@@ -3698,7 +4073,7 @@ impl Vm {
                             "Invalid case-lambda clause",
                         ));
                     };
-                    let f = &self.functions[*function];
+                    let f = self.function(*function);
                     if arity >= f.params.len() && (f.rest.is_some() || arity == f.params.len()) {
                         return Ok(Callable::Closure {
                             function: *function,
@@ -4984,3 +5359,28 @@ mod diagnostic_offset_tests {
 
 #[cfg(test)]
 mod bytecode_objects_tests;
+
+#[cfg(test)]
+mod size_audit_tests {
+    use super::*;
+
+    #[test]
+    fn vm_and_control_state_sizes_stay_bounded() {
+        use core::mem::size_of;
+        assert!(
+            size_of::<control_state::State>() <= 1024,
+            "control_state::State regressed above 1 KiB: {}",
+            size_of::<control_state::State>()
+        );
+        assert!(
+            size_of::<Heap>() <= 384,
+            "Heap regressed above 384 B: {}",
+            size_of::<Heap>()
+        );
+        assert!(
+            size_of::<Vm>() <= 3584,
+            "Vm regressed above 3.5 KiB: {}",
+            size_of::<Vm>()
+        );
+    }
+}

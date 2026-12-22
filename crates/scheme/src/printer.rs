@@ -418,7 +418,9 @@ pub(super) fn render_with_limit_kind(
                 | Object::Continuation(_)
                 | Object::Native(_) => out.append("#<procedure>")?,
                 Object::Hashtable(_) => out.append("#<hashtable>")?,
-                Object::EvaluationEnvironment(_) | Object::Env { .. } => {
+                Object::EvaluationEnvironment(_)
+                | Object::Env { .. }
+                | Object::LexicalEnv { .. } => {
                     out.append("#<environment>")?
                 }
                 Object::Port(_) => out.append("#<port>")?,

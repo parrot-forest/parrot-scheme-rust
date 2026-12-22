@@ -254,21 +254,31 @@ impl Heap {
         live_code
             .try_reserve_exact(functions)
             .map_err(|_| Error::allocation_failed("GC code marks allocation failed"))?;
+        if self.retiring.is_none() {
+            let slot =
+                <alloc::boxed::Box<_> as fallible_collections::FallibleBox<_>>::try_new(None)
+                    .map_err(|_| Error::allocation_failed("GC retirement slot allocation failed"))?;
+            self.retiring = Some(slot);
+        }
+        let col = <alloc::boxed::Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+            Collection {
+                epoch: 0,
+                phase: Phase::CodeMarks,
+                functions,
+                live_code,
+                roots: Worklist::new(),
+                code_roots: Worklist::new(),
+                children: Worklist::new(),
+                code: None,
+                syntax: None,
+                continuation: None,
+                failed: false,
+                roots_supplied: false,
+            },
+        )
+        .map_err(|_| Error::allocation_failed("GC collection allocation failed"))?;
         self.collection_dirty = false;
-        self.collection = Some(Collection {
-            epoch: 0,
-            phase: Phase::CodeMarks,
-            functions,
-            live_code,
-            roots: Worklist::new(),
-            code_roots: Worklist::new(),
-            children: Worklist::new(),
-            code: None,
-            syntax: None,
-            continuation: None,
-            failed: false,
-            roots_supplied: false,
-        });
+        self.collection = Some(col);
         Ok(())
     }
 
@@ -329,8 +339,13 @@ impl Heap {
         Ok(self.collection.take().unwrap().live_code)
     }
 
+    #[cfg(any(test, feature = "test-support"))]
+    fn retiring_ref(&self) -> Option<&Retired> {
+        self.retiring.as_deref().and_then(Option::as_ref)
+    }
+
     fn retire_slot_step(&mut self) -> Result<bool> {
-        if let Some(retired) = &mut self.retiring {
+        if let Some(retired) = self.retiring.as_deref_mut().and_then(Option::as_mut) {
             let before = retired.workspace_bytes();
             let limit = before.saturating_add(self.max_bytes.saturating_sub(self.bytes));
             let result = retired.release(limit);
@@ -341,7 +356,7 @@ impl Heap {
                 return Ok(false);
             }
         }
-        if let Some(retired) = self.retiring.take() {
+        if let Some(retired) = self.retiring.as_deref_mut().and_then(Option::take) {
             let slot = &mut self.slots[retired.slot];
             slot.source = None;
             self.bytes -= slot.bytes;
@@ -469,14 +484,17 @@ impl Collection {
                                 heap.filling = None;
                             }
                             let host = matches!(object, Object::HostReference(_));
-                            heap.retiring = Some(Retired::new(index, object));
+                            let slot_box = heap
+                                .retiring
+                                .as_deref_mut()
+                                .expect("GC retirement slot pre-allocated");
+                            *slot_box = Some(Retired::new(index, object));
                             index += 1;
                             self.phase = Phase::SweepSlots(index);
                             // Continuations always start on their own unit: at most
                             // 64 retirement operations, regardless of tree depth.
-                            if heap.retiring.as_ref().unwrap().continuation.is_some()
-                                || heap.retiring.as_ref().unwrap().syntax.is_some()
-                            {
+                            let active = slot_box.as_ref().unwrap();
+                            if active.continuation.is_some() || active.syntax.is_some() {
                                 return Ok(());
                             }
                             // Finish this slot before yielding. A last host reference
@@ -533,6 +551,9 @@ impl Collection {
             self.children.check()?;
             if let Some(value) = self.roots.pop() {
                 if let Value::Object(id) = value {
+                    if id & SHARED_TAG != 0 {
+                        continue;
+                    }
                     if id & PAGE_TAG != 0 {
                         heap.pages.trace(id, self.epoch, &mut self.roots);
                         continue;
@@ -569,7 +590,8 @@ impl Collection {
                             | Object::Condition(_)
                             | Object::Record(_, _)
                             | Object::Hashtable(_)
-                            | Object::Env { .. } => {
+                            | Object::Env { .. }
+                            | Object::LexicalEnv { .. } => {
                                 self.children.push((id, 0));
                             }
                             _ => {}
@@ -603,6 +625,13 @@ impl Collection {
                         }
                         (end < bindings.len()).then_some(end)
                     }
+                    Object::LexicalEnv { slots, .. } => {
+                        let end = start.saturating_add(32).min(slots.len());
+                        for value in slots[start..end].iter().flatten() {
+                            self.roots.push(value.clone());
+                        }
+                        (end < slots.len()).then_some(end)
+                    }
                     _ => unreachable!("Only indexed children are deferred"),
                 };
                 if let Some(end) = next {
@@ -633,6 +662,9 @@ impl Collection {
                 continue;
             }
             if let Some(id) = self.code_roots.pop() {
+                if id & (SHARED_FN_TAG | COMPILED_FN_TAG) != 0 {
+                    continue;
+                }
                 if !self.live_code.get(id).copied().unwrap_or(true) {
                     self.live_code[id] = true;
                     self.code = Some((id, 0));
@@ -853,11 +885,11 @@ mod tests {
                 .unwrap();
             for _ in 0..32 {
                 heap.advance_collection(&[], 1, None).unwrap();
-                if heap.retiring.is_some() {
+                if heap.retiring_ref().is_some() {
                     break;
                 }
             }
-            assert!(heap.retiring.is_some());
+            assert!(heap.retiring_ref().is_some());
             assert_eq!(heap.bytes, before);
             assert_eq!(heap.live, 2);
             assert!(!heap.free.contains(&id));
@@ -869,7 +901,7 @@ mod tests {
                     .kind,
                 ErrorKind::Cancelled
             );
-            assert!(heap.retiring.is_some());
+            assert!(heap.retiring_ref().is_some());
             let new = heap.alloc(Object::Eof).unwrap();
             assert_ne!(new, dead);
             heap.begin_collection(
@@ -881,7 +913,7 @@ mod tests {
             .unwrap();
             assert!(finish(&mut heap, &[]) > 32);
             heap.finish_collection().unwrap();
-            assert!(heap.retiring.is_none());
+            assert!(heap.retiring_ref().is_none());
             assert_eq!(heap.live, 2);
             assert_eq!(heap.free.iter().filter(|&&v| v == id).count(), 1);
             assert_eq!(
@@ -976,29 +1008,29 @@ mod continuation_retirement_tests {
             .unwrap();
         for _ in 0..1000 {
             heap.advance_collection(&[], 1, None).unwrap();
-            if heap.retiring.is_some() {
+            if heap.retiring_ref().is_some() {
                 break;
             }
         }
-        assert!(heap.retiring.is_some());
+        assert!(heap.retiring_ref().is_some());
         assert_eq!(heap.bytes, original);
         assert_eq!(heap.live, 2);
         heap.max_bytes = original;
         let error = heap.advance_collection(&[], 1, None).unwrap_err();
         assert_eq!(error.kind, ErrorKind::Resource);
         assert_eq!(heap.bytes, original);
-        assert!(heap.retiring.is_some());
+        assert!(heap.retiring_ref().is_some());
         assert!(!heap.free.contains(&id));
         heap.max_bytes = 8 << 20;
         heap.begin_collection(vec![keep.clone()].into(), Worklist::new(), 0, None)
             .unwrap();
         for _ in 0..1000 {
             heap.advance_collection(&[], 1, None).unwrap();
-            if heap.retiring.as_ref().unwrap().workspace_bytes() > 0 {
+            if heap.retiring_ref().unwrap().workspace_bytes() > 0 {
                 break;
             }
         }
-        let workspace = heap.retiring.as_ref().unwrap().workspace_bytes();
+        let workspace = heap.retiring_ref().unwrap().workspace_bytes();
         assert!(workspace > 0);
         assert_eq!(heap.bytes, original + workspace);
         let token = crate::Cancellation::default();
@@ -1028,7 +1060,7 @@ mod continuation_retirement_tests {
         }
         assert!(done);
         heap.finish_collection().unwrap();
-        assert!(heap.retiring.is_none());
+        assert!(heap.retiring_ref().is_none());
         assert_eq!(Arc::strong_count(&symbol), 1);
         assert_eq!(heap.free.iter().filter(|&&v| v == id).count(), 1);
         assert_eq!(heap.live, 2);
@@ -1419,7 +1451,7 @@ mod syntax_retirement_tests {
                 let _ = vm.collect_garbage_slice(NonZeroUsize::MIN).unwrap();
                 if Arc::strong_count(&marker) < 4097 {
                     assert!(Arc::strong_count(&marker) > 1);
-                    assert!(vm.heap.retiring.is_some());
+                    assert!(vm.heap.retiring_ref().is_some());
                     released = true;
                     break;
                 }
@@ -1427,7 +1459,7 @@ mod syntax_retirement_tests {
             assert!(released);
             vm.try_collect_garbage().unwrap();
             assert_eq!(Arc::strong_count(&marker), 1);
-            assert!(vm.heap.retiring.is_none());
+            assert!(vm.heap.retiring_ref().is_none());
             assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
         }
     }
@@ -1581,9 +1613,9 @@ mod environment_publication_tests {
                 before - remaining
             );
             if remaining > 1 {
-                let workspace = heap.retiring.as_ref().map_or(0, Retired::workspace_bytes);
+                let workspace = heap.retiring_ref().map_or(0, Retired::workspace_bytes);
                 assert_eq!((heap.live, heap.bytes), (1, charged + workspace));
-                if let Some(retired) = &heap.retiring {
+                if let Some(retired) = heap.retiring_ref() {
                     assert_eq!(heap.slots[retired.slot].bytes, charged);
                 }
             }
@@ -1693,11 +1725,11 @@ impl EnvironmentGcProbe {
         heap.begin_empty_collection(0, None)?;
         for _ in 0..100 {
             heap.advance_collection(&[], 1, None)?;
-            if heap.retiring.is_some() {
+            if heap.retiring_ref().is_some() {
                 break;
             }
         }
-        assert!(heap.retiring.is_some());
+        assert!(heap.retiring_ref().is_some());
         assert_eq!(triomphe::Arc::strong_count(&phases), 4097);
         Ok(Self {
             heap,
@@ -1721,7 +1753,7 @@ impl EnvironmentGcProbe {
         triomphe::Arc::strong_count(&self.phases)
     }
     pub fn retained_charge_is_exact(&self) -> bool {
-        let Some(retired) = &self.heap.retiring else {
+        let Some(retired) = self.heap.retiring_ref() else {
             return false;
         };
         self.heap.live == 1

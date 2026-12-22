@@ -36,3 +36,7 @@ nix = { version = "=0.30.1", default-features = false, optional = true }
 
 [dev-dependencies]
 proptest = { version = "=1.10.0", default-features = false, features = ["std"] }
+
+[[example]]
+name = "05_async_engine_fibers"
+required-features = ["std"]

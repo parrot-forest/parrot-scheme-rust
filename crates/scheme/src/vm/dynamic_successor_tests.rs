@@ -173,7 +173,7 @@ fn dynamic_successor_cancel_and_reset_at_charge_append_reverse_retain_all_inputs
             } else {
                 vm.cancel();
                 assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
-                assert!(vm.control.retired_execution[0].is_some());
+                assert!(vm.control.retirement().unwrap().retired_execution[0].is_some());
             }
             assert_eq!(before, Arc::strong_count(&marker));
             drain(&mut vm, &marker);

@@ -360,7 +360,8 @@ impl Vm {
     }
     fn reset_slot(&mut self) -> &mut RetiredReset {
         let depth = self.control.activations.len();
-        let slot = self.control.retired_reset[depth].get_or_insert_with(RetiredReset::default);
+        let slot =
+            self.control.retirement_mut().retired_reset[depth].get_or_insert_with(RetiredReset::default);
         assert!(
             slot.active.is_none(),
             "reset admission must drain older retirement"
@@ -512,7 +513,10 @@ impl Vm {
     }
     pub(super) fn has_reset_retirement(&self) -> bool {
         !self.control.import_buffers.is_empty()
-            || self.control.retired_reset.iter().any(Option::is_some)
+            || self
+                .control
+                .retirement()
+                .is_some_and(|r| r.retired_reset.iter().any(Option::is_some))
     }
     pub(super) fn advance_reset_retirement(&mut self, token: Option<&Cancellation>) -> Result<()> {
         if let Some(token) = token {
@@ -522,17 +526,23 @@ impl Vm {
             super::construction::release_bundles(&mut self.control.import_buffers);
             return Ok(());
         }
-        let Some(index) = self.control.retired_reset.iter().position(Option::is_some) else {
+        let Some(index) = self
+            .control
+            .retirement()
+            .and_then(|r| r.retired_reset.iter().position(Option::is_some))
+        else {
             return Ok(());
         };
-        let retired = self.control.retired_reset[index].as_mut().unwrap();
+        let retired = self.control.retirement_mut().retired_reset[index]
+            .as_mut()
+            .unwrap();
         let before = retired.workspace_bytes();
         let limit = self.heap.retirement_workspace_limit(before);
         let result = retired.advance(limit);
         self.heap
             .update_retirement_workspace(before, retired.workspace_bytes());
         if result? {
-            self.control.retired_reset[index] = None;
+            self.control.retirement_mut().retired_reset[index] = None;
         }
         Ok(())
     }

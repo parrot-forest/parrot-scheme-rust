@@ -105,6 +105,8 @@ mod reduced_angle;
 mod references;
 mod resources;
 mod runtime_costs;
+mod security;
+mod template;
 
 /// 仅供受控资源故障测试使用；默认构建不启用此模块。
 #[cfg(feature = "test-support")]
@@ -378,11 +380,17 @@ pub use reader::{
 };
 pub use references::{HostReference, HostType};
 pub use resources::{ResourceLimits, ResourceUsage};
+pub use security::{
+    EngineSecurityPolicy, OpcodeMask, PURE_STANDARD_LIBRARIES, SecurityMode, verify_datum_pure,
+};
 pub use source::{
     ExpansionTrace, SourceExpansion, SourceIdentity, SourceRevision, SourceSpan, SourceText,
     expansion_trace,
 };
 pub use source_name::SourceName;
+pub use template::{
+    CompiledCache, CompiledCacheStats, CompiledProgram, VmMode, VmTemplate, VmTemplateConfig,
+};
 pub use values::{Root, ValueKind};
 pub use vm::{
     DebugBindings, DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger,

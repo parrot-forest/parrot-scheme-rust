@@ -17,7 +17,7 @@ impl Vm {
             ErrorKind::Resource | ErrorKind::Cancelled | ErrorKind::State
         ));
         let depth = self.control.activations.len();
-        let slot = &mut self.control.retired_admission[depth];
+        let slot = &mut self.control.retirement_mut().retired_admission[depth];
         assert!(
             slot.is_none(),
             "one failed stack admission per dispatch depth"
@@ -26,7 +26,9 @@ impl Vm {
         error
     }
     pub(super) fn has_admission_retirement(&self) -> bool {
-        self.control.retired_admission.iter().any(Option::is_some)
+        self.control
+            .retirement()
+            .is_some_and(|r| r.retired_admission.iter().any(Option::is_some))
     }
     pub(super) fn advance_admission_retirement(
         &mut self,
@@ -37,20 +39,21 @@ impl Vm {
         }
         let Some(index) = self
             .control
-            .retired_admission
-            .iter()
-            .position(Option::is_some)
+            .retirement()
+            .and_then(|r| r.retired_admission.iter().position(Option::is_some))
         else {
             return Ok(());
         };
-        let retired = self.control.retired_admission[index].as_mut().unwrap();
+        let retired = self.control.retirement_mut().retired_admission[index]
+            .as_mut()
+            .unwrap();
         let before = retired.workspace_bytes();
         let limit = self.heap.retirement_workspace_limit(before);
         let result = retired.advance(64, limit);
         self.heap
             .update_retirement_workspace(before, retired.workspace_bytes());
         if result? {
-            self.control.retired_admission[index] = None;
+            self.control.retirement_mut().retired_admission[index] = None;
         }
         Ok(())
     }
@@ -320,6 +323,8 @@ mod tests {
         }
         assert_eq!(
             p.vm.control
+                .retirement()
+                .unwrap()
                 .retired_admission
                 .iter()
                 .filter(|s| s.is_some())

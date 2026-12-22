@@ -164,6 +164,23 @@ impl<K: Ord, V> OrderedBindings<K, V> {
         self.0.is_none()
     }
 
+    pub(crate) fn remap_values(&mut self, mut f: impl FnMut(&mut crate::heap::Value))
+    where
+        V: BorrowMutOptionValue,
+    {
+        fn walk<K, V: BorrowMutOptionValue>(
+            node: &mut Option<Box<Node<K, V>>>,
+            f: &mut impl FnMut(&mut crate::heap::Value),
+        ) {
+            if let Some(n) = node {
+                walk(&mut n.children[0], f);
+                n.value.remap_option_value(f);
+                walk(&mut n.children[1], f);
+            }
+        }
+        walk(&mut self.0, &mut f);
+    }
+
     pub fn get<Q: Ord + ?Sized>(&self, name: &Q) -> Option<&V>
     where
         K: Borrow<Q>,
@@ -238,6 +255,18 @@ impl EnvBindings {
             self.publish(Self::prepare(name, value)?);
         }
         Ok(())
+    }
+}
+
+pub(crate) trait BorrowMutOptionValue {
+    fn remap_option_value(&mut self, f: &mut impl FnMut(&mut Value));
+}
+
+impl BorrowMutOptionValue for Option<Value> {
+    fn remap_option_value(&mut self, f: &mut impl FnMut(&mut Value)) {
+        if let Some(value) = self {
+            f(value);
+        }
     }
 }
 

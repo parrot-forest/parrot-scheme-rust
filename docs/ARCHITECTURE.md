@@ -187,12 +187,7 @@ eqv比较不同精确数时按字数收费，equal传播比较预算及取消；
 新增256KiB线程栈下128层向量回归通过，std永久回归现9项；修正版完整复验中，不继承
 父候选完整工程。物理OOM和可暂停边界仍按原任务验收。
 
-独立`adapters/parrot`已在固定Parrot提交上实现Execute/Resume/Cancel/Stop消息及generation合同，
-真实ThreadActorSystem八个场景已有独立证据。适配器不属于语言核心workspace，不能与
-只演示调度合同的`embedded_actor`示例混为一谈。宿主先配置Vm，再转交Actor所有者；
-外部事件循环负责在宿主完成后安排Resume。错误转为不保活原VM堆的Failure快照，
-消息不跨Actor发送Root或内部堆引用。Actix、板级与长期异步驻留仍需分别验证，
-详细接口及固定来源见[适配器说明](../adapters/parrot/README.md)。
+历史独立目录 `adapters/parrot` 已移除，其 `SchemeActor`、安全 `Failure` 快照与 generation 合同已统一合并至 Parrot 主仓 `parrot/interop/scheme`（`parrot-scheme`），详见 [PARROT-RUST-BIDIRECTIONAL-AND-SHARED-VM-DESIGN.md](PARROT-RUST-BIDIRECTIONAL-AND-SHARED-VM-DESIGN.md) 与 [actor-guide/README.md](actor-guide/README.md)。
 
 ## 8. 可扩展层次
 

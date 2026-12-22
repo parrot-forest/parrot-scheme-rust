@@ -86,7 +86,7 @@ fn old_snapshot_all_containers_retire_in_bounded_units_and_cancellation_is_retry
         vm.debugger.failure = Some(wide_snapshot(&vm, width));
         vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone().into())); width];
         vm.retire_debug_failure();
-        let before = units(vm.control.retired_debug[0].as_ref().unwrap());
+        let before = units(vm.control.retirement().unwrap().retired_debug[0].as_ref().unwrap());
         let token = crate::Cancellation::default();
         token.cancel();
         assert_eq!(
@@ -95,14 +95,14 @@ fn old_snapshot_all_containers_retire_in_bounded_units_and_cancellation_is_retry
                 .kind,
             crate::ErrorKind::Cancelled
         );
-        assert_eq!(units(vm.control.retired_debug[0].as_ref().unwrap()), before);
+        assert_eq!(units(vm.control.retirement().unwrap().retired_debug[0].as_ref().unwrap()), before);
         let instructions = vm.statistics().instructions;
         let mut total = 0;
         let mut rounds = 0;
         while vm.has_debug_retirement() {
-            let before = units(vm.control.retired_debug[0].as_ref().unwrap());
+            let before = units(vm.control.retirement().unwrap().retired_debug[0].as_ref().unwrap());
             vm.advance_execution_retirement(None).unwrap();
-            let after = vm.control.retired_debug[0].as_ref().map_or(0, units);
+            let after = vm.control.retirement().and_then(|r| r.retired_debug[0].as_ref()).map_or(0, units);
             assert!((1..=64).contains(&(before - after)));
             total += before - after;
             rounds += 1;
@@ -125,7 +125,7 @@ fn new_submission_then_immediate_failure_preserves_old_slot_and_new_diagnostics(
     vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone().into())); 4096];
     vm.start("kept").unwrap();
     assert!(vm.has_debug_retirement());
-    let ptr = vm.control.retired_debug[0]
+    let ptr = vm.control.retirement().unwrap().retired_debug[0]
         .as_ref()
         .unwrap()
         .snapshot
@@ -138,7 +138,7 @@ fn new_submission_then_immediate_failure_preserves_old_slot_and_new_diagnostics(
     );
     assert_eq!(Arc::strong_count(&symbol), 4097);
     assert_eq!(
-        vm.control.retired_debug[0]
+        vm.control.retirement().unwrap().retired_debug[0]
             .as_ref()
             .unwrap()
             .snapshot
@@ -188,15 +188,18 @@ fn nested_errors_preserve_both_debug_slots_and_restore_outer_frames() {
         vm.control.debug_failure_frames = vec![(0, Value::Symbol(symbol.clone().into())); 4096];
         vm.call_expansion(Value::Boolean(false), vec![], 10000)
             .unwrap_err();
-        assert!(vm.control.retired_debug[1].is_some());
-        assert!(vm.control.retired_debug[0].is_none());
+        assert!(vm.control.retirement().unwrap().retired_debug[1].is_some());
+        assert!(vm.control.retirement().unwrap().retired_debug[0].is_none());
         assert_eq!(vm.control.frames.as_ptr(), frames);
         assert!(vm.is_running() && vm.control.activations.is_empty());
         assert_eq!(Arc::strong_count(&symbol), 4097);
     }
     vm.cancel();
     vm.run_slice(1).unwrap_err();
-    assert!(vm.control.retired_debug[0].is_some() && vm.control.retired_debug[1].is_some());
+    assert!(
+        vm.control.retirement().unwrap().retired_debug[0].is_some()
+            && vm.control.retirement().unwrap().retired_debug[1].is_some()
+    );
     drain(&mut vm);
     assert_eq!(Arc::strong_count(&symbol), 1);
     assert_eq!(vm.eval("42").unwrap().values, ["42"]);

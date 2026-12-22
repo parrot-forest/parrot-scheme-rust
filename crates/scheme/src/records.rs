@@ -96,6 +96,30 @@ impl Native {
             }
         }
     }
+    pub(crate) fn visit_values(&self, mut f: impl FnMut(&Value)) {
+        match self {
+            Self::Predicate(rtd)
+            | Self::Accessor(rtd, _)
+            | Self::Mutator(rtd, _)
+            | Self::ConditionPredicate(rtd) => f(rtd),
+            Self::ConditionAccessor(rtd, proc) => {
+                f(rtd);
+                f(proc);
+            }
+        }
+    }
+    pub(crate) fn remap_values(&mut self, mut f: impl FnMut(&mut Value)) {
+        match self {
+            Self::Predicate(rtd)
+            | Self::Accessor(rtd, _)
+            | Self::Mutator(rtd, _)
+            | Self::ConditionPredicate(rtd) => f(rtd),
+            Self::ConditionAccessor(rtd, proc) => {
+                f(rtd);
+                f(proc);
+            }
+        }
+    }
     pub fn call(&self, vm: &mut Vm, args: &[Value]) -> Result<Action> {
         count(
             args,
@@ -166,10 +190,7 @@ pub(crate) fn condition_components<'a>(vm: &'a Vm, value: &'a Value) -> Option<&
     match vm.heap.get_optional(value) {
         Some(Object::Condition(parts)) => Some(parts),
         Some(Object::Record(rtd, _))
-            if vm
-                .control
-                .condition_types
-                .get("&condition")
+            if crate::conditions::condition_type_optional(vm, "&condition")
                 .is_some_and(|base| accepts(vm, base, rtd)) =>
         {
             Some(core::slice::from_ref(value))
@@ -227,7 +248,7 @@ fn resolve_type(vm: &mut Vm, t: &mut RecordType, search: &mut uid::Search) -> Re
             Some(uid::Position::Vacant(page, index)) => {
                 vacant = Some((page, index));
                 uid.strip_prefix("parrot:r6rs:")
-                    .and_then(|name| vm.control.condition_types.get(name))
+                    .and_then(|name| crate::conditions::condition_type_optional(vm, name))
                     .cloned()
             }
         };
@@ -858,7 +879,7 @@ pub(crate) fn call_retained(vm: &mut Vm, name: &str, args: &mut Bundle) -> Resul
             count(args, if name == "condition-accessor" { 2 } else { 1 })?;
             if !accepts(
                 vm,
-                vm.control.condition_types.get("&condition").unwrap(),
+                crate::conditions::condition_type_optional(vm, "&condition").unwrap(),
                 &args[0],
             ) {
                 return Err(assertion("Expected condition record type descriptor"));

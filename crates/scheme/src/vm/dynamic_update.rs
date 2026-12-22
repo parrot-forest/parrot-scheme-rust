@@ -562,7 +562,7 @@ mod tests {
             );
             assert_eq!(Arc::strong_count(&marker), 2049);
             assert!(vm.control.dynamic_update.is_none());
-            assert!(vm.control.retired_execution[0].is_some());
+            assert!(vm.control.retirement().unwrap().retired_execution[0].is_some());
             vm.cancellation = Cancellation::try_new().unwrap();
             vm.attach_budget(None);
             vm.try_collect_garbage().unwrap();

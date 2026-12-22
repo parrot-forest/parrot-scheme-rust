@@ -2,21 +2,40 @@
 use super::{Activation, Bundle, Continuation, Dynamic, Frame, root_trace::OwnedRoots};
 use crate::name_table::NameTable;
 use crate::{Cancellation, Error, ErrorKind, Result, gc_work::TraceSink, heap::Value};
-use alloc::vec::Vec;
+use alloc::{boxed::Box, vec::Vec};
 use core::ops::{Deref, DerefMut};
 use triomphe::Arc;
 
+/// Rarely populated retirement slots (~24.5 KiB).
+/// Pre-allocated in `Isolated` VMs (`Storage::new()`) so OOM error-path tests
+/// never allocate on failure; lazily allocated in `Shared` VMs (`Storage::new_lazy()`)
+/// so idle Scheme Actors pay only 8 bytes.
 #[derive(Default)]
-pub(crate) struct State {
-    // Reserve error ownership slots in this existing heap block, not in the
-    // by-value Vm carried through nested compiler/expansion stack frames.
+pub(super) struct RetirementStorage {
     pub(super) retired_debug: super::debug_retirement::Slots,
-    pub(super) import_buffers: Vec<Bundle>,
     pub(super) retired_reset: super::reset_retirement::Slots,
     pub(super) retired_execution: super::execution_retirement::Slots,
     pub(super) retired_admission: super::admission_retirement::Slots,
     pub(super) retired_native: [Option<crate::native_work::PendingWork>;
         super::execution_retirement::MAX_EXPANSION_DEPTH + 1],
+}
+
+impl RetirementStorage {
+    pub(super) fn is_empty(&self) -> bool {
+        self.retired_debug.iter().all(Option::is_none)
+            && self.retired_reset.iter().all(Option::is_none)
+            && self.retired_execution.iter().all(Option::is_none)
+            && self.retired_admission.iter().all(Option::is_none)
+            && self.retired_native.iter().all(Option::is_none)
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct State {
+    // Reserve error ownership slots in this existing heap block, not in the
+    // by-value Vm carried through nested compiler/expansion stack frames.
+    pub(super) retirement: Option<Box<RetirementStorage>>,
+    pub(super) import_buffers: Vec<Bundle>,
     pub(super) library_initializers: Initializers,
     pub(crate) record_uids: crate::records::uid::Registry,
     pub(crate) condition_types: NameTable<Value>,
@@ -126,8 +145,47 @@ pub(crate) struct Storage {
     trace: Option<OwnedRoots>,
     valid: bool,
 }
+impl State {
+    #[inline]
+    pub(super) fn retirement(&self) -> Option<&RetirementStorage> {
+        self.retirement.as_deref()
+    }
+
+    #[inline]
+    pub(super) fn retirement_mut(&mut self) -> &mut RetirementStorage {
+        self.retirement
+            .get_or_insert_with(|| Box::new(RetirementStorage::default()))
+    }
+
+    #[inline]
+    pub(super) fn release_empty_retirement(&mut self) {
+        if self.retirement.as_deref().is_some_and(RetirementStorage::is_empty) {
+            self.retirement = None;
+        }
+    }
+}
+
 impl Storage {
+    /// Pre-allocate retirement slots so `Isolated` VMs can transfer ownership
+    /// on OOM error paths without requesting additional heap memory.
     pub(super) fn new() -> Result<Self> {
+        let mut state = State::default();
+        let retirement = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+            RetirementStorage::default(),
+        )
+        .map_err(|_| Error::allocation_failed("VM control state allocation failed"))?;
+        state.retirement = Some(retirement);
+        Ok(Self {
+            state: Arc::try_new(state)
+                .map_err(|_| Error::allocation_failed("VM control state allocation failed"))?,
+            trace: None,
+            valid: false,
+        })
+    }
+
+    /// Slim control state for high-density `Shared` VMs: retirement slots stay
+    /// `None` (~8 bytes instead of ~24.5 KiB) until an error/reset path actually needs them.
+    pub(super) fn new_lazy() -> Result<Self> {
         Ok(Self {
             state: Arc::try_new(State::default())
                 .map_err(|_| Error::allocation_failed("VM control state allocation failed"))?,

@@ -16,5 +16,5 @@ default = ["std"]
 std = ["parrot-scheme-rust/std", "serde_json/std"]
 
 [dependencies]
-parrot-scheme-rust = { version = "0.3.0", path = "../scheme", default-features = false }
+parrot-scheme-rust = { version = "0.4.0", path = "../scheme", default-features = false }
 serde_json = { version = "1.0.145", default-features = false, features = ["alloc"] }

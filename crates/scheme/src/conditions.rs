@@ -254,16 +254,25 @@ fn field<'a>(vm: &'a Vm, parts: &[Value], rtd: &Value, index: usize) -> Option<&
 
 pub(crate) fn message_string<'a>(vm: &'a Vm, condition: &Value) -> Option<(&'a Value, &'a [char])> {
     let parts = crate::records::condition_components(vm, condition)?;
-    let value = field(vm, parts, vm.control.condition_types.get("&message")?, 0)?;
+    let rtd = vm
+        .control
+        .condition_types
+        .get("&message")
+        .or_else(|| vm.shared.as_deref().and_then(|s| s.condition_types.get("&message")))?;
+    let value = field(vm, parts, rtd, 0)?;
     match vm.heap.get_optional(value) {
         Some(Object::String(chars, _)) => Some((value, chars)),
         _ => None,
     }
 }
-fn condition_type<'a>(vm: &'a Vm, name: &str) -> Result<&'a Value> {
+pub(crate) fn condition_type_optional<'a>(vm: &'a Vm, name: &str) -> Option<&'a Value> {
     vm.control
         .condition_types
         .get(name)
+        .or_else(|| vm.shared.as_deref().and_then(|s| s.condition_types.get(name)))
+}
+fn condition_type<'a>(vm: &'a Vm, name: &str) -> Result<&'a Value> {
+    condition_type_optional(vm, name)
         .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))
 }
 
