@@ -983,7 +983,7 @@ pub(crate) struct Program {
     pub initializers: BTreeMap<usize, usize>,
     cancellation: crate::Cancellation,
     verification_budget: Option<crate::resources::ResourceBudget>,
-    security: triomphe::Arc<crate::EngineSecurityPolicy>,
+    security: Option<triomphe::Arc<crate::EngineSecurityPolicy>>,
 }
 impl Program {
     pub(crate) fn from_compiled(
@@ -993,7 +993,7 @@ impl Program {
         initializers: BTreeMap<usize, usize>,
         cancellation: crate::Cancellation,
         verification_budget: Option<crate::resources::ResourceBudget>,
-        security: triomphe::Arc<crate::EngineSecurityPolicy>,
+        security: Option<triomphe::Arc<crate::EngineSecurityPolicy>>,
     ) -> Self {
         Self {
             functions,
@@ -1018,7 +1018,7 @@ impl Program {
             &self.cancellation,
             self.verification_budget.as_ref(),
             steps,
-            Some(&self.security),
+            self.security.as_deref(),
         )
         .await
     }

@@ -40,7 +40,8 @@ pub(crate) struct Expansion {
     pub native_functions: crate::native::Registrations,
     pub host_io: Option<crate::host_io::HostStreams>,
     pub inspector: Option<triomphe::Arc<crate::compilation_inspector::Collector>>,
-    pub security: triomphe::Arc<crate::EngineSecurityPolicy>,
+    /// `None` means default L3 `TrustedHost` (zero heap allocation).
+    pub security: Option<triomphe::Arc<crate::EngineSecurityPolicy>>,
 }
 
 fn append_capture(
@@ -98,7 +99,7 @@ impl Expansion {
             native_functions: Default::default(),
             host_io: None,
             inspector: None,
-            security: crate::security::trusted_host_shared(),
+            security: None,
         }
     }
     /// 动态 eval 编译期间原 VM 仍可执行变换器。
@@ -594,13 +595,22 @@ impl Compiler<'_> {
             }
             self.executor = Some(vm);
         }
-        if !self.expansion.security.allow_procedural_macros {
+        if self
+            .expansion
+            .security
+            .as_deref()
+            .is_some_and(|p| !p.allow_procedural_macros)
+        {
             return Err(crate::security::security_error(
                 "security:macro-denied: procedural macros are disabled by security policy",
             ));
         }
         {
-            let trusted_macro_host = self.expansion.security.is_trusted();
+            let trusted_macro_host = self
+                .expansion
+                .security
+                .as_deref()
+                .is_none_or(|p| p.is_trusted());
             let mut vm = match self.expansion.vm.take() {
                 Some(vm) if !vm.expansion_retired => vm,
                 _ => {
@@ -615,8 +625,10 @@ impl Compiler<'_> {
                     } else {
                         vm.set_filesystem_handle(None)?;
                     }
-                    vm.security = self.expansion.security.clone();
-                    vm.expansion.security = self.expansion.security.clone();
+                    if let Some(policy) = &self.expansion.security {
+                        vm.security = policy.clone();
+                        vm.expansion.security = Some(policy.clone());
+                    }
                     vm.host_finished = false;
                     <Box<_> as fallible_collections::FallibleBox<_>>::try_new(vm)
                         .map_err(|_| Error::allocation_failed("Expansion VM allocation failed"))?

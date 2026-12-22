@@ -231,7 +231,7 @@ impl VmTemplate {
         expansion.locations = locations;
         expansion.library_set = self.image.libraries.clone();
         expansion.native_eol = self.image.native_eol;
-        expansion.security = self.image.policy.clone();
+        expansion.security = Some(self.image.policy.clone());
         if self.image.policy.allows_native_host() {
             expansion.native_functions = self.image.native_functions.clone();
         }
@@ -754,7 +754,7 @@ impl Vm {
             program.initializers.clone(),
             self.cancellation.clone(),
             self.heap.budget.clone(),
-            self.security.clone(),
+            Some(self.security.clone()),
         );
         self.start_prebuilt_program(prog)
     }

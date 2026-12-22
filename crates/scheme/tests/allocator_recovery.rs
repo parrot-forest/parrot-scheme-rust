@@ -991,8 +991,8 @@ fn compiler_function_table_failure_keeps_the_session_usable() {
     let mut vm = Vm::default();
     vm.eval("(define keep 1)").unwrap();
     limit_injection_to_current_thread();
-    EXACT_BYTES.store(168, Ordering::Relaxed);
-    THRESHOLD.store(168, Ordering::Relaxed);
+    EXACT_BYTES.store(176, Ordering::Relaxed);
+    THRESHOLD.store(176, Ordering::Relaxed);
     ACTIVE.store(true, Ordering::Relaxed);
     let result = vm
         .prepare_named("function-table.ss", source)
@@ -1001,7 +1001,7 @@ fn compiler_function_table_failure_keeps_the_session_usable() {
     let error = result.expect_err("compiler function-table allocation should fail");
     assert_eq!(error.kind, ErrorKind::Resource);
     assert_eq!(error.message, "Cannot allocate compiler function table");
-    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 168);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 176);
     EXACT_BYTES.store(0, Ordering::Relaxed);
     THRESHOLD.store(0, Ordering::Relaxed);
     vm.try_collect_garbage().unwrap();

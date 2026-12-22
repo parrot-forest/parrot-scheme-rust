@@ -1385,7 +1385,7 @@ impl Vm {
         self.limits = policy.apply_to_limits(&self.limits);
         let policy = triomphe::Arc::try_new(policy)
             .map_err(|_| Error::allocation_failed("Security policy allocation failed"))?;
-        self.expansion.security = policy.clone();
+        self.expansion.security = Some(policy.clone());
         self.security = policy;
         Ok(())
     }
@@ -1607,7 +1607,7 @@ impl Vm {
         expansion.native_domain = native_domain.clone();
         expansion.native_eol = image.native_eol;
         expansion.library_set = image.libraries.clone();
-        expansion.security = image.policy.clone();
+        expansion.security = Some(image.policy.clone());
         if image.policy.allows_native_host() {
             expansion.native_functions = image.native_functions.clone();
         }
@@ -2180,7 +2180,11 @@ impl Vm {
         let expansion = &mut self.expansion;
         expansion.locations = locations;
         expansion.used = 0;
-        expansion.security = self.security.clone();
+        expansion.security = if self.security.is_trusted() {
+            None
+        } else {
+            Some(self.security.clone())
+        };
         expansion.filesystem = if self.security.allow_filesystem {
             self.files.filesystem.clone()
         } else {
