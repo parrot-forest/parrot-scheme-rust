@@ -561,10 +561,15 @@ impl Collector {
                     .unwrap_or_default();
                 let mut operation = Self::copy_text(op.descriptor().opcode)?;
                 operation.make_ascii_uppercase();
-                let operand = if let compiler::Op::Closure(id) = op {
-                    self.format(format_args!("code #{id}"))?
-                } else {
-                    self.format(format_args!("{op:?}"))?
+                let operand = match op {
+                    compiler::Op::Closure(id) => self.format(format_args!("code #{id}"))?,
+                    // Lexical slot addressing only optimises named binding access;
+                    // listings keep showing the binding name.
+                    compiler::Op::LoadLocal(..) | compiler::Op::SetLocal(..) => {
+                        let name = op.lexical_binding_name(&program.functions, i).unwrap_or("");
+                        self.format(format_args!("{name:?}"))?
+                    }
+                    _ => self.format(format_args!("{op:?}"))?,
                 };
                 self.line(
                     &mut state,

@@ -901,6 +901,28 @@ pub(crate) enum Op {
 }
 
 impl Op {
+    /// Resolve the source binding name of a lexical `(depth, slot)` instruction
+    /// from the owning function's slot tables and unique closure parents.
+    pub(crate) fn lexical_binding_name<'a>(
+        &'a self,
+        functions: &'a [Function],
+        owner: usize,
+    ) -> Option<&'a str> {
+        let (depth, slot) = match self {
+            Self::LoadLocal(depth, slot) | Self::SetLocal(depth, slot) => (*depth, *slot),
+            _ => return None,
+        };
+        let mut current = owner;
+        for level in 0..=depth {
+            let slots = functions.get(current)?.param_slots.as_deref()?;
+            if level == depth {
+                return slots.get(slot as usize).map(String::as_str);
+            }
+            current = lexical_parent(functions, current)?;
+        }
+        None
+    }
+
     fn try_copy(&self, cancellation: &crate::Cancellation) -> Result<Self> {
         cancellation.check()?;
         Ok(match self {
@@ -974,6 +996,24 @@ pub(crate) struct Function {
     // 槽名到源码名的映射随可见作用域增长。分页表让插入走可失败路径，
     // 拒绝时保留已登记的名字，编译请求可以在同一 VM 内重试。
     pub locals: crate::name_table::NameTable<String>,
+}
+
+fn lexical_parent(functions: &[Function], target: usize) -> Option<usize> {
+    let mut parent = None;
+    for (candidate, function) in functions.iter().enumerate() {
+        for op in function.code.iter() {
+            if let Op::Closure(child) = op
+                && *child == target
+            {
+                match parent {
+                    None => parent = Some(candidate),
+                    Some(previous) if previous == candidate => {}
+                    Some(_) => return None,
+                }
+            }
+        }
+    }
+    parent
 }
 pub(crate) struct Program {
     pub functions: Vec<Function>,

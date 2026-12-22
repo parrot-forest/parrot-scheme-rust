@@ -456,6 +456,59 @@ impl Debugger {
     }
 }
 impl Vm {
+    fn lexical_binding_name<'a>(
+        &'a self,
+        op: &compiler::Op,
+        function: &'a compiler::Function,
+        env: &'a Value,
+        environment_is_current_function: bool,
+    ) -> Option<&'a str> {
+        let (depth, slot) = match op {
+            compiler::Op::LoadLocal(depth, slot) | compiler::Op::SetLocal(depth, slot) => {
+                (*depth, *slot as usize)
+            }
+            _ => return None,
+        };
+        if depth == 0 {
+            return function
+                .param_slots
+                .as_deref()?
+                .get(slot)
+                .map(String::as_str);
+        }
+        let mut current = env;
+        let target_level = if environment_is_current_function {
+            depth
+        } else {
+            depth - 1
+        };
+        for level in 0..=target_level {
+            let Object::LexicalEnv { parent, names, .. } = self.heap.get_optional(current)? else {
+                return None;
+            };
+            if level == target_level {
+                return names.get(slot).map(String::as_str);
+            }
+            current = parent;
+        }
+        None
+    }
+
+    fn active_environment(&self, function: usize) -> Option<&Value> {
+        self.control
+            .diagnostic_frame
+            .iter()
+            .chain(self.control.frames.iter().rev())
+            .find_map(|frame| match frame {
+                Frame::Code {
+                    function: current,
+                    env,
+                    ..
+                } if *current == function => Some(env),
+                _ => None,
+            })
+    }
+
     pub(super) fn attach_call_trace(&self, failure: &mut Error) {
         let Ok(mut trace) =
             <Box<_> as fallible_collections::FallibleBox<_>>::try_new(crate::CallTrace::default())
@@ -593,11 +646,21 @@ impl Vm {
         let mut operation = rendering::Text::new();
         if self.native_work.is_some() || scheduled.is_some() {
             operation.append(format_args!("CALL {}", event.procedure))?;
-        } else if let Some(op) = self
-            .function_optional(function)
-            .and_then(|f| f.code.get(event.pc))
-        {
-            operation.opcode(format_args!("{op:?}"))?;
+        } else if let Some(owner) = self.function_optional(function) {
+            if let Some(op) = owner.code.get(event.pc) {
+                match self
+                    .active_environment(function)
+                    .and_then(|env| self.lexical_binding_name(op, owner, env, true))
+                {
+                    Some(name) => operation.opcode(format_args!(
+                        "{}({name:?})",
+                        op.descriptor().opcode
+                    ))?,
+                    None => operation.opcode(format_args!("{op:?}"))?,
+                }
+            } else {
+                operation.append(format_args!("DONE"))?;
+            }
         } else {
             operation.append(format_args!("DONE"))?;
         }
@@ -1211,14 +1274,16 @@ impl Vm {
     pub fn disassemble(&self, name: &str) -> Result<Vec<String>> {
         let selected = if name.is_empty() {
             self.control.frames.iter().rev().find_map(|f| match f {
-                Frame::Code { function, .. } => Some(*function),
+                Frame::Code {
+                    function, env, ..
+                } => Some((*function, env.clone())),
                 _ => None,
             })
         } else {
             self.debug_value(name, 0)
                 .ok()
                 .and_then(|v| match self.heap.get(&v) {
-                    Ok(Object::Closure { function, .. }) => Some(*function),
+                    Ok(Object::Closure { function, env }) => Some((*function, env.clone())),
                     _ => None,
                 })
         };
@@ -1228,8 +1293,15 @@ impl Vm {
                 "Expected a Scheme closure",
             ));
         }
-        let selected = selected
-            .or(self.control.last_code)
+        let (selected, selected_env) = selected
+            .or_else(|| {
+                self.control
+                    .last_code
+                    .and_then(|function| {
+                        self.active_environment(function)
+                            .map(|env| (function, env.clone()))
+                    })
+            })
             .ok_or_else(|| Error::try_message(ErrorKind::State, "No compiled code"))?;
         let function = self.function(selected);
         let parameters = self.debug_parameters(&function.params)?;
@@ -1245,7 +1317,15 @@ impl Vm {
         for (pc, op) in function.code.iter().take(4096).enumerate() {
             let mut row = rendering::Text::new();
             row.append(format_args!("{pc:04} {} ", self.debug_source(selected, pc)))?;
-            row.opcode(format_args!("{op:?}"))?;
+            match self
+                .lexical_binding_name(op, function, &selected_env, false)
+            {
+                Some(name) => row.opcode(format_args!(
+                    "{}({name:?})",
+                    op.descriptor().opcode
+                ))?,
+                None => row.opcode(format_args!("{op:?}"))?,
+            }
             rows.push(row.value);
         }
         Ok(rows)
