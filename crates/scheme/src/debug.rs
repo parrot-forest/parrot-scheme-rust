@@ -1294,13 +1294,11 @@ impl Vm {
             ));
         }
         let (selected, selected_env) = selected
+            .map(|(function, env)| (function, Some(env)))
             .or_else(|| {
                 self.control
                     .last_code
-                    .and_then(|function| {
-                        self.active_environment(function)
-                            .map(|env| (function, env.clone()))
-                    })
+                    .map(|function| (function, self.active_environment(function).cloned()))
             })
             .ok_or_else(|| Error::try_message(ErrorKind::State, "No compiled code"))?;
         let function = self.function(selected);
@@ -1317,8 +1315,9 @@ impl Vm {
         for (pc, op) in function.code.iter().take(4096).enumerate() {
             let mut row = rendering::Text::new();
             row.append(format_args!("{pc:04} {} ", self.debug_source(selected, pc)))?;
-            match self
-                .lexical_binding_name(op, function, &selected_env, false)
+            match selected_env
+                .as_ref()
+                .and_then(|env| self.lexical_binding_name(op, function, env, false))
             {
                 Some(name) => row.opcode(format_args!(
                     "{}({name:?})",
