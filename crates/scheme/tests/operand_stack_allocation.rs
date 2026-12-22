@@ -3062,6 +3062,8 @@ fn collection_allocation_failures_preserve_roots_code_and_unreleased_payloads() 
                     matches!(
                         error.message.as_str(),
                         "GC trace workspace allocation failed"
+                            | "GC collection allocation failed"
+                            | "VM collection plan allocation failed"
                             | "GC code marks allocation failed"
                             | "GC code free slots allocation failed"
                             | "Continuation root page allocation failed"
