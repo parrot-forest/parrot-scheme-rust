@@ -375,7 +375,7 @@ pub use number::Number;
 #[cfg(feature = "std")]
 pub use pending::{Clock, ExecutionIdentity, FatalPanic, HostOutcome, PendingState, PendingToken};
 pub use reader::{
-    Datum, DatumInput, DatumReader, InputStatus, LocatedDatum, StreamDatumReader, read,
+    Datum, DatumInput, DatumReader, InputStatus, LocatedDatum, StreamDatumReader, read, read_one,
     read_with_cancellation,
 };
 pub use references::{HostReference, HostType};

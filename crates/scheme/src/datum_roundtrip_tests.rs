@@ -1,6 +1,7 @@
 use crate::{
     Datum, DatumReader, Limits, Number, Vm,
     heap::{Object, Value},
+    read_one,
 };
 use alloc::{
     boxed::Box,
@@ -11,6 +12,31 @@ use alloc::{
 };
 use num_bigint::BigInt;
 use num_rational::BigRational;
+
+#[test]
+fn read_one_requires_exactly_one_datum_without_changing_read_semantics() {
+    let limits = Limits::default();
+    assert_eq!(
+        read_one("  42 ; trailing comment\n", &limits).unwrap(),
+        Datum::Number(Number::Exact(BigRational::from_integer(BigInt::from(42))))
+    );
+    assert!(read_one("", &limits).is_err());
+    assert!(read_one("1 2", &limits).is_err());
+}
+
+#[test]
+fn write_to_matches_write_for_nested_unicode_data() {
+    let datum = Datum::Vector(vec![Datum::String("中😀".into()), Datum::symbol("a b")]);
+    let expected = datum.write();
+    let mut actual = String::new();
+    datum
+        .write_to(&mut |character| {
+            actual.push(character);
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(actual, expected);
+}
 
 const SYMBOLS: &[&str] = &[
     "a",

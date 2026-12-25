@@ -711,6 +711,16 @@ impl Datum {
     pub fn write(&self) -> String {
         self.render(false)
     }
+
+    /// Writes one datum to a caller-owned character sink without creating the
+    /// complete output string internally.
+    pub fn write_to<F>(&self, emit: &mut F) -> Result<()>
+    where
+        F: FnMut(char) -> Result<()>,
+    {
+        self.render_to(false, emit, &mut || Ok(()))
+    }
+
     pub fn display(&self) -> String {
         self.render(true)
     }
@@ -931,6 +941,44 @@ pub(crate) fn token_unit_limit(first: Option<char>, second: Option<char>) -> usi
 pub fn read(source: &str, limits: &Limits) -> Result<Vec<Datum>> {
     read_controlled(source, limits, None)
 }
+
+/// Reads exactly one datum without allocating a result vector for the root form.
+///
+/// The input must contain one datum followed only by whitespace and comments.
+/// Empty input and multiple datums return a reader error.
+pub fn read_one(source: &str, limits: &Limits) -> Result<Datum> {
+    check_source_limit("<string>", source, limits.source_bytes, None)?;
+    let budget = crate::resources::ResourceBudget::new(limits.resources)?;
+    let mut reader = Reader {
+        source: Cow::Borrowed(source),
+        at: 0,
+        nodes: 0,
+        limits,
+        cancellation: None,
+        located: false,
+        source_text: None,
+        stream: None,
+        input: None,
+        budget: Some(&budget),
+    };
+    reader.skip(0)?;
+    if reader.peek()?.is_none() {
+        return Err(Error::try_message(
+            crate::ErrorKind::Reader,
+            "expected exactly one Scheme datum",
+        ));
+    }
+    let value = reader.datum(0)?.value;
+    reader.skip(0)?;
+    if reader.peek()?.is_some() {
+        return Err(Error::try_message(
+            crate::ErrorKind::Reader,
+            "expected exactly one Scheme datum",
+        ));
+    }
+    Ok(value)
+}
+
 pub fn read_with_cancellation(
     source: &str,
     limits: &Limits,

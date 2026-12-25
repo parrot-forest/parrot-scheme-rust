@@ -4,6 +4,15 @@ All notable changes to **parrot-scheme-rust** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.1] - 2026-12-25
+
+### Added
+- Added `read_one` for parsing exactly one datum without allocating a root result vector.
+- Added `Datum::write_to` for streaming printer output into a caller-owned sink.
+
+### Changed
+- Kept existing `read` and `Datum::write` behavior unchanged while sharing the same reader limits and printer implementation.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added

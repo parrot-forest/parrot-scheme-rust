@@ -38,9 +38,9 @@ jobs:
 
           dry_run = sys.argv[1] == "true"
           crates = [
-              ("parrot-scheme-rust", "0.4.0"),
-              ("parrot-scheme-host-metadata", "0.4.0"),
-              ("parrot-scheme-rust-cli", "0.4.0"),
+              ("parrot-scheme-rust", "0.4.1"),
+              ("parrot-scheme-host-metadata", "0.4.1"),
+              ("parrot-scheme-rust-cli", "0.4.1"),
           ]
 
           def is_published(name, version):

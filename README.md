@@ -12,7 +12,7 @@
   <a href="LICENSE-APACHE"><img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-green.svg" alt="License: MIT OR Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Rust-1.85%2B%20(Edition%202024)-dea584.svg" alt="Rust 1.85+" />
   <img src="https://img.shields.io/badge/no__std-alloc-blue.svg" alt="no_std + alloc" />
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.3.0-informational.svg" alt="Version 0.3.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-0.4.1-informational.svg" alt="Version 0.4.1" /></a>
 </p>
 
 <p align="center">
